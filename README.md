@@ -139,12 +139,6 @@ Repo này hoan nghênh cả hai loại đóng góp:
 - Dự án không thu thập dữ liệu cá nhân. Toàn bộ lịch sử và session nằm trong `~/.nekostream-cli/` trên máy bạn.
 - Vui lòng sử dụng có trách nhiệm và tuân thủ điều khoản của từng provider.
 
-> [!WARNING]
-> **Mã nguồn của trang web không đồng nghĩa bạn được phép bê nguyên lại, hãy có tính sáng tạo cho riêng mình.**
->
-> * **Trạng thái dự án:** Mã nguồn đã được **Archive từ ngày 02/07/2026**. Chúng tôi hoàn toàn **ngừng bảo trì** và sẽ **không chịu trách nhiệm** cho bất kỳ lỗi bảo mật, lỗi thiết kế, và các vấn đề liên quan nào phát sinh từ mã nguồn này.
-> * **Miễn trừ trách nhiệm:** Chúng tôi, **NekoTech**, không liên quan và không chịu bất kỳ trách nhiệm nào đối với các sự cố, thiệt hại hoặc hậu quả pháp lý phát sinh từ việc bạn tự ý fork, sao chép hoặc sử dụng lại mã nguồn này cho mục đích cá nhân hay thương mại.
-
 > [!CAUTION]
 > ### TUYÊN BỐ MIỄN TRỪ TRÁCH NHIỆM PHÁP LÝ (DISCLAIMER)
 >
