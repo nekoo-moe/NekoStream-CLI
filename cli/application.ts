@@ -1,5 +1,6 @@
 import { initDiscord } from '../discord'
 import { debugLog } from '../logger'
+import { ensureDataDir } from '../storage'
 import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
@@ -12,6 +13,7 @@ import { checkUpdate } from './update-check'
  * process when a newer version exists, so there is no point probing first.
  */
 export async function runApplication(): Promise<void> {
+  ensureDataDir()
   await checkUpdate()
   await resolveProviderDomains()
   await initDiscord()

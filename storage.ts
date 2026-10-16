@@ -14,14 +14,17 @@ const HISTORY_FILE = path.join(DATA_DIR, 'history.json')
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 const AUTH_SESSIONS_FILE = path.join(DATA_DIR, 'auth-sessions.json')
 
-// Ensure directory exists
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true })
-  // Migrate data from old directory if it exists
-  if (fs.existsSync(OLD_DATA_DIR)) {
-    try {
-      fs.cpSync(OLD_DATA_DIR, DATA_DIR, { recursive: true })
-    } catch (e) {}
+export function ensureDataDir(): void {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true })
+    // Migrate data from old directory if it exists
+    if (fs.existsSync(OLD_DATA_DIR)) {
+      try {
+        fs.cpSync(OLD_DATA_DIR, DATA_DIR, { recursive: true })
+      } catch (e) {
+        console.warn('[Storage] Failed to migrate old data directory:', e)
+      }
+    }
   }
 }
 
@@ -75,6 +78,7 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(settings: Partial<Settings>) {
+  ensureDataDir()
   const current = loadSettings()
   const updated = { ...current, ...settings }
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(updated, null, 2), 'utf-8')
@@ -112,6 +116,7 @@ export function loadHistory(): HistoryEntry[] {
 }
 
 export function saveHistoryEntry(entry: Omit<HistoryEntry, 'timestamp'>) {
+  ensureDataDir()
   const history = loadHistory()
   const newEntry: HistoryEntry = { ...entry, timestamp: Date.now() }
   
@@ -181,9 +186,9 @@ function deriveEncryptionKey(): Buffer {
  * attacker-influenced plaintext that then went straight into JSON.parse and out
  * as cookies. Payloads are prefixed so old records stay readable (see decrypt).
  */
-const GCM_PREFIX = 'gcm1:'
+export const GCM_PREFIX = 'gcm1:'
 
-function encryptPayload(raw: string): string {
+export function encryptPayload(raw: string): string {
   // Deliberately unguarded: a crypto failure must surface, not silently
   // downgrade the payload to plaintext.
   const key = deriveEncryptionKey()
@@ -201,13 +206,15 @@ function encryptPayload(raw: string): string {
   )
 }
 
-function decryptPayload(encoded: string): string | null {
+export function decryptPayload(encoded: string): string | null {
   const key = deriveEncryptionKey()
 
   if (encoded.startsWith(GCM_PREFIX)) {
     try {
-      const [ivHex, tagHex, encryptedB64] = encoded.slice(GCM_PREFIX.length).split(':')
-      if (!ivHex || !tagHex || !encryptedB64) return null
+      const parts = encoded.slice(GCM_PREFIX.length).split(':')
+      if (parts.length !== 3) return null
+      const [ivHex, tagHex, encryptedB64] = parts
+      if (!ivHex || !tagHex || !encryptedB64 || ivHex.length !== 24 || tagHex.length !== 32) return null
       const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'))
       decipher.setAuthTag(Buffer.from(tagHex, 'hex'))
       const plaintext = Buffer.concat([
@@ -227,8 +234,10 @@ function decryptPayload(encoded: string): string | null {
   // `plain:` base64 escape hatch is intentionally *not* accepted — honouring it
   // let anyone downgrade a session file to unauthenticated plaintext.
   try {
-    const [ivHex, encryptedB64] = encoded.split(':')
-    if (!ivHex || !encryptedB64) return null
+    const parts = encoded.split(':')
+    if (parts.length !== 2) return null
+    const [ivHex, encryptedB64] = parts
+    if (!ivHex || !encryptedB64 || ivHex.length !== 32) return null
     const decipher = crypto.createDecipheriv('aes-256-cbc', key, Buffer.from(ivHex, 'hex'))
     return Buffer.concat([
       decipher.update(Buffer.from(encryptedB64, 'base64')),
@@ -239,9 +248,21 @@ function decryptPayload(encoded: string): string | null {
   }
 }
 
+let cachedSessions: AuthSessionsMap | null = null
+let cachedSessionsMtime: number = 0
+
+export function clearAuthSessionCache(): void {
+  cachedSessions = null
+  cachedSessionsMtime = 0
+}
+
 function loadAuthSessionsRaw(): AuthSessionsMap {
   try {
     if (fs.existsSync(AUTH_SESSIONS_FILE)) {
+      const stat = fs.statSync(AUTH_SESSIONS_FILE)
+      if (cachedSessions && stat.mtimeMs === cachedSessionsMtime) {
+        return cachedSessions
+      }
       const raw = fs.readFileSync(AUTH_SESSIONS_FILE, 'utf-8')
       const parsed = JSON.parse(raw) as Record<string, string>
       const result: AuthSessionsMap = {}
@@ -251,15 +272,20 @@ function loadAuthSessionsRaw(): AuthSessionsMap {
         if (!decrypted) continue
         result[provider] = JSON.parse(decrypted) as AuthSession
       }
+      cachedSessions = result
+      cachedSessionsMtime = stat.mtimeMs
       return result
     }
   } catch (e) {
     console.warn('[Auth] Failed to load auth sessions:', e)
   }
+  cachedSessions = {}
+  cachedSessionsMtime = 0
   return {}
 }
 
 function saveAuthSessionsRaw(sessions: AuthSessionsMap): void {
+  ensureDataDir()
   const encoded: Record<string, string> = {}
   for (const [provider, session] of Object.entries(sessions)) {
     encoded[provider] = encryptPayload(JSON.stringify(session))
@@ -274,6 +300,13 @@ function saveAuthSessionsRaw(sessions: AuthSessionsMap): void {
     fs.chmodSync(AUTH_SESSIONS_FILE, 0o600)
   } catch {
     // Pre-existing file on a filesystem without POSIX modes; nothing to do.
+  }
+  try {
+    cachedSessions = { ...sessions }
+    cachedSessionsMtime = fs.statSync(AUTH_SESSIONS_FILE).mtimeMs
+  } catch {
+    cachedSessions = null
+    cachedSessionsMtime = 0
   }
 }
 

@@ -16,12 +16,65 @@ export type PromptChoice<T = unknown> = {
 
 export type PromptResult<Name extends string, Value> = Partial<Record<Name, Value>>
 
+export interface SelectPromptOptions<Name extends string, Value> {
+  type: 'select'
+  name: Name
+  message?: string
+  choices: PromptChoice<Value>[]
+  pageSize?: number
+  allowBack?: boolean
+}
+
+export interface SearchPromptOptions<Name extends string, Value> {
+  type: 'search'
+  name: Name
+  message?: string
+  choices: PromptChoice<Value>[]
+  pageSize?: number
+  searchLimit?: number
+  allowBack?: boolean
+}
+
+export interface GridPromptOptions<Name extends string, Value> {
+  type: 'grid'
+  name: Name
+  message?: string
+  choices: PromptChoice<Value>[]
+  pageSize?: number
+  columns?: number
+  initial?: number
+}
+
+export interface TextPromptOptions<Name extends string> {
+  type: 'text'
+  name: Name
+  message?: string
+  initial?: string
+}
+
+export interface ConfirmPromptOptions<Name extends string> {
+  type: 'confirm'
+  name: Name
+  message?: string
+  initial?: boolean
+}
+
+export type PromptOptions<Name extends string, Value> =
+  | SelectPromptOptions<Name, Value>
+  | SearchPromptOptions<Name, Value>
+  | GridPromptOptions<Name, Value>
+  | TextPromptOptions<Name>
+  | ConfirmPromptOptions<Name>
+
 type GridChoice = {
   name: string
   value: unknown
 }
 
-function shouldOfferBack(message: string): boolean {
+const GOBACK_SENTINEL = '__GOBACK__'
+
+function shouldOfferBack(message: string, explicitAllowBack?: boolean): boolean {
+  if (explicitAllowBack !== undefined) return explicitAllowBack
   return /esc|back|quay lại|thoát/i.test(message)
 }
 
@@ -76,7 +129,7 @@ function mapChoices(choices: PromptChoice[], includeBack: boolean) {
   if (includeBack && !hasBackChoice) {
     mapped.push({
       name: uiText.muted(`${glyphs.back} Quay lại`),
-      value: '__GOBACK__',
+      value: GOBACK_SENTINEL as any,
       description: 'Trở về màn hình trước'
     })
   }
@@ -269,8 +322,8 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
   })
 }
 
-export default async function prompts<Name extends string, Value>(
-  options: any
+export default async function prompts<Name extends string, Value = any>(
+  options: PromptOptions<Name, Value>
 ): Promise<PromptResult<Name, Value>> {
   const ac = new AbortController()
 
@@ -296,7 +349,7 @@ export default async function prompts<Name extends string, Value>(
 
     if (options.type === 'select') {
       const message = normalizeMessage(options.message || 'Chọn')
-      const includeBack = shouldOfferBack(options.message || '')
+      const includeBack = shouldOfferBack(options.message || '', options.allowBack)
       const choices = mapChoices(options.choices || [], includeBack)
 
       const result = await select({
@@ -319,13 +372,13 @@ export default async function prompts<Name extends string, Value>(
         } as any
       }, { signal: ac.signal, clearPromptOnDone: true } as any)
 
-      if (result === '__GOBACK__') return {}
+      if (result === GOBACK_SENTINEL) return {}
       return { [options.name]: result } as PromptResult<Name, Value>
     }
 
     if (options.type === 'search') {
       const message = normalizeMessage(options.message || 'Tìm')
-      const includeBack = shouldOfferBack(options.message || '')
+      const includeBack = shouldOfferBack(options.message || '', options.allowBack)
       const baseChoices = mapChoices(options.choices || [], includeBack).filter((choice: any) => !(choice instanceof Separator))
 
       const result = await search({
@@ -354,7 +407,7 @@ export default async function prompts<Name extends string, Value>(
         } as any
       }, { signal: ac.signal, clearPromptOnDone: true } as any)
 
-      if (result === '__GOBACK__') return {}
+      if (result === GOBACK_SENTINEL) return {}
       return { [options.name]: result } as PromptResult<Name, Value>
     }
 

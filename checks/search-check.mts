@@ -7,7 +7,7 @@ import type { AnimeSearchResult } from '../scrapers/base'
 
 const result = (id: string, title: string, titleAlt?: string): AnimeSearchResult => ({
   id,
-  source: 'check',
+  source: 'animevietsub',
   title,
   titleAlt,
 })

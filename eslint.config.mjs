@@ -60,12 +60,15 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-require-imports': 'off',
-      '@typescript-eslint/no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' },
+      ],
       'no-control-regex': 'off',
-      'no-empty': 'off',
-      'no-useless-assignment': 'off',
+      'no-empty': ['warn', { allowEmptyCatch: true }],
+      'no-useless-assignment': 'warn',
       'preserve-caught-error': 'off',
-      'prefer-const': 'off',
+      'prefer-const': 'warn',
     },
   },
   {
