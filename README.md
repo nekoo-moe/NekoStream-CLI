@@ -67,21 +67,34 @@ npm install -g nekostream@latest   # cập nhật
 
 ## Kiến trúc
 
-```
+```text
 nekostream
 ├── cli/                     Tầng giao diện — menu, flow, theme, feedback
-│   ├── menus/               Mỗi menu là một module độc lập
-│   └── flows/               Luồng nghiệp vụ: tìm, xem, đăng nhập
-├── scrapers/                Tầng dữ liệu
-│   ├── providers/           animevietsub · anime47 · animehay
-│   ├── anilist-api.ts       Metadata (có rate limiting)
-│   └── auth-service.ts      Đăng nhập & session
+│   ├── menus/               Module độc lập cho từng menu (home, settings, history)
+│   └── flows/               Luồng nghiệp vụ: anime-flow, auth-flow, provider-lists
+├── scrapers/                Tầng dữ liệu & trích xuất
+│   ├── providers/           animevietsub/ · anime47/ · animehay.ts
+│   │   ├── <provider>/parsers/    Cheerio DOM parsers thuần túy (testable offline)
+│   │   └── <provider>/streams/    Trích xuất luồng video & server parsers
+│   ├── auth/                Tầng xác thực & quản lý phiên
+│   │   ├── animevietsub/    Đăng nhập & danh sách theo dõi
+│   │   ├── anime47/         Đăng nhập JWT & client REST API
+│   │   └── auth-session-service.ts  Quản lý trạng thái phiên
+│   ├── auth-service.ts      Facade tương thích ngược cho Auth
+│   ├── http-client.ts       Throttle theo domain, timeout controller, backoff
+│   ├── adblock-policy.ts    Bộ quy tắc chặn quảng cáo, popup và ad network
+│   ├── html-utils.ts        Giải mã HTML, chuẩn hóa URL, phân loại timeout
+│   └── errors.ts            Bảng mã lỗi chuẩn hóa (ProviderUnavailableError, ...)
+├── player-policy.ts         Cô lập host trình phát, kiểm tra payload & ad rules
+├── player-main.js           Electron main process phát video
+├── webview-preload.js       Preload cho <webview> phát video (sandboxing)
+├── storage.ts               Lưu trữ mã hóa AES-256-GCM (settings, history, session)
 ├── provider-types.ts        Discriminated union — nguồn sự thật về provider
-├── storage.ts               Settings · history · auth session (mã hoá)
-├── player-main.js           Electron main process
-├── webview-preload.js       Preload cho <webview> phát video
-└── checks/                  Test offline chạy trên HTML fixture đã commit
-``
+└── checks/                  6 bộ test suites chạy hoàn toàn offline
+```
+
+Chi tiết xem tại [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ---
 
 ## Phát triển
@@ -89,10 +102,15 @@ nekostream
 ```bash
 npm install
 npm start          # chạy bản dev
-npm run check      # lint → typecheck → test → build → pack:check
+npm run check      # lint → typecheck → test (6 suites) → build → pack:check
 ```
 
-`npm run check` là cổng duy nhất. Mọi thay đổi phải qua nó trước khi commit.
+`npm run check` là cổng kiểm thử duy nhất. Mọi thay đổi phải vượt qua:
+1. **ESLint**: 0 cảnh báo (`--max-warnings 0`).
+2. **TypeScript**: `tsc --noEmit` chế độ strict.
+3. **6 Offline Test Suites**: `search-check`, `parser-check` (HTML fixtures), `domain-check`, `storage-check`, `scraping-check`, `player-check`.
+4. **Clean Build**: Xóa và biên dịch sạch vào `dist/`.
+5. **Package Check**: Đảm bảo đủ 70 runtime assets trong npm tarball.
 
 <details>
 <summary><b>Gỡ lỗi</b></summary>
@@ -127,7 +145,7 @@ Tool này **không** nằm trong `npm test`: nó cần mạng, còn test thì ph
 
 Repo này hoan nghênh cả hai loại đóng góp:
 
-- **Code** — đọc [CLEANUP_PLAN.md](CLEANUP_PLAN.md) trước; các phase còn lại đã mô tả kèm thứ tự và lý do. PR nhỏ, một scope, giữ `npm run check` xanh.
+- **Code** — đọc [CONTRIBUTING.md](CONTRIBUTING.md) và [CLEANUP_PLAN.md](CLEANUP_PLAN.md) trước; PR nhỏ, một scope, giữ `npm run check` xanh.
 - **Phản biện đánh giá** — nếu bạn cho rằng [CODE_ASSESSMENT.md](CODE_ASSESSMENT.md) chấm sai hoặc bỏ sót một vấn đề, hãy mở issue. Một case study bị phản biện có giá trị hơn một case study được đồng thuận.
 
 ---

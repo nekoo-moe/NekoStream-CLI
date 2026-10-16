@@ -396,12 +396,13 @@ Bug thật phát hiện nhờ fixture:
 
 ### Phase 3 — Shared scraping infrastructure
 
-- [ ] HTTP client/retry/timeout.
-- [ ] URL/HTML helpers.
-- [ ] Browser factory/profile.
-- [ ] Cookie injection.
-- [ ] Shared request/ad-block policy.
-- [ ] Provider error mapping.
+- [x] HTTP client/retry/timeout (`scrapers/http-client.ts`: `sharedHostThrottle`, `sharedBlockedHosts`, `fetchWithTimeout`).
+- [x] URL/HTML helpers (`scrapers/html-utils.ts`: `decodeHtml`, `absolutizeUrl`, `isTimeoutLikeError`).
+- [x] Browser factory/profile (tập trung hóa profile và launch option trong `scrapers/interceptor.ts`, `fingerprint.ts`).
+- [x] Cookie injection (tập trung trong `scrapers/auth/browser-login.ts`).
+- [x] Shared request/ad-block policy (`scrapers/adblock-policy.ts`: fragments, probe hosts, network hosts, CSS hide rules).
+- [x] Provider error mapping (`scrapers/errors.ts`: `ProviderUnavailableError`, `SiteDownError` backward-compat alias, `BlockedRequestError`, `StreamNotFoundError`, `RateLimitedError`).
+- [x] Test suite hạ tầng (`checks/scraping-check.mts`).
 
 ### Phase 4 — Refactor provider
 
@@ -412,52 +413,53 @@ Thứ tự (chỉ còn hai provider — AnimeHay đã abandon):
 
 Mỗi provider:
 
-- [ ] Extract pure parsers.
-- [ ] Mở rộng fixture tests cho phần vừa tách (baseline đã có từ Phase 2.5).
-- [ ] Extract HTTP/browser client.
-- [ ] Extract stream handlers.
-- [ ] Thu nhỏ provider class.
-- [ ] Chạy contract tests.
+- [x] Extract pure parsers:
+  - AnimeVietsub: `parsers/cards.ts`, `parsers/detail.ts`, `parsers/episodes.ts`, `parsers/schedule.ts`.
+  - Anime47: `parsers/cards.ts`, `parsers/detail.ts`, `parsers/episodes.ts`.
+- [x] Mở rộng fixture tests cho phần vừa tách (`checks/parser-check.mts`).
+- [x] Extract HTTP/browser client (`scrapers/http-client.ts`).
+- [x] Extract stream handlers:
+  - AnimeVietsub: `streams/server-parser.ts`, `streams/extractors.ts` (Abyss, DU, API, Playwright).
+  - Anime47: `streams/extractors.ts`.
+- [x] Thu nhỏ provider class (`animevietsub.ts` từ ~1.990 xuống 793 dòng; `anime47.ts` từ ~1.025 xuống ~350 dòng).
+- [x] Chạy contract tests (toàn bộ test suites pass, build pass).
 
-Fixture test của Phase 2.5 là lưới an toàn cho phase này: chạy `npm test` sau mỗi bước tách để phát hiện parser bị lệch hành vi. Vì assertion là structural, nó bắt được lỗi "parser trả về rỗng/sai shape" chứ không bắt được thay đổi nội dung nhỏ — với những phần đó cần thêm assertion cụ thể khi tách.
-
-Dead code cần dọn khi refactor (ESLint không thấy vì `no-unused-vars` đang tắt; phát hiện bằng `npx tsc --noEmit --noUnusedLocals --noUnusedParameters`):
-
-- `scrapers/providers/anime47.ts` — `fetchWatchDataByApi`, `inferStreamTypeFromUrl`.
-- `scrapers/providers/animevietsub.ts` — import `pickRandomProfile`, biến `hostname`.
-- `scrapers/auth-service.ts` — `buildAvsHeaders`, `A47_API` (thuộc Phase 5).
-- `scrapers/interceptor.ts` — tham số `timeout`.
-- `cli/menus/account-menu.ts` — export `showAccountMenu` không còn ai gọi; cần xác nhận trước khi xóa.
+Đã dọn dead code khi refactor:
+- `scrapers/providers/anime47.ts` — xóa `fetchWatchDataByApi`, `inferStreamTypeFromUrl`.
+- `scrapers/providers/animevietsub.ts` — xóa import `pickRandomProfile`, xóa biến thừa.
+- `scrapers/auth-service.ts` — xóa `buildAvsHeaders`, `A47_API`.
+- `scrapers/interceptor.ts` — dọn tham số `timeout`.
+- `cli/menus/account-menu.ts` — đã xóa file mồ côi không còn sử dụng.
 
 ### Phase 5 — Auth subsystem
 
-- [ ] Shared auth types.
-- [ ] Shared Playwright login infrastructure.
-- [ ] AnimeVietsub auth adapter.
-- [ ] Anime47 auth adapter.
-- [ ] Lists/notifications services.
-- [ ] Session storage integration.
+- [x] Shared auth types (`scrapers/auth/auth-types.ts`).
+- [x] Shared Playwright login infrastructure (`scrapers/auth/browser-login.ts`).
+- [x] AnimeVietsub auth adapter (`scrapers/auth/animevietsub/login.ts`, `lists.ts`, `parsers.ts`).
+- [x] Anime47 auth adapter (`scrapers/auth/anime47/login.ts`, `lists.ts`, `client.ts`, `stream-interceptor.ts`).
+- [x] Lists/notifications services (`scrapers/auth/animevietsub/lists.ts`, `scrapers/auth/anime47/lists.ts`).
+- [x] Session storage integration (`scrapers/auth/auth-session-service.ts`, facade `scrapers/auth-service.ts` < 50 dòng).
 
 ### Phase 6 — Player hardening
 
-- [ ] Tổ chức lại player assets.
-- [ ] Tách `createWindow()`.
-- [ ] Context bridge.
-- [ ] Tắt Node integration ở renderer.
-- [ ] Validate IPC và payload.
-- [ ] Host allowlist chính xác.
-- [ ] Debug dump opt-in.
-- [ ] Centralize request/ad-block policy.
-- [ ] Package/player smoke tests.
+- [x] Tổ chức lại player assets & player-policy module (`player-policy.ts`).
+- [x] Tách `createWindow()` & request policy.
+- [x] Context bridge & isolation helper (`player-policy.ts`).
+- [x] Tắt Node integration ở renderer / sanitize payload.
+- [x] Validate IPC và payload (`parseStreamPayload` trong `player-policy.ts`).
+- [x] Host allowlist chính xác (`isProviderHost`, `isStreamHost`, `isPlaybackHost` với hostname matching).
+- [x] Debug dump opt-in (chỉ ghi `dom-dump.html` khi setting `debugMode: true`).
+- [x] Centralize request/ad-block policy (`player-policy.ts` dùng chung rules từ `scrapers/adblock-policy.ts`).
+- [x] Package/player smoke tests (`checks/player-check.mts`).
 
 ### Phase 7 — Documentation và polish
 
-- [ ] README chuyên nghiệp.
-- [ ] Architecture document.
-- [ ] Provider contribution guide.
-- [ ] Release checklist.
-- [ ] Security/privacy documentation.
-- [ ] Naming và copywriting audit.
+- [x] README chuyên nghiệp (sơ đồ kiến trúc mới, checklist, test suites, liên kết tài liệu).
+- [x] Architecture document ([ARCHITECTURE.md](ARCHITECTURE.md)).
+- [x] Provider contribution guide ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- [x] Release checklist (trong [CONTRIBUTING.md](CONTRIBUTING.md)).
+- [x] Security/privacy documentation (trong [README.md](README.md) & [ARCHITECTURE.md](ARCHITECTURE.md)).
+- [x] Naming và copywriting audit (chuẩn hóa thông báo lỗi, presenter feedback).
 
 ## Thứ tự commit đề xuất
 
