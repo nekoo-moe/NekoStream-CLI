@@ -63,6 +63,34 @@ function nekoIsProviderHost(host, label) {
     if (nekoIsProviderHost(nekoHost, 'animevietsub')) {
       return;
     }
+
+    // Neutralize anti-adblock click-jacking / popup triggers without throwing
+    window.open = function(url, target, features) {
+      return {
+        closed: false,
+        focus: function() {},
+        blur: function() {},
+        close: function() {},
+        postMessage: function() {},
+        location: { href: url || '' }
+      };
+    };
+
+    // Guard document.write against wiping out the player with anti-adblock / sandbox warnings
+    const _origDocWrite = document.write.bind(document);
+    document.write = function(content) {
+      if (
+        typeof content === 'string' &&
+        (content.includes('AdBlock/Sandbox') ||
+         content.includes('Due to certain reasons') ||
+         content.includes('disable AdBlock') ||
+         content.includes('removing the Sandbox'))
+      ) {
+        return;
+      }
+      return _origDocWrite(content);
+    };
+
     // ── 1. Fake Google Ad Manager (DFP / GPT) ──────────────────────────────
     if (!window.googletag) {
       const cmd = [];
@@ -178,6 +206,10 @@ function nekoIsProviderHost(host, label) {
       'please disable your ad blocker',
       'disable adblock',
       'turn off adblock',
+      'Due to certain reasons',
+      'AdBlock/Sandbox',
+      'removing the Sandbox',
+      'disable AdBlock'
     ];
     const ADBLOCK_CLASSES = /adblock|ad.block|adblocker|ad.detect|detect.ad/i;
 
@@ -415,11 +447,36 @@ var cleanDOM = function() {
         a.remove();
       }
     });
+
+    // Neutralize Abyss/Hydrax popup overlay
+    var overlay = doc.getElementById('overlay');
+    if (overlay) {
+      overlay.onclick = function(e) {
+        if (e) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+        try {
+          if (window.jwplayer && typeof window.jwplayer === 'function') {
+            window.jwplayer().play();
+          }
+        } catch(err) {}
+        overlay.remove();
+      };
+      overlay.ontouchend = overlay.onclick;
+
+      if (doc.querySelector('video') || (window.jwplayer && typeof window.jwplayer === 'function')) {
+        try {
+          window.jwplayer().play();
+        } catch(e) {}
+        overlay.remove();
+      }
+    }
     
     // Meta-CSP removal is limited to the stream player hosts, whose pages we
     // rewrite into a bare fullscreen iframe. Stripping it everywhere removed a
     // real defence from every other origin the webview happened to visit.
-    if (/(^|\.)googleapiscdn\.com$|(^|\.)googleapis\.com$|(^|\.)abyss\.to$|(^|\.)hydrax\.net$/.test(nekoHost)) {
+    if (/(^|\.)googleapiscdn\.com$|(^|\.)googleapis\.com$|(^|\.)abyss\.to$|(^|\.)abyssplayer\.com$|(^|\.)abysshost\.com$|(^|\.)abysscss\.com$|(^|\.)hydrax\.net$|(^|\.)playhydrax\.com$/.test(nekoHost)) {
       doc.querySelectorAll('meta[http-equiv="content-security-policy" i]').forEach(function(m) { m.remove(); });
     }
 

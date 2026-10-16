@@ -13,7 +13,13 @@ export const PROVIDER_LABELS = ['animevietsub', 'anime47', 'animehay'] as const
 export const STREAM_HOSTS = [
   'abyss.to',
   'abysscdn.com',
+  'abyssplayer.com',
+  'abysshost.com',
+  'abysscss.com',
   'hydrax.net',
+  'playhydrax.com',
+  'short.ink',
+  'iamcdn.net',
   'googleapiscdn.com',
   'googleapis.com',
   'gstatic.com',

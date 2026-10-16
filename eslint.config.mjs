@@ -48,6 +48,7 @@ export default tseslint.config(
       '.data/**',
       '.claude/**',
       'DESIGN.md',
+      'webview-preload-temp.js',
     ],
   },
   eslint.configs.recommended,

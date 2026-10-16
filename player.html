@@ -298,6 +298,7 @@
                     f.id = '__neko_player__';
                     f.src = ${streamUrl};
                     f.setAttribute('allowfullscreen','true');
+                    f.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
                     document.body.appendChild(f);
                     console.log('[Injected] Google Player iframe appended:', f.src);
                     return true;

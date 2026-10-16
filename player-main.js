@@ -65,7 +65,13 @@ const PROVIDER_LABELS = playerPolicy?.PROVIDER_LABELS || ['animevietsub', 'anime
 const STREAM_HOSTS = playerPolicy?.STREAM_HOSTS || [
   'abyss.to',
   'abysscdn.com',
+  'abyssplayer.com',
+  'abysshost.com',
+  'abysscss.com',
   'hydrax.net',
+  'playhydrax.com',
+  'short.ink',
+  'iamcdn.net',
   'googleapiscdn.com',
   'googleapis.com',
   'gstatic.com',
@@ -461,7 +467,40 @@ function createWindow() {
             if (window.__neko_cleaner_active__) return;
             window.__neko_cleaner_active__ = true;
 
-            // --- CSS block ---
+            // --- 1. Neutralize window.open to prevent popup blockers from throwing on .focus() ---
+            // Anti-adblock scripts on Abyss/Hydrax catch .focus() TypeError on blocked windows to trigger
+            // "Due to certain reasons (AdBlock/Sandbox), ads are not being displayed..."
+            try {
+              window.open = function(url) {
+                return {
+                  closed: false,
+                  focus: function() {},
+                  blur: function() {},
+                  close: function() {},
+                  postMessage: function() {},
+                  location: { href: url || '' }
+                };
+              };
+            } catch(e) {}
+
+            // --- 2. Prevent anti-adblock document.write from wiping out the player ---
+            try {
+              const _origDocWrite = document.write.bind(document);
+              document.write = function(content) {
+                if (
+                  typeof content === 'string' &&
+                  (content.includes('AdBlock/Sandbox') ||
+                   content.includes('Due to certain reasons') ||
+                   content.includes('disable AdBlock') ||
+                   content.includes('removing the Sandbox'))
+                ) {
+                  return;
+                }
+                return _origDocWrite(content);
+              };
+            } catch(e) {}
+
+            // --- 3. CSS block ---
             if (!document.getElementById('__neko_adblock__')) {
               const style = document.createElement('style');
               style.id = '__neko_adblock__';
@@ -478,33 +517,35 @@ function createWindow() {
               (document.head || document.documentElement).appendChild(style);
             }
 
-            // --- DOM cleaner ---
+            // --- 4. DOM cleaner ---
             const AD_TEXTS = ['Đóng quảng cáo', 'Đóng và xem tiếp', 'Quảng cáo'];
-            // Specific gambling-brand fragments only. Bare 'bet' and 'game'
-            // used to be in this list and removed unrelated player controls.
             const AD_SRCS  = ['in88', 'quayhu', 'nohu', '188bet', 'kubet', 'w88', 'fun88', 'sin88'];
 
             const clean = () => {
               try {
-                // Bypass Abyss popup click-jacking by rewriting the overlay click event
-                if (window.abyssConfig || document.onclick || document.ontouchend) {
-                  if (document.onclick !== null || document.ontouchend !== null) {
-                    document.onclick = null;
-                    document.ontouchend = null;
-                    const overlay = document.getElementById('overlay');
-                    if (overlay) {
-                      overlay.onclick = (e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        if (window.jwplayer && typeof window.jwplayer === 'function') {
-                          try {
-                            window.jwplayer().play();
-                          } catch(err) {}
-                        }
-                        overlay.remove();
-                      };
-                      overlay.ontouchend = overlay.onclick;
+                // Bypass Abyss/Hydrax popup click-jacking by rewriting the overlay click event
+                const overlay = document.getElementById('overlay');
+                if (overlay) {
+                  overlay.onclick = (e) => {
+                    if (e) {
+                      e.stopPropagation();
+                      e.preventDefault();
                     }
+                    if (window.jwplayer && typeof window.jwplayer === 'function') {
+                      try {
+                        window.jwplayer().play();
+                      } catch(err) {}
+                    }
+                    overlay.remove();
+                  };
+                  overlay.ontouchend = overlay.onclick;
+
+                  // Auto-remove overlay if player is active
+                  if (document.querySelector('video') || (window.jwplayer && typeof window.jwplayer === 'function')) {
+                    try {
+                      window.jwplayer().play();
+                    } catch(e) {}
+                    overlay.remove();
                   }
                 }
 
@@ -559,9 +600,13 @@ function createWindow() {
 
     guestWebContents.on('frame-created', (e, details) => {
       const frame = details.frame
+      injectIntoFrame(frame)
       setTimeout(() => {
         injectIntoFrame(frame)
-      }, 500)
+      }, 300)
+      setTimeout(() => {
+        injectIntoFrame(frame)
+      }, 1000)
     })
   })
 
