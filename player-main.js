@@ -44,15 +44,25 @@ let mainWindow = null
 
 // ── Host allowlists ──────────────────────────────────────────────────────────
 
+function getPlayerPolicy() {
+  try {
+    return require('./dist/player-policy')
+  } catch {
+    return null
+  }
+}
+
+const playerPolicy = getPlayerPolicy()
+
 /**
  * Registrable labels of the providers we ship. Matched against the
  * second-to-last hostname segment so that `cdn.animevietsub.site` passes while
  * `animevietsub.attacker.example` does not.
  */
-const PROVIDER_LABELS = ['animevietsub', 'anime47', 'animehay']
+const PROVIDER_LABELS = playerPolicy?.PROVIDER_LABELS || ['animevietsub', 'anime47', 'animehay']
 
 /** Hosts that legitimately serve player pages and video segments. */
-const STREAM_HOSTS = [
+const STREAM_HOSTS = playerPolicy?.STREAM_HOSTS || [
   'abyss.to',
   'abysscdn.com',
   'hydrax.net',
@@ -63,31 +73,39 @@ const STREAM_HOSTS = [
   '127.0.0.1'
 ]
 
-function hostnameOf(url) {
-  try {
-    return new URL(url).hostname.toLowerCase()
-  } catch {
-    return ''
+const hostnameOf =
+  playerPolicy?.hostnameOf ||
+  function hostnameOf(url) {
+    try {
+      return new URL(url).hostname.toLowerCase()
+    } catch {
+      return ''
+    }
   }
-}
 
 /** True when hostname equals one of `hosts` or is a subdomain of one. */
-function hostMatches(hostname, hosts) {
-  if (!hostname) return false
-  return hosts.some((h) => hostname === h || hostname.endsWith('.' + h))
-}
+const hostMatches =
+  playerPolicy?.hostMatches ||
+  function hostMatches(hostname, hosts) {
+    if (!hostname) return false
+    return hosts.some((h) => hostname === h || hostname.endsWith('.' + h))
+  }
 
 /** True when the registrable label of `hostname` is a known provider. */
-function isProviderHost(hostname) {
-  if (!hostname) return false
-  const parts = hostname.split('.')
-  if (parts.length < 2) return false
-  return PROVIDER_LABELS.includes(parts[parts.length - 2])
-}
+const isProviderHost =
+  playerPolicy?.isProviderHost ||
+  function isProviderHost(hostname) {
+    if (!hostname) return false
+    const parts = hostname.split('.')
+    if (parts.length < 2) return false
+    return PROVIDER_LABELS.includes(parts[parts.length - 2])
+  }
 
-function isStreamHost(hostname) {
-  return hostMatches(hostname, STREAM_HOSTS)
-}
+const isStreamHost =
+  playerPolicy?.isStreamHost ||
+  function isStreamHost(hostname) {
+    return hostMatches(hostname, STREAM_HOSTS)
+  }
 
 // ── IPC ──────────────────────────────────────────────────────────────────────
 
@@ -132,97 +150,98 @@ ipcMain.on('player:toggle-maximize', (event) => {
  * auth tokens are sent — so it is validated as untrusted input rather than
  * spread straight into the request handlers.
  */
-function parseStreamPayload(encoded) {
-  let parsed
-  try {
-    parsed = JSON.parse(Buffer.from(encoded, 'base64').toString('utf-8'))
-  } catch (err) {
-    throw new Error('Stream payload is not valid base64 JSON: ' + err.message)
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Stream payload must be a JSON object')
-  }
-  if (typeof parsed.url !== 'string' || !/^https?:\/\//i.test(parsed.url)) {
-    throw new Error('Stream payload is missing an http(s) url')
-  }
-
-  // Only string-valued headers survive, and only the three we actually inject.
-  const headers = {}
-  const source = parsed.headers && typeof parsed.headers === 'object' ? parsed.headers : {}
-  for (const name of ['Referer', 'Origin', 'User-Agent']) {
-    if (typeof source[name] === 'string' && source[name]) headers[name] = source[name]
-  }
-
-  const localStorageState = {}
-  if (parsed.localStorageState && typeof parsed.localStorageState === 'object') {
-    for (const [k, v] of Object.entries(parsed.localStorageState)) {
-      if (typeof v === 'string') localStorageState[k] = v
+const parseStreamPayload =
+  playerPolicy?.parseStreamPayload ||
+  function parseStreamPayload(encoded) {
+    let parsed
+    try {
+      parsed = JSON.parse(Buffer.from(encoded, 'base64').toString('utf-8'))
+    } catch (err) {
+      throw new Error('Stream payload is not valid base64 JSON: ' + err.message)
     }
-  }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Stream payload must be a JSON object')
+    }
+    if (typeof parsed.url !== 'string' || !/^https?:\/\//i.test(parsed.url)) {
+      throw new Error('Stream payload is missing an http(s) url')
+    }
 
-  return { ...parsed, url: parsed.url, headers, localStorageState }
-}
+    // Only string-valued headers survive, and only the three we actually inject.
+    const headers = {}
+    const source = parsed.headers && typeof parsed.headers === 'object' ? parsed.headers : {}
+    for (const name of ['Referer', 'Origin', 'User-Agent']) {
+      if (typeof source[name] === 'string' && source[name]) headers[name] = source[name]
+    }
+
+    const localStorageState = {}
+    if (parsed.localStorageState && typeof parsed.localStorageState === 'object') {
+      for (const [k, v] of Object.entries(parsed.localStorageState)) {
+        if (typeof v === 'string') localStorageState[k] = v
+      }
+    }
+
+    return { ...parsed, url: parsed.url, headers, localStorageState }
+  }
 
 // ── Ad blocking ──────────────────────────────────────────────────────────────
 
 /**
  * Gambling / popunder ad networks, matched against the *hostname* only.
- *
- * Previously this list was matched with `url.includes()` and contained the bare
- * tokens 'bet' and 'game', which blocked any URL containing those three or four
- * letters anywhere — including legitimate paths like `/api/betterQuality` or
- * `?game=...`. Keep entries specific enough to be a hostname fragment.
  */
-const AD_HOST_FRAGMENTS = [
-  'in88',
-  'quayhu',
-  'nohu',
-  'bet188',
-  '188bet',
-  'w88',
-  'fun88',
-  'm88',
-  'fb88',
-  'bk8',
-  'cmd368',
-  'letou',
-  'vwin',
-  'lixi88',
-  'loto188',
-  'kubet',
-  'ku-bet',
-  'thabet',
-  'tha-bet',
-  'ae888',
-  'fi88',
-  '12bet',
-  'sin88',
-  'popunder',
-  'pop-under',
-  'popads',
-  'popcash',
-  'histats.com',
-  'clickadu',
-  'exoclick',
-  'juicyads',
-  'adsterra',
-  'adskeeper',
-  'mgid.com',
-  'ad-maven',
-  'onclickads',
-  'propellerads',
-  'adsco.re',
-  'adscore',
-  'decafeligiblyhad.com',
-  'morphify.net'
-]
+const AD_HOST_FRAGMENTS =
+  playerPolicy?.AD_HOST_FRAGMENTS || [
+    'in88',
+    'quayhu',
+    'nohu',
+    'bet188',
+    '188bet',
+    'w88',
+    'fun88',
+    'm88',
+    'fb88',
+    'bk8',
+    'cmd368',
+    'letou',
+    'vwin',
+    'lixi88',
+    'loto188',
+    'kubet',
+    'ku-bet',
+    'thabet',
+    'tha-bet',
+    'ae888',
+    'fi88',
+    '12bet',
+    'sin88',
+    'popunder',
+    'pop-under',
+    'popads',
+    'popcash',
+    'histats.com',
+    'clickadu',
+    'exoclick',
+    'juicyads',
+    'adsterra',
+    'adskeeper',
+    'mgid.com',
+    'ad-maven',
+    'onclickads',
+    'propellerads',
+    'adsco.re',
+    'adscore',
+    'decafeligiblyhad.com',
+    'morphify.net'
+  ]
 
 /** Ad probes the provider itself fetches to detect adblockers. */
-const AD_PROBE_HOSTS = ['doubleclick.net', 'googleads.g.doubleclick.net', 'googlesyndication.com']
+const AD_PROBE_HOSTS =
+  playerPolicy?.AD_PROBE_HOSTS || ['doubleclick.net', 'googleads.g.doubleclick.net', 'googlesyndication.com']
 
-function isIntrusiveAdHost(hostname) {
-  return AD_HOST_FRAGMENTS.some((fragment) => hostname.includes(fragment))
-}
+const isIntrusiveAdHost =
+  playerPolicy?.isIntrusiveAdHost ||
+  function isIntrusiveAdHost(hostname) {
+    return AD_HOST_FRAGMENTS.some((fragment) => hostname.includes(fragment))
+  }
 
 // ── Window ───────────────────────────────────────────────────────────────────
 
@@ -250,7 +269,9 @@ function createWindow() {
     .filter(Boolean)
 
   const isPlaybackHost = (hostname) =>
-    isProviderHost(hostname) || isStreamHost(hostname) || payloadHosts.includes(hostname)
+    playerPolicy
+      ? playerPolicy.isPlaybackHost(hostname, payloadHosts)
+      : isProviderHost(hostname) || isStreamHost(hostname) || payloadHosts.includes(hostname)
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -561,46 +582,24 @@ function createWindow() {
  * stay in sync — the format is documented there. Unifying them behind one
  * shared module is Phase 6 work.
  */
+function getDecryptPayload() {
+  try {
+    const { decryptPayload } = require('./dist/storage')
+    return decryptPayload
+  } catch {
+    return null
+  }
+}
+
 function injectStoredCookies(sessions) {
-  const crypto = require('crypto')
   const authSessionsFile = path.join(DATA_DIR, 'auth-sessions.json')
 
   if (!fs.existsSync(authSessionsFile)) return
 
   try {
     const parsed = JSON.parse(fs.readFileSync(authSessionsFile, 'utf-8'))
-
-    const seed = `nekostream-cli:${os.hostname()}:${os.userInfo().username}:auth-v1`
-    const key = crypto.createHash('sha256').update(seed).digest()
-
-    const decrypt = (encoded) => {
-      if (typeof encoded !== 'string') return null
-      try {
-        // AES-256-GCM (current format). The auth tag is verified, so a tampered
-        // file fails closed instead of yielding attacker-chosen cookies.
-        if (encoded.startsWith('gcm1:')) {
-          const [ivHex, tagHex, encryptedB64] = encoded.slice(5).split(':')
-          if (!ivHex || !tagHex || !encryptedB64) return null
-          const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'))
-          decipher.setAuthTag(Buffer.from(tagHex, 'hex'))
-          return Buffer.concat([
-            decipher.update(Buffer.from(encryptedB64, 'base64')),
-            decipher.final()
-          ]).toString('utf8')
-        }
-        // Legacy AES-256-CBC records. The old 'plain:' base64 escape hatch is
-        // rejected on purpose: it let anyone downgrade the file to plaintext.
-        const [ivHex, encryptedB64] = encoded.split(':')
-        if (!ivHex || !encryptedB64) return null
-        const decipher = crypto.createDecipheriv('aes-256-cbc', key, Buffer.from(ivHex, 'hex'))
-        return Buffer.concat([
-          decipher.update(Buffer.from(encryptedB64, 'base64')),
-          decipher.final()
-        ]).toString('utf8')
-      } catch {
-        return null
-      }
-    }
+    const decrypt = getDecryptPayload()
+    if (!decrypt) return
 
     for (const encoded of Object.values(parsed)) {
       const decrypted = decrypt(encoded)
