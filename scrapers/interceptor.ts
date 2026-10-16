@@ -263,7 +263,7 @@ export async function extractVideoFromJS(page: Page): Promise<string[]> {
  */
 export async function waitForVideoSource(page: Page, timeout: number = 10000): Promise<string | null> {
   try {
-    const source = await page.evaluate(() => {
+    const source = await page.evaluate((timeoutMs: number) => {
       return new Promise<string | null>((resolve) => {
         const checkVideo = () => {
           const video = document.querySelector('video')
@@ -295,9 +295,9 @@ export async function waitForVideoSource(page: Page, timeout: number = 10000): P
         setTimeout(() => {
           observer.disconnect()
           resolve(null)
-        }, 10000)
+        }, timeoutMs)
       })
-    })
+    }, timeout)
     
     return source
   } catch (error) {

@@ -1,8 +1,10 @@
 // Base scraper interface for all anime sources
 
+import type { ProviderId } from '../provider-types'
+
 export interface AnimeSearchResult {
   id: string
-  source: string
+  source: ProviderId
   title: string
   titleAlt?: string
   thumbnail?: string
@@ -27,7 +29,7 @@ export interface DailySchedule {
 
 export interface AnimeDetail {
   id: string
-  source: string
+  source: ProviderId
   title: string
   titleAlt?: string
   thumbnail?: string
@@ -57,7 +59,7 @@ export interface Episode {
   number: number
   title?: string
   thumbnail?: string
-  source?: string
+  source?: ProviderId
   // Additional metadata
   dataHash?: string
   href?: string
@@ -68,14 +70,14 @@ export interface VideoServer {
   embedUrl: string
   quality?: string
   type?: string  // 'iframe', 'hls', 'api', 'embed', etc.
-  source?: string
+  source?: ProviderId
 }
 
 export interface StreamInfo {
   url: string
   type: 'hls' | 'mp4' | 'dash' | 'iframe'
   quality: string
-  provider?: string
+  provider?: ProviderId
   headers?: Record<string, string>
   qualities?: Array<{
     url: string
@@ -123,7 +125,7 @@ export abstract class BaseScraper {
     // /xem-phim/anime-name.html -> anime-name
     
     // Remove trailing slash and .html
-    let cleanUrl = url.replace(/\.html$/, '').replace(/\/$/, '')
+    const cleanUrl = url.replace(/\.html$/, '').replace(/\/$/, '')
     
     // Extract the path component
     const pathMatch = cleanUrl.match(/\/phim\/([^/]+)/)

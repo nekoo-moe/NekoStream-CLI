@@ -195,28 +195,6 @@ export class AniListApiService {
   private rateLimitReset = 0
   private requestQueue: Promise<void> = Promise.resolve()
 
-  private transformUrlsInObject(obj: any): any {
-    if (!obj) return obj
-    if (typeof obj === 'string') {
-      // Transform AniList CDN URLs to go through our image proxy
-      if (obj.startsWith('https://s4.anilist.co') || 
-          obj.startsWith('https://media.anilist.co')) {
-        return `nekostream-image://proxy?url=${encodeURIComponent(obj)}`
-      }
-      return obj
-    }
-    if (Array.isArray(obj)) {
-      return obj.map((item: any) => this.transformUrlsInObject(item))
-    }
-    if (typeof obj === 'object') {
-      const result: any = {}
-      for (const key of Object.keys(obj)) {
-        result[key] = this.transformUrlsInObject(obj[key])
-      }
-      return result
-    }
-    return obj
-  }
 
   async graphqlRequest<T>(
     query: string,
@@ -281,8 +259,7 @@ export class AniListApiService {
             throw new Error(`AniList API error: ${response.status}`)
           }
 
-          const rawJson = await response.json()
-          const json = this.transformUrlsInObject(rawJson)
+          const json = (await response.json()) as any
 
           if (json.errors && json.errors.length > 0) {
             const error = json.errors[0]

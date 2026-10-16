@@ -179,16 +179,7 @@ export function isCloudflareChallengePage(html: string): boolean {
   )
 }
 
-/**
- * Typed error for when the origin server (not Cloudflare) is returning a 5xx
- * error page. Thrown when fetchHtmlWithPlaywright detects a known error page.
- */
-export class SiteDownError extends Error {
-  constructor(public readonly providerName: string) {
-    super(`${providerName}: Máy chủ đang bảo trì hoặc gặp sự cố tạm thời. Vui lòng thử lại sau.`)
-    this.name = 'SiteDownError'
-  }
-}
+export { ProviderUnavailableError, SiteDownError } from './errors'
 
 /**
  * Detects a custom origin-server 5xx error page returned by known providers.

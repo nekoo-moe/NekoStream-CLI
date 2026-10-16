@@ -4,6 +4,7 @@
 import { chromium, Browser, BrowserContext, Page } from 'playwright'
 import { EventEmitter } from 'events'
 import { debugLog } from '../logger'
+import { AD_NETWORK_HOSTS } from './adblock-policy'
 
 export interface CrawlerOptions {
   headless?: boolean
@@ -128,23 +129,7 @@ export class PlaywrightCrawler extends EventEmitter {
    * We block known ad networks and popup flows while keeping media requests intact.
    */
   async enableAdBlocking(page: Page): Promise<void> {
-    const blockedHosts = [
-      'doubleclick.net',
-      'googlesyndication.com',
-      'googleadservices.com',
-      'adservice.google.com',
-      'adnxs.com',
-      'taboola.com',
-      'outbrain.com',
-      'popads.net',
-      'propellerads.com',
-      'adsterra.com',
-      'exoclick.com',
-      'hilltopads.net',
-      'trafficjunky.net',
-      'juicyads.com',
-      'analytics.ahrefs.com'
-    ]
+    const blockedHosts = AD_NETWORK_HOSTS
 
     page.on('popup', async (popup) => {
       await popup.close().catch(() => {})

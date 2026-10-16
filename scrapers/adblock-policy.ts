@@ -1,0 +1,150 @@
+/**
+ * Centralized Ad Blocking Policies and Host Allow/Block Lists
+ *
+ * Consolidates ad-blocking rules across scrapers, crawlers, and the Electron player runtime.
+ */
+
+/**
+ * Gambling, popunder, and intrusive ad host fragments.
+ * Matched strictly against hostnames to prevent false positives on URL paths.
+ */
+export const AD_HOST_FRAGMENTS = [
+  'in88',
+  'quayhu',
+  'nohu',
+  'bet188',
+  '188bet',
+  'w88',
+  'fun88',
+  'm88',
+  'fb88',
+  'bk8',
+  'cmd368',
+  'letou',
+  'vwin',
+  'lixi88',
+  'loto188',
+  'kubet',
+  'ku-bet',
+  'thabet',
+  'tha-bet',
+  'ae888',
+  'fi88',
+  '12bet',
+  'sin88',
+  'vsbet',
+  'five88',
+  'hit.club',
+  'gemwin',
+  '789bet',
+  '7zwin',
+  'rikvip',
+  'popunder',
+  'pop-under',
+  'popads',
+  'popcash',
+  'histats.com',
+  'clickadu',
+  'exoclick',
+  'juicyads',
+  'adsterra',
+  'adskeeper',
+  'mgid.com',
+  'ad-maven',
+  'onclickads',
+  'propellerads',
+  'adsco.re',
+  'adscore',
+  'decafeligiblyhad.com',
+  'morphify.net',
+  'hilltopads',
+  'trafficjunky'
+]
+
+/**
+ * Ad probes that the provider itself fetches to detect adblockers.
+ * (e.g. AnimeVietsub expects these to resolve from provider tabs to avoid anti-adblock modals).
+ */
+export const AD_PROBE_HOSTS = [
+  'doubleclick.net',
+  'googleads.g.doubleclick.net',
+  'googlesyndication.com',
+  'googleadservices.com',
+  'adservice.google.com'
+]
+
+/**
+ * Known ad networks and telemetry endpoints to block during automated crawling.
+ */
+export const AD_NETWORK_HOSTS = [
+  ...AD_PROBE_HOSTS,
+  'adnxs.com',
+  'taboola.com',
+  'outbrain.com',
+  'popads.net',
+  'propellerads.com',
+  'adsterra.com',
+  'exoclick.com',
+  'hilltopads.net',
+  'trafficjunky.net',
+  'juicyads.com',
+  'analytics.ahrefs.com'
+]
+
+/**
+ * Checks if a hostname belongs to an intrusive ad or gambling network.
+ */
+export function isIntrusiveAdHost(hostname: string): boolean {
+  if (!hostname) return false
+  const lower = hostname.toLowerCase()
+  return AD_HOST_FRAGMENTS.some((fragment) => lower.includes(fragment))
+}
+
+/**
+ * Checks if a URL matches known intrusive video/banner ad signatures.
+ */
+export function isAdUrl(urlText: string): boolean {
+  if (!urlText) return false
+  const lower = urlText.toLowerCase()
+  return (
+    lower.includes('win88') ||
+    lower.includes('i9bet') ||
+    lower.includes('yo88') ||
+    lower.includes('fb88') ||
+    lower.includes('sunwin') ||
+    lower.includes('apihrx/1s_blank.mp4') ||
+    lower.includes('_news.mp4') ||
+    lower.includes('/ads') ||
+    lower.includes('doubleclick') ||
+    lower.includes('googlesyndication') ||
+    lower.includes('googleadservices') ||
+    lower.includes('adservice') ||
+    lower.includes('exoclick') ||
+    lower.includes('popads') ||
+    lower.includes('adsterra')
+  )
+}
+
+/**
+ * CSS stylesheet injected into pages to hide ad elements and overlays.
+ */
+export const AD_HIDE_CSS = `
+  a[href*="win88"], a[href*="yo88"], a[href*="i9bet"],
+  a[href*="sunwin"], a[href*="vsbet"], a[href*="five88"],
+  a[href*="hit.club"], a[href*="gemwin"], a[href*="789bet"],
+  a[href*="7zwin"], a[href*="rikvip"], a[href*="casino"],
+  img[src*="win88"], img[src*="yo88"], img[src*="i9bet"],
+  img[src*="sunwin"], img[src*="gemwin"],
+  img[src*="vsbet"], img[src*="five88"], img[src*="hit.club"],
+  img[src*="7zwin"], img[src*="rikvip"], img[src*="casino"],
+  [class*="quang-cao"], [id*="quang-cao"],
+  [class*="advert"], [id*="advert"], [class*="banner-ad"], [id*="banner-ad"],
+  [class*="popup-ad"], [class*="ad-overlay"],
+  [class*="sticky-ad"], [class*="fixed-ad"], [class*="float-ad"],
+  div.header-ads-pc, div[class*="header-ads"], div[id*="header-ads"] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+`
+

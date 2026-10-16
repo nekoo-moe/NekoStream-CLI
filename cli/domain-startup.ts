@@ -54,7 +54,7 @@ function delayedSpinner(text: string): { stop: () => void; wasShown: () => boole
 export async function resolveProviderDomains(): Promise<void> {
   const spinner = delayedSpinner('Đang dò domain provider...')
 
-  let outcomes: ResolveOutcome[] = []
+  let outcomes: ResolveOutcome[]
   try {
     outcomes = await resolveAllDomains()
   } finally {
