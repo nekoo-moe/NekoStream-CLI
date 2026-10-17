@@ -345,6 +345,10 @@ function createWindow() {
       }
 
       // ── Step 3: Block ad domains everywhere else (players/iframes) ──
+      if (details.url && details.url.includes('devtools-warning')) {
+        return callback({ cancel: true })
+      }
+
       if (hostMatches(hostname, AD_PROBE_HOSTS)) {
         return callback({ cancel: true })
       }
@@ -431,11 +435,23 @@ function createWindow() {
 
     // Block navigation away from the provider/stream hosts.
     guestWebContents.on('will-navigate', (e, url) => {
+      if (url && url.includes('devtools-warning')) {
+        console.log('[Webview Blocked devtools-warning redirect]:', url)
+        e.preventDefault()
+        return
+      }
       const scheme = (url.split(':')[0] || '').toLowerCase()
       const isAllowed =
         scheme === 'about' || scheme === 'chrome-extension' || isPlaybackHost(hostnameOf(url))
       if (!isAllowed) {
         console.log('[Webview Blocked redirect]:', url)
+        e.preventDefault()
+      }
+    })
+
+    guestWebContents.on('will-frame-navigate', (e) => {
+      if (e.url && e.url.includes('devtools-warning')) {
+        console.log('[Webview Blocked frame devtools-warning redirect]:', e.url)
         e.preventDefault()
       }
     })

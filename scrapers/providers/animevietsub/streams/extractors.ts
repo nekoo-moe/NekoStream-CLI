@@ -50,124 +50,42 @@ export function extractFromAbyssServer(
 }
 
 /**
- * Extract video from DU server (storage.googleapiscdn.com)
+ * Extract video from DU server (stream.googleapiscdn.com / storage.googleapiscdn.com)
  */
-export async function extractFromDUServer(
+export function extractFromDUServer(
   embedUrl: string,
-  server: VideoServer,
-  baseUrl: string
-): Promise<StreamInfo | null> {
-  const crawler = await getCrawler()
-  const page = await crawler.newPage()
-
+  server: VideoServer & { referer?: string },
+  defaultBaseUrl: string
+): StreamInfo {
   try {
-    const interceptedUrls: string[] = []
-
-    page.on('response', async (response: import('playwright').Response) => {
-      const url = response.url()
-      const contentType = response.headers()['content-type'] || ''
-
-      if (
-        url.includes('.m3u8') ||
-        url.includes('.mp4') ||
-        url.includes('/playlist/') ||
-        url.includes('/hls/') ||
-        url.includes('/video/') ||
-        contentType.includes('mpegurl') ||
-        contentType.includes('video/')
-      ) {
-        interceptedUrls.push(url)
-      }
-    })
-
-    await page.goto(embedUrl, {
-      waitUntil: 'domcontentloaded',
-      timeout: 30000
-    })
-
-    await page.waitForTimeout(3000)
-
-    const jsUrls = await extractVideoFromJS(page)
-    interceptedUrls.push(...jsUrls)
-
+    const refererVal = server.referer || defaultBaseUrl
+    let origin = defaultBaseUrl
     try {
-      await page.click('video, .play-button, [class*="play"]').catch(() => {})
-      await page.waitForTimeout(2000)
+      origin = new URL(refererVal).origin
     } catch {}
 
-    const cleanUrls = interceptedUrls.filter(url => !isAdUrl(url))
-    const m3u8Url = cleanUrls.find(url => url.includes('.m3u8'))
-    const playlistUrl = cleanUrls.find(url => url.includes('/playlist/'))
-    const mp4Url = cleanUrls.find(url => url.includes('.mp4'))
-    const streamUrl = m3u8Url || playlistUrl || mp4Url
-
-    if (streamUrl) {
-      if (streamUrl.includes('/playlist/')) {
-        return {
-          url: embedUrl,
-          type: 'iframe',
-          quality: server.quality || 'FHD',
-          headers: {
-            'Referer': baseUrl,
-            'Origin': baseUrl
-          }
-        }
-      }
-      if (streamUrl.includes('/chunks/')) {
-        return {
-          url: embedUrl,
-          type: 'iframe',
-          quality: server.quality || 'FHD',
-          headers: {
-            'Referer': baseUrl,
-            'Origin': baseUrl
-          }
-        }
-      }
-
-      if (streamUrl.includes('.m3u8')) {
-        const finalM3u8 = toMediaProxyUrl(streamUrl, embedUrl)
-        const playlist = await fetchM3U8(streamUrl, { Referer: embedUrl })
-        if (playlist && playlist.qualities.length > 0) {
-          return {
-            url: finalM3u8,
-            type: 'hls',
-            quality: playlist.qualities[0].quality,
-            headers: {
-              'Referer': embedUrl,
-              'Origin': new URL(embedUrl).origin
-            }
-          }
-        }
-      }
-
-      return {
-        url:
-          streamUrl.includes('storage.googleapis') || streamUrl.includes('/chunks/')
-            ? toMediaProxyUrl(streamUrl, embedUrl)
-            : streamUrl,
-        type: streamUrl.includes('.m3u8') ? 'hls' : 'mp4',
-        quality: server.quality || 'FHD',
-        headers: {
-          'Referer': embedUrl,
-          'Origin': new URL(embedUrl).origin
-        }
+    return {
+      url: embedUrl,
+      type: 'iframe',
+      quality: server.quality || 'FHD',
+      headers: {
+        'Referer': refererVal,
+        'Origin': origin
       }
     }
-
+  } catch {
     return {
       url: embedUrl,
       type: 'iframe',
       quality: server.quality || 'HD',
       headers: {
-        'Referer': baseUrl,
-        'Origin': baseUrl
+        'Referer': defaultBaseUrl,
+        'Origin': defaultBaseUrl
       }
     }
-  } finally {
-    await page.close()
   }
 }
+
 
 /**
  * Generic Playwright-based extraction
@@ -288,9 +206,13 @@ export async function extractFromAPIServer(
           return extractFromAbyssServer(link, dummyServer, context.baseUrl)
         }
 
-        if (link.includes('storage.googleapiscdn.com') || link.includes('storage.googleapis.com')) {
-          const dummyServer = { ...server, embedUrl: link }
-          return await extractFromDUServer(link, dummyServer, context.baseUrl)
+        if (
+          link.includes('googleapiscdn.com') ||
+          link.includes('googleapis.com') ||
+          link.includes('storage.')
+        ) {
+          const dummyServer = { ...server, embedUrl: link, referer: refererUrl }
+          return extractFromDUServer(link, dummyServer, context.baseUrl)
         }
 
         return {
@@ -354,15 +276,21 @@ export async function extractAnimeVietsubStream(
         embedUrl = embedUrl.startsWith('//') ? `https:${embedUrl}` : `https://${embedUrl}`
       }
 
-      if (embedUrl.includes('storage.googleapiscdn.com') || server.type === 'iframe') {
-        res = await extractFromDUServer(embedUrl, server, context.baseUrl)
-      } else if (
+      if (
         embedUrl.includes('abyss') ||
         embedUrl.includes('playhydrax') ||
         server.name.includes('HDX') ||
         server.name.includes('Hydrax')
       ) {
         res = extractFromAbyssServer(embedUrl, server, context.baseUrl)
+      } else if (
+        embedUrl.includes('googleapiscdn.com') ||
+        embedUrl.includes('googleapis.com') ||
+        embedUrl.includes('storage.') ||
+        server.name.includes('DU') ||
+        server.type === 'iframe'
+      ) {
+        res = extractFromDUServer(embedUrl, server, context.baseUrl)
       } else if (server.type === 'api') {
         res = await extractFromAPIServer(embedUrl, server, context)
       } else {

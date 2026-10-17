@@ -64,6 +64,34 @@ function nekoIsProviderHost(host, label) {
       return;
     }
 
+    // Neutralize anti-devtools console serialization probe & devtools-warning redirect on DU/googleapiscdn
+    if (/(^|\.)googleapiscdn\.com$|(^|\.)googleapis\.com$/.test(nekoHost)) {
+      try {
+        var noop = function() {};
+        window.console.log = noop;
+        window.console.warn = noop;
+        window.console.error = noop;
+        window.console.info = noop;
+        window.console.clear = noop;
+        window.console.table = noop;
+
+        var _origReplace = window.location.replace ? window.location.replace.bind(window.location) : null;
+        var _origAssign = window.location.assign ? window.location.assign.bind(window.location) : null;
+        if (_origReplace) {
+          window.location.replace = function(u) {
+            if (typeof u === 'string' && u.includes('devtools-warning')) return;
+            return _origReplace(u);
+          };
+        }
+        if (_origAssign) {
+          window.location.assign = function(u) {
+            if (typeof u === 'string' && u.includes('devtools-warning')) return;
+            return _origAssign(u);
+          };
+        }
+      } catch (e) {}
+    }
+
     // Neutralize anti-adblock click-jacking / popup triggers without throwing
     window.open = function(url, target, features) {
       return {
