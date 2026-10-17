@@ -1,9 +1,11 @@
+import chalk from 'chalk'
 import { initDiscord } from '../discord'
 import { debugLog } from '../logger'
 import { ensureDataDir } from '../storage'
 import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
+import { startWebServer, openBrowser } from './web-server'
 
 /**
  * Application entry point: bring up the runtime services, then hand control to
@@ -19,5 +21,14 @@ export async function runApplication(): Promise<void> {
   await initDiscord()
   debugLog('NekoStream CLI started')
 
+  if (process.argv.includes('--web') || process.argv.includes('web')) {
+    const instance = await startWebServer()
+    console.log(chalk.cyan(`\n[NekoStream Web] Giao diện Web đang chạy tại: ${chalk.bold.underline(instance.url)}`))
+    console.log(chalk.gray('Nhấn Ctrl+C để dừng server.\n'))
+    openBrowser(instance.url)
+    return new Promise(() => {})
+  }
+
   await showHomeMenu()
 }
+

@@ -11,5 +11,5 @@
     "strict": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "NekoStream-main"]
+  "exclude": ["node_modules", "dist", "NekoStream-main", "web"]
 }

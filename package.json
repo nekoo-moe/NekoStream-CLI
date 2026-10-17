@@ -24,10 +24,11 @@
   },
   "scripts": {
     "start": "tsx index.ts",
+    "web": "tsx index.ts --web",
     "clean": "node scripts/clean.mjs",
     "build": "npm run clean && tsc",
     "typecheck": "tsc --noEmit",
-    "test": "tsx checks/search-check.mts && tsx checks/parser-check.mts && tsx checks/domain-check.mts && tsx checks/storage-check.mts && tsx checks/scraping-check.mts && tsx checks/player-check.mts",
+    "test": "tsx checks/search-check.mts && tsx checks/parser-check.mts && tsx checks/domain-check.mts && tsx checks/storage-check.mts && tsx checks/scraping-check.mts && tsx checks/player-check.mts && tsx checks/web-server-check.mts",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

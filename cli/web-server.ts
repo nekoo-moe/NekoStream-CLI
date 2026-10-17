@@ -1,0 +1,368 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { exec } from 'node:child_process'
+import { getProvider } from '../providers'
+import { PROVIDER_IDS, type ProviderId } from '../provider-types'
+import { loadHistory, saveHistoryEntry, loadSettings, saveSettings } from '../storage'
+import { debugLog, debugError } from '../logger'
+import type { VideoServer } from '../scrapers/base'
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+}
+
+function sendJson(res: http.ServerResponse, statusCode: number, data: unknown): void {
+  const json = JSON.stringify(data)
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  })
+  res.end(json)
+}
+
+function sendError(res: http.ServerResponse, statusCode: number, message: string): void {
+  sendJson(res, statusCode, { error: message })
+}
+
+function parseJsonBody<T>(req: http.IncomingMessage): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let body = ''
+    req.on('data', (chunk) => {
+      body += chunk
+      if (body.length > 1e6) {
+        req.destroy()
+        reject(new Error('Payload too large'))
+      }
+    })
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : {})
+      } catch (err) {
+        reject(err)
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+function resolveWebDistDir(): string | null {
+  const candidates = [
+    path.join(__dirname, '..', 'dist', 'web'),
+    path.join(__dirname, '..', '..', 'dist', 'web'),
+    path.join(__dirname, '..', 'web', 'dist'),
+    path.join(__dirname, '..', '..', 'web', 'dist'),
+  ]
+  for (const dir of candidates) {
+    if (fs.existsSync(dir) && fs.existsSync(path.join(dir, 'index.html'))) {
+      return dir
+    }
+  }
+  return null
+}
+
+function serveStatic(reqPath: string, distDir: string, res: http.ServerResponse): void {
+  const safePath = path.normalize(decodeURIComponent(reqPath)).replace(/^(\.\.[/\\])+/, '')
+  let filePath = path.join(distDir, safePath)
+
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html')
+  }
+
+  // SPA fallback
+  if (!fs.existsSync(filePath)) {
+    filePath = path.join(distDir, 'index.html')
+  }
+
+  if (!fs.existsSync(filePath)) {
+    sendError(res, 404, 'Web assets not found. Run npm run web:build first.')
+    return
+  }
+
+  const ext = path.extname(filePath).toLowerCase()
+  const mimeType = MIME_TYPES[ext] || 'application/octet-stream'
+
+  try {
+    const content = fs.readFileSync(filePath)
+    res.writeHead(200, {
+      'Content-Type': mimeType,
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+    })
+    res.end(content)
+  } catch (err) {
+    debugError('Error serving static file', err)
+    sendError(res, 500, 'Internal Server Error')
+  }
+}
+
+export function openBrowser(url: string): void {
+  const startCmd =
+    process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'
+  exec(`${startCmd} ${url}`, (err) => {
+    if (err) {
+      debugLog('Could not auto-open browser', err.message)
+    }
+  })
+}
+
+export async function handleApiRoute(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  urlObj: URL
+): Promise<boolean> {
+  const pathname = urlObj.pathname
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    })
+    res.end()
+    return true
+  }
+
+  if (!pathname.startsWith('/api/')) {
+    return false
+  }
+
+  const providerParam = (urlObj.searchParams.get('provider') || 'animevietsub') as ProviderId
+  const providerId: ProviderId = PROVIDER_IDS.includes(providerParam) ? providerParam : 'animevietsub'
+
+  try {
+    if (pathname === '/api/health') {
+      sendJson(res, 200, { status: 'ok', version: '2026.4.3' })
+      return true
+    }
+
+    if (pathname === '/api/providers') {
+      const providers = PROVIDER_IDS.map((id) => ({
+        id,
+        name: id === 'animevietsub' ? 'AnimeVietsub' : id === 'anime47' ? 'Anime47' : 'AnimeHay',
+        isDefault: id === 'animevietsub',
+        isDeprecated: id === 'anime47' || id === 'animehay',
+        warning:
+          id === 'anime47' || id === 'animehay'
+            ? 'Provider này có thể không còn hoạt động đúng chức năng, khuyên bạn chuyển sang sử dụng AnimeVietsub Provider để có trải nghiệm tốt nhất.'
+            : undefined,
+      }))
+      sendJson(res, 200, { providers })
+      return true
+    }
+
+    if (pathname === '/api/home') {
+      const provider = getProvider(providerId)
+      const [trending, latest] = await Promise.all([
+        provider.getHomeCards('trending').catch(() => []),
+        provider.getHomeCards('latest').catch(() => []),
+      ])
+      const history = loadHistory()
+      const billboard = trending.length > 0 ? trending[0] : latest.length > 0 ? latest[0] : null
+      sendJson(res, 200, {
+        billboard,
+        trending,
+        latest,
+        continueWatching: history.slice(0, 10),
+      })
+      return true
+    }
+
+    if (pathname === '/api/search') {
+      const q = urlObj.searchParams.get('q') || ''
+      if (!q.trim()) {
+        sendJson(res, 200, { results: [] })
+        return true
+      }
+      const provider = getProvider(providerId)
+      const results = await provider.search(q.trim())
+      sendJson(res, 200, { results })
+      return true
+    }
+
+    if (pathname === '/api/detail') {
+      const id = urlObj.searchParams.get('id') || ''
+      if (!id) {
+        sendError(res, 400, 'Missing anime id')
+        return true
+      }
+      const provider = getProvider(providerId)
+      const [detail, episodes] = await Promise.all([
+        provider.getAnimeDetail(id),
+        provider.getEpisodes(id).catch(() => []),
+      ])
+      sendJson(res, 200, { detail, episodes })
+      return true
+    }
+
+    if (pathname === '/api/servers') {
+      const episodeId = urlObj.searchParams.get('episodeId') || ''
+      if (!episodeId) {
+        sendError(res, 400, 'Missing episodeId')
+        return true
+      }
+      const provider = getProvider(providerId)
+      const servers = await provider.getVideoServers(episodeId)
+      sendJson(res, 200, { servers })
+      return true
+    }
+
+    if (pathname === '/api/stream') {
+      const embedUrl = urlObj.searchParams.get('serverUrl') || ''
+      const name = urlObj.searchParams.get('serverName') || 'VIP'
+      const type = urlObj.searchParams.get('serverType') || 'hls'
+      const quality = urlObj.searchParams.get('serverQuality') || '1080p'
+
+      if (!embedUrl) {
+        sendError(res, 400, 'Missing serverUrl')
+        return true
+      }
+
+      const server: VideoServer = {
+        name,
+        embedUrl,
+        type,
+        quality,
+        source: providerId,
+      }
+
+      const provider = getProvider(providerId)
+      const stream = await provider.extractStreamUrl(server)
+      sendJson(res, 200, { stream })
+      return true
+    }
+
+    if (pathname === '/api/history') {
+      if (req.method === 'GET') {
+        const history = loadHistory()
+        sendJson(res, 200, { history })
+        return true
+      }
+      if (req.method === 'POST') {
+        const body = await parseJsonBody<any>(req)
+        if (body.animeId && body.animeTitle) {
+          saveHistoryEntry({
+            provider: body.provider || providerId,
+            animeId: body.animeId,
+            animeTitle: body.animeTitle,
+            episodeId: body.episodeId || '1',
+            episodeTitle: body.episodeTitle || 'Tập 1',
+          })
+          sendJson(res, 200, { ok: true })
+          return true
+        }
+        sendError(res, 400, 'Invalid history payload')
+        return true
+      }
+    }
+
+    if (pathname === '/api/settings') {
+      if (req.method === 'GET') {
+        const settings = loadSettings()
+        sendJson(res, 200, { settings })
+        return true
+      }
+      if (req.method === 'POST') {
+        const body = await parseJsonBody<any>(req)
+        saveSettings(body)
+        sendJson(res, 200, { ok: true, settings: loadSettings() })
+        return true
+      }
+    }
+
+    sendError(res, 404, 'Endpoint not found')
+    return true
+  } catch (err: any) {
+    debugError(`API Error on ${pathname}:`, err)
+    sendError(res, 500, err?.message || 'Internal Server Error')
+    return true
+  }
+}
+
+export interface WebServerInstance {
+  port: number
+  url: string
+  close: () => Promise<void>
+}
+
+export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<WebServerInstance> {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer(async (req, res) => {
+      try {
+        const hostHeader = req.headers.host || `localhost:${desiredPort}`
+        const urlObj = new URL(req.url || '/', `http://${hostHeader}`)
+
+        const handled = await handleApiRoute(req, res, urlObj)
+        if (handled) return
+
+        const distDir = resolveWebDistDir()
+        if (distDir) {
+          serveStatic(urlObj.pathname, distDir, res)
+        } else {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>NekoStream Web Server</title>
+  <style>
+    body { background: #0f0b13; color: #fff1ea; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    h1 { color: #ff5c93; margin-bottom: 8px; }
+    p { color: #c9b8bf; }
+    code { background: #1a1420; padding: 4px 8px; border-radius: 8px; color: #7be3b8; }
+  </style>
+</head>
+<body>
+  <h1>NekoStream Web Server Online</h1>
+  <p>Backend API đang chạy bình thường tại cổng <code>${desiredPort}</code>.</p>
+  <p>Giao diện Web chưa được build. Vui lòng chạy <code>npm run web:build</code> để kích hoạt frontend.</p>
+</body>
+</html>`)
+        }
+      } catch (err) {
+        debugError('Web server unhandled error:', err)
+        sendError(res, 500, 'Server internal failure')
+      }
+    })
+
+    server.on('error', (err: any) => {
+      if (err.code === 'EADDRINUSE') {
+        debugLog(`Port ${desiredPort} in use, trying ${desiredPort + 1}...`)
+        resolve(startWebServer(desiredPort + 1, host))
+      } else {
+        reject(err)
+      }
+    })
+
+    server.listen(desiredPort, host, () => {
+      const address = server.address()
+      const actualPort = typeof address === 'object' && address ? address.port : desiredPort
+      const url = `http://localhost:${actualPort}`
+      debugLog(`NekoStream Web server listening at ${url}`)
+      resolve({
+        port: actualPort,
+        url,
+        close: () =>
+          new Promise<void>((resClose) => {
+            server.close(() => resClose())
+          }),
+      })
+    })
+  })
+}
+

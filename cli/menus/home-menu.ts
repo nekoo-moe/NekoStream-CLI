@@ -21,6 +21,9 @@ import { openProviderList, type ProviderListRequest } from '../flows/provider-li
 import { loginToProvider } from '../flows/auth-flow'
 import { showHistoryMenu } from './history-menu'
 import { showSettingsMenu } from './settings-menu'
+import { startWebServer, openBrowser, type WebServerInstance } from '../web-server'
+
+let activeWebServer: WebServerInstance | null = null
 
 const HOME_LIST_TITLES: Record<HomeListAction, string> = {
   favorites: 'Hộp phim',
@@ -87,6 +90,7 @@ function homeChoices(provider: ProviderId, status: ProviderAuthStatus): PromptCh
     { separator: `TÀI KHOẢN : ${username.toUpperCase()}` },
     ...accountChoices(provider, status),
     { separator: 'HỆ THỐNG' },
+    { title: chalk.cyan('🌐 Mở giao diện Web (Trình duyệt)'), value: 'open_web', description: 'Xem phim trên giao diện web trực quan' },
     { title: 'Tiếp tục xem (Lịch sử Local)', value: 'history' },
     { title: 'Cài đặt hệ thống', value: 'settings' },
     { title: 'Đổi Provider', value: 'change_provider' },
@@ -238,6 +242,16 @@ export async function showHomeMenu(): Promise<void> {
 
       case 'change_provider':
         currentProvider = await changeProvider(currentProvider)
+        break
+
+      case 'open_web':
+        if (!activeWebServer) {
+          activeWebServer = await startWebServer()
+        }
+        openBrowser(activeWebServer.url)
+        console.log(chalk.cyan(`\n[NekoStream Web] Giao diện Web đang chạy tại: ${chalk.bold.underline(activeWebServer.url)}`))
+        console.log(chalk.gray('Trình duyệt web của bạn đã được mở. Nhấn Enter để quay lại menu chính...\n'))
+        await prompts({ type: 'text', name: 'pressEnter', message: 'Nhấn Enter để tiếp tục' })
         break
     }
   }

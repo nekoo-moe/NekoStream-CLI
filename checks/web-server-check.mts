@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { startWebServer } from '../cli/web-server'
+
+async function runWebServerCheck() {
+  console.log('--- Web Server Check ---')
+
+  const instance = await startWebServer(3888, '127.0.0.1')
+  assert(instance.port >= 3888, 'Port should be >= 3888')
+
+  try {
+    // 1. Health check
+    const healthRes = await fetch(`${instance.url}/api/health`)
+    assert.equal(healthRes.status, 200, 'Health endpoint should return 200')
+    const healthJson = await healthRes.json()
+    assert.equal(healthJson.status, 'ok', 'Health status should be ok')
+
+    // 2. Providers check
+    const providersRes = await fetch(`${instance.url}/api/providers`)
+    assert.equal(providersRes.status, 200, 'Providers endpoint should return 200')
+    const providersJson = await providersRes.json()
+    assert(Array.isArray(providersJson.providers), 'Providers should be an array')
+    assert(providersJson.providers.some((p: any) => p.id === 'animevietsub'), 'AnimeVietsub should be in providers')
+    assert(providersJson.providers.some((p: any) => p.id === 'anime47' && p.isDeprecated), 'Anime47 should be marked deprecated')
+
+    // 3. Fallback HTML check
+    const htmlRes = await fetch(`${instance.url}/`)
+    assert.equal(htmlRes.status, 200, 'Root should return 200')
+    const html = await htmlRes.text()
+    assert(html.includes('NekoStream Web Server'), 'Root should contain NekoStream Web Server')
+
+    console.log('  ok  web server health, providers, and static fallback')
+    console.log('\nweb-server-check: all checks passed\n')
+  } finally {
+    await instance.close()
+  }
+}
+
+runWebServerCheck().catch((err) => {
+  console.error('web-server-check failed:', err)
+  process.exit(1)
+})
+
