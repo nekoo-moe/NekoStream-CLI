@@ -50,16 +50,38 @@ function runUpdate(): void {
 }
 
 /**
+ * Compare two version strings. Returns true only if `latest` is strictly newer than `current`.
+ */
+export function isNewerVersion(latest: string, current: string): boolean {
+  const parse = (v: string): number[] =>
+    v.split('.').map(part => parseInt(part.replace(/\D/g, ''), 10) || 0)
+  const l = parse(latest)
+  const c = parse(current)
+  const len = Math.max(l.length, c.length)
+  for (let i = 0; i < len; i++) {
+    const a = l[i] ?? 0
+    const b = c[i] ?? 0
+    if (a > b) return true
+    if (a < b) return false
+  }
+  return false
+}
+
+/**
  * Compare the installed version against the registry and offer to upgrade.
  * The CLI is version-gated: when an update exists the process exits either way,
  * so the user always runs a current build.
  */
 export async function checkUpdate(): Promise<void> {
+  // When running directly from source via `npm start` or tsx in dev, never gate or force-install
+  const isSourceRun = !/dist([\\/]cli)?[\\/]?$/.test(__dirname)
+  if (isSourceRun && process.env.NODE_ENV !== 'production') return
+
   const currentVersion = readCurrentVersion()
   if (!currentVersion) return
 
   const latestVersion = await fetchLatestVersion()
-  if (!latestVersion || latestVersion === currentVersion) return
+  if (!latestVersion || !isNewerVersion(latestVersion, currentVersion)) return
 
   clearScreen()
   printUpdateNotice(currentVersion, latestVersion, NPM_PACKAGE_NAME)

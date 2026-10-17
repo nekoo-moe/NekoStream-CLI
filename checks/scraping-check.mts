@@ -112,6 +112,18 @@ async function run(): Promise<void> {
   }
   console.log('  ok  http throttle, timeout controller, and backoff')
 
+  // ── Version comparator ────────────────────────────────────────────────────────
+  {
+    const { isNewerVersion } = await import('../cli/update-check.ts')
+    assert.equal(isNewerVersion('2026.4.3', '2026.4.2'), true)
+    assert.equal(isNewerVersion('2026.4.2', '2026.4.3'), false)
+    assert.equal(isNewerVersion('2026.4.3', '2026.4.3'), false)
+    assert.equal(isNewerVersion('2026.5.0', '2026.4.3'), true)
+    assert.equal(isNewerVersion('2027.1.0', '2026.4.3'), true)
+    assert.equal(isNewerVersion('2026.4.3', '2027.1.0'), false)
+  }
+  console.log('  ok  version comparison and upgrade gating')
+
   console.log('\nscraping-check: all checks passed\n')
 }
 
