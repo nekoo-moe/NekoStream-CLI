@@ -63,10 +63,12 @@ function parseJsonBody<T>(req: http.IncomingMessage): Promise<T> {
 
 function resolveWebDistDir(): string | null {
   const candidates = [
-    path.join(__dirname, '..', 'dist', 'web'),
-    path.join(__dirname, '..', '..', 'dist', 'web'),
     path.join(__dirname, '..', 'web', 'dist'),
+    path.join(process.cwd(), 'web', 'dist'),
+    path.join(__dirname, '..', 'dist', 'web'),
+    path.join(process.cwd(), 'dist', 'web'),
     path.join(__dirname, '..', '..', 'web', 'dist'),
+    path.join(__dirname, '..', '..', 'dist', 'web'),
   ]
   for (const dir of candidates) {
     if (fs.existsSync(dir) && fs.existsSync(path.join(dir, 'index.html'))) {
@@ -74,6 +76,28 @@ function resolveWebDistDir(): string | null {
     }
   }
   return null
+}
+
+export function ensureWebBuilt(): void {
+  if (resolveWebDistDir()) return
+  const webDirCandidates = [
+    path.join(process.cwd(), 'web'),
+    path.join(__dirname, '..', 'web'),
+    path.join(__dirname, '..', '..', 'web'),
+  ]
+  for (const webDir of webDirCandidates) {
+    if (fs.existsSync(path.join(webDir, 'package.json'))) {
+      try {
+        console.log('[NekoStream Web] Chưa tìm thấy bản build giao diện, đang tự động build...')
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { execSync } = require('node:child_process')
+        execSync('npm run build', { cwd: webDir, stdio: 'inherit' })
+        break
+      } catch (e) {
+        debugError('Không thể tự động build web:', e)
+      }
+    }
+  }
 }
 
 function serveStatic(reqPath: string, distDir: string, res: http.ServerResponse): void {
@@ -301,6 +325,7 @@ export interface WebServerInstance {
 }
 
 export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<WebServerInstance> {
+  ensureWebBuilt()
   return new Promise((resolve, reject) => {
     const server = http.createServer(async (req, res) => {
       try {

@@ -22,11 +22,19 @@ async function runWebServerCheck() {
     assert(providersJson.providers.some((p: any) => p.id === 'animevietsub'), 'AnimeVietsub should be in providers')
     assert(providersJson.providers.some((p: any) => p.id === 'anime47' && p.isDeprecated), 'Anime47 should be marked deprecated')
 
-    // 3. Fallback HTML check
+    // 3. Frontend HTML check
     const htmlRes = await fetch(`${instance.url}/`)
     assert.equal(htmlRes.status, 200, 'Root should return 200')
     const html = await htmlRes.text()
     assert(html.includes('NekoStream'), 'Root should contain NekoStream')
+    assert(html.includes('<div id="app"></div>'), 'Root should contain #app mounting point')
+
+    const assetMatch = html.match(/\/assets\/[^"']+\.js/)
+    if (assetMatch) {
+      const assetRes = await fetch(`${instance.url}${assetMatch[0]}`)
+      assert.equal(assetRes.status, 200, 'Asset JS should return 200')
+      assert(assetRes.headers.get('content-type')?.includes('javascript'), 'Asset should have javascript content-type')
+    }
 
     console.log('  ok  web server health, providers, and static frontend')
     console.log('\nweb-server-check: all checks passed\n')
