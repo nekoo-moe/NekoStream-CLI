@@ -83,3 +83,17 @@ export async function withSilentSpinner<T>(
     return { ok: false, error }
   }
 }
+
+/**
+ * Warn the user in red if they switch to a provider that may no longer work properly.
+ */
+export async function warnIfDeprecatedProvider(provider?: string): Promise<void> {
+  if (provider === 'anime47' || provider === 'animehay') {
+    console.log(
+      chalk.red(
+        '\nProvider này có thể không còn hoạt động đúng chức năng, khuyên bạn chuyển sang sử dụng AnimeVietsub Provider để có trải nghiệm tốt nhất.\n'
+      )
+    )
+    await sleep(NOTICE_DELAY_MS)
+  }
+}

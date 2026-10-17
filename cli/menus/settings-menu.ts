@@ -17,7 +17,7 @@ import {
 } from '../../scrapers/domain-resolver'
 import { setBrowsingPresence, toggleDiscordPresence } from '../../discord'
 import { debugLog, debugTrace } from '../../logger'
-import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, formatToggle, sleep } from '../feedback'
+import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, formatToggle, sleep, warnIfDeprecatedProvider } from '../feedback'
 
 const QUALITY_OPTIONS = ['1080p', '720p', '480p', 'auto'] as const
 
@@ -28,7 +28,10 @@ async function chooseDefaultProvider(): Promise<void> {
     message: 'Chọn provider mặc định',
     choices: PROVIDER_IDS.map((name) => ({ title: name, value: name })),
   })
-  if (newProvider) saveSettings({ defaultProvider: newProvider })
+  if (newProvider) {
+    await warnIfDeprecatedProvider(newProvider)
+    saveSettings({ defaultProvider: newProvider })
+  }
 }
 
 async function chooseDefaultQuality(): Promise<void> {

@@ -15,7 +15,7 @@ import { loadSettings } from '../../storage'
 import { clearDiscordPresence, setBrowsingPresence } from '../../discord'
 import { debugTrace } from '../../logger'
 import { getAuthStatus, logoutProvider, type ProviderAuthStatus } from '../../scrapers/auth-service'
-import { NOTICE_DELAY_MS, CONFIRM_DELAY_MS, sleep, withSpinner } from '../feedback'
+import { NOTICE_DELAY_MS, CONFIRM_DELAY_MS, sleep, warnIfDeprecatedProvider, withSpinner } from '../feedback'
 import { showAnimeList } from '../flows/anime-flow'
 import { openProviderList, type ProviderListRequest } from '../flows/provider-lists'
 import { loginToProvider } from '../flows/auth-flow'
@@ -166,6 +166,9 @@ async function changeProvider(current: ProviderId): Promise<ProviderId> {
     message: 'Chọn provider',
     choices: PROVIDER_IDS.map((name) => ({ title: name, value: name })),
   })
+  if (newProvider) {
+    await warnIfDeprecatedProvider(newProvider)
+  }
   return newProvider ?? current
 }
 
