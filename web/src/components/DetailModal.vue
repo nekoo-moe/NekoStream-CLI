@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { X, Play, Sparkles, Film, Server, ChevronRight } from 'lucide-vue-next'
+import { X, Play, Star, Film, Server, ChevronRight, Bookmark, Share2 } from 'lucide-vue-next'
 import type { AnimeDetail, Episode, VideoServer } from '../types/anime'
 
 const props = defineProps<{
@@ -18,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const episodeSearch = ref('')
+const activeDetailTab = ref<'episodes' | 'servers'>('episodes')
 
 const filteredEpisodes = computed(() => {
   if (!episodeSearch.value.trim()) return props.episodes
@@ -33,102 +34,151 @@ const filteredEpisodes = computed(() => {
 <template>
   <div
     v-if="detail"
-    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-bg/85 backdrop-blur-xl animate-fade-in"
+    class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl animate-fade-in"
     @click.self="emit('close')"
   >
     <div
-      class="relative w-full max-w-4xl rounded-modal glass-panel border border-cream/15 overflow-hidden shadow-2xl my-auto transition-transform duration-300"
+      class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto transition-transform duration-300"
     >
-      <!-- Close Button -->
+      <!-- Close Button (MD3 Tonal Icon Button) -->
       <button
         @click="emit('close')"
-        class="absolute top-4 right-4 z-30 p-2.5 rounded-full bg-bg/80 text-cream-75 hover:text-cream hover:bg-bg border border-cream/10 transition-all duration-200"
+        class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-md-surface-container-high/90 text-md-on-surface hover:bg-md-primary hover:text-md-on-primary border border-md-outline-variant/40 flex items-center justify-center transition-all duration-200 backdrop-blur-md"
       >
         <X class="w-5 h-5" />
       </button>
 
-      <!-- Backdrop Banner -->
-      <div class="relative w-full h-64 sm:h-80 overflow-hidden bg-bg-3">
+      <!-- Backdrop Banner Stage -->
+      <div class="relative w-full h-72 sm:h-96 overflow-hidden bg-md-surface-container-lowest">
         <img
           :src="detail.banner || detail.cover || detail.thumbnail || ''"
           :alt="detail.title"
           class="w-full h-full object-cover"
         />
-        <div class="absolute inset-0 bg-gradient-to-t from-bg-2 via-bg-2/50 to-transparent" />
-        <div class="absolute inset-0 bg-gradient-to-r from-bg-2 via-transparent to-transparent" />
+        <!-- Multi-layer Gradients -->
+        <div class="absolute inset-0 bg-gradient-to-t from-md-surface-container via-md-surface-container/60 to-transparent" />
+        <div class="absolute inset-0 bg-gradient-to-r from-md-surface-container/90 via-transparent to-transparent max-w-2xl" />
 
-        <!-- Title & Badges on Banner -->
-        <div class="absolute bottom-6 left-6 right-6 space-y-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span
-              v-if="detail.rating"
-              class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-mint/20 text-mint border border-mint/30 font-mono"
-            >
-              <Sparkles class="w-3.5 h-3.5" />
-              <span>{{ Math.round(detail.rating) }}% Match</span>
-            </span>
-            <span v-if="detail.year" class="px-2.5 py-1 rounded-full text-xs font-mono bg-cream/10 text-cream-75">
-              {{ detail.year }}
-            </span>
-            <span v-if="detail.status" class="px-2.5 py-1 rounded-full text-xs font-mono bg-sky/20 text-sky">
-              {{ detail.status }}
-            </span>
+        <!-- Title, Badges & Metadata Overlay -->
+        <div class="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row items-start sm:items-end gap-6 z-20">
+          <!-- Poster Thumbnail (Stremio style floating card) -->
+          <div class="hidden sm:block w-36 aspect-[2/3] rounded-2xl overflow-hidden border-2 border-md-outline-variant/50 shadow-elevation-4 shrink-0 bg-md-surface-container-high">
+            <img :src="detail.cover || detail.thumbnail || ''" :alt="detail.title" class="w-full h-full object-cover" />
           </div>
 
-          <h1 class="text-2xl sm:text-4xl font-extrabold text-cream tracking-tight line-clamp-2 font-sans">
-            {{ detail.title }}
-          </h1>
+          <div class="space-y-2 flex-1">
+            <!-- Badges -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <span
+                v-if="detail.rating"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-md-tertiary-container text-md-on-tertiary-container border border-md-tertiary/40 font-mono shadow-sm"
+              >
+                <Star class="w-3.5 h-3.5 fill-current" />
+                <span>{{ (detail.rating / 10).toFixed(1) }}</span>
+              </span>
+              <span v-if="detail.year" class="px-2.5 py-1 rounded-full text-xs font-mono bg-md-surface-container-highest text-md-on-surface-variant">
+                {{ detail.year }}
+              </span>
+              <span v-if="detail.status" class="px-2.5 py-1 rounded-full text-xs font-mono bg-sky/20 text-sky font-semibold border border-sky/30">
+                {{ detail.status }}
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-md-primary/20 text-md-primary font-semibold">
+                1080p VIP
+              </span>
+            </div>
+
+            <!-- Title -->
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-md-on-surface tracking-tight line-clamp-2 font-sans">
+              {{ detail.title }}
+            </h1>
+
+            <p v-if="detail.titleAlt" class="text-xs sm:text-sm text-md-on-surface-variant font-medium italic line-clamp-1">
+              {{ detail.titleAlt }}
+            </p>
+          </div>
         </div>
       </div>
 
       <!-- Modal Body Content -->
-      <div class="p-6 sm:p-8 space-y-8 bg-bg-2">
-        <!-- Genres Tags -->
+      <div class="p-6 sm:p-8 space-y-6 bg-md-surface-container">
+        <!-- Genres Chips (MD3 Filter Chips) -->
         <div v-if="detail.genres && detail.genres.length > 0" class="flex items-center gap-2 flex-wrap">
           <span
             v-for="g in detail.genres"
             :key="g"
-            class="px-3 py-1 rounded-full text-xs font-medium bg-bg-3 text-cream-75 border border-cream/10"
+            class="px-3 py-1 rounded-full text-xs font-medium bg-md-surface-container-high text-md-on-surface-variant border border-md-outline-variant/30"
           >
             {{ g }}
           </span>
         </div>
 
-        <!-- Synopsis Description -->
-        <p v-if="detail.description" class="text-sm sm:text-base text-cream-75 leading-relaxed font-sans">
+        <!-- Synopsis -->
+        <p v-if="detail.description" class="text-sm sm:text-base text-md-on-surface-variant leading-relaxed font-sans">
           {{ detail.description }}
         </p>
 
-        <!-- Episode Selector Section -->
-        <div class="space-y-4">
-          <div class="flex items-center justify-between gap-4 flex-wrap">
-            <div class="flex items-center gap-2">
-              <Film class="w-5 h-5 text-accent" />
-              <h3 class="text-lg font-bold text-cream font-sans">
-                Danh sách tập ({{ episodes.length }})
-              </h3>
-            </div>
+        <!-- Segmented Tab Bar: Danh sách tập vs Server phát -->
+        <div class="border-b border-md-outline-variant/30 flex items-center gap-6">
+          <button
+            @click="activeDetailTab = 'episodes'"
+            :class="[
+              'pb-3 text-sm font-bold transition-all relative font-sans',
+              activeDetailTab === 'episodes'
+                ? 'text-md-primary'
+                : 'text-md-on-surface-variant hover:text-md-on-surface'
+            ]"
+          >
+            <span>Danh sách tập ({{ episodes.length }})</span>
+            <div
+              v-if="activeDetailTab === 'episodes'"
+              class="absolute bottom-0 left-0 right-0 h-0.5 bg-md-primary rounded-full"
+            />
+          </button>
+
+          <button
+            @click="activeDetailTab = 'servers'"
+            :class="[
+              'pb-3 text-sm font-bold transition-all relative font-sans',
+              activeDetailTab === 'servers'
+                ? 'text-md-primary'
+                : 'text-md-on-surface-variant hover:text-md-on-surface'
+            ]"
+          >
+            <span>Nguồn phát (Servers)</span>
+            <div
+              v-if="activeDetailTab === 'servers'"
+              class="absolute bottom-0 left-0 right-0 h-0.5 bg-md-primary rounded-full"
+            />
+          </button>
+        </div>
+
+        <!-- Tab 1: Episode Grid -->
+        <div v-if="activeDetailTab === 'episodes'" class="space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-xs text-md-on-surface-variant font-medium">
+              Chọn tập để xem hoặc chuyển server:
+            </span>
 
             <input
               v-if="episodes.length > 12"
               v-model="episodeSearch"
               type="text"
-              placeholder="Tìm số tập..."
-              class="px-3.5 py-1.5 rounded-full bg-bg-3 border border-cream/10 text-xs text-cream placeholder-cream-50 focus:outline-none focus:border-accent font-mono"
+              placeholder="Lọc số tập..."
+              class="px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/30 text-xs text-md-on-surface placeholder-md-on-surface-variant/50 focus:outline-none focus:border-md-primary font-mono"
             />
           </div>
 
           <!-- Episode Pills Grid -->
-          <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-60 overflow-y-auto p-1">
+          <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-64 overflow-y-auto p-1">
             <button
               v-for="ep in filteredEpisodes"
               :key="ep.id"
               @click="emit('selectEpisode', ep)"
               :class="[
-                'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-mono font-semibold transition-all duration-200 hover:scale-105 active:scale-95 border',
+                'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition-all duration-200 hover:scale-105 active:scale-95 border',
                 selectedEpisode?.id === ep.id
-                  ? 'bg-accent text-bg border-accent shadow-lg shadow-accent/25'
-                  : 'bg-bg-3 text-cream-75 hover:text-cream border-cream/10 hover:border-cream/25'
+                  ? 'bg-md-primary text-md-on-primary border-md-primary shadow-elevation-2'
+                  : 'bg-md-surface-container-high text-md-on-surface hover:bg-md-surface-container-highest border-md-outline-variant/30'
               ]"
             >
               {{ ep.number ? `Tập ${ep.number}` : ep.title || 'Tập' }}
@@ -136,38 +186,71 @@ const filteredEpisodes = computed(() => {
           </div>
         </div>
 
-        <!-- Server Selector (When episode is chosen) -->
-        <div v-if="selectedEpisode" class="space-y-3 p-4 rounded-2xl bg-bg-3/60 border border-cream/10">
+        <!-- Tab 2: Server / Stream Picker (Stremio style) -->
+        <div v-else class="space-y-4">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <Server class="w-4 h-4 text-mint" />
-              <h4 class="text-sm font-bold text-cream font-sans">
-                Chọn server phát cho {{ selectedEpisode.title || `Tập ${selectedEpisode.number}` }}
-              </h4>
-            </div>
-            <span v-if="isLoadingServers" class="text-xs text-cream-50 font-mono animate-pulse">
-              Đang tải server...
+            <h4 class="text-sm font-bold text-md-on-surface font-sans">
+              Các luồng khả dụng cho {{ selectedEpisode ? (selectedEpisode.title || `Tập ${selectedEpisode.number}`) : 'Tập đang chọn' }}:
+            </h4>
+            <span v-if="isLoadingServers" class="text-xs text-md-primary font-mono animate-pulse">
+              Đang phân giải server...
             </span>
           </div>
 
-          <div v-if="servers.length > 0" class="flex flex-wrap gap-2.5 pt-1">
-            <button
+          <div v-if="servers.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
               v-for="srv in servers"
               :key="srv.name + srv.embedUrl"
               @click="emit('playServer', srv)"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-accent/20 hover:bg-accent text-accent hover:text-bg text-xs sm:text-sm font-mono font-bold transition-all duration-200 hover:scale-105 shadow-md"
+              class="p-4 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/30 hover:border-md-primary/60 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-elevation-2 flex items-center justify-between group"
             >
-              <Play class="w-3.5 h-3.5 fill-current" />
-              <span>{{ srv.name }}</span>
-              <span class="text-[10px] opacity-75">[{{ srv.quality || 'Auto' }}]</span>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-md-primary/20 text-md-primary flex items-center justify-center group-hover:bg-md-primary group-hover:text-md-on-primary transition-colors">
+                  <Play class="w-5 h-5 fill-current ml-0.5" />
+                </div>
+                <div>
+                  <h5 class="text-sm font-bold text-md-on-surface font-sans group-hover:text-md-primary transition-colors">
+                    {{ srv.name }}
+                  </h5>
+                  <p class="text-xs text-md-on-surface-variant font-mono">
+                    {{ srv.type === 'iframe' ? 'Iframe Player' : 'Direct HLS Stream' }}
+                  </p>
+                </div>
+              </div>
+
+              <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-md-tertiary-container text-md-on-tertiary-container">
+                {{ srv.quality || '1080p' }}
+              </span>
+            </div>
+          </div>
+          <p v-else-if="!isLoadingServers" class="text-xs text-md-on-surface-variant italic py-4">
+            Vui lòng chọn một tập phim từ tab "Danh sách tập" để tải danh sách server.
+          </p>
+        </div>
+
+        <!-- Quick Play Drawer footer if episode selected -->
+        <div v-if="selectedEpisode && activeDetailTab === 'episodes'" class="p-4 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/30 flex items-center justify-between gap-4">
+          <div class="space-y-0.5">
+            <span class="text-xs font-mono text-md-on-surface-variant uppercase">Đang chọn:</span>
+            <p class="text-sm font-bold text-md-on-surface font-sans">
+              {{ selectedEpisode.title || `Tập ${selectedEpisode.number}` }}
+            </p>
+          </div>
+
+          <div v-if="servers.length > 0" class="flex items-center gap-2">
+            <button
+              @click="emit('playServer', servers[0])"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-md-primary text-md-on-primary text-xs sm:text-sm font-bold transition-transform duration-200 hover:scale-105 active:scale-95 shadow-elevation-2"
+            >
+              <Play class="w-4 h-4 fill-current" />
+              <span>Phát ngay ({{ servers[0].name }})</span>
             </button>
           </div>
-          <p v-else-if="!isLoadingServers" class="text-xs text-cream-50 italic">
-            Không tìm thấy server phát khả dụng cho tập này.
-          </p>
+          <span v-else-if="isLoadingServers" class="text-xs text-md-primary font-mono animate-pulse">
+            Đang tải server...
+          </span>
         </div>
       </div>
     </div>
   </div>
 </template>
-

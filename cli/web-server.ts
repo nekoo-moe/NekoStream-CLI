@@ -1,7 +1,7 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
-import { exec } from 'node:child_process'
+import { exec, execSync } from 'node:child_process'
 import { getProvider } from '../providers'
 import { PROVIDER_IDS, type ProviderId } from '../provider-types'
 import { loadHistory, saveHistoryEntry, loadSettings, saveSettings } from '../storage'
@@ -89,8 +89,6 @@ export function ensureWebBuilt(): void {
     if (fs.existsSync(path.join(webDir, 'package.json'))) {
       try {
         console.log('[NekoStream Web] Chưa tìm thấy bản build giao diện, đang tự động build...')
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { execSync } = require('node:child_process')
         execSync('npm run build', { cwd: webDir, stdio: 'inherit' })
         break
       } catch (e) {

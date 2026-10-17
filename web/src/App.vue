@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import AmbientBackground from './components/AmbientBackground.vue'
-import Navbar from './components/Navbar.vue'
+import NavigationRail from './components/NavigationRail.vue'
+import TopAppBar from './components/TopAppBar.vue'
 import ProviderWarning from './components/ProviderWarning.vue'
 import HeroBillboard from './components/HeroBillboard.vue'
 import AnimeRail from './components/AnimeRail.vue'
@@ -31,9 +32,10 @@ import type {
 // State
 const providers = ref<ProviderItem[]>([])
 const currentProvider = ref('animevietsub')
-const activeTab = ref('home')
+const currentTab = ref('home')
+const selectedGenre = ref('Tất cả')
 
-const billboardAnime = ref<AnimeSearchResult | null>(null)
+// Home Feed Data
 const trendingAnimes = ref<AnimeSearchResult[]>([])
 const latestAnimes = ref<AnimeSearchResult[]>([])
 const continueWatching = ref<HistoryItem[]>([])
@@ -47,12 +49,30 @@ const animeDetail = ref<AnimeDetail | null>(null)
 const animeEpisodes = ref<Episode[]>([])
 const selectedEpisode = ref<Episode | null>(null)
 const episodeServers = ref<VideoServer[]>([])
+const currentServer = ref<VideoServer | null>(null)
 const isLoadingServers = ref(false)
 
 // Video Player State
 const currentStream = ref<StreamInfo | null>(null)
 const currentPlayingAnimeTitle = ref('')
 const currentPlayingEpisodeTitle = ref('')
+
+// Filtered anime lists by genre
+const filteredTrending = computed(() => {
+  if (selectedGenre.value === 'Tất cả') return trendingAnimes.value
+  const g = selectedGenre.value.toLowerCase()
+  return trendingAnimes.value.filter(
+    (a) => a.tags && a.tags.some((t) => t.toLowerCase().includes(g))
+  )
+})
+
+const filteredLatest = computed(() => {
+  if (selectedGenre.value === 'Tất cả') return latestAnimes.value
+  const g = selectedGenre.value.toLowerCase()
+  return latestAnimes.value.filter(
+    (a) => a.tags && a.tags.some((t) => t.toLowerCase().includes(g))
+  )
+})
 
 async function loadInitialData() {
   try {
@@ -68,7 +88,6 @@ async function loadHomeData() {
   isLoadingHome.value = true
   try {
     const home = await fetchHome(currentProvider.value)
-    billboardAnime.value = home.billboard
     trendingAnimes.value = home.trending || []
     latestAnimes.value = home.latest || []
     continueWatching.value = home.continueWatching || []
@@ -105,6 +124,7 @@ async function openAnimeDetail(anime: AnimeSearchResult) {
   selectedAnime.value = anime
   selectedEpisode.value = null
   episodeServers.value = []
+  currentServer.value = null
   try {
     const res = await fetchAnimeDetail(anime.id, currentProvider.value)
     animeDetail.value = res.detail
@@ -123,6 +143,9 @@ async function selectEpisode(ep: Episode) {
   try {
     const servers = await fetchEpisodeServers(ep.href || ep.id, currentProvider.value)
     episodeServers.value = servers
+    if (servers.length > 0) {
+      currentServer.value = servers[0]
+    }
   } catch (e) {
     console.error('Lỗi tải server phát:', e)
   } finally {
@@ -132,6 +155,7 @@ async function selectEpisode(ep: Episode) {
 
 async function playServer(server: VideoServer) {
   if (!selectedAnime.value || !selectedEpisode.value) return
+  currentServer.value = server
   try {
     const stream = await fetchStream(server, currentProvider.value)
     if (stream) {
@@ -165,87 +189,159 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-bg text-cream font-sans relative selection:bg-accent selection:text-bg">
+  <div class="min-h-screen bg-md-surface text-md-on-surface font-sans relative selection:bg-md-primary selection:text-md-on-primary">
     <!-- Ambient Aurora Background Layer -->
     <AmbientBackground />
 
-    <!-- Top Fixed Navigation -->
-    <Navbar
-      :providers="providers"
+    <!-- Material 3 Navigation Rail (Fixed Left on desktop, bottom bar on mobile) -->
+    <NavigationRail
+      :current-tab="currentTab"
       :current-provider="currentProvider"
-      :active-tab="activeTab"
+      :providers="providers"
+      @select-tab="currentTab = $event"
       @select-provider="handleProviderSwitch"
-      @search="handleSearch"
-      @select-tab="activeTab = $event"
     />
 
-    <!-- Deprecated Provider Warning (Anime47 / AnimeHay) -->
-    <ProviderWarning :provider="currentProvider" @switch="handleProviderSwitch" />
+    <!-- Main Viewport (Offset by 80px left on desktop) -->
+    <div class="md:pl-20 min-h-screen flex flex-col transition-all duration-300 pb-16 md:pb-0">
+      <!-- Top App Bar with Search & Genre Filter Chips -->
+      <TopAppBar
+        :current-provider="currentProvider"
+        :providers="providers"
+        :selected-genre="selectedGenre"
+        @search="handleSearch"
+        @select-provider="handleProviderSwitch"
+        @select-genre="selectedGenre = $event"
+      />
 
-    <!-- Main Content Area -->
-    <main class="pb-24">
-      <!-- Search View Mode -->
-      <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-28">
-        <h2 class="text-2xl font-bold text-cream mb-6 font-sans">
-          Kết quả tìm kiếm ({{ searchResults.length }})
-        </h2>
-        <div v-if="searchResults.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-          <AnimeCard
-            v-for="item in searchResults"
-            :key="item.id"
-            :anime="item"
-            @click="openAnimeDetail(item)"
-            @play="quickPlay(item)"
+      <!-- Deprecated Provider Warning (Anime47 / AnimeHay) -->
+      <ProviderWarning :provider="currentProvider" @switch="handleProviderSwitch" />
+
+      <!-- Main Content Area -->
+      <main class="flex-1 pb-20">
+        <!-- Search Mode -->
+        <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
+            Kết quả tìm kiếm ({{ searchResults.length }})
+          </h2>
+          <div v-if="searchResults.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+            <AnimeCard
+              v-for="item in searchResults"
+              :key="item.id"
+              :anime="item"
+              @click="openAnimeDetail(item)"
+              @play="quickPlay(item)"
+            />
+          </div>
+          <p v-else class="text-md-on-surface-variant italic py-8">
+            Không tìm thấy anime phù hợp với từ khóa của bạn.
+          </p>
+        </section>
+
+        <!-- History Tab Mode -->
+        <section v-else-if="currentTab === 'history'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
+            Lịch sử xem phim ({{ continueWatching.length }})
+          </h2>
+          <div v-if="continueWatching.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div
+              v-for="item in continueWatching"
+              :key="item.animeId + item.episodeId"
+              @click="openAnimeDetail({ id: item.animeId, title: item.animeTitle, source: item.provider })"
+              class="p-4 rounded-2xl bg-md-surface-container border border-md-outline-variant/30 hover:border-md-primary/60 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-elevation-2 space-y-2"
+            >
+              <h3 class="text-sm font-bold text-md-on-surface line-clamp-1 font-sans">
+                {{ item.animeTitle }}
+              </h3>
+              <p class="text-xs font-mono text-md-on-surface-variant">
+                {{ item.episodeTitle || 'Tập đã xem' }} • {{ item.provider }}
+              </p>
+            </div>
+          </div>
+          <p v-else class="text-md-on-surface-variant italic py-8">
+            Bạn chưa xem tập phim nào gần đây.
+          </p>
+        </section>
+
+        <!-- Trending Tab Mode -->
+        <section v-else-if="currentTab === 'trending'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
+            Anime Đang thịnh hành ({{ filteredTrending.length }})
+          </h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+            <AnimeCard
+              v-for="item in filteredTrending"
+              :key="item.id"
+              :anime="item"
+              @click="openAnimeDetail(item)"
+              @play="quickPlay(item)"
+            />
+          </div>
+        </section>
+
+        <!-- Latest Tab Mode -->
+        <section v-else-if="currentTab === 'latest'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
+            Anime Mới cập nhật ({{ filteredLatest.length }})
+          </h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+            <AnimeCard
+              v-for="item in filteredLatest"
+              :key="item.id"
+              :anime="item"
+              @click="openAnimeDetail(item)"
+              @play="quickPlay(item)"
+            />
+          </div>
+        </section>
+
+        <!-- Standard Cinema Home View -->
+        <div v-else>
+          <!-- Netflix / Stremio Spotlight Billboard Carousel -->
+          <HeroBillboard
+            :items="trendingAnimes"
+            @play="quickPlay"
+            @detail="openAnimeDetail"
+          />
+
+          <!-- Continue Watching Rail (Next Up) -->
+          <ContinueWatchingRail
+            :items="continueWatching"
+            @play="(item) => openAnimeDetail({ id: item.animeId, title: item.animeTitle, source: item.provider })"
+          />
+
+          <!-- Trending Rail -->
+          <AnimeRail
+            title="Đang thịnh hành"
+            subtitle="Các bộ anime được quan tâm và theo dõi nhiều nhất"
+            :items="filteredTrending"
+            @click="openAnimeDetail"
+            @play="quickPlay"
+          />
+
+          <!-- Top 10 trong tuần (with Netflix giant rank numbers) -->
+          <AnimeRail
+            title="Top 10 trong tuần"
+            subtitle="Bảng xếp hạng lượt xem tuần này"
+            :items="trendingAnimes.slice(0, 10)"
+            :show-rank="true"
+            @click="openAnimeDetail"
+            @play="quickPlay"
+          />
+
+          <!-- Latest Updates Rail -->
+          <AnimeRail
+            title="Mới cập nhật"
+            subtitle="Các tập phim mới nhất vừa phát sóng"
+            :items="filteredLatest"
+            @click="openAnimeDetail"
+            @play="quickPlay"
           />
         </div>
-        <p v-else class="text-cream-50 italic">
-          Không tìm thấy anime phù hợp với từ khóa của bạn.
-        </p>
-      </section>
+      </main>
+    </div>
 
-      <!-- Normal Browsing Mode -->
-      <div v-else>
-        <!-- Netflix Spotlight Billboard -->
-        <HeroBillboard
-          :anime="billboardAnime"
-          @play="quickPlay"
-          @detail="openAnimeDetail"
-        />
-
-        <!-- Continue Watching Rail -->
-        <ContinueWatchingRail
-          :items="continueWatching"
-          @play="(item) => openAnimeDetail({ id: item.animeId, title: item.animeTitle, source: item.provider })"
-        />
-
-        <!-- Trending Rail -->
-        <AnimeRail
-          title="Đang thịnh hành"
-          :items="trendingAnimes"
-          @click="openAnimeDetail"
-          @play="quickPlay"
-        />
-
-        <!-- Top 10 trong tuần (with Netflix Rank Numbers) -->
-        <AnimeRail
-          title="Top 10 trong tuần"
-          :items="trendingAnimes.slice(0, 10)"
-          :show-rank="true"
-          @click="openAnimeDetail"
-          @play="quickPlay"
-        />
-
-        <!-- Latest Updated Rail -->
-        <AnimeRail
-          title="Mới cập nhật"
-          :items="latestAnimes"
-          @click="openAnimeDetail"
-          @play="quickPlay"
-        />
-      </div>
-    </main>
-
-    <!-- Detail Modal -->
+    <!-- Detail Modal (Stremio / Netflix style) -->
     <DetailModal
       v-if="selectedAnime"
       :detail="animeDetail"
@@ -264,8 +360,10 @@ onMounted(() => {
       :stream="currentStream"
       :title="currentPlayingAnimeTitle"
       :episode-title="currentPlayingEpisodeTitle"
+      :servers="episodeServers"
+      :current-server="currentServer"
       @close="currentStream = null"
+      @switch-server="playServer"
     />
   </div>
 </template>
-

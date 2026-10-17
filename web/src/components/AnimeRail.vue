@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Flame } from 'lucide-vue-next'
 import type { AnimeSearchResult } from '../types/anime'
 import AnimeCard from './AnimeCard.vue'
 import { animateRailSlide } from '../lib/gsap'
@@ -9,6 +9,7 @@ defineProps<{
   title: string
   items: AnimeSearchResult[]
   showRank?: boolean
+  subtitle?: string
 }>()
 
 const emit = defineEmits<{
@@ -28,20 +29,25 @@ function scrollRight() {
 </script>
 
 <template>
-  <div v-if="items && items.length > 0" class="my-8 sm:my-12 relative group/rail">
+  <section v-if="items && items.length > 0" class="my-8 sm:my-12 relative group/rail">
     <!-- Rail Title Header -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-8 mb-4 flex items-center justify-between">
-      <h2 class="text-xl sm:text-2xl font-bold text-cream tracking-tight font-sans">
-        {{ title }}
-      </h2>
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 mb-4 flex items-end justify-between">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-md-on-surface tracking-tight font-sans">
+          {{ title }}
+        </h2>
+        <p v-if="subtitle" class="text-xs text-md-on-surface-variant font-medium mt-0.5">
+          {{ subtitle }}
+        </p>
+      </div>
     </div>
 
-    <!-- Scroll Container -->
+    <!-- Scroll Container with Edge Fades -->
     <div class="relative max-w-7xl mx-auto px-4 sm:px-8">
-      <!-- Left Chevron Button -->
+      <!-- Left Chevron Button (MD3 Tonal Circle) -->
       <button
         @click="scrollLeft"
-        class="absolute left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full glass-panel text-cream hover:bg-accent hover:text-bg opacity-0 group-hover/rail:opacity-100 transition-all duration-300 shadow-xl"
+        class="absolute left-2 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-md-surface-container-high/90 border border-md-outline-variant/30 text-md-on-surface hover:bg-md-primary hover:text-md-on-primary opacity-0 group-hover/rail:opacity-100 transition-all duration-200 shadow-elevation-3 flex items-center justify-center backdrop-blur-md"
       >
         <ChevronLeft class="w-6 h-6" />
       </button>
@@ -65,11 +71,10 @@ function scrollRight() {
       <!-- Right Chevron Button -->
       <button
         @click="scrollRight"
-        class="absolute right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full glass-panel text-cream hover:bg-accent hover:text-bg opacity-0 group-hover/rail:opacity-100 transition-all duration-300 shadow-xl"
+        class="absolute right-2 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-md-surface-container-high/90 border border-md-outline-variant/30 text-md-on-surface hover:bg-md-primary hover:text-md-on-primary opacity-0 group-hover/rail:opacity-100 transition-all duration-200 shadow-elevation-3 flex items-center justify-center backdrop-blur-md"
       >
         <ChevronRight class="w-6 h-6" />
       </button>
     </div>
-  </div>
+  </section>
 </template>
-
