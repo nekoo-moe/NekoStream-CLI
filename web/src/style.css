@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Canvas */
+  --c-bg: #0f0b13;
+  --c-bg-2: #1a1420;
+  --c-bg-3: #251c2d;
+
+  /* Text */
+  --c-cream: #fff1ea;
+  --c-cream-75: #c9b8bf;
+  --c-cream-50: #86747f;
+  --c-cream-25: #483b47;
+
+  /* Accents */
+  --c-accent: #ff5c93;
+  --c-rose: #e0306f;
+  --c-magenta: #ff3d8b;
+  --c-orange: #ff9a5c;
+  --c-peach: #ffb27a;
+  --c-pink: #ffc2e2;
+  --c-violet: #8a5cff;
+  --c-lilac: #a78bff;
+  --c-mint: #7be3b8;
+  --c-sky: #6ad0ff;
+
+  /* Gradients */
+  --g-accent: linear-gradient(135deg, #ff5c93 0%, #8a5cff 50%, #ff9a5c 100%);
+  --g-billboard: linear-gradient(180deg, rgba(15, 11, 19, 0) 0%, rgba(15, 11, 19, 0.4) 60%, rgba(15, 11, 19, 1) 100%);
+  --g-vignette: radial-gradient(circle at 70% 30%, transparent 20%, rgba(15, 11, 19, 0.95) 95%);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f0b13;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #251c2d;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ff5c93;
+}
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: rgba(26, 20, 32, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 241, 234, 0.08);
+}
+
+.glass-pill {
+  background: rgba(255, 241, 234, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 241, 234, 0.12);
+}
+
+.glass-pill:hover {
+  background: rgba(255, 241, 234, 0.12);
+  border-color: rgba(255, 241, 234, 0.25);
+}
+
+/* Shimmer placeholder */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(26, 20, 32, 0.8) 25%,
+    rgba(37, 28, 45, 0.9) 37%,
+    rgba(26, 20, 32, 0.8) 63%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite ease-in-out;
+}
+

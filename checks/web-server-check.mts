@@ -26,9 +26,9 @@ async function runWebServerCheck() {
     const htmlRes = await fetch(`${instance.url}/`)
     assert.equal(htmlRes.status, 200, 'Root should return 200')
     const html = await htmlRes.text()
-    assert(html.includes('NekoStream Web Server'), 'Root should contain NekoStream Web Server')
+    assert(html.includes('NekoStream'), 'Root should contain NekoStream')
 
-    console.log('  ok  web server health, providers, and static fallback')
+    console.log('  ok  web server health, providers, and static frontend')
     console.log('\nweb-server-check: all checks passed\n')
   } finally {
     await instance.close()

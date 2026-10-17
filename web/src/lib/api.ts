@@ -1,0 +1,93 @@
+import type {
+  AnimeDetail,
+  AnimeSearchResult,
+  Episode,
+  HistoryItem,
+  ProviderItem,
+  StreamInfo,
+  VideoServer,
+} from '../types/anime'
+
+const API_BASE = '/api'
+
+export async function fetchProviders(): Promise<ProviderItem[]> {
+  const res = await fetch(`${API_BASE}/providers`)
+  if (!res.ok) throw new Error('Không thể tải danh sách provider')
+  const json = await res.json()
+  return json.providers || []
+}
+
+export async function fetchHome(provider = 'animevietsub'): Promise<{
+  billboard: AnimeSearchResult | null
+  trending: AnimeSearchResult[]
+  latest: AnimeSearchResult[]
+  continueWatching: HistoryItem[]
+}> {
+  const res = await fetch(`${API_BASE}/home?provider=${encodeURIComponent(provider)}`)
+  if (!res.ok) throw new Error('Không thể tải dữ liệu trang chủ')
+  return res.json()
+}
+
+export async function searchAnime(query: string, provider = 'animevietsub'): Promise<AnimeSearchResult[]> {
+  const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}&provider=${encodeURIComponent(provider)}`)
+  if (!res.ok) throw new Error('Lỗi tìm kiếm')
+  const json = await res.json()
+  return json.results || []
+}
+
+export async function fetchAnimeDetail(
+  id: string,
+  provider = 'animevietsub'
+): Promise<{ detail: AnimeDetail; episodes: Episode[] }> {
+  const res = await fetch(`${API_BASE}/detail?id=${encodeURIComponent(id)}&provider=${encodeURIComponent(provider)}`)
+  if (!res.ok) throw new Error('Không thể tải chi tiết anime')
+  return res.json()
+}
+
+export async function fetchEpisodeServers(
+  episodeId: string,
+  provider = 'animevietsub'
+): Promise<VideoServer[]> {
+  const res = await fetch(
+    `${API_BASE}/servers?episodeId=${encodeURIComponent(episodeId)}&provider=${encodeURIComponent(provider)}`
+  )
+  if (!res.ok) throw new Error('Không thể tải danh sách server phát')
+  const json = await res.json()
+  return json.servers || []
+}
+
+export async function fetchStream(
+  server: VideoServer,
+  provider = 'animevietsub'
+): Promise<StreamInfo | null> {
+  const params = new URLSearchParams({
+    provider,
+    serverUrl: server.embedUrl,
+    serverName: server.name,
+    serverType: server.type || 'hls',
+    serverQuality: server.quality || '1080p',
+  })
+  const res = await fetch(`${API_BASE}/stream?${params.toString()}`)
+  if (!res.ok) throw new Error('Không thể lấy luồng phát video')
+  const json = await res.json()
+  return json.stream || null
+}
+
+export async function saveWatchProgress(entry: {
+  animeId: string
+  animeTitle: string
+  episodeId: string
+  episodeTitle: string
+  provider: string
+}): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/history`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    })
+  } catch (err) {
+    console.warn('Lỗi lưu lịch sử xem:', err)
+  }
+}
+
