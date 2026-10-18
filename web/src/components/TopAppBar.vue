@@ -1,23 +1,17 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import {
   Search,
   X,
   Server,
-  Sparkles,
   Check,
-  Zap,
-  Compass,
-  Smile,
-  Wand2,
-  GraduationCap,
-  Heart,
-  Flame,
-  Coffee,
-  Rocket,
   SlidersHorizontal,
+  ChevronDown,
+  LayoutGrid
 } from 'lucide-vue-next'
 import type { ProviderItem } from '../types/anime'
+import { FEATURED_GENRES, ALL_GENRES } from '../lib/genres'
+import GenrePickerModal from './GenrePickerModal.vue'
 
 const props = defineProps<{
   currentProvider: string
@@ -34,24 +28,18 @@ const emit = defineEmits<{
 const searchQuery = ref('')
 const isSearchFocused = ref(false)
 const showProviderMenu = ref(false)
+const showGenreModal = ref(false)
 
-interface GenreItem {
-  name: string
-  icon: any
-}
+// Check if currently selected genre is in featured list
+const isSelectedInFeatured = computed(() => {
+  return FEATURED_GENRES.some((g) => g.name === props.selectedGenre)
+})
 
-const GENRES: GenreItem[] = [
-  { name: 'Tất cả', icon: Sparkles },
-  { name: 'Hành Động', icon: Zap },
-  { name: 'Phiêu Lưu', icon: Compass },
-  { name: 'Hài Hước', icon: Smile },
-  { name: 'Huyền Ảo', icon: Wand2 },
-  { name: 'Học Đường', icon: GraduationCap },
-  { name: 'Tình Cảm', icon: Heart },
-  { name: 'Isekai', icon: Flame },
-  { name: 'Đời Thường', icon: Coffee },
-  { name: 'Sci-Fi', icon: Rocket },
-]
+// Current custom selected genre object if selected outside featured
+const customSelectedGenreItem = computed(() => {
+  if (isSelectedInFeatured.value) return null
+  return ALL_GENRES.find((g) => g.name === props.selectedGenre) || null
+})
 
 let timer: ReturnType<typeof setTimeout> | null = null
 watch(searchQuery, (val) => {
@@ -157,9 +145,19 @@ function clearSearch() {
         <span class="hidden sm:inline font-bold">Thể loại</span>
       </div>
 
-      <!-- Material 3 Filter Chips -->
+      <!-- If a custom non-featured genre is selected, render it here as active -->
       <button
-        v-for="genre in GENRES"
+        v-if="customSelectedGenreItem"
+        @click="emit('selectGenre', customSelectedGenreItem.name)"
+        class="group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95 bg-gradient-to-r from-md-primary-container/90 to-md-secondary-container/90 text-md-on-primary-container border-md-primary/50 shadow-elevation-1 font-bold"
+      >
+        <Check class="w-3.5 h-3.5 text-md-on-primary-container stroke-[2.5] shrink-0" />
+        <span>{{ customSelectedGenreItem.name }}</span>
+      </button>
+
+      <!-- Featured Material 3 Filter Chips -->
+      <button
+        v-for="genre in FEATURED_GENRES"
         :key="genre.name"
         @click="emit('selectGenre', genre.name)"
         :class="[
@@ -184,6 +182,17 @@ function clearSearch() {
         <span class="tracking-tight whitespace-nowrap">{{ genre.name }}</span>
       </button>
 
+      <!-- Expand Button: Opens Material 3 Genre Picker Dialog (All 35+ Genres) -->
+      <button
+        @click="showGenreModal = true"
+        class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-sans font-semibold bg-md-surface-container hover:bg-md-primary hover:text-md-on-primary text-md-on-surface border border-md-outline-variant/40 hover:border-md-primary transition-all duration-200 shrink-0 cursor-pointer shadow-elevation-1 active:scale-95"
+        title="Mở bảng chọn tất cả thể loại anime"
+      >
+        <LayoutGrid class="w-3.5 h-3.5 text-md-primary group-hover:text-current" />
+        <span>Tất cả thể loại ({{ ALL_GENRES.length }}+)</span>
+        <ChevronDown class="w-3 h-3 opacity-70 ml-0.5" />
+      </button>
+
       <!-- Clear Filter Action Chip (Shown when a filter is active) -->
       <button
         v-if="selectedGenre !== 'Tất cả'"
@@ -200,4 +209,12 @@ function clearSearch() {
     <div class="pointer-events-none absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-md-surface to-transparent" />
     <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-md-surface to-transparent" />
   </div>
+
+  <!-- Material 3 Genre Picker Dialog -->
+  <GenrePickerModal
+    :is-open="showGenreModal"
+    :selected-genre="selectedGenre"
+    @select="emit('selectGenre', $event)"
+    @close="showGenreModal = false"
+  />
 </template>

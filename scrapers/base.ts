@@ -108,6 +108,10 @@ export abstract class BaseScraper {
     return []
   }
 
+  async getAnimeByGenre(_genre: string, _page: number = 1): Promise<AnimeSearchResult[]> {
+    return []
+  }
+
   // Helper to build full URL
   protected buildUrl(path: string): string {
     if (path.startsWith('http')) return path

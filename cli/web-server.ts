@@ -289,6 +289,30 @@ export async function handleApiRoute(
       return true
     }
 
+    if (pathname === '/api/genre') {
+      const genre = urlObj.searchParams.get('genre') || ''
+      const page = Math.max(1, parseInt(urlObj.searchParams.get('page') || '1', 10))
+      if (!genre) {
+        sendError(res, 400, 'Missing genre parameter')
+        return true
+      }
+      const cacheKey = `${providerId}:genre:${genre}:${page}`
+      const cached = detailMemoryCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < DETAIL_CACHE_TTL) {
+        sendJson(res, 200, { genre, page, results: cached.detail })
+        return true
+      }
+
+      const provider = getProvider(providerId)
+      const results = await provider.getAnimeByGenre(genre, page).catch(() => [])
+      for (const item of results) {
+        if (item.description) item.description = cleanSynopsis(item.description)
+      }
+      detailMemoryCache.set(cacheKey, { detail: results, episodes: [], timestamp: Date.now() })
+      sendJson(res, 200, { genre, page, results })
+      return true
+    }
+
     if (pathname === '/api/enrich') {
       const title = urlObj.searchParams.get('title') || ''
       const alt = urlObj.searchParams.get('alt') || ''

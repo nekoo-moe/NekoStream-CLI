@@ -141,3 +141,15 @@ export async function fetchSchedule(provider = 'animevietsub'): Promise<DailySch
     return []
   }
 }
+
+export async function fetchGenreAnime(
+  genre: string,
+  page = 1,
+  provider = 'animevietsub'
+): Promise<{ genre: string; page: number; results: AnimeSearchResult[] }> {
+  const res = await fetch(
+    `${API_BASE}/genre?genre=${encodeURIComponent(genre)}&page=${page}&provider=${encodeURIComponent(provider)}`
+  )
+  if (!res.ok) throw new Error('Không thể tải danh sách thể loại')
+  return res.json()
+}

@@ -583,6 +583,104 @@ export class AnimeVietsubProvider extends BaseScraper {
     }
   }
 
+  private static readonly GENRE_SLUGS: Record<string, string> = {
+    'hanh-dong': 'hanh-dong',
+    'action': 'hanh-dong',
+    'hành động': 'hanh-dong',
+    'phieu-luu': 'phieu-luu',
+    'adventure': 'phieu-luu',
+    'phiêu lưu': 'phieu-luu',
+    'hai-huoc': 'hai-huoc',
+    'comedy': 'hai-huoc',
+    'hài hước': 'hai-huoc',
+    'phep-thuat': 'phep-thuat',
+    'fantasy': 'phep-thuat',
+    'huyền ảo': 'phep-thuat',
+    'phép thuật': 'phep-thuat',
+    'tinh-cam': 'tinh-cam',
+    'romance': 'tinh-cam',
+    'tình cảm': 'tinh-cam',
+    'truong-hoc': 'truong-hoc',
+    'school': 'truong-hoc',
+    'học đường': 'truong-hoc',
+    'doi-thuong': 'doi-thuong',
+    'slice of life': 'doi-thuong',
+    'đời thường': 'doi-thuong',
+    'isekai': 'isekai',
+    'sci-fi': 'sci-fi',
+    'kinh-di': 'kinh-di',
+    'horror': 'kinh-di',
+    'kinh dị': 'kinh-di',
+    'mystery': 'mystery',
+    'trinh thám': 'mystery',
+    'trinh-tham': 'mystery',
+    'sieu-nhien': 'sieu-nhien',
+    'supernatural': 'sieu-nhien',
+    'siêu nhiên': 'sieu-nhien',
+    'the-thao': 'the-thao',
+    'sports': 'the-thao',
+    'thể thao': 'the-thao',
+    'mecha': 'mecha',
+    'am-nhac': 'am-nhac',
+    'music': 'am-nhac',
+    'âm nhạc': 'am-nhac',
+    'co-trang': 'co-trang',
+    'cổ trang': 'co-trang',
+    'tro-choi': 'tro-choi',
+    'game': 'tro-choi',
+    'trò chơi': 'tro-choi',
+    'harem': 'harem',
+    'psychological': 'psychological',
+    'tâm lý': 'psychological',
+    'tam-ly': 'psychological',
+    'hoi-hop': 'hoi-hop',
+    'suspense': 'hoi-hop',
+    'hồi hộp': 'hoi-hop',
+    'thriller': 'thriller',
+    'martial-arts': 'martial-arts',
+    'võ thuật': 'martial-arts',
+    'vo-thuat': 'martial-arts',
+    'lich-su': 'lich-su',
+    'historical': 'lich-su',
+    'lịch sử': 'lich-su',
+    'quan-doi': 'quan-doi',
+    'military': 'quan-doi',
+    'quân đội': 'quan-doi',
+    'shounen': 'shounen',
+    'seinen': 'seinen',
+    'shoujo': 'shoujo',
+    'vampire': 'vampire',
+    'ma cà rồng': 'vampire',
+    'parody': 'parody',
+    'tokusatsu': 'tokusatsu',
+    'drama': 'drama',
+    'ecchi': 'ecchi',
+    'demons': 'demons',
+    'magic': 'ma-thuat',
+    'police': 'police',
+    'space': 'space',
+    'super-power': 'super-power',
+  }
+
+  async getAnimeByGenre(genre: string, page = 1): Promise<AnimeSearchResult[]> {
+    const rawKey = genre.trim().toLowerCase()
+    const slug = AnimeVietsubProvider.GENRE_SLUGS[rawKey] || rawKey.replace(/\s+/g, '-')
+    const listUrl = page > 1
+      ? `${this.baseUrl}/the-loai/${slug}/trang-${page}.html`
+      : `${this.baseUrl}/the-loai/${slug}/`
+
+    try {
+      const html = await this.fetchHtml(listUrl, { timeoutMs: 25000, retries: 2, useBrowserFallback: true })
+      const results = parseHomeCards(html, this.baseUrl)
+      if (results.length > 0) return results.slice(0, 48)
+      return this.searchInternal(genre, true)
+    } catch (error) {
+      if (error instanceof SiteDownError) throw error
+      debugWarn(`[Scraper] getAnimeByGenre(${genre}, page=${page}) error: ${error}, falling back to search`)
+      return this.searchInternal(genre, true)
+    }
+  }
+
   private parseSearchCards(html: string): AnimeSearchResult[] {
     if (html.length < 100) return []
     const $ = this.parseHtml(html)

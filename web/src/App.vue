@@ -12,7 +12,8 @@ import DetailModal from './components/DetailModal.vue'
 import VideoPlayerModal from './components/VideoPlayerModal.vue'
 import Footer from './components/Footer.vue'
 import ScheduleView from './components/ScheduleView.vue'
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Tag, X } from 'lucide-vue-next'
+import { getGenreByLabel } from './lib/genres'
 import {
   fetchProviders,
   fetchHome,
@@ -22,6 +23,7 @@ import {
   fetchEpisodeServers,
   fetchStream,
   fetchSchedule,
+  fetchGenreAnime,
   saveWatchProgress,
 } from './lib/api'
 import type {
@@ -45,6 +47,16 @@ const selectedGenre = ref('Tất cả')
 const schedules = ref<DailySchedule[]>([])
 const isLoadingSchedule = ref(false)
 const isLoadingSearch = ref(false)
+
+// Genre Showcase State
+const genreAnimes = ref<AnimeSearchResult[]>([])
+const isLoadingGenre = ref(false)
+const genrePage = ref(1)
+
+const activeGenreIcon = computed(() => {
+  const g = getGenreByLabel(selectedGenre.value)
+  return g?.icon || Tag
+})
 
 // Home Feed Data
 const trendingAnimes = ref<AnimeSearchResult[]>([])
@@ -160,9 +172,49 @@ async function changeTabPage(section: 'trending' | 'latest', newPage: number) {
   }
 }
 
+async function loadGenreData(genre: string, page = 1) {
+  if (!genre || genre === 'Tất cả') {
+    genreAnimes.value = []
+    return
+  }
+  isLoadingGenre.value = true
+  genrePage.value = page
+  try {
+    const res = await fetchGenreAnime(genre, page, currentProvider.value)
+    genreAnimes.value = res.results || []
+  } catch (err) {
+    console.error('Lỗi tải danh sách thể loại:', err)
+    genreAnimes.value = []
+  } finally {
+    isLoadingGenre.value = false
+  }
+}
+
+function handleSelectGenre(genre: string) {
+  selectedGenre.value = genre
+  currentTab.value = 'home'
+  isSearching.value = false
+  if (genre !== 'Tất cả') {
+    loadGenreData(genre, 1)
+  }
+}
+
+function clearGenreFilter() {
+  selectedGenre.value = 'Tất cả'
+}
+
+async function changeGenrePage(newPage: number) {
+  if (newPage < 1 || isLoadingGenre.value) return
+  await loadGenreData(selectedGenre.value, newPage)
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 function handleTabSwitch(tab: string) {
   currentTab.value = tab
   isSearching.value = false
+  if (tab === 'home') {
+    selectedGenre.value = 'Tất cả'
+  }
   if (tab === 'schedule' && schedules.value.length === 0) {
     loadScheduleData()
   }
@@ -184,10 +236,14 @@ function handleProviderSwitch(id: string) {
   currentProvider.value = id
   trendingPage.value = 1
   latestPage.value = 1
+  genrePage.value = 1
   searchResults.value = []
   isSearching.value = false
   schedules.value = []
   loadHomeData()
+  if (selectedGenre.value !== 'Tất cả') {
+    loadGenreData(selectedGenre.value, 1)
+  }
   if (currentTab.value === 'schedule') {
     loadScheduleData()
   }
@@ -330,7 +386,7 @@ onMounted(() => {
         :selected-genre="selectedGenre"
         @search="handleSearch"
         @select-provider="handleProviderSwitch"
-        @select-genre="selectedGenre = $event"
+        @select-genre="handleSelectGenre"
       />
 
       <!-- Deprecated Provider Warning (Anime47 / AnimeHay) -->
@@ -546,6 +602,113 @@ onMounted(() => {
           @click="openAnimeDetail"
           @play="quickPlay"
         />
+
+        <!-- Genre Showcase Mode (Active when a genre tag is selected) -->
+        <section v-else-if="selectedGenre !== 'Tất cả'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-md-primary/15 border border-md-primary/20 flex items-center justify-center text-md-primary shadow-elevation-1">
+                  <component :is="activeGenreIcon" class="w-4 h-4" />
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-md-on-surface font-sans flex items-center gap-2">
+                  Thể loại: <span class="text-md-primary font-bold">{{ selectedGenre }}</span>
+                </h2>
+              </div>
+              <p class="text-xs sm:text-sm text-md-on-surface-variant font-sans">
+                Danh sách anime thuộc thể loại {{ selectedGenre }} • Trang {{ genrePage }}
+              </p>
+            </div>
+
+            <!-- Clear filter action -->
+            <button
+              @click="clearGenreFilter"
+              class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-rose/20 hover:text-rose hover:border-rose/30 transition-all duration-200 cursor-pointer shadow-elevation-1 active:scale-95"
+            >
+              <X class="w-3.5 h-3.5" />
+              <span>Bỏ lọc</span>
+            </button>
+          </div>
+
+          <!-- Skeleton Loading -->
+          <div
+            v-if="isLoadingGenre"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+          >
+            <div
+              v-for="i in 18"
+              :key="i"
+              class="w-full aspect-[2/3] rounded-2xl skeleton-shimmer"
+            />
+          </div>
+
+          <!-- Cards Grid -->
+          <div
+            v-else-if="genreAnimes.length > 0"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+          >
+            <AnimeCard
+              v-for="item in genreAnimes"
+              :key="item.id"
+              :anime="item"
+              @click="openAnimeDetail(item)"
+              @play="quickPlay(item)"
+            />
+          </div>
+
+          <!-- Empty state -->
+          <div v-else class="text-center py-16 space-y-3">
+            <p class="text-md-on-surface-variant italic font-sans text-base">
+              Không tìm thấy anime nào thuộc thể loại "{{ selectedGenre }}".
+            </p>
+            <button
+              @click="clearGenreFilter"
+              class="px-4 py-2 rounded-full text-xs font-semibold bg-md-primary text-md-on-primary shadow-elevation-1 hover:shadow-elevation-2 cursor-pointer transition-all duration-200"
+            >
+              Quay lại tất cả
+            </button>
+          </div>
+
+          <!-- Pagination Controls -->
+          <div
+            v-if="!isLoadingGenre && genreAnimes.length > 0"
+            class="flex items-center justify-center gap-2 sm:gap-3 pt-10 pb-6 select-none"
+          >
+            <button
+              :disabled="genrePage === 1 || isLoadingGenre"
+              @click="changeGenrePage(genrePage - 1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-surface-container-highest disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+            >
+              <ChevronLeft class="w-4 h-4" />
+              <span>Trang trước</span>
+            </button>
+
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              <button
+                v-for="p in getVisiblePages(genrePage)"
+                :key="p"
+                @click="changeGenrePage(p)"
+                :class="[
+                  'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center transition-all duration-200 cursor-pointer',
+                  genrePage === p
+                    ? 'bg-md-primary text-md-on-primary shadow-elevation-2 scale-105'
+                    : 'bg-md-surface-container-high/70 hover:bg-md-surface-container-highest text-md-on-surface-variant hover:text-md-on-surface border border-md-outline-variant/30'
+                ]"
+              >
+                {{ p }}
+              </button>
+            </div>
+
+            <button
+              :disabled="isLoadingGenre"
+              @click="changeGenrePage(genrePage + 1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-surface-container-highest disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+            >
+              <span>Trang sau</span>
+              <ChevronRight class="w-4 h-4" />
+            </button>
+          </div>
+        </section>
 
         <!-- Standard Cinema Home View -->
         <div v-else>
