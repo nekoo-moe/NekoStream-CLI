@@ -233,7 +233,7 @@ export class Anime47Provider extends BaseScraper {
     return parseEpisodeLinksFromHtml(html, animeId, this.baseUrl)
   }
 
-  async getHomeCards(section: 'trending' | 'latest' = 'trending', _page = 1): Promise<AnimeSearchResult[]> {
+  async getHomeCards(section: 'trending' | 'latest' | 'upcoming' = 'trending', _page = 1): Promise<AnimeSearchResult[]> {
     try {
       const html = await this.fetchHtml(this.baseUrl, { retries: 2 })
       const state = this.extractInitialState(html)

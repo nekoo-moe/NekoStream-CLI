@@ -100,7 +100,7 @@ export abstract class BaseScraper {
   abstract getVideoServers(episodeId: string): Promise<VideoServer[]>
   abstract extractStreamUrl(server: VideoServer): Promise<StreamInfo | null>
 
-  async getHomeCards(_section: 'trending' | 'latest' = 'trending', _page: number = 1): Promise<AnimeSearchResult[]> {
+  async getHomeCards(_section: 'trending' | 'latest' | 'upcoming' = 'trending', _page: number = 1): Promise<AnimeSearchResult[]> {
     return []
   }
 

@@ -22,6 +22,7 @@ export async function fetchHome(provider = 'animevietsub'): Promise<{
   billboard: AnimeSearchResult | null
   trending: AnimeSearchResult[]
   latest: AnimeSearchResult[]
+  upcoming?: AnimeSearchResult[]
   continueWatching: HistoryItem[]
 }> {
   const res = await fetch(`${API_BASE}/home?provider=${encodeURIComponent(provider)}`)
@@ -115,7 +116,7 @@ export async function fetchEnrichment(
 }
 
 export async function fetchCards(
-  section: 'trending' | 'latest',
+  section: 'trending' | 'latest' | 'upcoming',
   page = 1,
   provider = 'animevietsub'
 ): Promise<{ section: string; page: number; results: AnimeSearchResult[] }> {

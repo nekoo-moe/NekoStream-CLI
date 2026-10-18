@@ -49,6 +49,7 @@ const isLoadingSearch = ref(false)
 // Home Feed Data
 const trendingAnimes = ref<AnimeSearchResult[]>([])
 const latestAnimes = ref<AnimeSearchResult[]>([])
+const upcomingAnimes = ref<AnimeSearchResult[]>([])
 const continueWatching = ref<HistoryItem[]>([])
 const searchResults = ref<AnimeSearchResult[]>([])
 const isSearching = ref(false)
@@ -86,6 +87,14 @@ const filteredLatest = computed(() => {
   )
 })
 
+const filteredUpcoming = computed(() => {
+  if (selectedGenre.value === 'Tất cả') return upcomingAnimes.value
+  const g = selectedGenre.value.toLowerCase()
+  return upcomingAnimes.value.filter(
+    (a) => a.tags && a.tags.some((t) => t.toLowerCase().includes(g))
+  )
+})
+
 async function loadInitialData() {
   try {
     const provs = await fetchProviders()
@@ -102,6 +111,7 @@ async function loadHomeData() {
     const home = await fetchHome(currentProvider.value)
     trendingAnimes.value = home.trending || []
     latestAnimes.value = home.latest || []
+    upcomingAnimes.value = home.upcoming || []
     continueWatching.value = home.continueWatching || []
   } catch (e) {
     console.error('Lỗi tải dữ liệu trang chủ:', e)
@@ -601,6 +611,16 @@ onMounted(() => {
               title="Mới cập nhật"
               subtitle="Các tập phim mới nhất vừa phát sóng"
               :items="filteredLatest"
+              @click="openAnimeDetail"
+              @play="quickPlay"
+            />
+
+            <!-- Upcoming Rail (Phim Sắp khởi chiếu) -->
+            <AnimeRail
+              v-if="filteredUpcoming.length > 0"
+              title="Phim sắp khởi chiếu"
+              subtitle="Các siêu phẩm anime được mong chờ nhất chuẩn bị lên sóng"
+              :items="filteredUpcoming"
               @click="openAnimeDetail"
               @play="quickPlay"
             />

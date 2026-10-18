@@ -539,9 +539,13 @@ export class AnimeVietsubProvider extends BaseScraper {
     }
   }
 
-  async getHomeCards(section: 'trending' | 'latest' = 'trending', page = 1): Promise<AnimeSearchResult[]> {
+  async getHomeCards(section: 'trending' | 'latest' | 'upcoming' = 'trending', page = 1): Promise<AnimeSearchResult[]> {
     let listUrl: string
-    if (section === 'latest') {
+    if (section === 'upcoming') {
+      listUrl = page > 1
+        ? `${this.baseUrl}/danh-sach/phim-sap-chieu/trang-${page}.html`
+        : `${this.baseUrl}/danh-sach/phim-sap-chieu/`
+    } else if (section === 'latest') {
       listUrl = page > 1
         ? `${this.baseUrl}/danh-sach/phim-moi-cap-nhat/trang-${page}.html`
         : `${this.baseUrl}/danh-sach/phim-moi-cap-nhat/`

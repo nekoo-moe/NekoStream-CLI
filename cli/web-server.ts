@@ -214,10 +214,15 @@ export async function handleApiRoute(
 
     if (pathname === '/api/home') {
       const provider = getProvider(providerId)
-      const [trending, latest] = await Promise.all([
+      const [trending, latest, upcoming] = await Promise.all([
         provider.getHomeCards('trending').catch(() => []),
         provider.getHomeCards('latest').catch(() => []),
+        provider.getHomeCards('upcoming').catch(() => []),
       ])
+
+      for (const item of upcoming) {
+        if (item.description) item.description = cleanSynopsis(item.description)
+      }
 
       // Enrich top spotlight candidates (top 6 trending items) with AniList HD images and metadata
       const spotlightCandidates = trending.slice(0, 6)
@@ -266,13 +271,14 @@ export async function handleApiRoute(
         billboard,
         trending,
         latest,
+        upcoming,
         continueWatching: history.slice(0, 10),
       })
       return true
     }
 
     if (pathname === '/api/cards') {
-      const section = (urlObj.searchParams.get('section') || 'trending') as 'trending' | 'latest'
+      const section = (urlObj.searchParams.get('section') || 'trending') as 'trending' | 'latest' | 'upcoming'
       const page = Math.max(1, parseInt(urlObj.searchParams.get('page') || '1', 10))
       const provider = getProvider(providerId)
       const results = await provider.getHomeCards(section, page).catch(() => [])
