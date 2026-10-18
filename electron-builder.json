@@ -43,10 +43,11 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "NekoStream"
+    "shortcutName": "NekoStream",
+    "artifactName": "${productName}-Setup-${version}.${ext}"
   },
   "portable": {
-    "artifactName": "${productName}-${version}-Portable.${ext}"
+    "artifactName": "${productName}-Portable-${version}.${ext}"
   }
 }
 
