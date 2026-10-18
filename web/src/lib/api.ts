@@ -7,6 +7,9 @@ import type {
   ProviderItem,
   StreamInfo,
   VideoServer,
+  AuthStatus,
+  UserListResponse,
+  HistoryResponse,
 } from '../types/anime'
 
 const API_BASE = '/api'
@@ -151,5 +154,64 @@ export async function fetchGenreAnime(
     `${API_BASE}/genre?genre=${encodeURIComponent(genre)}&page=${page}&provider=${encodeURIComponent(provider)}`
   )
   if (!res.ok) throw new Error('Không thể tải danh sách thể loại')
+  return res.json()
+}
+
+export async function fetchAuthStatus(provider = 'animevietsub'): Promise<AuthStatus> {
+  const res = await fetch(`${API_BASE}/auth/status?provider=${encodeURIComponent(provider)}`)
+  if (!res.ok) throw new Error('Không thể kiểm tra trạng thái đăng nhập')
+  const json = await res.json()
+  return json.status
+}
+
+export async function loginInteractive(
+  provider = 'animevietsub'
+): Promise<{ success: boolean; status: AuthStatus }> {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'Đăng nhập không thành công')
+  }
+  return res.json()
+}
+
+export async function saveAuthCookies(data: {
+  provider?: string
+  cookieString?: string
+  userDisplayName?: string
+}): Promise<{ success: boolean; status: AuthStatus }> {
+  const res = await fetch(`${API_BASE}/auth/cookies`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'Lưu cookie không thành công')
+  }
+  return res.json()
+}
+
+export async function logoutUser(provider = 'animevietsub'): Promise<void> {
+  await fetch(`${API_BASE}/auth/logout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider }),
+  })
+}
+
+export async function fetchUserFavorites(page = 1, sort = 'default'): Promise<UserListResponse> {
+  const res = await fetch(`${API_BASE}/user/favorites?page=${page}&sort=${encodeURIComponent(sort)}`)
+  if (!res.ok) throw new Error('Không thể tải tủ phim')
+  return res.json()
+}
+
+export async function fetchHistory(page = 1): Promise<HistoryResponse> {
+  const res = await fetch(`${API_BASE}/history?page=${page}`)
+  if (!res.ok) throw new Error('Không thể tải lịch sử')
   return res.json()
 }

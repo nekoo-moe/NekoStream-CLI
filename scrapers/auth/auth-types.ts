@@ -17,7 +17,14 @@ export interface UserDataItem {
   thumbnail?: string
   url: string
   episodeNumber?: number
+  episodeTitle?: string
   status?: string // watching, completed, favorite, etc.
+  year?: string
+  savedTime?: string // e.g. "Lưu 2 tuần trước"
+  updatedTime?: string // e.g. "Mới update 1 giờ trước"
+  watchedTime?: string // e.g. "đã xem 7 phút trước"
+  resumeUrl?: string
+  dataId?: string
 }
 
 export interface NotificationItem {
@@ -38,6 +45,8 @@ export interface UserDataResult {
   notifications?: NotificationItem[]
   totalPages?: number
   currentPage?: number
+  headerTitle?: string
+  totalCount?: number
   error?: string
 }
 

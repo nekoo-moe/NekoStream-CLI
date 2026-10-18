@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Compass, TrendingUp, Sparkles, Clock, Server, Film, CalendarDays } from 'lucide-vue-next'
+import { Compass, TrendingUp, Sparkles, Clock, Server, Film, CalendarDays, Bookmark } from 'lucide-vue-next'
 import type { ProviderItem } from '../types/anime'
 
 defineProps<{
@@ -127,6 +127,31 @@ const emit = defineEmits<{
             ]"
           >
             Lịch chiếu
+          </span>
+        </button>
+
+        <!-- Tủ phim -->
+        <button
+          @click="emit('selectTab', 'favorites')"
+          class="group flex flex-col items-center gap-1 w-16 py-1.5 rounded-2xl transition-all duration-200"
+        >
+          <div
+            :class="[
+              'w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200',
+              currentTab === 'favorites'
+                ? 'bg-md-primary-container text-md-on-primary-container font-bold'
+                : 'text-md-on-surface-variant group-hover:bg-md-surface-container-high group-hover:text-md-on-surface'
+            ]"
+          >
+            <Bookmark class="w-5 h-5" />
+          </div>
+          <span
+            :class="[
+              'text-[11px] font-medium tracking-tight',
+              currentTab === 'favorites' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+            ]"
+          >
+            Tủ phim
           </span>
         </button>
 
@@ -264,6 +289,21 @@ const emit = defineEmits<{
         <CalendarDays class="w-5 h-5" />
       </div>
       <span class="text-[10px] font-medium text-md-on-surface">Lịch chiếu</span>
+    </button>
+
+    <button
+      @click="emit('selectTab', 'favorites')"
+      class="flex flex-col items-center gap-1 py-1"
+    >
+      <div
+        :class="[
+          'px-4 py-1 rounded-full transition-colors',
+          currentTab === 'favorites' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
+        ]"
+      >
+        <Bookmark class="w-5 h-5" />
+      </div>
+      <span class="text-[10px] font-medium text-md-on-surface">Tủ phim</span>
     </button>
 
     <button

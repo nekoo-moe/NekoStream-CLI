@@ -7,9 +7,14 @@ import {
   Check,
   SlidersHorizontal,
   ChevronDown,
-  LayoutGrid
+  LayoutGrid,
+  LogIn,
+  LogOut,
+  Bookmark,
+  Clock,
+  User
 } from 'lucide-vue-next'
-import type { ProviderItem } from '../types/anime'
+import type { ProviderItem, AuthStatus } from '../types/anime'
 import { FEATURED_GENRES, ALL_GENRES } from '../lib/genres'
 import GenrePickerModal from './GenrePickerModal.vue'
 
@@ -17,17 +22,22 @@ const props = defineProps<{
   currentProvider: string
   providers: ProviderItem[]
   selectedGenre: string
+  authStatus?: AuthStatus | null
 }>()
 
 const emit = defineEmits<{
   (e: 'search', q: string): void
   (e: 'selectProvider', id: string): void
   (e: 'selectGenre', genre: string): void
+  (e: 'openLogin'): void
+  (e: 'logout'): void
+  (e: 'selectTab', tab: string): void
 }>()
 
 const searchQuery = ref('')
 const isSearchFocused = ref(false)
 const showProviderMenu = ref(false)
+const showUserMenu = ref(false)
 const showGenreModal = ref(false)
 
 // Check if currently selected genre is in featured list
@@ -131,6 +141,81 @@ function clearSearch() {
               VIP 1080p
             </span>
           </button>
+        </div>
+      </div>
+
+      <!-- User Account Chip (AnimeVietsub) -->
+      <div class="relative">
+        <!-- Logged In State -->
+        <button
+          v-if="authStatus?.loggedIn"
+          @click="showUserMenu = !showUserMenu"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <img
+            v-if="authStatus.userAvatarUrl"
+            :src="authStatus.userAvatarUrl"
+            alt="Avatar"
+            class="w-5 h-5 rounded-full object-cover"
+          />
+          <div
+            v-else
+            class="w-5 h-5 rounded-full bg-gradient-to-tr from-rose to-orange flex items-center justify-center text-[10px] text-white font-bold"
+          >
+            {{ (authStatus.userDisplayName || 'U')[0].toUpperCase() }}
+          </div>
+          <span class="max-w-[110px] truncate hidden sm:inline">{{ authStatus.userDisplayName || 'Tài khoản' }}</span>
+          <span class="w-2 h-2 rounded-full bg-mint" />
+        </button>
+
+        <!-- Not Logged In State -->
+        <button
+          v-else
+          @click="emit('openLogin')"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-rose/20 to-orange/20 border border-rose/40 hover:border-rose text-xs font-mono font-bold text-rose hover:text-white hover:bg-gradient-to-r hover:from-rose hover:to-orange transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <LogIn class="w-3.5 h-3.5" />
+          <span class="hidden sm:inline">Đăng nhập AVS</span>
+          <span class="sm:hidden">Login</span>
+        </button>
+
+        <!-- User Dropdown Menu -->
+        <div
+          v-if="showUserMenu && authStatus?.loggedIn"
+          class="absolute right-0 mt-2 w-64 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl animate-scale-up"
+        >
+          <div class="px-3 py-2 border-b border-md-outline-variant/20 mb-1">
+            <p class="text-xs font-bold text-md-on-surface line-clamp-1">
+              {{ authStatus.userDisplayName }}
+            </p>
+            <p class="text-[10px] font-mono text-md-primary">AnimeVietsub Connected</p>
+          </div>
+
+          <button
+            @click="emit('selectTab', 'favorites'); showUserMenu = false"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
+          >
+            <Bookmark class="w-4 h-4 text-amber-400" />
+            <span>Tủ phim của tôi</span>
+          </button>
+
+          <button
+            @click="emit('selectTab', 'history'); showUserMenu = false"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
+          >
+            <Clock class="w-4 h-4 text-rose" />
+            <span>Lịch sử xem AVS</span>
+          </button>
+
+          <div class="border-t border-md-outline-variant/20 mt-1 pt-1">
+            <button
+              @click="emit('logout'); showUserMenu = false"
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-rose hover:bg-rose/10 transition-colors cursor-pointer"
+            >
+              <LogOut class="w-4 h-4" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

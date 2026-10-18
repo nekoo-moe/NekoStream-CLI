@@ -91,3 +91,50 @@ export interface DailySchedule {
   fetchedAt?: number
 }
 
+export interface AuthStatus {
+  provider: string
+  loggedIn: boolean
+  cookieCount?: number
+  hasAuthLikeCookie?: boolean
+  authConfirmed?: boolean
+  userDisplayName?: string
+  userAvatarUrl?: string
+  userId?: string | number
+}
+
+export interface UserFavoriteItem {
+  animeId: string
+  title: string
+  thumbnail?: string
+  url: string
+  episodeNumber?: number
+  episodeTitle?: string
+  status?: string // e.g. "TẬP 03", "HOÀN TẤT"
+  year?: string
+  savedTime?: string // e.g. "Lưu 2 tuần trước"
+  updatedTime?: string // e.g. "Mới update 1 giờ trước"
+  watchedTime?: string // e.g. "đã xem 7 phút trước"
+  resumeUrl?: string
+  dataId?: string
+}
+
+export interface UserListResponse {
+  success: boolean
+  authenticated: boolean
+  items: UserFavoriteItem[]
+  totalPages?: number
+  currentPage?: number
+  headerTitle?: string
+  totalCount?: number
+  error?: string
+}
+
+export interface HistoryResponse {
+  isAvs: boolean
+  history: (HistoryItem | UserFavoriteItem)[]
+  headerTitle?: string
+  totalCount?: number
+  totalPages?: number
+  currentPage?: number
+}
+

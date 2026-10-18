@@ -4,7 +4,23 @@ import path from 'node:path'
 import { exec, execSync } from 'node:child_process'
 import { getProvider } from '../providers'
 import { PROVIDER_IDS, type ProviderId } from '../provider-types'
-import { loadHistory, saveHistoryEntry, loadSettings, saveSettings } from '../storage'
+import {
+  loadHistory,
+  saveHistoryEntry,
+  loadSettings,
+  saveSettings,
+  loadAuthSession,
+  saveAuthSession,
+  clearAuthSession,
+  type AuthSession,
+  type StoredCookie,
+} from '../storage'
+import {
+  getAuthStatus,
+  logoutProvider,
+  loginAnimeVietsubInteractive,
+  fetchAnimeVietsubList,
+} from '../scrapers/auth-service'
 import { debugLog, debugError } from '../logger'
 import { anilistApi } from '../scrapers/anilist-api'
 import type { VideoServer } from '../scrapers/base'
@@ -459,10 +475,151 @@ export async function handleApiRoute(
       return true
     }
 
+    // --- Auth Endpoints ---
+    if (pathname === '/api/auth/status') {
+      const status = getAuthStatus('animevietsub')
+      const session = loadAuthSession('animevietsub')
+      sendJson(res, 200, {
+        status: {
+          ...status,
+          userDisplayName: session?.userDisplayName || status.userDisplayName,
+          userAvatarUrl: session?.userAvatarUrl || status.userAvatarUrl,
+        },
+      })
+      return true
+    }
+
+    if (pathname === '/api/auth/login') {
+      try {
+        const status = await loginAnimeVietsubInteractive()
+        const session = loadAuthSession('animevietsub')
+        sendJson(res, 200, {
+          success: true,
+          status: {
+            ...status,
+            userDisplayName: session?.userDisplayName || status.userDisplayName,
+            userAvatarUrl: session?.userAvatarUrl || status.userAvatarUrl,
+          },
+        })
+      } catch (err: any) {
+        sendError(res, 500, err?.message || 'Đăng nhập không thành công')
+      }
+      return true
+    }
+
+    if (pathname === '/api/auth/cookies') {
+      const body = await parseJsonBody<any>(req)
+      let cookies: StoredCookie[] = []
+      if (Array.isArray(body.cookies)) {
+        cookies = body.cookies
+      } else if (typeof body.cookieString === 'string') {
+        cookies = body.cookieString
+          .split(';')
+          .map((part: string) => part.trim())
+          .filter((part: string) => part.includes('='))
+          .map((part: string) => {
+            const idx = part.indexOf('=')
+            const name = part.slice(0, idx).trim()
+            const value = part.slice(idx + 1).trim()
+            return {
+              name,
+              value,
+              domain: '.animevietsub.sale',
+              path: '/',
+              secure: true,
+              httpOnly: false,
+            }
+          })
+      }
+
+      if (cookies.length === 0) {
+        sendError(res, 400, 'Không tìm thấy cookie hợp lệ')
+        return true
+      }
+
+      const session: AuthSession = {
+        provider: 'animevietsub',
+        cookies,
+        capturedAt: new Date().toISOString(),
+        source: 'manual',
+        authConfirmed: true,
+        userDisplayName: body.userDisplayName || 'AnimeVietsub User',
+      }
+      saveAuthSession('animevietsub', session)
+      const status = getAuthStatus('animevietsub')
+      sendJson(res, 200, {
+        success: true,
+        status: {
+          ...status,
+          userDisplayName: session.userDisplayName,
+        },
+      })
+      return true
+    }
+
+    if (pathname === '/api/auth/logout') {
+      logoutProvider('animevietsub')
+      clearAuthSession('animevietsub')
+      sendJson(res, 200, { success: true, loggedIn: false })
+      return true
+    }
+
+    // --- User Tủ Phim (Favorites) ---
+    if (pathname === '/api/user/favorites') {
+      const session = loadAuthSession('animevietsub')
+      if (!session) {
+        sendJson(res, 200, {
+          success: false,
+          authenticated: false,
+          items: [],
+          error: 'Chưa đăng nhập tài khoản AnimeVietsub',
+        })
+        return true
+      }
+      const pageParam = parseInt(urlObj.searchParams.get('page') || '1', 10)
+      const sortParam = urlObj.searchParams.get('sort') || 'default'
+      try {
+        const favResult = await fetchAnimeVietsubList('favorites', pageParam, sortParam)
+        sendJson(res, 200, favResult)
+      } catch (err: any) {
+        debugError('Lỗi khi tải tủ phim AnimeVietsub:', err)
+        sendError(res, 500, err?.message || 'Lỗi khi tải tủ phim')
+      }
+      return true
+    }
+
+    // --- User Lịch Sử (History) ---
     if (pathname === '/api/history') {
       if (req.method === 'GET') {
+        const session = loadAuthSession('animevietsub')
+        const pageParam = parseInt(urlObj.searchParams.get('page') || '1', 10)
+        // If logged into AnimeVietsub, scrape directly from /lich-su/ as requested
+        if (session) {
+          try {
+            const avsHist = await fetchAnimeVietsubList('history', pageParam)
+            if (avsHist.success) {
+              sendJson(res, 200, {
+                isAvs: true,
+                history: avsHist.items,
+                headerTitle: avsHist.headerTitle,
+                totalCount: avsHist.totalCount,
+                totalPages: avsHist.totalPages,
+                currentPage: avsHist.currentPage,
+              })
+              return true
+            }
+          } catch (err: any) {
+            debugError('Lỗi tải lịch sử AVS, dùng fallback local:', err)
+          }
+        }
+
+        // Fallback local history when not logged in
         const history = loadHistory()
-        sendJson(res, 200, { history })
+        sendJson(res, 200, {
+          isAvs: false,
+          history,
+          totalCount: history.length,
+        })
         return true
       }
       if (req.method === 'POST') {

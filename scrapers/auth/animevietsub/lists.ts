@@ -72,7 +72,8 @@ export async function fetchAvsPage(
 
 export async function fetchAnimeVietsubList(
   listType: 'favorites' | 'history' | 'following',
-  page = 1
+  page = 1,
+  sort = 'default'
 ): Promise<UserDataResult> {
   const session = loadAuthSession('animevietsub')
   if (!session) {
@@ -88,18 +89,19 @@ export async function fetchAnimeVietsubList(
   const bases = [base, ...getAlternateBaseUrls('animevietsub')]
 
   const pathMap: Record<string, string[]> = {
-    favorites: ['/tu-phim'],
+    favorites: ['/tu-phim/'],
     history: ['/lich-su/'],
     following: ['/theo-doi/']
   }
   const paths = pathMap[listType] || []
+  const sortQuery = listType === 'favorites' && sort === 'added' ? '?sort=added' : ''
 
   for (const b of bases) {
     for (const listPath of paths) {
       const url =
         page > 1
-          ? `${b}${listPath.replace(/\/$/, '')}/trang-${page}.html`
-          : `${b}${listPath}`
+          ? `${b}${listPath.replace(/\/$/, '')}/trang-${page}.html${sortQuery}`
+          : `${b}${listPath}${sortQuery}`
       const result = await fetchAvsPage(url, session.cookies)
       if (!result) continue
       const items = parseAvsAnimeList(result.html)
@@ -110,7 +112,9 @@ export async function fetchAnimeVietsubList(
           authenticated: true,
           items,
           totalPages: pagination.totalPages,
-          currentPage: pagination.currentPage
+          currentPage: pagination.currentPage,
+          headerTitle: pagination.headerTitle,
+          totalCount: pagination.totalCount
         }
       }
     }

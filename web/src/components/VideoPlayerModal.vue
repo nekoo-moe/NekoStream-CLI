@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { X, ArrowLeft, Server, Monitor, AlertTriangle } from 'lucide-vue-next'
+import { X, ArrowLeft, Server, Monitor, AlertTriangle, ChevronDown } from 'lucide-vue-next'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import type { StreamInfo, VideoServer } from '../types/anime'
@@ -32,11 +32,17 @@ function showControls() {
   if (showServerMenu.value) return
   hideTimer = setTimeout(() => {
     isControlsVisible.value = false
-  }, 3500)
+  }, 4500)
 }
 
 function onMouseMove() {
   showControls()
+}
+
+function handleGlobalMouseMove(e: MouseEvent) {
+  if (e.clientY <= 90) {
+    showControls()
+  }
 }
 
 function onHeaderMouseEnter() {
@@ -124,9 +130,11 @@ watch(() => props.stream, () => {
 onMounted(() => {
   initPlayer()
   showControls()
+  window.addEventListener('mousemove', handleGlobalMouseMove)
 })
 
 onUnmounted(() => {
+  window.removeEventListener('mousemove', handleGlobalMouseMove)
   if (hideTimer) {
     clearTimeout(hideTimer)
     hideTimer = null
@@ -148,6 +156,25 @@ onUnmounted(() => {
       @mousemove="onMouseMove"
       @click="showControls"
     >
+      <!-- Top Hover Trigger Strip: captures cursor near top even when mouse is over iframe -->
+      <div
+        class="absolute top-0 left-0 right-0 h-20 z-30 pointer-events-auto cursor-default"
+        @mouseenter="showControls"
+        @mousemove="showControls"
+      />
+
+      <!-- Floating reveal pill when controls are hidden -->
+      <button
+        v-if="!isControlsVisible"
+        @mouseenter="showControls"
+        @click.stop="showControls"
+        class="absolute top-3 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white/80 hover:text-white border border-white/20 text-xs font-mono font-semibold flex items-center gap-1.5 transition-all shadow-elevation-3 backdrop-blur-xl cursor-pointer hover:scale-105 active:scale-95"
+        title="Hiện thanh điều khiển"
+      >
+        <ChevronDown class="w-3.5 h-3.5 text-md-primary animate-bounce" />
+        <span>Hiện thanh điều khiển</span>
+      </button>
+
       <!-- Player Top Bar Overlay (Auto-hiding / hover) -->
       <header
         @mouseenter="onHeaderMouseEnter"

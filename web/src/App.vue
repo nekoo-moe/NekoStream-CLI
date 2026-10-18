@@ -12,6 +12,9 @@ import DetailModal from './components/DetailModal.vue'
 import VideoPlayerModal from './components/VideoPlayerModal.vue'
 import Footer from './components/Footer.vue'
 import ScheduleView from './components/ScheduleView.vue'
+import FavoritesView from './components/FavoritesView.vue'
+import HistoryView from './components/HistoryView.vue'
+import LoginModal from './components/LoginModal.vue'
 import { ChevronLeft, ChevronRight, Tag, X } from 'lucide-vue-next'
 import { getGenreByLabel } from './lib/genres'
 import {
@@ -25,6 +28,8 @@ import {
   fetchSchedule,
   fetchGenreAnime,
   saveWatchProgress,
+  fetchAuthStatus,
+  logoutUser,
 } from './lib/api'
 import type {
   AnimeDetail,
@@ -35,6 +40,7 @@ import type {
   ProviderItem,
   StreamInfo,
   VideoServer,
+  AuthStatus,
 } from './types/anime'
 
 // State
@@ -42,6 +48,38 @@ const providers = ref<ProviderItem[]>([])
 const currentProvider = ref('animevietsub')
 const currentTab = ref('home')
 const selectedGenre = ref('Tất cả')
+
+// Auth State (AnimeVietsub)
+const authStatus = ref<AuthStatus | null>(null)
+const showLoginModal = ref(false)
+
+async function refreshAuthStatus() {
+  try {
+    const status = await fetchAuthStatus(currentProvider.value)
+    authStatus.value = status
+  } catch (e) {
+    console.warn('Could not fetch auth status', e)
+  }
+}
+
+async function handleLogout() {
+  try {
+    await logoutUser(currentProvider.value)
+    authStatus.value = {
+      provider: currentProvider.value,
+      loggedIn: false,
+      cookieCount: 0,
+      hasAuthLikeCookie: false,
+    }
+  } catch (e) {
+    console.error('Logout error', e)
+  }
+}
+
+function handleLoginSuccess(status: AuthStatus) {
+  authStatus.value = status
+  showLoginModal.value = false
+}
 
 // Schedule state
 const schedules = ref<DailySchedule[]>([])
@@ -114,6 +152,7 @@ async function loadInitialData() {
   } catch (e) {
     console.warn('Could not fetch providers', e)
   }
+  refreshAuthStatus()
   await loadHomeData()
 }
 
@@ -269,8 +308,8 @@ async function handleSearch(query: string) {
   }
 }
 
-async function openAnimeDetail(anime: AnimeSearchResult) {
-  selectedAnime.value = anime
+async function openAnimeDetail(anime: any) {
+  selectedAnime.value = anime as AnimeSearchResult
   selectedEpisode.value = null
   animeEpisodes.value = []
   episodeServers.value = []
@@ -292,7 +331,7 @@ async function openAnimeDetail(anime: AnimeSearchResult) {
     episodeCount: anime.totalEpisodes,
   }
   try {
-    const res = await fetchAnimeDetail(anime.id, currentProvider.value)
+    const res = await fetchAnimeDetail(anime.id, anime.source || currentProvider.value)
     if (res.detail) {
       animeDetail.value = res.detail
     }
@@ -346,7 +385,7 @@ async function playServer(server: VideoServer) {
   }
 }
 
-async function quickPlay(anime: AnimeSearchResult) {
+async function quickPlay(anime: any) {
   await openAnimeDetail(anime)
   if (episodeServers.value.length > 0) {
     await playServer(episodeServers.value[0])
@@ -355,6 +394,40 @@ async function quickPlay(anime: AnimeSearchResult) {
     if (episodeServers.value.length > 0) {
       await playServer(episodeServers.value[0])
     }
+  }
+}
+
+async function handleResumeWatch(item: {
+  id: string
+  title: string
+  episodeNumber?: number
+  episodeTitle?: string
+  resumeUrl?: string
+}) {
+  await openAnimeDetail({ id: item.id, title: item.title, source: 'animevietsub' })
+  if (animeEpisodes.value.length === 0) return
+
+  let ep = animeEpisodes.value[0]
+  if (item.episodeNumber != null) {
+    const found = animeEpisodes.value.find((e) => e.number === item.episodeNumber)
+    if (found) ep = found
+  } else if (item.resumeUrl) {
+    const found = animeEpisodes.value.find(
+      (e) => e.href === item.resumeUrl || (e.href && item.resumeUrl?.includes(e.href))
+    )
+    if (found) ep = found
+  } else if (item.episodeTitle) {
+    const numMatch = item.episodeTitle.match(/(\d+)/)
+    if (numMatch) {
+      const num = parseInt(numMatch[1], 10)
+      const found = animeEpisodes.value.find((e) => e.number === num)
+      if (found) ep = found
+    }
+  }
+
+  await selectEpisode(ep)
+  if (episodeServers.value.length > 0) {
+    await playServer(episodeServers.value[0])
   }
 }
 
@@ -384,9 +457,13 @@ onMounted(() => {
         :current-provider="currentProvider"
         :providers="providers"
         :selected-genre="selectedGenre"
+        :auth-status="authStatus"
         @search="handleSearch"
         @select-provider="handleProviderSwitch"
         @select-genre="handleSelectGenre"
+        @open-login="showLoginModal = true"
+        @logout="handleLogout"
+        @select-tab="handleTabSwitch"
       />
 
       <!-- Deprecated Provider Warning (Anime47 / AnimeHay) -->
@@ -444,30 +521,22 @@ onMounted(() => {
           </p>
         </section>
 
-        <!-- History Tab Mode -->
-        <section v-else-if="currentTab === 'history'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
-          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
-            Lịch sử xem phim ({{ continueWatching.length }})
-          </h2>
-          <div v-if="continueWatching.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            <div
-              v-for="item in continueWatching"
-              :key="item.animeId + item.episodeId"
-              @click="openAnimeDetail({ id: item.animeId, title: item.animeTitle, source: item.provider })"
-              class="p-4 rounded-2xl bg-md-surface-container border border-md-outline-variant/30 hover:border-md-primary/60 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-elevation-2 space-y-2"
-            >
-              <h3 class="text-sm font-bold text-md-on-surface line-clamp-1 font-sans">
-                {{ item.animeTitle }}
-              </h3>
-              <p class="text-xs font-mono text-md-on-surface-variant">
-                {{ item.episodeTitle || 'Tập đã xem' }} • {{ item.provider }}
-              </p>
-            </div>
-          </div>
-          <p v-else class="text-md-on-surface-variant italic py-8">
-            Bạn chưa xem tập phim nào gần đây.
-          </p>
-        </section>
+        <!-- Favorites Tab Mode (Tủ phim AVS) -->
+        <FavoritesView
+          v-else-if="currentTab === 'favorites'"
+          :auth-status="authStatus"
+          @select-anime="(a) => openAnimeDetail({ id: a.id, title: a.title, source: currentProvider })"
+          @open-login="showLoginModal = true"
+        />
+
+        <!-- History Tab Mode (Lịch sử xem AVS + Local) -->
+        <HistoryView
+          v-else-if="currentTab === 'history'"
+          :auth-status="authStatus"
+          @select-anime="(a) => openAnimeDetail({ id: a.id, title: a.title, source: currentProvider })"
+          @resume-watch="handleResumeWatch"
+          @open-login="showLoginModal = true"
+        />
 
         <!-- Trending Tab Mode -->
         <section v-else-if="currentTab === 'trending'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
@@ -819,6 +888,13 @@ onMounted(() => {
       :current-server="currentServer"
       @close="currentStream = null"
       @switch-server="playServer"
+    />
+
+    <!-- Login Modal (AnimeVietsub Auth) -->
+    <LoginModal
+      :is-open="showLoginModal"
+      @close="showLoginModal = false"
+      @success="handleLoginSuccess"
     />
   </div>
 </template>
