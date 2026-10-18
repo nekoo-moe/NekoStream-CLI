@@ -102,6 +102,10 @@ export async function fetchEnrichment(
   synopsis?: string
   score?: number
   genres?: string[]
+  episodes?: number
+  status?: string
+  studios?: string[]
+  year?: number
 } | null> {
   try {
     const params = new URLSearchParams({ title })
