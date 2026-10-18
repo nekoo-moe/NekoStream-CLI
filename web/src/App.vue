@@ -10,6 +10,7 @@ import ContinueWatchingRail from './components/ContinueWatchingRail.vue'
 import AnimeCard from './components/AnimeCard.vue'
 import DetailModal from './components/DetailModal.vue'
 import VideoPlayerModal from './components/VideoPlayerModal.vue'
+import Footer from './components/Footer.vue'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import {
   fetchProviders,
@@ -169,12 +170,29 @@ async function openAnimeDetail(anime: AnimeSearchResult) {
   selectedEpisode.value = null
   episodeServers.value = []
   currentServer.value = null
+  animeDetail.value = {
+    id: anime.id,
+    source: anime.source || currentProvider.value,
+    title: anime.title,
+    titleAlt: anime.titleAlt || anime.originalTitle,
+    thumbnail: anime.thumbnail,
+    cover: anime.cover || anime.thumbnail,
+    banner: anime.banner || anime.cover || anime.thumbnail,
+    description: anime.description || anime.synopsis || 'Đang tải thông tin chi tiết...',
+    genres: anime.genres || (anime.tags ? anime.tags : []),
+    status: anime.status || 'Đang cập nhật',
+    year: anime.year,
+    rating: anime.rating || anime.imdbScore,
+    episodeCount: anime.totalEpisodes,
+  }
   try {
     const res = await fetchAnimeDetail(anime.id, currentProvider.value)
-    animeDetail.value = res.detail
-    animeEpisodes.value = res.episodes
-    if (res.episodes.length > 0) {
-      selectEpisode(res.episodes[0])
+    if (res.detail) {
+      animeDetail.value = res.detail
+    }
+    animeEpisodes.value = res.episodes || []
+    if (res.episodes && res.episodes.length > 0) {
+      await selectEpisode(res.episodes[0])
     }
   } catch (e) {
     console.error('Lỗi tải thông tin chi tiết:', e)
@@ -224,6 +242,11 @@ async function quickPlay(anime: AnimeSearchResult) {
   await openAnimeDetail(anime)
   if (episodeServers.value.length > 0) {
     await playServer(episodeServers.value[0])
+  } else if (animeEpisodes.value.length > 0) {
+    await selectEpisode(animeEpisodes.value[0])
+    if (episodeServers.value.length > 0) {
+      await playServer(episodeServers.value[0])
+    }
   }
 }
 
@@ -475,6 +498,9 @@ onMounted(() => {
           />
         </div>
       </main>
+
+      <!-- Material 3 Cinema Footer -->
+      <Footer @select-tab="currentTab = $event" />
     </div>
 
     <!-- Detail Modal (Stremio / Netflix style) -->

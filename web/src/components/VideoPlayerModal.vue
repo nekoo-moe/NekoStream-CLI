@@ -91,7 +91,7 @@ onUnmounted(() => {
 <template>
   <div
     v-if="stream"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-2xl animate-fade-in select-none"
+    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-2xl animate-fade-in select-none"
   >
     <div class="relative w-full h-full flex flex-col bg-black">
       <!-- Player Top Bar Overlay (Auto-hiding / hover) -->

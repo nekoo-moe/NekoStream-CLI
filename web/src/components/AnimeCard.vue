@@ -166,6 +166,18 @@ onUnmounted(() => {
   if (hoverTimer) clearTimeout(hoverTimer)
   if (closeTimer) clearTimeout(closeTimer)
 })
+
+function onQuickPlay(e: Event) {
+  e.stopPropagation()
+  showPreview.value = false
+  emit('play', props.anime)
+}
+
+function onOpenDetail(e: Event) {
+  e.stopPropagation()
+  showPreview.value = false
+  emit('click', props.anime)
+}
 </script>
 
 <template>
@@ -198,43 +210,29 @@ onUnmounted(() => {
       />
 
       <!-- Scrim gradient for contrast -->
-      <div class="absolute inset-0 bg-gradient-to-t from-md-surface-container via-transparent to-transparent opacity-80" />
-
-      <!-- Top Badges Strip (Stremio style) -->
-      <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-20">
-        <!-- Episode Count Badge -->
-        <span
-          v-if="anime.totalEpisodes"
-          class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-md-surface/85 text-md-on-surface border border-md-outline-variant/30 backdrop-blur-md"
-        >
-          {{ anime.totalEpisodes }} Tập
-        </span>
-        <span v-else class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-md-surface/85 text-md-tertiary border border-md-outline-variant/30 backdrop-blur-md">
-          Mới
-        </span>
-
-        <!-- Rating Badge -->
-        <span
-          v-if="effectiveRating"
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-md-tertiary-container/90 text-md-on-tertiary-container border border-md-tertiary/30 backdrop-blur-md"
-        >
-          <Star class="w-3 h-3 fill-current text-yellow-400" />
-          <span>{{ effectiveRating }}</span>
-        </span>
-      </div>
+      <div class="absolute inset-0 bg-gradient-to-t from-md-surface-container/80 via-transparent to-transparent opacity-60 pointer-events-none" />
     </div>
 
     <!-- Card Metadata Header -->
-    <div class="p-3.5 space-y-1 bg-md-surface-container">
+    <div class="p-3 space-y-1.5 bg-md-surface-container">
       <h3
         class="text-sm font-semibold text-md-on-surface line-clamp-1 group-hover:text-md-primary transition-colors font-sans"
         :title="anime.title"
       >
         {{ anime.title }}
       </h3>
-      <div class="flex items-center justify-between text-xs text-md-on-surface-variant font-mono">
-        <span>{{ anime.year || '2026' }}</span>
-        <span class="text-md-tertiary font-medium capitalize">{{ anime.status || 'Vietsub' }}</span>
+      <div class="flex items-center justify-between text-xs font-mono">
+        <div class="flex items-center gap-1.5 text-md-on-surface-variant">
+          <span>{{ anime.year || '2026' }}</span>
+          <span v-if="effectiveRating" class="text-md-outline-variant/60">•</span>
+          <span v-if="effectiveRating" class="inline-flex items-center gap-0.5 text-amber-400 font-bold">
+            <Star class="w-3 h-3 fill-current" />
+            <span>{{ effectiveRating }}</span>
+          </span>
+        </div>
+        <span class="text-md-tertiary font-bold tracking-tight">
+          {{ anime.status || (anime.totalEpisodes ? `TẬP ${anime.totalEpisodes}` : 'VIETSUB') }}
+        </span>
       </div>
     </div>
   </div>
@@ -264,23 +262,6 @@ onUnmounted(() => {
           />
           <!-- Bottom fade to body -->
           <div class="absolute inset-0 bg-gradient-to-t from-md-surface-container-high via-transparent to-transparent opacity-90" />
-
-          <!-- Top corner badges -->
-          <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-10">
-            <span
-              v-if="anime.totalEpisodes"
-              class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-md-surface/85 text-md-on-surface backdrop-blur-md border border-md-outline-variant/30"
-            >
-              {{ anime.totalEpisodes }} Tập
-            </span>
-            <span
-              v-if="effectiveRating"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-md-tertiary-container/90 text-md-on-tertiary-container backdrop-blur-md"
-            >
-              <Star class="w-3 h-3 fill-current text-yellow-400" />
-              <span>{{ effectiveRating }}</span>
-            </span>
-          </div>
         </div>
 
         <!-- Content & Action Area -->
@@ -290,7 +271,7 @@ onUnmounted(() => {
             <div class="flex items-center gap-2">
               <!-- Quick Play Button -->
               <button
-                @click.stop="emit('play', anime); showPreview = false"
+                @click.stop="onQuickPlay"
                 class="w-10 h-10 rounded-full bg-md-primary text-md-on-primary flex items-center justify-center shadow-elevation-3 transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer"
                 title="Xem ngay"
               >
@@ -299,7 +280,7 @@ onUnmounted(() => {
 
               <!-- Open Details Button -->
               <button
-                @click.stop="emit('click', anime); showPreview = false"
+                @click.stop="onOpenDetail"
                 class="w-9 h-9 rounded-full bg-md-surface-container-highest border border-md-outline-variant/40 text-md-on-surface flex items-center justify-center hover:bg-md-primary hover:text-md-on-primary transition-all duration-200 hover:scale-105 cursor-pointer"
                 title="Thông tin chi tiết"
               >
@@ -307,10 +288,14 @@ onUnmounted(() => {
               </button>
             </div>
 
-            <!-- HD Badge & Vietsub -->
-            <div class="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-md-on-surface-variant">
-              <span class="px-1.5 py-0.5 rounded border border-md-outline-variant/40">HD</span>
-              <span class="px-1.5 py-0.5 rounded bg-md-tertiary/15 text-md-tertiary">Vietsub</span>
+            <!-- HD Badge & Vietsub & Star Rating -->
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span v-if="effectiveRating" class="inline-flex items-center gap-0.5 text-amber-400 font-bold">
+                <Star class="w-3.5 h-3.5 fill-current" />
+                <span>{{ effectiveRating }}</span>
+              </span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] border border-md-outline-variant/40 text-md-on-surface-variant font-semibold">HD</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] bg-md-tertiary/15 text-md-tertiary font-semibold">Vietsub</span>
             </div>
           </div>
 

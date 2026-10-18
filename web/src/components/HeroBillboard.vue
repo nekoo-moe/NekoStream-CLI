@@ -136,6 +136,18 @@ function resetTimer() {
   autoSlideTimer = setInterval(nextSlide, 8000)
 }
 
+function onPlayClick() {
+  if (currentAnime.value) {
+    emit('play', currentAnime.value)
+  }
+}
+
+function onDetailClick() {
+  if (currentAnime.value) {
+    emit('detail', currentAnime.value)
+  }
+}
+
 onMounted(() => {
   resetTimer()
 })
@@ -230,7 +242,7 @@ onUnmounted(() => {
           <div class="flex items-center gap-3.5 pt-2">
             <!-- Play Now (Filled Button) -->
             <button
-              @click="emit('play', currentAnime)"
+              @click="onPlayClick"
               class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-md-primary via-rose to-orange text-md-on-primary font-bold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 shadow-elevation-3 cursor-pointer"
             >
               <Play class="w-5 h-5 fill-current" />
@@ -239,7 +251,7 @@ onUnmounted(() => {
 
             <!-- More Details (Tonal / Outlined Button) -->
             <button
-              @click="emit('detail', currentAnime)"
+              @click="onDetailClick"
               class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 cursor-pointer"
             >
               <Info class="w-5 h-5 text-md-on-surface-variant" />
