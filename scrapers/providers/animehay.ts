@@ -192,18 +192,18 @@ export class AnimehayProvider extends BaseScraper {
 
   // ── BaseScraper interface ───────────────────────────────────────────────
 
-  async getHomeCards(section: 'trending' | 'latest' = 'trending'): Promise<AnimeSearchResult[]> {
+  async getHomeCards(section: 'trending' | 'latest' = 'trending', page = 1): Promise<AnimeSearchResult[]> {
     try {
       // Main listing page shows all recently updated anime
       const url = section === 'trending'
-        ? `${this.baseUrl}/xep-hang`
-        : `${this.baseUrl}/phim-moi-cap-nhap/tat-ca-1.html`
+        ? (page > 1 ? `${this.baseUrl}/xep-hang?page=${page}` : `${this.baseUrl}/xep-hang`)
+        : `${this.baseUrl}/phim-moi-cap-nhap/tat-ca-${page}.html`
 
       const html = await this.fetchHtml(url)
       const cards = this.parseCardsFromHtml(html)
 
-      // Also fetch page 2 for 'latest' to have more content
-      if (section === 'latest' && cards.length < 30) {
+      // Also fetch page 2 for 'latest' if page 1 has few items
+      if (section === 'latest' && page === 1 && cards.length < 30) {
         try {
           const html2 = await this.fetchHtml(`${this.baseUrl}/phim-moi-cap-nhap/tat-ca-2.html`)
           const cards2 = this.parseCardsFromHtml(html2)

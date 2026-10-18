@@ -62,6 +62,7 @@ function scrollRight() {
           v-for="(item, idx) in items"
           :key="item.id || idx"
           :anime="item"
+          :is-rail="true"
           :rank="showRank ? idx + 1 : undefined"
           @click="emit('click', item)"
           @play="emit('play', item)"

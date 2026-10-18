@@ -41,6 +41,23 @@ function sendError(res: http.ServerResponse, statusCode: number, message: string
   sendJson(res, statusCode, { error: message })
 }
 
+function cleanSynopsis(text?: string): string {
+  if (!text) return ''
+  return text
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/p>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function parseJsonBody<T>(req: http.IncomingMessage): Promise<T> {
   return new Promise((resolve, reject) => {
     let body = ''
@@ -248,6 +265,18 @@ export async function handleApiRoute(
       return true
     }
 
+    if (pathname === '/api/cards') {
+      const section = (urlObj.searchParams.get('section') || 'trending') as 'trending' | 'latest'
+      const page = Math.max(1, parseInt(urlObj.searchParams.get('page') || '1', 10))
+      const provider = getProvider(providerId)
+      const results = await provider.getHomeCards(section, page).catch(() => [])
+      for (const item of results) {
+        if (item.description) item.description = cleanSynopsis(item.description)
+      }
+      sendJson(res, 200, { section, page, results })
+      return true
+    }
+
     if (pathname === '/api/enrich') {
       const title = urlObj.searchParams.get('title') || ''
       const alt = urlObj.searchParams.get('alt') || ''
@@ -257,6 +286,9 @@ export async function handleApiRoute(
       }
       try {
         const meta = await anilistApi.getEnhancedMetadata(title, alt || undefined)
+        if (meta?.synopsis) {
+          meta.synopsis = cleanSynopsis(meta.synopsis)
+        }
         sendJson(res, 200, { data: meta })
       } catch {
         sendJson(res, 200, { data: null })

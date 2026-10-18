@@ -539,10 +539,17 @@ export class AnimeVietsubProvider extends BaseScraper {
     }
   }
 
-  async getHomeCards(section: 'trending' | 'latest' = 'trending'): Promise<AnimeSearchResult[]> {
-    const listUrl = section === 'latest'
-      ? `${this.baseUrl}/danh-sach/phim-moi-cap-nhat/`
-      : `${this.baseUrl}/`
+  async getHomeCards(section: 'trending' | 'latest' = 'trending', page = 1): Promise<AnimeSearchResult[]> {
+    let listUrl: string
+    if (section === 'latest') {
+      listUrl = page > 1
+        ? `${this.baseUrl}/danh-sach/phim-moi-cap-nhat/trang-${page}.html`
+        : `${this.baseUrl}/danh-sach/phim-moi-cap-nhat/`
+    } else {
+      listUrl = page > 1
+        ? `${this.baseUrl}/danh-sach/phim-hot/trang-${page}.html`
+        : `${this.baseUrl}/`
+    }
 
     try {
       // useBrowserFallback: true → 403 after retries auto-escalates to Playwright
@@ -552,22 +559,22 @@ export class AnimeVietsubProvider extends BaseScraper {
       if (results.length > 0) return results.slice(0, 48)
 
       // Only fallback to search when HTML parsed OK but yielded 0 cards (not a 403/down scenario)
-      debugWarn('[Scraper] getHomeCards: HTML loaded but 0 cards parsed, trying search fallback')
-      return this.searchInternal('anime', true)
+      if (page === 1) {
+        debugWarn('[Scraper] getHomeCards: HTML loaded but 0 cards parsed, trying search fallback')
+        return this.searchInternal('anime', true)
+      }
+      return []
     } catch (error) {
       // Site is temporarily down — propagate as a typed error so UI can show proper message
       if (error instanceof SiteDownError) {
-        debugWarn(`[Scraper] getHomeCards(${section}): ${error.message}`)
+        debugWarn(`[Scraper] getHomeCards(${section}, page=${page}): ${error.message}`)
         throw error
       }
-      console.error(`[Scraper] getHomeCards(${section}) error:`, error)
-      if (section === 'latest') {
+      console.error(`[Scraper] getHomeCards(${section}, page=${page}) error:`, error)
+      if (section === 'latest' && page === 1) {
         // Fallback to trending homepage when latest page is unstable (non-down errors only)
-        return this.getHomeCards('trending')
+        return this.getHomeCards('trending', 1)
       }
-      // Do NOT fall back to search() — it would also fail and make the error worse.
-      // Return empty array so HomeView can show a graceful empty/retry state.
-      console.error('[Scraper] getHomeCards completely failed — returning empty array for graceful UI')
       return []
     }
   }

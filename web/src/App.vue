@@ -10,9 +10,11 @@ import ContinueWatchingRail from './components/ContinueWatchingRail.vue'
 import AnimeCard from './components/AnimeCard.vue'
 import DetailModal from './components/DetailModal.vue'
 import VideoPlayerModal from './components/VideoPlayerModal.vue'
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import {
   fetchProviders,
   fetchHome,
+  fetchCards,
   searchAnime,
   fetchAnimeDetail,
   fetchEpisodeServers,
@@ -98,8 +100,50 @@ async function loadHomeData() {
   }
 }
 
+// Tab Pagination State
+const trendingPage = ref(1)
+const latestPage = ref(1)
+const isLoadingTabCards = ref(false)
+
+function getVisiblePages(currentPage: number): number[] {
+  const pages: number[] = []
+  const start = Math.max(1, currentPage - 2)
+  const end = start + 4
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
+  }
+  return pages
+}
+
+async function changeTabPage(section: 'trending' | 'latest', newPage: number) {
+  if (newPage < 1 || isLoadingTabCards.value) return
+  isLoadingTabCards.value = true
+  try {
+    if (section === 'trending') {
+      trendingPage.value = newPage
+      const res = await fetchCards('trending', newPage, currentProvider.value)
+      if (res.results && res.results.length > 0) {
+        trendingAnimes.value = res.results
+      }
+    } else {
+      latestPage.value = newPage
+      const res = await fetchCards('latest', newPage, currentProvider.value)
+      if (res.results && res.results.length > 0) {
+        latestAnimes.value = res.results
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (err) {
+    console.error('Lỗi chuyển trang:', err)
+  } finally {
+    isLoadingTabCards.value = false
+  }
+}
+
 function handleProviderSwitch(id: string) {
   currentProvider.value = id
+  trendingPage.value = 1
+  latestPage.value = 1
   searchResults.value = []
   isSearching.value = false
   loadHomeData()
@@ -265,10 +309,19 @@ onMounted(() => {
 
         <!-- Trending Tab Mode -->
         <section v-else-if="currentTab === 'trending'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
-          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
-            Anime Đang thịnh hành ({{ filteredTrending.length }})
-          </h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-md-on-surface font-sans">
+              Anime Đang thịnh hành (Trang {{ trendingPage }})
+            </h2>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div v-if="isLoadingTabCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+            <div v-for="i in 18" :key="i" class="w-full aspect-[2/3] rounded-2xl skeleton-shimmer" />
+          </div>
+
+          <!-- Card Grid -->
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
             <AnimeCard
               v-for="item in filteredTrending"
               :key="item.id"
@@ -277,14 +330,60 @@ onMounted(() => {
               @play="quickPlay(item)"
             />
           </div>
+
+          <!-- Material 3 Pagination Controls -->
+          <div class="flex items-center justify-center gap-2 sm:gap-3 pt-10 pb-6 select-none">
+            <button
+              :disabled="trendingPage === 1 || isLoadingTabCards"
+              @click="changeTabPage('trending', trendingPage - 1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-surface-container-highest disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+            >
+              <ChevronLeft class="w-4 h-4" />
+              <span>Trang trước</span>
+            </button>
+
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              <button
+                v-for="p in getVisiblePages(trendingPage)"
+                :key="p"
+                @click="changeTabPage('trending', p)"
+                :class="[
+                  'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center transition-all duration-200 cursor-pointer',
+                  trendingPage === p
+                    ? 'bg-md-primary text-md-on-primary shadow-elevation-2 scale-105'
+                    : 'bg-md-surface-container-high/70 hover:bg-md-surface-container-highest text-md-on-surface-variant hover:text-md-on-surface border border-md-outline-variant/30'
+                ]"
+              >
+                {{ p }}
+              </button>
+            </div>
+
+            <button
+              :disabled="isLoadingTabCards"
+              @click="changeTabPage('trending', trendingPage + 1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-surface-container-highest disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+            >
+              <span>Trang sau</span>
+              <ChevronRight class="w-4 h-4" />
+            </button>
+          </div>
         </section>
 
         <!-- Latest Tab Mode -->
         <section v-else-if="currentTab === 'latest'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
-          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
-            Anime Mới cập nhật ({{ filteredLatest.length }})
-          </h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-md-on-surface font-sans">
+              Anime Mới cập nhật (Trang {{ latestPage }})
+            </h2>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div v-if="isLoadingTabCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+            <div v-for="i in 18" :key="i" class="w-full aspect-[2/3] rounded-2xl skeleton-shimmer" />
+          </div>
+
+          <!-- Card Grid -->
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
             <AnimeCard
               v-for="item in filteredLatest"
               :key="item.id"
@@ -292,6 +391,43 @@ onMounted(() => {
               @click="openAnimeDetail(item)"
               @play="quickPlay(item)"
             />
+          </div>
+
+          <!-- Material 3 Pagination Controls -->
+          <div class="flex items-center justify-center gap-2 sm:gap-3 pt-10 pb-6 select-none">
+            <button
+              :disabled="latestPage === 1 || isLoadingTabCards"
+              @click="changeTabPage('latest', latestPage - 1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-surface-container-highest disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+            >
+              <ChevronLeft class="w-4 h-4" />
+              <span>Trang trước</span>
+            </button>
+
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              <button
+                v-for="p in getVisiblePages(latestPage)"
+                :key="p"
+                @click="changeTabPage('latest', p)"
+                :class="[
+                  'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center transition-all duration-200 cursor-pointer',
+                  latestPage === p
+                    ? 'bg-md-primary text-md-on-primary shadow-elevation-2 scale-105'
+                    : 'bg-md-surface-container-high/70 hover:bg-md-surface-container-highest text-md-on-surface-variant hover:text-md-on-surface border border-md-outline-variant/30'
+                ]"
+              >
+                {{ p }}
+              </button>
+            </div>
+
+            <button
+              :disabled="isLoadingTabCards"
+              @click="changeTabPage('latest', latestPage + 1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-surface-container-highest disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+            >
+              <span>Trang sau</span>
+              <ChevronRight class="w-4 h-4" />
+            </button>
           </div>
         </section>
 

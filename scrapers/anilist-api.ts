@@ -489,7 +489,7 @@ export class AniListApiService {
         malId: match.idMal,
         cover: match.coverImage.extraLarge || match.coverImage.large,
         banner: match.bannerImage,
-        synopsis: match.description,
+        synopsis: match.description ? this.cleanSynopsis(match.description) : undefined,
         score: match.averageScore,
         episodes: match.episodes,
         status: match.status,
@@ -500,6 +500,22 @@ export class AniListApiService {
       debugError('AniList getEnhancedMetadata error:', error)
       return null
     }
+  }
+
+  private cleanSynopsis(text: string): string {
+    return text
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<\/p>/gi, ' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .replace(/&apos;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
   }
 
   /**

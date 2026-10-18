@@ -25,14 +25,31 @@ const currentAnime = computed<AnimeSearchResult | null>(() => {
   return spotlightList.value[currentIndex.value] || spotlightList.value[0]
 })
 
+function cleanText(text?: string): string {
+  if (!text) return ''
+  return text
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/p>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 const displayDescription = computed(() => {
   if (!currentAnime.value) return ''
-  return (
+  const raw =
     currentAnime.value.description ||
     currentAnime.value.synopsis ||
     currentAnime.value.titleAlt ||
     ''
-  )
+  return cleanText(raw)
 })
 
 const displayGenres = computed(() => {

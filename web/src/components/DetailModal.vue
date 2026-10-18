@@ -29,6 +29,27 @@ const filteredEpisodes = computed(() => {
       (ep.title && ep.title.toLowerCase().includes(q))
   )
 })
+
+function cleanText(text?: string): string {
+  if (!text) return ''
+  return text
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/p>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const cleanedDescription = computed(() => {
+  return cleanText(props.detail?.description)
+})
 </script>
 
 <template>
@@ -113,8 +134,8 @@ const filteredEpisodes = computed(() => {
         </div>
 
         <!-- Synopsis -->
-        <p v-if="detail.description" class="text-sm sm:text-base text-md-on-surface-variant leading-relaxed font-sans">
-          {{ detail.description }}
+        <p v-if="cleanedDescription" class="text-sm sm:text-base text-md-on-surface-variant leading-relaxed font-sans">
+          {{ cleanedDescription }}
         </p>
 
         <!-- Segmented Tab Bar: Danh sách tập vs Server phát -->

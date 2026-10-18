@@ -113,3 +113,14 @@ export async function fetchEnrichment(
   }
 }
 
+export async function fetchCards(
+  section: 'trending' | 'latest',
+  page = 1,
+  provider = 'animevietsub'
+): Promise<{ section: string; page: number; results: AnimeSearchResult[] }> {
+  const res = await fetch(
+    `${API_BASE}/cards?section=${encodeURIComponent(section)}&page=${page}&provider=${encodeURIComponent(provider)}`
+  )
+  if (!res.ok) throw new Error('Không thể tải danh sách anime')
+  return res.json()
+}
