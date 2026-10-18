@@ -167,13 +167,23 @@ export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.s
   let joinedDate: string | undefined
   let userId: string | undefined
 
-  // 1. Username with @ (e.g. "@hwuyzuywa")
-  $('span, p, small, div, a, h3, h4, h2, b').each((_, el) => {
-    const text = $(el).text().trim()
-    if (!username && text.startsWith('@') && text.length >= 2 && text.length <= 35 && !text.includes(' ') && !text.includes('\n')) {
-      username = text
-    }
-  })
+  // 1. Username (e.g. "@hwuysuywa")
+  // Primary: AnimeVietsub dedicated .upe-handle / #upe-current-username
+  const handleEl = $('.upe-handle, #upe-current-username').first()
+  if (handleEl.length) {
+    const text = handleEl.text().trim()
+    if (text) username = text.startsWith('@') ? text : `@${text}`
+  }
+
+  // Fallback scan for element starting with @
+  if (!username) {
+    $('.upe-meta *, .profile-header *').each((_, el) => {
+      const text = $(el).text().trim()
+      if (!username && text.startsWith('@') && text.length >= 2 && text.length <= 35 && !text.includes(' ') && !text.includes('\n')) {
+        username = text
+      }
+    })
+  }
 
   // Fallback username from "Xem trang công khai" link
   if (!username) {
@@ -190,26 +200,31 @@ export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.s
   }
 
   // 2. Display Name (e.g. "Heiznerd Nguyễn")
-  // Form input field (Tên hiển thị)
-  const nameInput = $('input[name="display_name"], input[name="name"], input[name*="ten"], input#display_name, input#name').first()
-  if (nameInput.length) {
-    const val = String(nameInput.val() || '').trim()
-    if (val && val.length < 50) userDisplayName = val
+  // Primary: AnimeVietsub dedicated .upe-name heading
+  const upeName = $('h1.upe-name, .upe-name, .upe-meta h1').first()
+  if (upeName.length) {
+    const text = upeName.text().trim()
+    if (text && text.length < 50 && !text.includes('Anime') && !text.includes('Trang chủ')) {
+      userDisplayName = text
+    }
   }
 
-  // Heading near username in banner card
-  if (!userDisplayName && username) {
-    $(':contains("' + username + '")').each((_, el) => {
-      if (userDisplayName) return
-      const parent = $(el).parent()
-      const heading = parent.find('h1, h2, h3, h4, strong, .name, .display-name, .user-name').first()
-      if (heading.length) {
-        const val = heading.text().trim()
-        if (val && val !== username && val.length < 50 && !val.includes('Trang chủ')) {
-          userDisplayName = val
-        }
-      }
-    })
+  // Secondary: Input field in form (Tên hiển thị: input#upe-fullname, input[name="fullname"])
+  if (!userDisplayName) {
+    const fullnameInput = $('#upe-fullname, input[name="fullname"], input[name="display_name"]').first()
+    if (fullnameInput.length) {
+      const val = String(fullnameInput.val() || '').trim()
+      if (val && val.length < 50) userDisplayName = val
+    }
+  }
+
+  // Tertiary: Heading inside .upe-meta
+  if (!userDisplayName) {
+    const metaHeading = $('.upe-meta').find('h1, h2, h3').first()
+    if (metaHeading.length) {
+      const val = metaHeading.text().trim()
+      if (val && val.length < 50 && val !== username) userDisplayName = val
+    }
   }
 
   // Fallback from generic header user info
@@ -228,15 +243,14 @@ export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.s
   }
 
   // 3. User Avatar
-  const avatarEl = $(
-    '.user-avatar img, .UserAvatar img, .profile-header img, img[alt*="avatar"], img[alt*="Ảnh đại diện"], .header-user-avatar img, img.avatar'
-  ).first()
+  // Primary: AnimeVietsub dedicated #upe-avatar-img, .upe-avatar, #upe-avatar-preview
+  const avatarEl = $('#upe-avatar-img, .upe-avatar, #upe-avatar-preview, .user-avatar img').first()
   let avatarSrc = avatarEl.attr('src') || avatarEl.attr('data-src')
 
   if (!avatarSrc) {
     $('img').each((_, el) => {
       const src = $(el).attr('src') || ''
-      if (!avatarSrc && (src.includes('googleusercontent.com') || src.includes('avatar') || src.includes('/uploads/user'))) {
+      if (!avatarSrc && (src.includes('/data/avatar/') || src.includes('avatar') || src.includes('googleusercontent.com'))) {
         avatarSrc = src
       }
     })
@@ -244,20 +258,29 @@ export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.s
 
   if (avatarSrc) {
     userAvatarUrl = avatarSrc.startsWith('/') ? `${baseUrl}${avatarSrc}` : avatarSrc
+    const idMatch = avatarSrc.match(/user-(\d+)/)
+    if (idMatch) userId = idMatch[1]
   }
 
   // 4. Joined date (e.g. "Tham gia 10/2024")
-  $('span, p, small, div').each((_, el) => {
-    const text = $(el).text().trim()
-    if (!joinedDate && text.includes('Tham gia ') && text.length < 40) {
-      joinedDate = text
-    }
-  })
+  const joinedEl = $('.upe-joined').first()
+  if (joinedEl.length) {
+    joinedDate = joinedEl.text().trim()
+  } else {
+    $('span, p, small, div').each((_, el) => {
+      const text = $(el).text().trim()
+      if (!joinedDate && text.includes('Tham gia ') && text.length < 40) {
+        joinedDate = text
+      }
+    })
+  }
 
   // 5. User ID (if present in form or data-user-id)
-  const idInput = $('input[name="user_id"], input[name="id"], [data-user-id]').first()
-  const idVal = idInput.val() || idInput.attr('data-user-id')
-  if (idVal) userId = String(idVal).trim()
+  if (!userId) {
+    const idInput = $('input[name="user_id"], input[name="id"], [data-user-id]').first()
+    const idVal = idInput.val() || idInput.attr('data-user-id')
+    if (idVal) userId = String(idVal).trim()
+  }
 
   return {
     userDisplayName,
