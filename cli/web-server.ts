@@ -161,6 +161,9 @@ export function openBrowser(url: string): void {
   })
 }
 
+const detailMemoryCache = new Map<string, { detail: any; episodes: any; timestamp: number }>()
+const DETAIL_CACHE_TTL = 15 * 60 * 1000 // 15 mins
+
 export async function handleApiRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -314,6 +317,13 @@ export async function handleApiRoute(
         sendError(res, 400, 'Missing anime id')
         return true
       }
+      const cacheKey = `${providerId}:${id}`
+      const cached = detailMemoryCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < DETAIL_CACHE_TTL) {
+        sendJson(res, 200, { detail: cached.detail, episodes: cached.episodes })
+        return true
+      }
+
       const provider = getProvider(providerId)
       const [detail, episodes] = await Promise.all([
         provider.getAnimeDetail(id),
@@ -347,6 +357,7 @@ export async function handleApiRoute(
         }
       }
 
+      detailMemoryCache.set(cacheKey, { detail, episodes, timestamp: Date.now() })
       sendJson(res, 200, { detail, episodes })
       return true
     }
@@ -358,7 +369,19 @@ export async function handleApiRoute(
         return true
       }
       const provider = getProvider(providerId)
-      const servers = await provider.getVideoServers(episodeId)
+      let servers = await provider.getVideoServers(episodeId)
+      servers = servers.sort((a, b) => {
+        const score = (s: VideoServer) => {
+          const n = (s.name || '').toUpperCase()
+          if (n.includes('HDX') || n.includes('HYDRAX') || n.includes('ABYSS')) return 100
+          if (n.includes('VIP')) return 80
+          if (n.includes('FB')) return 70
+          if (n.includes('GOOGLE')) return 60
+          if (n.includes('DU')) return 10
+          return 50
+        }
+        return score(b) - score(a)
+      })
       sendJson(res, 200, { servers })
       return true
     }

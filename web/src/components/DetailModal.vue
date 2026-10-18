@@ -9,6 +9,7 @@ const props = defineProps<{
   selectedEpisode: Episode | null
   servers: VideoServer[]
   isLoadingServers: boolean
+  isLoading?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -196,7 +197,16 @@ onUnmounted(() => {
                 : 'text-md-on-surface-variant hover:text-md-on-surface'
             ]"
           >
-            <span>Danh sách tập ({{ episodes.length }})</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span>Danh sách tập</span>
+              <span
+                v-if="isLoading"
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-md-primary/20 text-md-primary animate-pulse"
+              >
+                Đang tải...
+              </span>
+              <span v-else>({{ episodes.length }})</span>
+            </span>
             <div
               v-if="activeDetailTab === 'episodes'"
               class="absolute bottom-0 left-0 right-0 h-0.5 bg-md-primary rounded-full"
@@ -228,7 +238,7 @@ onUnmounted(() => {
             </span>
 
             <input
-              v-if="episodes.length > 12"
+              v-if="episodes.length > 12 && !isLoading"
               v-model="episodeSearch"
               type="text"
               placeholder="Lọc số tập..."
@@ -236,8 +246,33 @@ onUnmounted(() => {
             />
           </div>
 
+          <!-- Skeleton Loading Shimmer when episodes are fetching -->
+          <div
+            v-if="isLoading"
+            class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-64 overflow-hidden p-1"
+          >
+            <div
+              v-for="i in 24"
+              :key="i"
+              class="h-10 rounded-xl bg-md-surface-container-high/60 animate-pulse border border-md-outline-variant/20 flex items-center justify-center"
+            >
+              <div class="w-10 h-3 rounded bg-md-outline-variant/30" />
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div
+            v-else-if="filteredEpisodes.length === 0"
+            class="py-8 text-center text-xs font-mono text-md-on-surface-variant italic"
+          >
+            Chưa có tập phim nào khả dụng cho anime này.
+          </div>
+
           <!-- Episode Pills Grid -->
-          <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-64 overflow-y-auto p-1">
+          <div
+            v-else
+            class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-64 overflow-y-auto p-1 custom-scrollbar"
+          >
             <button
               v-for="ep in filteredEpisodes"
               :key="ep.id"

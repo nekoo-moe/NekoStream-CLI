@@ -31,7 +31,7 @@ function scrollToTop() {
           </div>
 
           <p class="text-sm text-md-on-surface-variant max-w-md leading-relaxed font-sans">
-            Trải nghiệm xem anime điện ảnh đỉnh cao kết hợp ngôn ngữ thiết kế <span class="text-md-on-surface font-semibold">Material 3 Expressive</span>, hỗ trợ đa nguồn dữ liệu, phụ đề tiếng Việt tự động và khả năng stream HLS mượt mà.
+            Trải nghiệm xem anime điện ảnh đỉnh cao kết hợp với <span class="text-md-on-surface font-semibold">Material 3 Expressive</span>, hỗ trợ đa nguồn dữ liệu, phụ đề tiếng Việt tự động và khả năng stream HLS mượt mà.
           </p>
 
           <div class="flex flex-wrap items-center gap-2 pt-1 font-mono text-xs">
@@ -121,7 +121,7 @@ function scrollToTop() {
         <div class="flex items-center gap-4">
           <span class="inline-flex items-center gap-1 text-md-tertiary">
             <Sparkles class="w-3.5 h-3.5" />
-            <span>M3 Cinema Edition</span>
+            <span>Roll</span>
           </span>
         </div>
       </div>

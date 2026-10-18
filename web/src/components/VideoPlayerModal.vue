@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { X, ArrowLeft, Server, Monitor } from 'lucide-vue-next'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { X, ArrowLeft, Server, Monitor, AlertTriangle } from 'lucide-vue-next'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import type { StreamInfo, VideoServer } from '../types/anime'
@@ -21,6 +21,51 @@ const emit = defineEmits<{
 const artContainer = ref<HTMLDivElement | null>(null)
 let playerInstance: Artplayer | null = null
 const showServerMenu = ref(false)
+
+// Top Controls Auto-hiding Logic
+const isControlsVisible = ref(true)
+let hideTimer: ReturnType<typeof setTimeout> | null = null
+
+function showControls() {
+  isControlsVisible.value = true
+  if (hideTimer) clearTimeout(hideTimer)
+  if (showServerMenu.value) return
+  hideTimer = setTimeout(() => {
+    isControlsVisible.value = false
+  }, 3500)
+}
+
+function onMouseMove() {
+  showControls()
+}
+
+function onHeaderMouseEnter() {
+  if (hideTimer) clearTimeout(hideTimer)
+  isControlsVisible.value = true
+}
+
+function onHeaderMouseLeave() {
+  if (!showServerMenu.value) {
+    showControls()
+  }
+}
+
+watch(showServerMenu, (open) => {
+  if (open) {
+    if (hideTimer) clearTimeout(hideTimer)
+    isControlsVisible.value = true
+  } else {
+    showControls()
+  }
+})
+
+const isDUServer = computed(() => {
+  return props.currentServer?.name.includes('DU') || false
+})
+
+const hdxServer = computed(() => {
+  return props.servers?.find((s) => s.name.includes('HDX') || s.name.includes('HYDRAX') || s.name.includes('ABYSS'))
+})
 
 function initPlayer() {
   if (!props.stream || !artContainer.value) return
@@ -78,9 +123,14 @@ watch(() => props.stream, () => {
 
 onMounted(() => {
   initPlayer()
+  showControls()
 })
 
 onUnmounted(() => {
+  if (hideTimer) {
+    clearTimeout(hideTimer)
+    hideTimer = null
+  }
   if (playerInstance) {
     playerInstance.destroy(false)
     playerInstance = null
@@ -93,15 +143,24 @@ onUnmounted(() => {
     v-if="stream"
     class="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-2xl animate-fade-in select-none"
   >
-    <div class="relative w-full h-full flex flex-col bg-black">
+    <div
+      class="relative w-full h-full flex flex-col bg-black overflow-hidden"
+      @mousemove="onMouseMove"
+      @click="showControls"
+    >
       <!-- Player Top Bar Overlay (Auto-hiding / hover) -->
       <header
-        class="absolute top-0 left-0 right-0 z-40 flex items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent transition-opacity duration-300"
+        @mouseenter="onHeaderMouseEnter"
+        @mouseleave="onHeaderMouseLeave"
+        :class="[
+          'absolute top-0 left-0 right-0 z-40 flex items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-black/95 via-black/50 to-transparent transition-all duration-300 ease-out',
+          isControlsVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-6 pointer-events-none'
+        ]"
       >
         <div class="flex items-center gap-4">
           <button
             @click="emit('close')"
-            class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+            class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
             title="Quay lại"
           >
             <ArrowLeft class="w-5 h-5" />
@@ -125,8 +184,8 @@ onUnmounted(() => {
           <!-- Server Selector (if multiple servers provided) -->
           <div v-if="servers && servers.length > 1" class="relative">
             <button
-              @click="showServerMenu = !showServerMenu"
-              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-mono font-semibold transition-colors"
+              @click.stop="showServerMenu = !showServerMenu"
+              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-mono font-semibold transition-colors cursor-pointer"
             >
               <Server class="w-3.5 h-3.5 text-md-primary" />
               <span>Đổi Server</span>
@@ -135,21 +194,21 @@ onUnmounted(() => {
             <!-- Server dropdown -->
             <div
               v-if="showServerMenu"
-              class="absolute right-0 mt-2 w-48 rounded-2xl bg-md-surface-container-high border border-white/15 p-2 shadow-2xl flex flex-col gap-1 z-50 backdrop-blur-2xl"
+              class="absolute right-0 mt-2 w-56 rounded-2xl bg-md-surface-container-high border border-white/15 p-2 shadow-2xl flex flex-col gap-1 z-50 backdrop-blur-2xl"
             >
               <button
                 v-for="srv in servers"
                 :key="srv.name + srv.embedUrl"
                 @click="emit('switchServer', srv); showServerMenu = false"
                 :class="[
-                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-mono font-semibold text-left transition-colors',
+                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-mono font-semibold text-left transition-colors cursor-pointer',
                   currentServer?.name === srv.name
                     ? 'bg-md-primary text-md-on-primary'
                     : 'text-white hover:bg-white/10'
                 ]"
               >
-                <span>{{ srv.name }}</span>
-                <span class="text-[10px] opacity-75">{{ srv.quality || 'Auto' }}</span>
+                <span class="line-clamp-1 mr-2">{{ srv.name }}</span>
+                <span class="text-[10px] opacity-75 shrink-0">{{ srv.quality || 'Auto' }}</span>
               </button>
             </div>
           </div>
@@ -157,7 +216,7 @@ onUnmounted(() => {
           <!-- Close Button -->
           <button
             @click="emit('close')"
-            class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+            class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
           >
             <X class="w-5 h-5" />
           </button>
@@ -173,15 +232,35 @@ onUnmounted(() => {
           class="w-full h-full"
         />
 
-        <!-- Sandboxed Iframe (DU / Abyss Streams) -->
+        <!-- Sandboxed Iframe (DU / Abyss Streams) - Popup blocked -->
         <iframe
           v-else
           :src="stream.url"
           class="w-full h-full border-0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen
-          sandbox="allow-forms allow-scripts allow-same-origin allow-popups"
+          sandbox="allow-forms allow-scripts allow-same-origin"
         />
+
+        <!-- Friendly Advisory Notice when DU server is active and HDX server is available -->
+        <div
+          v-if="isDUServer && hdxServer"
+          :class="[
+            'absolute bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-lg w-[90%] px-4 py-2.5 rounded-2xl bg-md-surface-container-high/95 border border-amber-500/40 text-xs text-amber-200 shadow-elevation-4 backdrop-blur-xl flex items-center justify-between gap-3 transition-all duration-300',
+            isControlsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+          ]"
+        >
+          <div class="flex items-center gap-2">
+            <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0" />
+            <span>Máy chủ DU có thể chứa banner bên thứ 3. Khuyên bạn nên đổi sang HDX.</span>
+          </div>
+          <button
+            @click="emit('switchServer', hdxServer)"
+            class="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold font-mono transition-transform hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
+          >
+            Đổi sang HDX
+          </button>
+        </div>
       </div>
     </div>
   </div>

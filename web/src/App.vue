@@ -54,6 +54,7 @@ const selectedEpisode = ref<Episode | null>(null)
 const episodeServers = ref<VideoServer[]>([])
 const currentServer = ref<VideoServer | null>(null)
 const isLoadingServers = ref(false)
+const isLoadingDetail = ref(false)
 
 // Video Player State
 const currentStream = ref<StreamInfo | null>(null)
@@ -168,8 +169,10 @@ async function handleSearch(query: string) {
 async function openAnimeDetail(anime: AnimeSearchResult) {
   selectedAnime.value = anime
   selectedEpisode.value = null
+  animeEpisodes.value = []
   episodeServers.value = []
   currentServer.value = null
+  isLoadingDetail.value = true
   animeDetail.value = {
     id: anime.id,
     source: anime.source || currentProvider.value,
@@ -196,6 +199,8 @@ async function openAnimeDetail(anime: AnimeSearchResult) {
     }
   } catch (e) {
     console.error('Lỗi tải thông tin chi tiết:', e)
+  } finally {
+    isLoadingDetail.value = false
   }
 }
 
@@ -511,6 +516,7 @@ onMounted(() => {
       :selected-episode="selectedEpisode"
       :servers="episodeServers"
       :is-loading-servers="isLoadingServers"
+      :is-loading="isLoadingDetail"
       @close="selectedAnime = null"
       @select-episode="selectEpisode"
       @play-server="playServer"

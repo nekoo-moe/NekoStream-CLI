@@ -9,6 +9,9 @@
  * Matched strictly against hostnames to prevent false positives on URL paths.
  */
 export const AD_HOST_FRAGMENTS = [
+  'bom88',
+  'bom-88',
+  'bomtan',
   'in88',
   'quayhu',
   'nohu',
@@ -107,6 +110,9 @@ export function isAdUrl(urlText: string): boolean {
   if (!urlText) return false
   const lower = urlText.toLowerCase()
   return (
+    lower.includes('bom88') ||
+    lower.includes('bom-88') ||
+    lower.includes('bomtan') ||
     lower.includes('win88') ||
     lower.includes('i9bet') ||
     lower.includes('yo88') ||
@@ -129,14 +135,17 @@ export function isAdUrl(urlText: string): boolean {
  * CSS stylesheet injected into pages to hide ad elements and overlays.
  */
 export const AD_HIDE_CSS = `
+  a[href*="bom88"], a[href*="bomtan"],
   a[href*="win88"], a[href*="yo88"], a[href*="i9bet"],
   a[href*="sunwin"], a[href*="vsbet"], a[href*="five88"],
   a[href*="hit.club"], a[href*="gemwin"], a[href*="789bet"],
   a[href*="7zwin"], a[href*="rikvip"], a[href*="casino"],
+  img[src*="bom88"], img[src*="bomtan"],
   img[src*="win88"], img[src*="yo88"], img[src*="i9bet"],
   img[src*="sunwin"], img[src*="gemwin"],
   img[src*="vsbet"], img[src*="five88"], img[src*="hit.club"],
   img[src*="7zwin"], img[src*="rikvip"], img[src*="casino"],
+  [class*="bom88"], [id*="bom88"], [class*="bomtan"],
   [class*="quang-cao"], [id*="quang-cao"],
   [class*="advert"], [id*="advert"], [class*="banner-ad"], [id*="banner-ad"],
   [class*="popup-ad"], [class*="ad-overlay"],

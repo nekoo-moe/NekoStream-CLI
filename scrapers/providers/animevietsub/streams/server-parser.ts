@@ -4,12 +4,27 @@ import type { VideoServer } from '../../../base'
 export function formatServerName(nameOrSource?: string, url?: string): string {
   const value = `${nameOrSource || ''} ${url || ''}`.toLowerCase()
   if (value.includes('du') || value.includes('googleapiscdn') || value.includes('storage.')) {
-    return 'DU (Normal Speed Fetch/Sometime Unstable)'
+    return 'DU (Dự phòng • Tốc độ trung bình)'
   }
   if (value.includes('hdx') || value.includes('hydrax') || value.includes('abyss') || value.includes('playhydrax')) {
-    return 'HDX (Fastest Speed Fetch/Very Stable)'
+    return 'HDX (Khuyên dùng • Tốc độ cao • Không quảng cáo)'
   }
   return nameOrSource?.trim() || 'Server'
+}
+
+export function sortVideoServers(servers: VideoServer[]): VideoServer[] {
+  return [...servers].sort((a, b) => {
+    const score = (s: VideoServer) => {
+      const n = (s.name || '').toUpperCase()
+      if (n.includes('HDX') || n.includes('HYDRAX') || n.includes('ABYSS')) return 100
+      if (n.includes('VIP')) return 80
+      if (n.includes('FB')) return 70
+      if (n.includes('GOOGLE')) return 60
+      if (n.includes('DU')) return 10
+      return 50
+    }
+    return score(b) - score(a)
+  })
 }
 
 /**
@@ -58,7 +73,7 @@ export function parseServersFromBackupHtml(
     }
   })
 
-  return servers
+  return sortVideoServers(servers)
 }
 
 /**
@@ -198,6 +213,6 @@ export function parseServersFromWatchHtml(html: string): VideoServer[] {
     }
   }
 
-  return servers
+  return sortVideoServers(servers)
 }
 
