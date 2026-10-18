@@ -5,23 +5,6 @@ import os from 'os'
 import type { StreamInfo } from './scrapers/base'
 import { loadSettings } from './storage'
 
-function runWithTimeout<T>(fn: () => Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new Error('Timeout'))
-    }, ms)
-    fn().then(
-      res => {
-        clearTimeout(timer)
-        resolve(res)
-      },
-      err => {
-        clearTimeout(timer)
-        reject(err)
-      }
-    )
-  })
-}
 
 function electronExecutablePath(rootDir: string): string {
   if (process.platform === 'win32') return path.join(rootDir, 'electron.exe')
@@ -90,20 +73,15 @@ async function resolveCachedElectron(basePath: string): Promise<string> {
   fs.mkdirSync(tempDir, { recursive: true })
 
   try {
-    // Try extract-zip with a 10s timeout to avoid deadlocking on Node v24+
-    await runWithTimeout(async () => {
-      const extract = require('extract-zip')
-      await extract(zipPath, { dir: tempDir })
-    }, 10000)
-    console.log('[ok] Extraction via extract-zip complete.')
-  } catch (extractErr) {
-    console.log('[warn] extract-zip timed out or failed. Falling back to native system extraction...')
     if (process.platform === 'win32') {
       execSync(`powershell -Command "Expand-Archive -Path '${zipPath}' -DestinationPath '${tempDir}' -Force"`, { stdio: 'inherit' })
     } else {
       execSync(`unzip -o "${zipPath}" -d "${tempDir}"`, { stdio: 'inherit' })
     }
-    console.log('[ok] Extraction via native fallback complete.')
+    console.log('[ok] Extraction complete.')
+  } catch (extractErr) {
+    console.error('[err] Failed to extract Electron archive:', extractErr)
+    throw extractErr
   }
 
   if (!fs.existsSync(electronExecutablePath(tempDir))) {
