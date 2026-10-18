@@ -6,6 +6,7 @@ import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
 import { startWebServer, openBrowser } from './web-server'
+import { launchDesktopApp } from '../player'
 
 /**
  * Application entry point: bring up the runtime services, then hand control to
@@ -20,6 +21,17 @@ export async function runApplication(): Promise<void> {
   await resolveProviderDomains()
   await initDiscord()
   debugLog('NekoStream CLI started')
+
+  if (
+    process.argv.includes('--desktop') ||
+    process.argv.includes('desktop') ||
+    process.argv.includes('--app') ||
+    process.argv.includes('app')
+  ) {
+    console.log(chalk.magenta('\n[NekoStream Desktop] Đang khởi chạy ứng dụng Desktop...'))
+    await launchDesktopApp()
+    return
+  }
 
   if (process.argv.includes('--web') || process.argv.includes('web')) {
     const instance = await startWebServer()

@@ -22,6 +22,7 @@ import { loginToProvider } from '../flows/auth-flow'
 import { showHistoryMenu } from './history-menu'
 import { showSettingsMenu } from './settings-menu'
 import { startWebServer, openBrowser, type WebServerInstance } from '../web-server'
+import { launchDesktopApp } from '../../player'
 
 let activeWebServer: WebServerInstance | null = null
 
@@ -90,6 +91,7 @@ function homeChoices(provider: ProviderId, status: ProviderAuthStatus): PromptCh
     { separator: `TÀI KHOẢN : ${username.toUpperCase()}` },
     ...accountChoices(provider, status),
     { separator: 'HỆ THỐNG' },
+    { title: chalk.magenta('🖥️  Mở ứng dụng Desktop (Native App)'), value: 'open_desktop', description: 'Xem phim trên cửa sổ ứng dụng Desktop' },
     { title: chalk.cyan('🌐 Mở giao diện Web (Trình duyệt)'), value: 'open_web', description: 'Xem phim trên giao diện web trực quan' },
     { title: 'Tiếp tục xem (Lịch sử Local)', value: 'history' },
     { title: 'Cài đặt hệ thống', value: 'settings' },
@@ -242,6 +244,13 @@ export async function showHomeMenu(): Promise<void> {
 
       case 'change_provider':
         currentProvider = await changeProvider(currentProvider)
+        break
+
+      case 'open_desktop':
+        console.log(chalk.magenta('\n[NekoStream Desktop] Đang mở ứng dụng Desktop...'))
+        await launchDesktopApp().catch((err) => {
+          console.error(chalk.red('\nKhông thể mở ứng dụng Desktop:'), err.message)
+        })
         break
 
       case 'open_web':

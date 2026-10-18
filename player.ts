@@ -176,3 +176,35 @@ export async function launchPlayer(streamInfo: StreamInfo) {
   })
 }
 
+export async function launchDesktopApp(): Promise<void> {
+  const isCompiled = __dirname.endsWith('dist') || __dirname.endsWith('dist\\') || __dirname.endsWith('dist/')
+  const basePath = isCompiled ? path.join(__dirname, '..') : __dirname
+  const desktopScript = path.join(basePath, 'desktop-main.js')
+
+  let electronBinary: string
+  try {
+    electronBinary = resolveInstalledElectron(basePath)
+  } catch {
+    electronBinary = await resolveCachedElectron(basePath)
+  }
+
+  return new Promise<void>((resolve, reject) => {
+    const electronProcess = spawn(electronBinary, [desktopScript], {
+      stdio: 'inherit',
+      shell: false,
+    })
+
+    electronProcess.on('close', (code) => {
+      if (code === 0) {
+        resolve()
+      } else {
+        reject(new Error(`Desktop app exited with code ${code}`))
+      }
+    })
+
+    electronProcess.on('error', (err) => {
+      reject(err)
+    })
+  })
+}
+
