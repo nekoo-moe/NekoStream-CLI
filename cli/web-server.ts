@@ -201,11 +201,30 @@ export async function handleApiRoute(
       await Promise.allSettled(
         spotlightCandidates.map(async (card) => {
           try {
-            const meta = await anilistApi.getEnhancedMetadata(
+            let meta = await anilistApi.getEnhancedMetadata(
               card.title,
               card.titleAlt || card.originalTitle
             )
-            if (meta) {
+            if (!meta?.banner && card.id) {
+              const detail = await provider.getAnimeDetail(card.id).catch(() => null)
+              if (detail) {
+                if (detail.banner) card.banner = detail.banner
+                if (detail.cover && (!card.cover || card.cover.includes('animevietsub'))) {
+                  card.cover = detail.cover
+                }
+                if (detail.description && !card.description) card.description = detail.description
+                if (detail.genres && detail.genres.length > 0) card.tags = detail.genres
+                if (!card.banner && detail.titleAlt) {
+                  meta = await anilistApi.getEnhancedMetadata(card.title, detail.titleAlt)
+                  if (meta) {
+                    if (meta.banner) card.banner = meta.banner
+                    if (meta.cover) card.cover = meta.cover
+                    if (meta.synopsis && !card.description) card.description = meta.synopsis
+                    if (meta.genres) card.tags = meta.genres
+                  }
+                }
+              }
+            } else if (meta) {
               if (meta.banner) card.banner = meta.banner
               if (meta.cover) card.cover = meta.cover
               if (meta.synopsis) card.description = meta.synopsis

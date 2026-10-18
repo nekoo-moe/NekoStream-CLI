@@ -1,5 +1,5 @@
-// AniList API service for fetching anime metadata and images
 import { debugLog, debugWarn, debugError } from '../logger'
+import { lookupVietnameseTitle } from './vietnamese-titles'
 // Uses GraphQL API - https://docs.anilist.co/guide/introduction
 
 // ============ TypeScript Interfaces ============
@@ -376,7 +376,9 @@ export class AniListApiService {
    * Max 2 API queries in most cases.
    */
   private async findByTitleVariants(title: string, titleAlt?: string): Promise<AniListMedia | null> {
-    // Split multi-name strings by comma → get individual clean names
+    const mappedVn = lookupVietnameseTitle(title) || (titleAlt ? lookupVietnameseTitle(titleAlt) : undefined)
+    const vnVariants = mappedVn ? mappedVn.split(',').map(s => s.trim()).filter(s => s.length >= 2) : []
+
     const altVariants = titleAlt
       ? titleAlt.split(',').map(s => s.trim()).filter(s => s.length >= 2)
       : []
@@ -384,12 +386,12 @@ export class AniListApiService {
       ? title.split(',').map(s => s.trim()).filter(s => s.length >= 2)
       : []
 
-    // Priority: best alt names first, then main names
+    // Priority: Vietnamese mapped canonical names first, then alt names, then raw title names
     // Use Set to deduplicate
     const seen = new Set<string>()
     const queriesToTry: string[] = []
 
-    for (const v of [...altVariants, ...titleVariants]) {
+    for (const v of [...vnVariants, ...altVariants, ...titleVariants]) {
       const lower = v.toLowerCase()
       if (!seen.has(lower)) {
         seen.add(lower)
@@ -538,6 +540,9 @@ export class AniListApiService {
         .replace(/\s+/g, ' ')
         .trim()
 
+    const mappedVn = lookupVietnameseTitle(title) || (titleAlt ? lookupVietnameseTitle(titleAlt) : undefined)
+    const vnTerms = mappedVn ? mappedVn.split(',').map(s => normalizeStr(this.cleanTitle(s.trim()))).filter(Boolean) : []
+
     // We compare against all comma-split variants for better matching
     const searchTitles = title
       .split(',')
@@ -548,7 +553,7 @@ export class AniListApiService {
       ? titleAlt.split(',').map(s => normalizeStr(this.cleanTitle(s.trim()))).filter(Boolean)
       : []
 
-    const allSearchTerms = [...new Set([...searchAltTitles, ...searchTitles])]
+    const allSearchTerms = [...new Set([...vnTerms, ...searchAltTitles, ...searchTitles])]
 
     // Threshold score - prevents unrelated matches (like Evangelion from "NGO")
     let bestScore = 15

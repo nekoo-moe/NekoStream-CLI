@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio'
 import type { AnimeSearchResult } from '../../../base'
 import { decodeHtml, absolutizeUrl } from '../../../html-utils'
 import { debugWarn } from '../../../../logger'
+import { lookupVietnameseTitle } from '../../../vietnamese-titles'
 
 export function parseIdFromUrl(url: string): string {
   const cleanUrl = url.replace(/\.html$/, '').replace(/\/$/, '')
@@ -115,14 +116,13 @@ export function extractCardData(
 
   const isVietnamese = (s: string) =>
     /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(s)
+  const mappedTitle = lookupVietnameseTitle(title) || lookupVietnameseTitle(titleFromSlug)
   const titleAlt =
     subtitleFromCard && subtitleFromCard.toLowerCase() !== title.toLowerCase()
       ? isVietnamese(subtitleFromCard)
-        ? undefined
+        ? (mappedTitle || undefined)
         : subtitleFromCard
-      : titleFromSlug.toLowerCase() !== title.toLowerCase()
-      ? titleFromSlug
-      : undefined
+      : mappedTitle || (titleFromSlug.toLowerCase() !== title.toLowerCase() ? titleFromSlug : undefined)
 
   const thumbnail = absolutizeUrl(baseUrl, $img.attr('data-src') || $img.attr('src') || '')
   let cover = absolutizeUrl(

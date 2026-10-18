@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { Play, Info, Star } from 'lucide-vue-next'
+import { Play, Info, Star, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { AnimeSearchResult } from '../types/anime'
 import { fetchEnrichment } from '../lib/api'
 
@@ -16,14 +16,13 @@ const emit = defineEmits<{
 const currentIndex = ref(0)
 let autoSlideTimer: ReturnType<typeof setInterval> | null = null
 
-const currentAnime = computed<AnimeSearchResult | null>(() => {
-  if (!props.items || props.items.length === 0) return null
-  return props.items[currentIndex.value] || props.items[0]
+const spotlightList = computed<AnimeSearchResult[]>(() => {
+  return (props.items || []).slice(0, 5)
 })
 
-const backdropUrl = computed(() => {
-  if (!currentAnime.value) return ''
-  return currentAnime.value.banner || currentAnime.value.cover || currentAnime.value.thumbnail || ''
+const currentAnime = computed<AnimeSearchResult | null>(() => {
+  if (spotlightList.value.length === 0) return null
+  return spotlightList.value[currentIndex.value] || spotlightList.value[0]
 })
 
 const displayDescription = computed(() => {
@@ -42,7 +41,7 @@ const displayGenres = computed(() => {
   return g.slice(0, 3).join(' • ')
 })
 
-// Auto-enrich current slide if banner or description is missing
+// Auto-enrich anime slide with AniList HD image and synopsis
 async function checkAndEnrich(anime: AnimeSearchResult | null) {
   if (!anime) return
   if (!anime.banner || !anime.description) {
@@ -50,7 +49,9 @@ async function checkAndEnrich(anime: AnimeSearchResult | null) {
       const meta = await fetchEnrichment(anime.title, anime.titleAlt || anime.originalTitle)
       if (meta) {
         if (meta.banner && !anime.banner) anime.banner = meta.banner
-        if (meta.cover && (!anime.cover || anime.cover.includes('animevietsub'))) anime.cover = meta.cover
+        if (meta.cover && (!anime.cover || anime.cover.includes('animevietsub'))) {
+          anime.cover = meta.cover
+        }
         if (meta.synopsis && !anime.description) anime.description = meta.synopsis
         if (meta.genres && !anime.genres) anime.genres = meta.genres
         if (meta.score && !anime.rating) anime.rating = meta.score / 10
@@ -61,13 +62,51 @@ async function checkAndEnrich(anime: AnimeSearchResult | null) {
   }
 }
 
-watch(currentAnime, (newAnime) => {
-  checkAndEnrich(newAnime)
-}, { immediate: true })
+// Preload image in browser cache
+function preloadImage(url: string | undefined) {
+  if (!url) return
+  const img = new Image()
+  img.src = url
+}
+
+// Watch active spotlight item to enrich & preload neighboring slides
+watch(
+  currentAnime,
+  (newAnime) => {
+    checkAndEnrich(newAnime)
+    // Preload next slide's image so there's zero lag
+    const nextIdx = (currentIndex.value + 1) % Math.max(1, spotlightList.value.length)
+    const nextAnime = spotlightList.value[nextIdx]
+    if (nextAnime) {
+      checkAndEnrich(nextAnime)
+      preloadImage(nextAnime.banner || nextAnime.cover || nextAnime.thumbnail)
+    }
+  },
+  { immediate: true }
+)
+
+// Also eagerly enrich all 5 spotlight items in background
+watch(
+  spotlightList,
+  (list) => {
+    list.forEach((item) => {
+      checkAndEnrich(item)
+    })
+  },
+  { immediate: true }
+)
 
 function nextSlide() {
-  if (!props.items || props.items.length === 0) return
-  currentIndex.value = (currentIndex.value + 1) % Math.min(props.items.length, 5)
+  if (spotlightList.value.length <= 1) return
+  currentIndex.value = (currentIndex.value + 1) % spotlightList.value.length
+  resetTimer()
+}
+
+function prevSlide() {
+  if (spotlightList.value.length <= 1) return
+  currentIndex.value =
+    (currentIndex.value - 1 + spotlightList.value.length) % spotlightList.value.length
+  resetTimer()
 }
 
 function selectSlide(idx: number) {
@@ -90,106 +129,144 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="currentAnime" class="relative w-full h-[65vh] min-h-[480px] max-h-[720px] overflow-hidden select-none bg-md-surface">
-    <!-- Cinematic High-Res Backdrop Image with Smooth Fade -->
+  <div
+    v-if="currentAnime"
+    class="relative w-full h-[65vh] min-h-[500px] max-h-[720px] overflow-hidden select-none bg-md-surface group/billboard"
+  >
+    <!-- Stacked Cinematic Backdrop Slides with True Cross-Fade -->
     <div
-      class="absolute inset-0 bg-cover bg-center transition-all duration-1000 ease-out transform scale-105"
-      :style="{ backgroundImage: `url(${backdropUrl})` }"
-    />
+      v-for="(slide, idx) in spotlightList"
+      :key="slide.id || idx"
+      class="absolute inset-0 transition-opacity duration-1000 ease-in-out pointer-events-none"
+      :class="currentIndex === idx ? 'opacity-100 z-0' : 'opacity-0 z-0'"
+    >
+      <!-- Ken Burns Cinematic Zoom Effect -->
+      <div
+        class="absolute inset-0 bg-cover bg-center transition-transform duration-[8000ms] ease-out"
+        :class="currentIndex === idx ? 'scale-105' : 'scale-100'"
+        :style="{ backgroundImage: `url(${slide.banner || slide.cover || slide.thumbnail || ''})` }"
+      />
+    </div>
 
     <!-- Multi-layered Cinema Gradients (Stremio & Netflix style) -->
     <!-- Bottom fade into surface -->
-    <div class="absolute inset-0 bg-gradient-to-t from-md-surface via-md-surface/65 to-transparent" />
+    <div class="absolute inset-0 bg-gradient-to-t from-md-surface via-md-surface/65 to-transparent pointer-events-none z-1" />
     <!-- Left fade for high text readability -->
-    <div class="absolute inset-0 bg-gradient-to-r from-md-surface via-md-surface/85 to-transparent max-w-4xl" />
+    <div class="absolute inset-0 bg-gradient-to-r from-md-surface via-md-surface/85 to-transparent max-w-4xl pointer-events-none z-1" />
     <!-- Top subtle shadow -->
-    <div class="absolute inset-0 bg-gradient-to-b from-md-surface/40 via-transparent to-transparent" />
+    <div class="absolute inset-0 bg-gradient-to-b from-md-surface/40 via-transparent to-transparent pointer-events-none z-1" />
 
-    <!-- Content Stage (Aligned to bottom-left with MD3 layout spacing) -->
-    <div class="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-end pb-12 sm:pb-16">
-      <div class="max-w-2xl space-y-4">
-        <!-- Clean Material 3 Metadata Row (Replaces cluttered bubbles) -->
-        <div class="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-medium text-md-on-surface-variant flex-wrap">
-          <!-- Star Rating -->
-          <span
-            v-if="currentAnime.rating"
-            class="inline-flex items-center gap-1 font-bold text-yellow-400 bg-yellow-400/10 px-2 py-0.5 rounded-md border border-yellow-400/20 font-mono"
+    <!-- Content Stage with Animated Text Transition -->
+    <div class="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-end pb-12 sm:pb-16 pointer-events-none">
+      <Transition name="hero-content" mode="out-in">
+        <div :key="currentAnime.id" class="max-w-2xl space-y-4 pointer-events-auto">
+          <!-- Clean Material 3 Metadata Row -->
+          <div class="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-medium text-md-on-surface-variant flex-wrap">
+            <!-- Star Rating -->
+            <span
+              v-if="currentAnime.rating"
+              class="inline-flex items-center gap-1 font-bold text-yellow-400 bg-yellow-400/10 px-2 py-0.5 rounded-md border border-yellow-400/20 font-mono"
+            >
+              <Star class="w-3.5 h-3.5 fill-current" />
+              <span>{{ (currentAnime.rating > 10 ? currentAnime.rating / 10 : currentAnime.rating).toFixed(1) }}</span>
+            </span>
+
+            <span v-if="currentAnime.rating" class="text-md-outline-variant/60">•</span>
+
+            <span v-if="currentAnime.year" class="font-mono text-md-on-surface">
+              {{ currentAnime.year }}
+            </span>
+
+            <span v-if="currentAnime.year && currentAnime.totalEpisodes" class="text-md-outline-variant/60">•</span>
+
+            <span v-if="currentAnime.totalEpisodes" class="font-mono text-md-on-surface">
+              {{ currentAnime.totalEpisodes }} Tập
+            </span>
+
+            <span v-if="displayGenres" class="hidden sm:inline text-md-outline-variant/60">•</span>
+
+            <span v-if="displayGenres" class="hidden sm:inline text-md-on-surface/90 font-sans">
+              {{ displayGenres }}
+            </span>
+
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-md-outline-variant/40 text-md-on-surface-variant">
+              HD
+            </span>
+          </div>
+
+          <!-- Cinema Headline -->
+          <h1
+            class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-md-on-surface leading-[1.08] line-clamp-2 drop-shadow-lg font-sans"
           >
-            <Star class="w-3.5 h-3.5 fill-current" />
-            <span>{{ (currentAnime.rating > 10 ? currentAnime.rating / 10 : currentAnime.rating).toFixed(1) }}</span>
-          </span>
+            {{ currentAnime.title }}
+          </h1>
 
-          <span v-if="currentAnime.rating" class="text-md-outline-variant/60">•</span>
+          <!-- Movie/Anime Synopsis Description (Truncated cleanly) -->
+          <p
+            v-if="displayDescription"
+            class="text-sm sm:text-base text-md-on-surface-variant/95 font-normal leading-relaxed line-clamp-3 max-w-2xl drop-shadow font-sans"
+          >
+            {{ displayDescription }}
+          </p>
 
-          <span v-if="currentAnime.year" class="font-mono text-md-on-surface">
-            {{ currentAnime.year }}
-          </span>
+          <!-- CTAs: Material 3 Filled Button + Outlined Button -->
+          <div class="flex items-center gap-3.5 pt-2">
+            <!-- Play Now (Filled Button) -->
+            <button
+              @click="emit('play', currentAnime)"
+              class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-md-primary via-rose to-orange text-md-on-primary font-bold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 shadow-elevation-3 cursor-pointer"
+            >
+              <Play class="w-5 h-5 fill-current" />
+              <span>Xem ngay</span>
+            </button>
 
-          <span v-if="currentAnime.year && currentAnime.totalEpisodes" class="text-md-outline-variant/60">•</span>
-
-          <span v-if="currentAnime.totalEpisodes" class="font-mono text-md-on-surface">
-            {{ currentAnime.totalEpisodes }} Tập
-          </span>
-
-          <span v-if="displayGenres" class="hidden sm:inline text-md-outline-variant/60">•</span>
-
-          <span v-if="displayGenres" class="hidden sm:inline text-md-on-surface/90 font-sans">
-            {{ displayGenres }}
-          </span>
-
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-md-outline-variant/40 text-md-on-surface-variant">
-            HD
-          </span>
+            <!-- More Details (Tonal / Outlined Button) -->
+            <button
+              @click="emit('detail', currentAnime)"
+              class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 cursor-pointer"
+            >
+              <Info class="w-5 h-5 text-md-on-surface-variant" />
+              <span>Chi tiết</span>
+            </button>
+          </div>
         </div>
+      </Transition>
 
-        <!-- Cinema Headline -->
-        <h1
-          class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-md-on-surface leading-[1.08] line-clamp-2 drop-shadow-lg font-sans"
-        >
-          {{ currentAnime.title }}
-        </h1>
-
-        <!-- Movie/Anime Synopsis Description (Truncated cleanly) -->
-        <p
-          v-if="displayDescription"
-          class="text-sm sm:text-base text-md-on-surface-variant/95 font-normal leading-relaxed line-clamp-3 max-w-2xl drop-shadow font-sans"
-        >
-          {{ displayDescription }}
-        </p>
-
-        <!-- CTAs: Material 3 Filled Button + Outlined Button -->
-        <div class="flex items-center gap-3.5 pt-2">
-          <!-- Play Now (Filled Button) -->
-          <button
-            @click="emit('play', currentAnime)"
-            class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-md-primary via-rose to-orange text-md-on-primary font-bold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 shadow-elevation-3 cursor-pointer"
-          >
-            <Play class="w-5 h-5 fill-current" />
-            <span>Xem ngay</span>
-          </button>
-
-          <!-- More Details (Tonal / Outlined Button) -->
-          <button
-            @click="emit('detail', currentAnime)"
-            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 cursor-pointer"
-          >
-            <Info class="w-5 h-5 text-md-on-surface-variant" />
-            <span>Chi tiết</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Slide Indicator Dots -->
-      <div v-if="items && items.length > 1" class="absolute bottom-6 right-6 sm:right-8 flex items-center gap-2">
+      <!-- Carousel Navigation Strip (Chevron Controls + Indicator Dots) -->
+      <div v-if="spotlightList.length > 1" class="absolute bottom-6 right-6 sm:right-8 flex items-center gap-3 pointer-events-auto z-20">
+        <!-- Prev Slide Button -->
         <button
-          v-for="(_, idx) in Math.min(items.length, 5)"
-          :key="idx"
-          @click="selectSlide(idx)"
-          :class="[
-            'h-2 rounded-full transition-all duration-300 cursor-pointer',
-            currentIndex === idx ? 'w-8 bg-md-primary' : 'w-2 bg-md-surface-container-highest hover:bg-md-on-surface-variant'
-          ]"
-        />
+          @click="prevSlide"
+          class="w-8 h-8 rounded-full bg-md-surface-container-highest/70 hover:bg-md-primary hover:text-md-on-primary text-md-on-surface flex items-center justify-center transition-all duration-200 backdrop-blur-md opacity-0 group-hover/billboard:opacity-100 cursor-pointer"
+          title="Phim trước"
+        >
+          <ChevronLeft class="w-4 h-4" />
+        </button>
+
+        <!-- Slide Indicator Pills -->
+        <div class="flex items-center gap-2">
+          <button
+            v-for="(_, idx) in spotlightList.length"
+            :key="idx"
+            @click="selectSlide(idx)"
+            :class="[
+              'h-2 rounded-full transition-all duration-500 cursor-pointer',
+              currentIndex === idx
+                ? 'w-9 bg-md-primary shadow-sm shadow-md-primary/50'
+                : 'w-2.5 bg-md-surface-container-highest/80 hover:bg-md-on-surface-variant'
+            ]"
+            :title="`Chuyển đến phim ${idx + 1}`"
+          />
+        </div>
+
+        <!-- Next Slide Button -->
+        <button
+          @click="nextSlide"
+          class="w-8 h-8 rounded-full bg-md-surface-container-highest/70 hover:bg-md-primary hover:text-md-on-primary text-md-on-surface flex items-center justify-center transition-all duration-200 backdrop-blur-md opacity-0 group-hover/billboard:opacity-100 cursor-pointer"
+          title="Phim tiếp theo"
+        >
+          <ChevronRight class="w-4 h-4" />
+        </button>
       </div>
     </div>
   </div>
@@ -197,3 +274,20 @@ onUnmounted(() => {
   <!-- Loading Skeleton -->
   <div v-else class="w-full h-[60vh] skeleton-shimmer" />
 </template>
+
+<style scoped>
+.hero-content-enter-active {
+  transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-content-leave-active {
+  transition: all 0.3s cubic-bezier(0.7, 0, 0.84, 0);
+}
+.hero-content-enter-from {
+  opacity: 0;
+  transform: translateY(22px);
+}
+.hero-content-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+</style>
