@@ -168,11 +168,11 @@ onUnmounted(() => {
         v-if="!isControlsVisible"
         @mouseenter="showControls"
         @click.stop="showControls"
-        class="absolute top-2.5 left-1/2 -translate-x-1/2 z-40 w-8 h-8 rounded-full bg-black/40 hover:bg-black/75 text-white/70 hover:text-white border border-white/10 hover:border-white/25 backdrop-blur-md flex items-center justify-center transition-all duration-200 cursor-pointer shadow-elevation-2 hover:scale-110 active:scale-95 group"
+        class="absolute top-2 left-1/2 -translate-x-1/2 z-40 p-1 text-white/80 hover:text-white transition-all duration-200 cursor-pointer hover:scale-125 active:scale-95 group focus:outline-none"
         title="Hiện thanh điều khiển"
         aria-label="Hiện thanh điều khiển"
       >
-        <ChevronDown class="w-4 h-4 text-white/80 group-hover:text-md-primary animate-bounce transition-colors" />
+        <ChevronDown class="w-7 h-7 text-white/90 group-hover:text-md-primary drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] animate-bounce transition-colors" />
       </button>
 
       <!-- Player Top Bar Overlay (Auto-hiding / hover) -->
