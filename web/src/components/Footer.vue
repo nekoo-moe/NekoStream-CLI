@@ -25,7 +25,7 @@ function scrollToTop() {
                 NekoStream
               </span>
               <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-md-primary-container text-md-on-primary-container border border-md-primary/30">
-                v2026.4.4
+                v2026.4.5
               </span>
             </div>
           </div>

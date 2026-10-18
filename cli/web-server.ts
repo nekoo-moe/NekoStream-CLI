@@ -193,7 +193,7 @@ export async function handleApiRoute(
 
   try {
     if (pathname === '/api/health') {
-      sendJson(res, 200, { status: 'ok', version: '2026.4.4' })
+      sendJson(res, 200, { status: 'ok', version: '2026.4.5' })
       return true
     }
 

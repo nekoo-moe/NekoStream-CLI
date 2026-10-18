@@ -12,6 +12,7 @@ const nodeGlobals = {
   setTimeout: 'readonly',
   clearInterval: 'readonly',
   clearTimeout: 'readonly',
+  URL: 'readonly',
 }
 
 /** Globals available inside the player window and the webview preload. */
@@ -78,7 +79,7 @@ export default tseslint.config(
     // until the security pass; they are in scope now, and unused-variable
     // reporting is switched back on for them specifically because that is what
     // catches the dead injection code this pass had to hunt down by hand.
-    files: ['player-main.js', 'webview-preload.js', 'isolate.js'],
+    files: ['player-main.js', 'webview-preload.js', 'isolate.js', 'desktop-main.js', 'desktop-preload.js'],
     languageOptions: {
       globals: { ...nodeGlobals, ...browserGlobals },
     },

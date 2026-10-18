@@ -232,14 +232,14 @@ onUnmounted(() => {
           class="w-full h-full"
         />
 
-        <!-- Sandboxed Iframe (DU / Abyss Streams) - Popup blocked -->
+        <!-- Iframe Player (DU / Abyss Streams) -->
         <iframe
           v-else
+          :key="stream.url"
           :src="stream.url"
           class="w-full h-full border-0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen
-          sandbox="allow-forms allow-scripts allow-same-origin"
         />
 
         <!-- Friendly Advisory Notice when DU server is active and HDX server is available -->
