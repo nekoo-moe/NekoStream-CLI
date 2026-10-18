@@ -11,6 +11,13 @@ updates:
       dependencies:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "chalk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "ora"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/web"
@@ -23,6 +30,13 @@ updates:
       dependencies:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vite"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "lucide-vue-next"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -30,4 +44,3 @@ updates:
       interval: "monthly"
     commit-message:
       prefix: "ci(actions)"
-
