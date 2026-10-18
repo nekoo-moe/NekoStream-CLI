@@ -188,7 +188,10 @@ function clearSearch() {
             <p class="text-xs font-bold text-md-on-surface line-clamp-1">
               {{ authStatus.userDisplayName }}
             </p>
-            <p class="text-[10px] font-mono text-md-primary">AnimeVietsub Connected</p>
+            <p v-if="authStatus.username" class="text-[11px] font-mono text-md-primary font-medium line-clamp-1">
+              {{ authStatus.username.startsWith('@') ? authStatus.username : '@' + authStatus.username }}
+            </p>
+            <p class="text-[10px] font-mono text-md-on-surface-variant/70">AnimeVietsub Connected</p>
           </div>
 
           <button

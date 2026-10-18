@@ -7,6 +7,7 @@ export interface ProviderAuthStatus {
   hasAuthLikeCookie: boolean
   authConfirmed?: boolean
   userDisplayName?: string
+  username?: string
   userAvatarUrl?: string
   userId?: string | number
 }

@@ -157,6 +157,7 @@ export interface AuthSession {
   source: 'interactive-login' | 'manual'
   authConfirmed?: boolean
   userDisplayName?: string
+  username?: string
   userAvatarUrl?: string
   // Anime47-specific
   userId?: string | number

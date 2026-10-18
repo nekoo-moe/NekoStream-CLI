@@ -17,6 +17,7 @@ export function getAuthStatus(provider: AccountProviderId): ProviderAuthStatus {
     hasAuthLikeCookie: authCookie,
     authConfirmed: session.authConfirmed,
     userDisplayName: session.userDisplayName,
+    username: session.username,
     userAvatarUrl: session.userAvatarUrl,
     userId: session.userId
   }

@@ -21,9 +21,11 @@ import {
   loginAnimeVietsubInteractive,
   fetchAnimeVietsubList,
 } from '../scrapers/auth-service'
-import { debugLog, debugError } from '../logger'
+import { debugLog, debugError, debugWarn } from '../logger'
 import { anilistApi } from '../scrapers/anilist-api'
 import type { VideoServer } from '../scrapers/base'
+import { getProviderBaseUrl } from '../scrapers/domain-resolver'
+import { parseUserProfile } from '../scrapers/auth/animevietsub/parsers'
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -483,6 +485,7 @@ export async function handleApiRoute(
         status: {
           ...status,
           userDisplayName: session?.userDisplayName || status.userDisplayName,
+          username: session?.username || status.username,
           userAvatarUrl: session?.userAvatarUrl || status.userAvatarUrl,
         },
       })
@@ -498,6 +501,7 @@ export async function handleApiRoute(
           status: {
             ...status,
             userDisplayName: session?.userDisplayName || status.userDisplayName,
+            username: session?.username || status.username,
             userAvatarUrl: session?.userAvatarUrl || status.userAvatarUrl,
           },
         })
@@ -537,13 +541,45 @@ export async function handleApiRoute(
         return true
       }
 
+      // Automatically scrape real user profile from /account/info/?tab=hoso
+      let userDisplayName = body.userDisplayName
+      let username: string | undefined
+      let userAvatarUrl: string | undefined
+
+      try {
+        const AVS_BASE = getProviderBaseUrl('animevietsub')
+        const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+        const profileRes = await fetch(`${AVS_BASE}/account/info/?tab=hoso`, {
+          headers: {
+            Cookie: cookieHeader,
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
+          },
+        })
+        if (profileRes.ok) {
+          const profileHtml = await profileRes.text()
+          const profile = parseUserProfile(profileHtml, AVS_BASE)
+          if (profile.userDisplayName) userDisplayName = profile.userDisplayName
+          if (profile.username) username = profile.username
+          if (profile.userAvatarUrl) userAvatarUrl = profile.userAvatarUrl
+        }
+      } catch (err) {
+        debugWarn('Could not scrape user profile:', err)
+      }
+
+      if (!userDisplayName) {
+        userDisplayName = username ? username.replace(/^@/, '') : 'AnimeVietsub User'
+      }
+
       const session: AuthSession = {
         provider: 'animevietsub',
         cookies,
         capturedAt: new Date().toISOString(),
         source: 'manual',
         authConfirmed: true,
-        userDisplayName: body.userDisplayName || 'AnimeVietsub User',
+        userDisplayName,
+        username,
+        userAvatarUrl,
       }
       saveAuthSession('animevietsub', session)
       const status = getAuthStatus('animevietsub')
@@ -552,6 +588,8 @@ export async function handleApiRoute(
         status: {
           ...status,
           userDisplayName: session.userDisplayName,
+          username: session.username,
+          userAvatarUrl: session.userAvatarUrl,
         },
       })
       return true

@@ -148,3 +148,124 @@ export function parseAvsAnimeList(html: string): UserDataItem[] {
   return items
 }
 
+export interface AnimeVietsubProfile {
+  userDisplayName?: string
+  username?: string
+  userAvatarUrl?: string
+  joinedDate?: string
+  userId?: string
+}
+
+/**
+ * Parses user profile information from AnimeVietsub /account/info/?tab=hoso
+ */
+export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.sale'): AnimeVietsubProfile {
+  const $ = cheerio.load(html)
+  let userDisplayName: string | undefined
+  let username: string | undefined
+  let userAvatarUrl: string | undefined
+  let joinedDate: string | undefined
+  let userId: string | undefined
+
+  // 1. Username with @ (e.g. "@hwuyzuywa")
+  $('span, p, small, div, a, h3, h4, h2, b').each((_, el) => {
+    const text = $(el).text().trim()
+    if (!username && text.startsWith('@') && text.length >= 2 && text.length <= 35 && !text.includes(' ') && !text.includes('\n')) {
+      username = text
+    }
+  })
+
+  // Fallback username from "Xem trang công khai" link
+  if (!username) {
+    $('a').each((_, el) => {
+      const text = $(el).text().trim()
+      const href = $(el).attr('href') || ''
+      if (text.includes('Xem trang công khai') || href.includes('/u/') || href.includes('/member/')) {
+        const match = href.match(/(?:u|member|user|profile)\/([a-zA-Z0-9._-]+)/i)
+        if (match && !username) {
+          username = `@${match[1]}`
+        }
+      }
+    })
+  }
+
+  // 2. Display Name (e.g. "Heiznerd Nguyễn")
+  // Form input field (Tên hiển thị)
+  const nameInput = $('input[name="display_name"], input[name="name"], input[name*="ten"], input#display_name, input#name').first()
+  if (nameInput.length) {
+    const val = String(nameInput.val() || '').trim()
+    if (val && val.length < 50) userDisplayName = val
+  }
+
+  // Heading near username in banner card
+  if (!userDisplayName && username) {
+    $(':contains("' + username + '")').each((_, el) => {
+      if (userDisplayName) return
+      const parent = $(el).parent()
+      const heading = parent.find('h1, h2, h3, h4, strong, .name, .display-name, .user-name').first()
+      if (heading.length) {
+        const val = heading.text().trim()
+        if (val && val !== username && val.length < 50 && !val.includes('Trang chủ')) {
+          userDisplayName = val
+        }
+      }
+    })
+  }
+
+  // Fallback from generic header user info
+  if (!userDisplayName) {
+    const userEl = $('.user-name, .username, .UserInfo, [data-username], .LoggedUser, .btn-user, .user-info span').first()
+    let text = userEl.text().trim() || userEl.attr('data-username')
+    if (text) {
+      if (text.includes('Tài khoản')) text = text.replace('Tài khoản', '').trim()
+      if (text.length < 50) userDisplayName = text
+    }
+  }
+
+  // If display name is still missing but username exists, use username without @
+  if (!userDisplayName && username) {
+    userDisplayName = username.replace(/^@/, '')
+  }
+
+  // 3. User Avatar
+  const avatarEl = $(
+    '.user-avatar img, .UserAvatar img, .profile-header img, img[alt*="avatar"], img[alt*="Ảnh đại diện"], .header-user-avatar img, img.avatar'
+  ).first()
+  let avatarSrc = avatarEl.attr('src') || avatarEl.attr('data-src')
+
+  if (!avatarSrc) {
+    $('img').each((_, el) => {
+      const src = $(el).attr('src') || ''
+      if (!avatarSrc && (src.includes('googleusercontent.com') || src.includes('avatar') || src.includes('/uploads/user'))) {
+        avatarSrc = src
+      }
+    })
+  }
+
+  if (avatarSrc) {
+    userAvatarUrl = avatarSrc.startsWith('/') ? `${baseUrl}${avatarSrc}` : avatarSrc
+  }
+
+  // 4. Joined date (e.g. "Tham gia 10/2024")
+  $('span, p, small, div').each((_, el) => {
+    const text = $(el).text().trim()
+    if (!joinedDate && text.includes('Tham gia ') && text.length < 40) {
+      joinedDate = text
+    }
+  })
+
+  // 5. User ID (if present in form or data-user-id)
+  const idInput = $('input[name="user_id"], input[name="id"], [data-user-id]').first()
+  const idVal = idInput.val() || idInput.attr('data-user-id')
+  if (idVal) userId = String(idVal).trim()
+
+  return {
+    userDisplayName,
+    username,
+    userAvatarUrl,
+    joinedDate,
+    userId
+  }
+}
+
+

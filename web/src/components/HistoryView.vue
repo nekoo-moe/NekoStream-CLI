@@ -89,8 +89,9 @@ function onResumeClick(item: any) {
             </span>
             <span>ANIME GẦN ĐÂY</span>
           </h1>
-          <p class="text-xs text-md-on-surface-variant font-mono">
-            {{ isAvs ? 'Lịch sử xem đồng bộ trực tiếp từ tài khoản AnimeVietsub' : 'Lịch sử xem trên thiết bị của bạn' }}
+          <p class="text-xs text-md-on-surface-variant font-mono flex items-center gap-2">
+            <span v-if="authStatus?.username" class="text-md-primary font-bold">{{ authStatus.username.startsWith('@') ? authStatus.username : '@' + authStatus.username }} •</span>
+            <span>{{ isAvs ? 'Lịch sử xem đồng bộ trực tiếp từ tài khoản AnimeVietsub' : 'Lịch sử xem trên thiết bị của bạn' }}</span>
           </p>
         </div>
 

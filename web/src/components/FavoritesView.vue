@@ -126,8 +126,9 @@ function onCardClick(item: UserFavoriteItem) {
               </span>
               <span>ANIME</span>
             </h1>
-            <p class="text-xs text-md-on-surface-variant font-mono">
-              Danh sách anime yêu thích được đồng bộ trực tiếp từ AnimeVietsub
+            <p class="text-xs text-md-on-surface-variant font-mono flex items-center gap-2">
+              <span v-if="authStatus?.username" class="text-md-primary font-bold">{{ authStatus.username.startsWith('@') ? authStatus.username : '@' + authStatus.username }} •</span>
+              <span>Danh sách anime yêu thích được đồng bộ trực tiếp từ AnimeVietsub</span>
             </p>
           </div>
 

@@ -8,6 +8,7 @@ import {
 import { getAuthStatus } from '../auth-session-service'
 import { getProviderBaseUrl } from '../../domain-resolver'
 import { saveAuthSession, type AuthSession } from '../../../storage'
+import { parseUserProfile } from './parsers'
 
 /**
  * Opens a visible Chromium window for user to login to AnimeVietsub.
@@ -56,35 +57,59 @@ export async function loginAnimeVietsubInteractive(): Promise<ProviderAuthStatus
     const rawCookies = await context.cookies()
     const cookies = rawCookies.filter(c => c.value && c.name).map(toStoredCookie)
 
-    // Try to detect username from page
+    // Try to navigate to /account/info/?tab=hoso to scrape exact username and profile
     let userDisplayName: string | undefined
+    let username: string | undefined
     let userAvatarUrl: string | undefined
     try {
-      const identity = await page.evaluate(() => {
-        const usernameEl = document.querySelector(
-          '.UserInfo, .user-name, .username, [data-username], .LoggedUser, .btn-user, .user-info span, a[href*="thong-tin-tai-khoan"]'
-        )
-        const avatarEl = document.querySelector(
-          '.UserAvatar img, .user-avatar img, .header-user-avatar img'
-        )
-        let usernameText =
-          usernameEl?.textContent?.trim() || usernameEl?.getAttribute('data-username') || null
-        if (usernameText && usernameText.includes('Tài khoản')) {
-          usernameText = usernameText.replace('Tài khoản', '').trim()
-        }
-        return {
-          username: usernameText,
-          avatar: avatarEl?.getAttribute('src') || null
-        }
-      })
-      if (identity.username && identity.username.length < 50) userDisplayName = identity.username
-      if (identity.avatar) {
-        userAvatarUrl = identity.avatar.startsWith('/')
-          ? `${AVS_BASE}${identity.avatar}`
-          : identity.avatar
-      }
+      await page.goto(`${AVS_BASE}/account/info/?tab=hoso`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 15000
+      }).catch(() => {})
+      await page.waitForTimeout(1000)
+
+      const profileHtml = await page.content()
+      const profile = parseUserProfile(profileHtml, AVS_BASE)
+      if (profile.userDisplayName) userDisplayName = profile.userDisplayName
+      if (profile.username) username = profile.username
+      if (profile.userAvatarUrl) userAvatarUrl = profile.userAvatarUrl
     } catch {
       /* non-fatal */
+    }
+
+    // Fallback if navigating to info failed
+    if (!userDisplayName) {
+      try {
+        const identity = await page.evaluate(() => {
+          const usernameEl = document.querySelector(
+            '.UserInfo, .user-name, .username, [data-username], .LoggedUser, .btn-user, .user-info span, a[href*="thong-tin-tai-khoan"]'
+          )
+          const avatarEl = document.querySelector(
+            '.UserAvatar img, .user-avatar img, .header-user-avatar img'
+          )
+          let usernameText =
+            usernameEl?.textContent?.trim() || usernameEl?.getAttribute('data-username') || null
+          if (usernameText && usernameText.includes('Tài khoản')) {
+            usernameText = usernameText.replace('Tài khoản', '').trim()
+          }
+          return {
+            username: usernameText,
+            avatar: avatarEl?.getAttribute('src') || null
+          }
+        })
+        if (identity.username && identity.username.length < 50) userDisplayName = identity.username
+        if (identity.avatar && !userAvatarUrl) {
+          userAvatarUrl = identity.avatar.startsWith('/')
+            ? `${AVS_BASE}${identity.avatar}`
+            : identity.avatar
+        }
+      } catch {
+        /* non-fatal */
+      }
+    }
+
+    if (!userDisplayName && username) {
+      userDisplayName = username.replace(/^@/, '')
     }
 
     const session: AuthSession = {
@@ -94,11 +119,13 @@ export async function loginAnimeVietsubInteractive(): Promise<ProviderAuthStatus
       source: 'interactive-login',
       authConfirmed: true,
       userDisplayName,
+      username,
       userAvatarUrl
     }
     saveAuthSession('animevietsub', session)
     console.log(`[Auth] AnimeVietsub: Đăng nhập thành công! (${cookies.length} cookies)`)
-    if (userDisplayName) console.log(`[Auth] Logged in as: ${userDisplayName}`)
+    if (userDisplayName) console.log(`[Auth] Display Name: ${userDisplayName}`)
+    if (username) console.log(`[Auth] Username: ${username}`)
     return getAuthStatus('animevietsub')
   } finally {
     await page.close().catch(() => {})
