@@ -16,6 +16,9 @@ export interface AnimeSearchResult {
   description?: string
   synopsis?: string
   genres?: string[]
+  airingTime?: string
+  airingDelay?: string
+  airingInSeconds?: number
 }
 
 export interface AnimeDetail {
@@ -80,5 +83,11 @@ export interface ProviderItem {
   isDefault: boolean
   isDeprecated: boolean
   warning?: string
+}
+
+export interface DailySchedule {
+  day: string
+  animes: AnimeSearchResult[]
+  fetchedAt?: number
 }
 

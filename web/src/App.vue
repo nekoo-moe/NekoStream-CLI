@@ -11,6 +11,7 @@ import AnimeCard from './components/AnimeCard.vue'
 import DetailModal from './components/DetailModal.vue'
 import VideoPlayerModal from './components/VideoPlayerModal.vue'
 import Footer from './components/Footer.vue'
+import ScheduleView from './components/ScheduleView.vue'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import {
   fetchProviders,
@@ -20,11 +21,13 @@ import {
   fetchAnimeDetail,
   fetchEpisodeServers,
   fetchStream,
+  fetchSchedule,
   saveWatchProgress,
 } from './lib/api'
 import type {
   AnimeDetail,
   AnimeSearchResult,
+  DailySchedule,
   Episode,
   HistoryItem,
   ProviderItem,
@@ -37,6 +40,11 @@ const providers = ref<ProviderItem[]>([])
 const currentProvider = ref('animevietsub')
 const currentTab = ref('home')
 const selectedGenre = ref('Tất cả')
+
+// Schedule state
+const schedules = ref<DailySchedule[]>([])
+const isLoadingSchedule = ref(false)
+const isLoadingSearch = ref(false)
 
 // Home Feed Data
 const trendingAnimes = ref<AnimeSearchResult[]>([])
@@ -142,27 +150,56 @@ async function changeTabPage(section: 'trending' | 'latest', newPage: number) {
   }
 }
 
+function handleTabSwitch(tab: string) {
+  currentTab.value = tab
+  isSearching.value = false
+  if (tab === 'schedule' && schedules.value.length === 0) {
+    loadScheduleData()
+  }
+}
+
+async function loadScheduleData() {
+  isLoadingSchedule.value = true
+  try {
+    const res = await fetchSchedule(currentProvider.value)
+    schedules.value = res
+  } catch (e) {
+    console.error('Lỗi tải lịch chiếu:', e)
+  } finally {
+    isLoadingSchedule.value = false
+  }
+}
+
 function handleProviderSwitch(id: string) {
   currentProvider.value = id
   trendingPage.value = 1
   latestPage.value = 1
   searchResults.value = []
   isSearching.value = false
+  schedules.value = []
   loadHomeData()
+  if (currentTab.value === 'schedule') {
+    loadScheduleData()
+  }
 }
 
 async function handleSearch(query: string) {
   if (!query.trim()) {
     isSearching.value = false
     searchResults.value = []
+    isLoadingSearch.value = false
     return
   }
   isSearching.value = true
+  isLoadingSearch.value = true
+  searchResults.value = []
   try {
     const res = await searchAnime(query, currentProvider.value)
     searchResults.value = res
   } catch (e) {
     console.error('Lỗi tìm kiếm anime:', e)
+  } finally {
+    isLoadingSearch.value = false
   }
 }
 
@@ -270,7 +307,7 @@ onMounted(() => {
       :current-tab="currentTab"
       :current-provider="currentProvider"
       :providers="providers"
-      @select-tab="currentTab = $event"
+      @select-tab="handleTabSwitch"
       @select-provider="handleProviderSwitch"
     />
 
@@ -291,12 +328,41 @@ onMounted(() => {
 
       <!-- Main Content Area -->
       <main class="flex-1 pb-20">
-        <!-- Search Mode -->
+        <!-- Search Mode with Material 3 Skeleton Loading -->
         <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
-          <h2 class="text-2xl font-bold text-md-on-surface mb-6 font-sans">
-            Kết quả tìm kiếm ({{ searchResults.length }})
-          </h2>
-          <div v-if="searchResults.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-md-on-surface font-sans flex items-center gap-3">
+              <span v-if="isLoadingSearch">Đang tìm kiếm anime...</span>
+              <span v-else>Kết quả tìm kiếm ({{ searchResults.length }})</span>
+            </h2>
+            <span
+              v-if="isLoadingSearch"
+              class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-md-primary/20 text-md-primary animate-pulse border border-md-primary/30"
+            >
+              Đang tải dữ liệu...
+            </span>
+          </div>
+
+          <!-- Skeleton Loading Grid when searching -->
+          <div
+            v-if="isLoadingSearch"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+          >
+            <div
+              v-for="i in 12"
+              :key="i"
+              class="w-full aspect-[2/3] rounded-2xl bg-md-surface-container-high/60 animate-pulse border border-md-outline-variant/20 flex flex-col justify-end p-4 gap-2"
+            >
+              <div class="h-4 w-3/4 rounded bg-md-outline-variant/40" />
+              <div class="h-3 w-1/2 rounded bg-md-outline-variant/30" />
+            </div>
+          </div>
+
+          <!-- Real Results Grid -->
+          <div
+            v-else-if="searchResults.length > 0"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+          >
             <AnimeCard
               v-for="item in searchResults"
               :key="item.id"
@@ -305,7 +371,9 @@ onMounted(() => {
               @play="quickPlay(item)"
             />
           </div>
-          <p v-else class="text-md-on-surface-variant italic py-8">
+
+          <!-- No results found -->
+          <p v-else class="text-md-on-surface-variant italic py-12 text-center font-sans">
             Không tìm thấy anime phù hợp với từ khóa của bạn.
           </p>
         </section>
@@ -459,53 +527,89 @@ onMounted(() => {
           </div>
         </section>
 
+        <!-- Schedule Tab Mode (Lịch chiếu phim Anime) -->
+        <ScheduleView
+          v-else-if="currentTab === 'schedule'"
+          :schedules="schedules"
+          :is-loading="isLoadingSchedule"
+          :current-provider="currentProvider"
+          @click="openAnimeDetail"
+          @play="quickPlay"
+        />
+
         <!-- Standard Cinema Home View -->
         <div v-else>
-          <!-- Netflix / Stremio Spotlight Billboard Carousel -->
-          <HeroBillboard
-            :items="trendingAnimes"
-            @play="quickPlay"
-            @detail="openAnimeDetail"
-          />
+          <!-- Skeleton Loading for Home Feed -->
+          <div v-if="isLoadingHome" class="space-y-10 pt-4">
+            <!-- Hero billboard skeleton -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-8">
+              <div class="w-full aspect-[21/9] min-h-[280px] sm:min-h-[440px] rounded-3xl bg-md-surface-container-high/60 animate-pulse border border-md-outline-variant/20 flex flex-col justify-end p-6 sm:p-12 gap-4">
+                <div class="h-8 w-2/5 rounded-xl bg-md-outline-variant/40" />
+                <div class="h-4 w-3/5 rounded bg-md-outline-variant/30" />
+                <div class="flex gap-3 pt-2">
+                  <div class="h-11 w-32 rounded-full bg-md-outline-variant/40" />
+                  <div class="h-11 w-32 rounded-full bg-md-outline-variant/30" />
+                </div>
+              </div>
+            </div>
 
-          <!-- Continue Watching Rail (Next Up) -->
-          <ContinueWatchingRail
-            :items="continueWatching"
-            @play="(item) => openAnimeDetail({ id: item.animeId, title: item.animeTitle, source: item.provider })"
-          />
+            <!-- Rails skeletons -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-8 space-y-4">
+              <div class="h-6 w-48 rounded bg-md-outline-variant/40" />
+              <div class="flex gap-4 overflow-hidden">
+                <div v-for="i in 6" :key="i" class="w-48 aspect-[2/3] shrink-0 rounded-2xl bg-md-surface-container-high/60 animate-pulse border border-md-outline-variant/20" />
+              </div>
+            </div>
+          </div>
 
-          <!-- Trending Rail -->
-          <AnimeRail
-            title="Đang thịnh hành"
-            subtitle="Các bộ anime được quan tâm và theo dõi nhiều nhất"
-            :items="filteredTrending"
-            @click="openAnimeDetail"
-            @play="quickPlay"
-          />
+          <!-- Real Home Content -->
+          <div v-else>
+            <!-- Netflix / Stremio Spotlight Billboard Carousel -->
+            <HeroBillboard
+              :items="trendingAnimes"
+              @play="quickPlay"
+              @detail="openAnimeDetail"
+            />
 
-          <!-- Top 10 trong tuần (with Netflix giant rank numbers) -->
-          <AnimeRail
-            title="Top 10 trong tuần"
-            subtitle="Bảng xếp hạng lượt xem tuần này"
-            :items="trendingAnimes.slice(0, 10)"
-            :show-rank="true"
-            @click="openAnimeDetail"
-            @play="quickPlay"
-          />
+            <!-- Continue Watching Rail (Next Up) -->
+            <ContinueWatchingRail
+              :items="continueWatching"
+              @play="(item) => openAnimeDetail({ id: item.animeId, title: item.animeTitle, source: item.provider })"
+            />
 
-          <!-- Latest Updates Rail -->
-          <AnimeRail
-            title="Mới cập nhật"
-            subtitle="Các tập phim mới nhất vừa phát sóng"
-            :items="filteredLatest"
-            @click="openAnimeDetail"
-            @play="quickPlay"
-          />
+            <!-- Trending Rail -->
+            <AnimeRail
+              title="Đang thịnh hành"
+              subtitle="Các bộ anime được quan tâm và theo dõi nhiều nhất"
+              :items="filteredTrending"
+              @click="openAnimeDetail"
+              @play="quickPlay"
+            />
+
+            <!-- Top 10 trong tuần (with Netflix giant rank numbers) -->
+            <AnimeRail
+              title="Top 10 trong tuần"
+              subtitle="Bảng xếp hạng lượt xem tuần này"
+              :items="trendingAnimes.slice(0, 10)"
+              :show-rank="true"
+              @click="openAnimeDetail"
+              @play="quickPlay"
+            />
+
+            <!-- Latest Updates Rail -->
+            <AnimeRail
+              title="Mới cập nhật"
+              subtitle="Các tập phim mới nhất vừa phát sóng"
+              :items="filteredLatest"
+              @click="openAnimeDetail"
+              @play="quickPlay"
+            />
+          </div>
         </div>
       </main>
 
       <!-- Material 3 Cinema Footer -->
-      <Footer @select-tab="currentTab = $event" />
+      <Footer @select-tab="handleTabSwitch" />
     </div>
 
     <!-- Detail Modal (Stremio / Netflix style) -->

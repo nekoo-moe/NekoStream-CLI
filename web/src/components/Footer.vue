@@ -82,6 +82,14 @@ function scrollToTop() {
             </li>
             <li>
               <button
+                @click="emit('selectTab', 'schedule')"
+                class="hover:text-md-primary transition-colors cursor-pointer"
+              >
+                Lịch chiếu phim
+              </button>
+            </li>
+            <li>
+              <button
                 @click="emit('selectTab', 'history')"
                 class="hover:text-md-primary transition-colors cursor-pointer"
               >

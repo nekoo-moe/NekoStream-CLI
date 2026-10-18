@@ -175,7 +175,12 @@ function onQuickPlay(e: Event) {
 
 function onOpenDetail(e: Event) {
   e.stopPropagation()
-  showPreview.value = false
+  closePreviewImmediately()
+  emit('click', props.anime)
+}
+
+function onCardClick() {
+  closePreviewImmediately()
   emit('click', props.anime)
 }
 </script>
@@ -185,7 +190,7 @@ function onOpenDetail(e: Event) {
     ref="cardRef"
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
-    @click="emit('click', anime)"
+    @click="onCardClick"
     :class="[
       isRail ? 'flex-none w-[165px] sm:w-[195px] md:w-[215px]' : 'w-full',
       showPreview ? 'opacity-0' : 'opacity-100',

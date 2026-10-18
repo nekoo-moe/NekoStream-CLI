@@ -83,7 +83,6 @@ function initPlayer() {
     container: artContainer.value,
     url: props.stream.url,
     type: props.stream.type === 'hls' || props.stream.url.includes('.m3u8') ? 'm3u8' : 'mp4',
-    title: `${props.title} - ${props.episodeTitle}`,
     autoplay: true,
     autoSize: true,
     autoMini: true,
@@ -98,14 +97,15 @@ function initPlayer() {
     customType: {
       m3u8: (video: HTMLMediaElement, url: string, art: Artplayer) => {
         if (Hls.isSupported()) {
-          if (art.hls) art.hls.destroy()
+          const artHls = art as Artplayer & { hls?: Hls }
+          if (artHls.hls) artHls.hls.destroy()
           const hls = new Hls({
             enableWorker: true,
             lowLatencyMode: true,
           })
           hls.loadSource(url)
           hls.attachMedia(video)
-          art.hls = hls
+          artHls.hls = hls
           art.on('destroy', () => hls.destroy())
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
           video.src = url

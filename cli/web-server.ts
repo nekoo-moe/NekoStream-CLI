@@ -164,6 +164,9 @@ export function openBrowser(url: string): void {
 const detailMemoryCache = new Map<string, { detail: any; episodes: any; timestamp: number }>()
 const DETAIL_CACHE_TTL = 15 * 60 * 1000 // 15 mins
 
+const scheduleMemoryCache = new Map<string, { schedule: any; timestamp: number }>()
+const SCHEDULE_CACHE_TTL = 30 * 60 * 1000 // 30 mins
+
 export async function handleApiRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -359,6 +362,21 @@ export async function handleApiRoute(
 
       detailMemoryCache.set(cacheKey, { detail, episodes, timestamp: Date.now() })
       sendJson(res, 200, { detail, episodes })
+      return true
+    }
+
+    if (pathname === '/api/schedule') {
+      const cacheKey = providerId
+      const cached = scheduleMemoryCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < SCHEDULE_CACHE_TTL) {
+        sendJson(res, 200, { schedule: cached.schedule })
+        return true
+      }
+
+      const provider = getProvider(providerId)
+      const schedule = await provider.getSchedule().catch(() => [])
+      scheduleMemoryCache.set(cacheKey, { schedule, timestamp: Date.now() })
+      sendJson(res, 200, { schedule })
       return true
     }
 

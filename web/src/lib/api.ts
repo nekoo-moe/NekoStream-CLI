@@ -1,6 +1,7 @@
 import type {
   AnimeDetail,
   AnimeSearchResult,
+  DailySchedule,
   Episode,
   HistoryItem,
   ProviderItem,
@@ -123,4 +124,15 @@ export async function fetchCards(
   )
   if (!res.ok) throw new Error('Không thể tải danh sách anime')
   return res.json()
+}
+
+export async function fetchSchedule(provider = 'animevietsub'): Promise<DailySchedule[]> {
+  try {
+    const res = await fetch(`${API_BASE}/schedule?provider=${encodeURIComponent(provider)}`)
+    if (!res.ok) return []
+    const json = await res.json()
+    return json.schedule || []
+  } catch {
+    return []
+  }
 }
