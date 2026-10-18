@@ -7,6 +7,7 @@ export interface AnimeSearchResult {
   source: ProviderId
   title: string
   titleAlt?: string
+  originalTitle?: string
   thumbnail?: string
   cover?: string
   banner?: string  // AniList bannerImage 1900x400
@@ -16,6 +17,7 @@ export interface AnimeSearchResult {
   imdbScore?: number
   totalEpisodes?: number
   tags?: string[]
+  description?: string
   airingTime?: string
   airingDelay?: string
   airingInSeconds?: number

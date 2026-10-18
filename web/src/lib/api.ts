@@ -91,3 +91,25 @@ export async function saveWatchProgress(entry: {
   }
 }
 
+export async function fetchEnrichment(
+  title: string,
+  alt?: string
+): Promise<{
+  cover?: string
+  banner?: string
+  synopsis?: string
+  score?: number
+  genres?: string[]
+} | null> {
+  try {
+    const params = new URLSearchParams({ title })
+    if (alt) params.append('alt', alt)
+    const res = await fetch(`${API_BASE}/enrich?${params.toString()}`)
+    if (!res.ok) return null
+    const json = await res.json()
+    return json.data || null
+  } catch {
+    return null
+  }
+}
+

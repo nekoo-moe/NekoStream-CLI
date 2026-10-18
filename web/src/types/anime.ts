@@ -3,6 +3,7 @@ export interface AnimeSearchResult {
   source: string
   title: string
   titleAlt?: string
+  originalTitle?: string
   thumbnail?: string
   cover?: string
   banner?: string
@@ -12,6 +13,9 @@ export interface AnimeSearchResult {
   imdbScore?: number
   totalEpisodes?: number
   tags?: string[]
+  description?: string
+  synopsis?: string
+  genres?: string[]
 }
 
 export interface AnimeDetail {

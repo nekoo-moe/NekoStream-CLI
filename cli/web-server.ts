@@ -6,6 +6,7 @@ import { getProvider } from '../providers'
 import { PROVIDER_IDS, type ProviderId } from '../provider-types'
 import { loadHistory, saveHistoryEntry, loadSettings, saveSettings } from '../storage'
 import { debugLog, debugError } from '../logger'
+import { anilistApi } from '../scrapers/anilist-api'
 import type { VideoServer } from '../scrapers/base'
 
 const MIME_TYPES: Record<string, string> = {
@@ -194,6 +195,29 @@ export async function handleApiRoute(
         provider.getHomeCards('trending').catch(() => []),
         provider.getHomeCards('latest').catch(() => []),
       ])
+
+      // Enrich top spotlight candidates (top 6 trending items) with AniList HD images and metadata
+      const spotlightCandidates = trending.slice(0, 6)
+      await Promise.allSettled(
+        spotlightCandidates.map(async (card) => {
+          try {
+            const meta = await anilistApi.getEnhancedMetadata(
+              card.title,
+              card.titleAlt || card.originalTitle
+            )
+            if (meta) {
+              if (meta.banner) card.banner = meta.banner
+              if (meta.cover) card.cover = meta.cover
+              if (meta.synopsis) card.description = meta.synopsis
+              if (meta.genres && meta.genres.length > 0) card.tags = meta.genres
+              if (meta.score && !card.rating) card.rating = meta.score / 10
+            }
+          } catch {
+            /* non-fatal */
+          }
+        })
+      )
+
       const history = loadHistory()
       const billboard = trending.length > 0 ? trending[0] : latest.length > 0 ? latest[0] : null
       sendJson(res, 200, {
@@ -202,6 +226,22 @@ export async function handleApiRoute(
         latest,
         continueWatching: history.slice(0, 10),
       })
+      return true
+    }
+
+    if (pathname === '/api/enrich') {
+      const title = urlObj.searchParams.get('title') || ''
+      const alt = urlObj.searchParams.get('alt') || ''
+      if (!title) {
+        sendJson(res, 200, { data: null })
+        return true
+      }
+      try {
+        const meta = await anilistApi.getEnhancedMetadata(title, alt || undefined)
+        sendJson(res, 200, { data: meta })
+      } catch {
+        sendJson(res, 200, { data: null })
+      }
       return true
     }
 
