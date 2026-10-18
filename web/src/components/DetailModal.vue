@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { X, Play, Star, Film, Server, ChevronRight, Bookmark, Share2 } from 'lucide-vue-next'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { X, Play, Star, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { AnimeDetail, Episode, VideoServer } from '../types/anime'
 
 const props = defineProps<{
@@ -48,26 +48,64 @@ function cleanText(text?: string): string {
 }
 
 const cleanedDescription = computed(() => {
-  return cleanText(props.detail?.description)
+  const raw = cleanText(props.detail?.description)
+  if (/kanefusa|fansub|webdescription|vua hải tặc đảo hải tặc|hoạt hình trung quốc/i.test(raw)) {
+    return ''
+  }
+  return raw
+})
+
+const formattedRating = computed(() => {
+  const r = props.detail?.rating
+  if (!r) return undefined
+  const val = r > 10 ? r / 10 : r
+  return val.toFixed(1)
+})
+
+function handleKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    emit('close')
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
 })
 </script>
 
 <template>
   <div
     v-if="detail"
-    class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl animate-fade-in"
-    @click.self="emit('close')"
+    class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl animate-fade-in select-none"
   >
     <div
-      class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto transition-transform duration-300"
+      @click.stop
+      class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto transition-transform duration-300 max-h-[92vh] overflow-y-auto custom-scrollbar"
     >
-      <!-- Close Button (MD3 Tonal Icon Button) -->
-      <button
-        @click="emit('close')"
-        class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-md-surface-container-high/90 text-md-on-surface hover:bg-md-primary hover:text-md-on-primary border border-md-outline-variant/40 flex items-center justify-center transition-all duration-200 backdrop-blur-md"
-      >
-        <X class="w-5 h-5" />
-      </button>
+      <!-- Sticky Top Navigation Strip -->
+      <div class="sticky top-0 z-40 px-5 sm:px-6 py-3.5 flex items-center justify-between bg-md-surface-container/90 backdrop-blur-xl border-b border-md-outline-variant/30">
+        <!-- Back Button -->
+        <button
+          @click="emit('close')"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-md-surface-container-highest hover:bg-md-primary hover:text-md-on-primary text-md-on-surface text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-elevation-1"
+        >
+          <ChevronLeft class="w-4 h-4" />
+          <span>Quay lại</span>
+        </button>
+
+        <!-- Close Icon Button -->
+        <button
+          @click="emit('close')"
+          class="w-9 h-9 rounded-full bg-md-surface-container-highest hover:bg-rose/20 hover:text-rose text-md-on-surface flex items-center justify-center transition-all duration-200 cursor-pointer"
+          title="Đóng (ESC)"
+        >
+          <X class="w-4 h-4" />
+        </button>
+      </div>
 
       <!-- Backdrop Banner Stage -->
       <div class="relative w-full h-72 sm:h-96 overflow-hidden bg-md-surface-container-lowest">
@@ -87,24 +125,33 @@ const cleanedDescription = computed(() => {
             <img :src="detail.cover || detail.thumbnail || ''" :alt="detail.title" class="w-full h-full object-cover" />
           </div>
 
-          <div class="space-y-2 flex-1">
-            <!-- Badges -->
-            <div class="flex items-center gap-2 flex-wrap">
+          <div class="space-y-2.5 flex-1">
+            <!-- Clean Material 3 Meta Row (Removed neon bubble pills) -->
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold flex-wrap">
               <span
-                v-if="detail.rating"
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-md-tertiary-container text-md-on-tertiary-container border border-md-tertiary/40 font-mono shadow-sm"
+                v-if="formattedRating"
+                class="inline-flex items-center gap-1 text-amber-400 font-mono font-bold"
               >
-                <Star class="w-3.5 h-3.5 fill-current" />
-                <span>{{ (detail.rating / 10).toFixed(1) }}</span>
+                <Star class="w-4 h-4 fill-current" />
+                <span>{{ formattedRating }}</span>
               </span>
-              <span v-if="detail.year" class="px-2.5 py-1 rounded-full text-xs font-mono bg-md-surface-container-highest text-md-on-surface-variant">
+
+              <span v-if="formattedRating && (detail.year || detail.status)" class="text-md-outline-variant/60">•</span>
+
+              <span v-if="detail.year" class="font-mono text-md-on-surface">
                 {{ detail.year }}
               </span>
-              <span v-if="detail.status" class="px-2.5 py-1 rounded-full text-xs font-mono bg-sky/20 text-sky font-semibold border border-sky/30">
+
+              <span v-if="detail.year && detail.status" class="text-md-outline-variant/60">•</span>
+
+              <span v-if="detail.status" class="text-md-tertiary font-sans font-medium">
                 {{ detail.status }}
               </span>
-              <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-md-primary/20 text-md-primary font-semibold">
-                1080p VIP
+
+              <span class="text-md-outline-variant/60">•</span>
+
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-md-outline-variant/40 text-md-on-surface-variant">
+                HD
               </span>
             </div>
 

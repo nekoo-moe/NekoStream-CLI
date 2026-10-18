@@ -319,6 +319,34 @@ export async function handleApiRoute(
         provider.getAnimeDetail(id),
         provider.getEpisodes(id).catch(() => []),
       ])
+
+      if (detail) {
+        if (detail.description && /kanefusa|fansub|webdescription|vua hải tặc đảo hải tặc/i.test(detail.description)) {
+          detail.description = undefined
+        }
+        if (detail.description) {
+          detail.description = cleanSynopsis(detail.description)
+        }
+
+        try {
+          const meta = await anilistApi.getEnhancedMetadata(detail.title, detail.titleAlt)
+          if (meta) {
+            if (meta.banner && !detail.banner) detail.banner = meta.banner
+            if (meta.cover && (!detail.cover || detail.cover.includes('animevietsub'))) {
+              detail.cover = meta.cover
+            }
+            if (meta.synopsis && (!detail.description || detail.description.length < 25)) {
+              detail.description = cleanSynopsis(meta.synopsis)
+            }
+            if (meta.score && !detail.rating) {
+              detail.rating = meta.score / 10
+            }
+          }
+        } catch {
+          /* non-fatal */
+        }
+      }
+
       sendJson(res, 200, { detail, episodes })
       return true
     }

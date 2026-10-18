@@ -106,9 +106,14 @@ export function parseDetailFromHtml(
       /\b(người|một|của|và|không|nhưng|phải|đã|để|trong|tình|gia tộc|sát thủ|kết hôn)\b/i.test(value)
     )
   }
+  const isSeoSpam = (value?: string) => {
+    if (!value) return true
+    return /kanefusa|fansub|webdescription|vua hải tặc đảo hải tặc|hoạt hình trung quốc/i.test(value)
+  }
+
   const cleanDescriptionCandidate = (value?: string) => {
     const cleaned = normalizeInfoText(decodeHtml(String(value || '')))
-    if (!cleaned || cleaned.length < 40 || looksLikeInfoBlock(cleaned)) return ''
+    if (!cleaned || cleaned.length < 15 || looksLikeInfoBlock(cleaned) || isSeoSpam(cleaned)) return ''
     return cleaned
   }
   const extractInfoValue = (text: string, label: RegExp) => {
@@ -123,33 +128,28 @@ export function parseDetailFromHtml(
 
   // Extract descriptions (VI/EN)
   const descriptionSelectors = [
-    '.Description',
-    '.desc',
-    '.summary',
-    '.Synopsis',
-    '.synopsis',
-    '.overview',
-    '.MovieDescription',
+    '.TPost .Description',
     '.entry-content .Description',
     '.post-content .Description',
-    '.TPost .Description',
-    '.TPost .desc',
-    '.TPost .summary',
+    '.MovieDescription',
+    '.Description:not(.WebDescription)',
+    '.film-content',
+    '#film-content',
+    '.detail-content',
     '[itemprop="description"]',
-    '[class*="description"]',
-    '[class*="Description"]',
-    '[class*="desc"]',
-    '[class*="Desc"]',
-    '[class*="summary"]',
-    '[class*="Summary"]'
+    '.desc:not(.WebDescription)',
+    '.summary:not(.WebDescription)',
+    '.Synopsis',
+    '.synopsis',
   ]
   const descriptionCandidates: string[] = []
   for (const selector of descriptionSelectors) {
     $(selector).each((_, el) => {
+      if ($(el).hasClass('WebDescription') || $(el).closest('.WebDescription').length > 0) return
       const $el = $(el).clone()
       $el
         .find(
-          'script, style, nav, a[href*="/the-loai/"], a[href*="/tag/"], .InfoList, .MovieInfo, .breadcrumb'
+          'script, style, nav, a[href*="/the-loai/"], a[href*="/tag/"], .InfoList, .MovieInfo, .breadcrumb, .WebDescription'
         )
         .remove()
       const candidate = cleanDescriptionCandidate($el.text())
