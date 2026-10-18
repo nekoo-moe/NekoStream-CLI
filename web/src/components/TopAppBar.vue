@@ -1,6 +1,22 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Search, X, Server, Sparkles } from 'lucide-vue-next'
+import {
+  Search,
+  X,
+  Server,
+  Sparkles,
+  Check,
+  Zap,
+  Compass,
+  Smile,
+  Wand2,
+  GraduationCap,
+  Heart,
+  Flame,
+  Coffee,
+  Rocket,
+  SlidersHorizontal,
+} from 'lucide-vue-next'
 import type { ProviderItem } from '../types/anime'
 
 const props = defineProps<{
@@ -19,17 +35,22 @@ const searchQuery = ref('')
 const isSearchFocused = ref(false)
 const showProviderMenu = ref(false)
 
-const GENRES = [
-  'Tất cả',
-  'Hành Động',
-  'Phiêu Lưu',
-  'Hài Hước',
-  'Huyền Ảo',
-  'Học Đường',
-  'Tình Cảm',
-  'Isekai',
-  'Đời Thường',
-  'Sci-Fi',
+interface GenreItem {
+  name: string
+  icon: any
+}
+
+const GENRES: GenreItem[] = [
+  { name: 'Tất cả', icon: Sparkles },
+  { name: 'Hành Động', icon: Zap },
+  { name: 'Phiêu Lưu', icon: Compass },
+  { name: 'Hài Hước', icon: Smile },
+  { name: 'Huyền Ảo', icon: Wand2 },
+  { name: 'Học Đường', icon: GraduationCap },
+  { name: 'Tình Cảm', icon: Heart },
+  { name: 'Isekai', icon: Flame },
+  { name: 'Đời Thường', icon: Coffee },
+  { name: 'Sci-Fi', icon: Rocket },
 ]
 
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -69,7 +90,7 @@ function clearSearch() {
           placeholder="Tìm kiếm anime, diễn viên, thể loại..."
           class="bg-transparent text-sm text-md-on-surface placeholder-md-on-surface-variant/60 focus:outline-none w-full font-sans"
         />
-        <button v-if="searchQuery" @click="clearSearch" class="text-md-on-surface-variant hover:text-md-on-surface">
+        <button v-if="searchQuery" @click="clearSearch" class="text-md-on-surface-variant hover:text-md-on-surface cursor-pointer">
           <X class="w-4 h-4" />
         </button>
       </div>
@@ -81,7 +102,7 @@ function clearSearch() {
       <div class="relative">
         <button
           @click="showProviderMenu = !showProviderMenu"
-          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-all duration-200 hover:scale-105 active:scale-95"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Server class="w-3.5 h-3.5 text-md-primary" />
           <span class="capitalize">{{ currentProvider }}</span>
@@ -102,7 +123,7 @@ function clearSearch() {
             :key="p.id"
             @click="emit('selectProvider', p.id); showProviderMenu = false"
             :class="[
-              'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors',
+              'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer',
               currentProvider === p.id
                 ? 'bg-md-primary-container text-md-on-primary-container'
                 : 'text-md-on-surface hover:bg-md-surface-container-highest'
@@ -127,21 +148,56 @@ function clearSearch() {
     </div>
   </header>
 
-  <!-- MD3 Filter Chips Bar (Under top bar, like Stremio / Emby genre filter) -->
-  <div class="w-full px-4 sm:px-8 py-3 overflow-x-auto no-scrollbar flex items-center gap-2 border-b border-md-outline-variant/15 select-none bg-md-surface/80 backdrop-blur-md">
-    <button
-      v-for="genre in GENRES"
-      :key="genre"
-      @click="emit('selectGenre', genre)"
-      :class="[
-        'px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition-all duration-200 border',
-        selectedGenre === genre
-          ? 'bg-md-secondary-container text-md-on-secondary-container border-md-secondary font-semibold shadow-sm'
-          : 'bg-md-surface-container border-md-outline-variant/30 text-md-on-surface-variant hover:text-md-on-surface hover:bg-md-surface-container-high'
-      ]"
-    >
-      {{ genre }}
-    </button>
+  <!-- MD3 Expressive Filter Chips Bar -->
+  <div class="relative w-full border-b border-md-outline-variant/20 bg-md-surface/85 backdrop-blur-xl select-none">
+    <div class="w-full px-4 sm:px-8 py-2.5 overflow-x-auto no-scrollbar flex items-center gap-2">
+      <!-- Filter icon & Category label -->
+      <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-md-on-surface-variant/80 mr-1 shrink-0">
+        <SlidersHorizontal class="w-3.5 h-3.5 text-md-primary" />
+        <span class="hidden sm:inline font-bold">Thể loại</span>
+      </div>
+
+      <!-- Material 3 Filter Chips -->
+      <button
+        v-for="genre in GENRES"
+        :key="genre.name"
+        @click="emit('selectGenre', genre.name)"
+        :class="[
+          'group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95',
+          selectedGenre === genre.name
+            ? 'bg-gradient-to-r from-md-primary-container/90 to-md-secondary-container/90 text-md-on-primary-container border-md-primary/50 shadow-elevation-1 font-bold'
+            : 'bg-md-surface-container/70 hover:bg-md-surface-container-high text-md-on-surface-variant hover:text-md-on-surface border-md-outline-variant/30 hover:border-md-outline/60 font-medium'
+        ]"
+      >
+        <!-- Leading Icon: MD3 Checkmark when selected, Category Icon when unselected -->
+        <Check
+          v-if="selectedGenre === genre.name"
+          class="w-3.5 h-3.5 text-md-on-primary-container stroke-[2.5] shrink-0"
+        />
+        <component
+          :is="genre.icon"
+          v-else
+          class="w-3.5 h-3.5 opacity-70 group-hover:opacity-100 group-hover:text-md-primary transition-colors shrink-0"
+        />
+
+        <!-- Label -->
+        <span class="tracking-tight whitespace-nowrap">{{ genre.name }}</span>
+      </button>
+
+      <!-- Clear Filter Action Chip (Shown when a filter is active) -->
+      <button
+        v-if="selectedGenre !== 'Tất cả'"
+        @click="emit('selectGenre', 'Tất cả')"
+        class="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[11px] font-mono font-bold bg-rose/10 hover:bg-rose/20 text-rose border border-rose/30 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+        title="Bỏ lọc thể loại, trở về tất cả"
+      >
+        <X class="w-3.5 h-3.5" />
+        <span>Bỏ lọc</span>
+      </button>
+    </div>
+
+    <!-- Subtle edge fade gradients for smooth horizontal scrolling cues -->
+    <div class="pointer-events-none absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-md-surface to-transparent" />
+    <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-md-surface to-transparent" />
   </div>
 </template>
-
