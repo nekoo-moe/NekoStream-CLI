@@ -163,16 +163,16 @@ onUnmounted(() => {
         @mousemove="showControls"
       />
 
-      <!-- Floating reveal pill when controls are hidden -->
+      <!-- Floating reveal chevron arrow when controls are hidden -->
       <button
         v-if="!isControlsVisible"
         @mouseenter="showControls"
         @click.stop="showControls"
-        class="absolute top-3 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white/80 hover:text-white border border-white/20 text-xs font-mono font-semibold flex items-center gap-1.5 transition-all shadow-elevation-3 backdrop-blur-xl cursor-pointer hover:scale-105 active:scale-95"
+        class="absolute top-2.5 left-1/2 -translate-x-1/2 z-40 w-8 h-8 rounded-full bg-black/40 hover:bg-black/75 text-white/70 hover:text-white border border-white/10 hover:border-white/25 backdrop-blur-md flex items-center justify-center transition-all duration-200 cursor-pointer shadow-elevation-2 hover:scale-110 active:scale-95 group"
         title="Hiện thanh điều khiển"
+        aria-label="Hiện thanh điều khiển"
       >
-        <ChevronDown class="w-3.5 h-3.5 text-md-primary animate-bounce" />
-        <span>Hiện thanh điều khiển</span>
+        <ChevronDown class="w-4 h-4 text-white/80 group-hover:text-md-primary animate-bounce transition-colors" />
       </button>
 
       <!-- Player Top Bar Overlay (Auto-hiding / hover) -->
