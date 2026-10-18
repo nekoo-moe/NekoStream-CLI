@@ -565,7 +565,8 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
     server.listen(desiredPort, host, () => {
       const address = server.address()
       const actualPort = typeof address === 'object' && address ? address.port : desiredPort
-      const url = `http://localhost:${actualPort}`
+      const hostName = host === '0.0.0.0' ? '127.0.0.1' : host
+      const url = `http://${hostName}:${actualPort}`
       debugLog(`NekoStream Web server listening at ${url}`)
       resolve({
         port: actualPort,
