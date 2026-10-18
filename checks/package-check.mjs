@@ -19,6 +19,7 @@ const requiredFiles = [
   'webview-preload.js',
   'isolate.js',
   'isolate.css',
+  'web/dist/index.html',
 ]
 
 for (const file of requiredFiles) {
