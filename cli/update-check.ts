@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import os from 'os'
 import { execSync } from 'child_process'
 import chalk from 'chalk'
 import ora from 'ora'
@@ -8,6 +9,37 @@ import { clearScreen, printUpdateNotice } from '../ui'
 
 const NPM_PACKAGE_NAME = 'nekostream'
 const REGISTRY_TIMEOUT_MS = 2000
+const UPDATE_CACHE_FILE = path.join(os.homedir(), '.nekostream-cli', 'update-cache.json')
+const UPDATE_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000 // 12 hours
+
+interface UpdateCache {
+  checkedAt: number
+  latestVersion: string | null
+}
+
+function readUpdateCache(): UpdateCache | null {
+  try {
+    if (fs.existsSync(UPDATE_CACHE_FILE)) {
+      const data = JSON.parse(fs.readFileSync(UPDATE_CACHE_FILE, 'utf-8')) as unknown
+      if (data && typeof data === 'object' && 'checkedAt' in data) {
+        return data as UpdateCache
+      }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function writeUpdateCache(cache: UpdateCache): void {
+  try {
+    const dir = path.dirname(UPDATE_CACHE_FILE)
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(UPDATE_CACHE_FILE, JSON.stringify(cache), 'utf-8')
+  } catch {
+    // Ignore cache write failures
+  }
+}
 
 function readCurrentVersion(): string | null {
   try {
@@ -72,7 +104,7 @@ export function isNewerVersion(latest: string, current: string): boolean {
  * The CLI is version-gated: when an update exists the process exits either way,
  * so the user always runs a current build.
  */
-export async function checkUpdate(): Promise<void> {
+export async function checkUpdate(force = false): Promise<void> {
   // When running directly from source via `npm start` or tsx in dev, never gate or force-install
   const isSourceRun = !/dist([\\/]cli)?[\\/]?$/.test(__dirname)
   if (isSourceRun && process.env.NODE_ENV !== 'production') return
@@ -80,7 +112,17 @@ export async function checkUpdate(): Promise<void> {
   const currentVersion = readCurrentVersion()
   if (!currentVersion) return
 
-  const latestVersion = await fetchLatestVersion()
+  const cache = readUpdateCache()
+  const now = Date.now()
+  let latestVersion: string | null
+
+  if (!force && cache && (now - cache.checkedAt < UPDATE_CHECK_INTERVAL_MS)) {
+    latestVersion = cache.latestVersion
+  } else {
+    latestVersion = await fetchLatestVersion()
+    writeUpdateCache({ checkedAt: now, latestVersion })
+  }
+
   if (!latestVersion || !isNewerVersion(latestVersion, currentVersion)) return
 
   clearScreen()

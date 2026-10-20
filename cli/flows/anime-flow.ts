@@ -181,12 +181,21 @@ export async function openAnimeMenu(providerName: ProviderId, animeId: string): 
   setBrowsingPresence('Đang tải thông tin phim', providerName, 'Tải dữ liệu')
   const provider = getProvider(providerName)
 
-  const episodes = await withSpinner(
+  const data = await withSpinner(
     'Đang tải thông tin phim và danh sách tập...',
     'Không tải được danh sách tập',
-    () => provider.getEpisodes(animeId)
+    async () => {
+      const episodesPromise = provider.getEpisodes(animeId)
+    
+    
+      const detailPromise = provider.getAnimeDetail
+        ? provider.getAnimeDetail(animeId).catch(() => null)
+        : Promise.resolve(null)
+      return Promise.all([episodesPromise, detailPromise])
+    }
   )
-  if (episodes === undefined) return
+  if (!data) return
+  const [episodes, anime] = data
 
   if (episodes.length === 0) {
     printEmpty('\nKhông tìm thấy tập phim nào.')
@@ -194,16 +203,6 @@ export async function openAnimeMenu(providerName: ProviderId, animeId: string): 
     return
   }
 
-  // A 401 on the detail page must not block episode playback, so failures here
-  // fall back to a synthetic detail record.
-  let anime: AnimeDetail | null = null
-  if (provider.getAnimeDetail) {
-    try {
-      anime = await provider.getAnimeDetail(animeId)
-    } catch {
-      // Detail unavailable — episodes still work.
-    }
-  }
   const detail = anime ?? fallbackDetail(providerName, animeId, episodes)
 
   while (true) {

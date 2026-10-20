@@ -5,11 +5,47 @@ import { getProviderBaseUrl } from './scrapers/domain-resolver'
 import type { BaseScraper } from './scrapers/base'
 import { isProviderId, type ProviderId } from './provider-types'
 
-export const providers: Record<ProviderId, BaseScraper> = {
-  animevietsub: new AnimeVietsubProvider(),
-  anime47: new Anime47Provider(),
-  animehay: new AnimehayProvider()
+const providerInstances: Partial<Record<ProviderId, BaseScraper>> = {}
+
+function instantiateProvider(id: ProviderId): BaseScraper {
+  switch (id) {
+    case 'animevietsub':
+      return new AnimeVietsubProvider()
+    case 'anime47':
+      return new Anime47Provider()
+    case 'animehay':
+      return new AnimehayProvider()
+  }
 }
+
+export const providers: Record<ProviderId, BaseScraper> = new Proxy(
+  {} as Record<ProviderId, BaseScraper>,
+  {
+    get(_target, prop: string | symbol) {
+      if (typeof prop === 'string' && isProviderId(prop)) {
+        if (!providerInstances[prop]) {
+          providerInstances[prop] = instantiateProvider(prop)
+        }
+        return providerInstances[prop]
+      }
+      return undefined
+    },
+    ownKeys() {
+      return ['animevietsub', 'anime47', 'animehay']
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      if (typeof prop === 'string' && isProviderId(prop)) {
+        return {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          value: providerInstances[prop] || instantiateProvider(prop)
+        }
+      }
+      return undefined
+    }
+  }
+)
 
 /**
  * Resolve a provider and point it at the base URL currently in effect.

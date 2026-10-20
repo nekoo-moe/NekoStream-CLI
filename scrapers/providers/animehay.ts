@@ -13,7 +13,7 @@
  */
 
 import * as cheerio from 'cheerio'
-import { chromium } from 'playwright'
+
 import {
   BaseScraper,
   AnimeSearchResult,
@@ -532,6 +532,7 @@ export class AnimehayProvider extends BaseScraper {
    * and intercept any .m3u8 / .mp4 / video CDN responses for up to `timeoutMs`.
    */
   private async interceptVideoUrls(watchUrl: string, timeoutMs: number): Promise<string[]> {
+    const { chromium } = await import('playwright')
     const browser = await chromium.launch({
       headless: true,
       args: ['--disable-blink-features=AutomationControlled', '--no-sandbox', '--disable-dev-shm-usage'],

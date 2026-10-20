@@ -3,8 +3,8 @@ import ora from 'ora'
 import { printError } from '../ui'
 
 /** How long a transient message stays on screen before the menu repaints. */
-export const NOTICE_DELAY_MS = 2000
-export const CONFIRM_DELAY_MS = 1000
+export const NOTICE_DELAY_MS = 1000
+export const CONFIRM_DELAY_MS = 500
 
 export async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))

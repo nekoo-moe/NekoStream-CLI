@@ -1,7 +1,7 @@
 // Playwright-based scraper engine with stealth capabilities
 // Handles JavaScript rendering, anti-bot bypass, and video stream interception
 
-import { chromium, Browser, BrowserContext, Page } from 'playwright'
+import type { Browser, BrowserContext, Page } from 'playwright'
 import { EventEmitter } from 'events'
 import { debugLog } from '../logger'
 import { AD_NETWORK_HOSTS } from './adblock-policy'
@@ -49,6 +49,7 @@ export class PlaywrightCrawler extends EventEmitter {
   async init(): Promise<void> {
     if (this.browser) return
 
+    const { chromium } = await import('playwright')
     this.browser = await chromium.launch({
       headless: this.options.headless,
       args: [

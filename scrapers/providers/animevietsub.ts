@@ -21,7 +21,7 @@ import {
 } from '../fingerprint'
 
 import { externalApi } from '../external-api'
-import { enrichWithAniList } from '../anilist'
+
 import { getProviderCookieHeader } from '../auth-service'
 import { loadAuthSession } from '../../storage'
 import {
@@ -767,13 +767,6 @@ export class AnimeVietsubProvider extends BaseScraper {
         }
         if (!anime.status && anilistMeta?.status) anime.status = anilistMeta.status
         if (!anime.episodeCount && anilistMeta?.episodes) anime.episodeCount = anilistMeta.episodes
-      } catch { /* non-fatal */ }
-
-      // AniList image enrichment
-      try {
-        const anilist = await enrichWithAniList(anime.title)
-        if (anilist.cover) anime.cover = anilist.cover
-        if (anilist.banner) anime.banner = anilist.banner
       } catch { /* non-fatal */ }
 
       return anime

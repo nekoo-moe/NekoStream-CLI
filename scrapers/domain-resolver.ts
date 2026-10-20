@@ -39,12 +39,22 @@ import {
 
 const DATA_DIR = path.join(os.homedir(), '.nekostream-cli')
 const DOMAIN_CACHE_FILE = path.join(DATA_DIR, 'domain-cache.json')
+const PROBE_COOLDOWN_FILE = path.join(DATA_DIR, 'probe-cooldown.json')
+const FAILED_COOLDOWN_MS = 60 * 60 * 1000 // 1 hour
 
 /** How many candidates are probed at once during a fan-out. */
 const FAN_OUT_CONCURRENCY = 4
 
 /** Per-request budget. Eight candidates at four-wide stays inside ~5s worst case. */
-const PROBE_TIMEOUT_MS = 2500
+const PROBE_TIMEOUT_MS = 1500
+
+/** Default TTL for verified domains: 24 hours. */
+export const DEFAULT_DOMAIN_TTL_MS = 24 * 60 * 60 * 1000
+
+export interface ResolveOptions {
+  onlyStale?: boolean
+  ttlMs?: number
+}
 
 export type DomainSource = 'manual' | 'verified' | 'seed'
 
@@ -97,12 +107,50 @@ function readCache(): DomainCache {
   }
 }
 
+function readProbeCooldown(): Record<string, number> {
+  try {
+    if (!fs.existsSync(PROBE_COOLDOWN_FILE)) return {}
+    const parsed = JSON.parse(fs.readFileSync(PROBE_COOLDOWN_FILE, 'utf-8')) as unknown
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, number>
+    }
+  } catch {
+    return {}
+  }
+  return {}
+}
+
+function writeProbeCooldown(provider: ResolvedProviderId): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true })
+    const cooldowns = readProbeCooldown()
+    cooldowns[provider] = Date.now()
+    fs.writeFileSync(PROBE_COOLDOWN_FILE, JSON.stringify(cooldowns), 'utf-8')
+  } catch {
+    // Ignore cooldown write failures
+  }
+}
+
+function clearProbeCooldown(provider: ResolvedProviderId): void {
+  try {
+    if (!fs.existsSync(PROBE_COOLDOWN_FILE)) return
+    const cooldowns = readProbeCooldown()
+    if (provider in cooldowns) {
+      delete cooldowns[provider]
+      fs.writeFileSync(PROBE_COOLDOWN_FILE, JSON.stringify(cooldowns), 'utf-8')
+    }
+  } catch {
+    // Ignore
+  }
+}
+
 function writeCacheEntry(provider: ResolvedProviderId, baseUrl: string): void {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true })
     const cache = readCache()
     cache[provider] = { baseUrl, verifiedAt: new Date().toISOString() }
     fs.writeFileSync(DOMAIN_CACHE_FILE, JSON.stringify(cache, null, 2), 'utf-8')
+    clearProbeCooldown(provider)
   } catch (error) {
     // A read-only home directory must not break playback; the domain still
     // applies for this session, it just is not remembered.
@@ -115,6 +163,11 @@ export function clearDomainCache(): void {
     if (fs.existsSync(DOMAIN_CACHE_FILE)) fs.unlinkSync(DOMAIN_CACHE_FILE)
   } catch (error) {
     debugWarn('[Domain] Không xoá được domain cache:', error)
+  }
+  try {
+    if (fs.existsSync(PROBE_COOLDOWN_FILE)) fs.unlinkSync(PROBE_COOLDOWN_FILE)
+  } catch {
+    // Ignore
   }
   resolvedThisSession.clear()
 }
@@ -277,7 +330,8 @@ async function mapWithLimit<T, R>(
  */
 export async function resolveProviderDomain(
   provider: ResolvedProviderId,
-  deps: ProbeDeps = { fetch: globalThis.fetch, timeoutMs: PROBE_TIMEOUT_MS }
+  deps: ProbeDeps = { fetch: globalThis.fetch, timeoutMs: PROBE_TIMEOUT_MS },
+  options?: ResolveOptions
 ): Promise<ResolveOutcome> {
   const spec = PROVIDER_DOMAIN_SPECS[provider]
   const current = getResolvedDomain(provider)
@@ -286,6 +340,20 @@ export async function resolveProviderDomain(
     // The user pinned this. Probing it would only produce a warning we have no
     // mandate to act on.
     return { status: 'manual', provider, baseUrl: current.baseUrl }
+  }
+
+  if (options?.onlyStale) {
+    if (current.source === 'verified' && current.verifiedAt) {
+      const age = Date.now() - new Date(current.verifiedAt).getTime()
+      if (!Number.isNaN(age) && age < (options.ttlMs ?? DEFAULT_DOMAIN_TTL_MS)) {
+        return { status: 'ok', provider, baseUrl: current.baseUrl, changed: false }
+      }
+    }
+    const cooldowns = readProbeCooldown()
+    const lastFailed = cooldowns[provider]
+    if (lastFailed && Date.now() - lastFailed < FAILED_COOLDOWN_MS) {
+      return { status: 'failed', provider, baseUrl: current.baseUrl, tried: 0 }
+    }
   }
 
   const fast = await probeCandidate(current.baseUrl, spec, deps)
@@ -320,6 +388,7 @@ export async function resolveProviderDomain(
     debugWarn(`[Domain] ${provider}: ${result.candidate} loại — ${result.reason}`)
   }
 
+  writeProbeCooldown(provider)
   return {
     status: 'failed',
     provider,
@@ -333,11 +402,14 @@ export async function resolveProviderDomain(
  * probe blows up is reported as failed and the app continues on its cached or
  * seeded domain.
  */
-export async function resolveAllDomains(deps?: ProbeDeps): Promise<ResolveOutcome[]> {
+export async function resolveAllDomains(
+  deps?: ProbeDeps,
+  options?: ResolveOptions
+): Promise<ResolveOutcome[]> {
   return Promise.all(
     RESOLVED_PROVIDER_IDS.map(async (provider) => {
       try {
-        return await resolveProviderDomain(provider, deps)
+        return await resolveProviderDomain(provider, deps, options)
       } catch (error) {
         debugWarn(`[Domain] ${provider}: probe lỗi không mong đợi:`, error)
         return {

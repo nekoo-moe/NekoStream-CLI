@@ -384,6 +384,26 @@ async function checkResolveSkipsManual(): Promise<void> {
   resetState()
 }
 
+/** When onlyStale is true, a fresh verified domain is adopted without network. */
+async function checkResolveSkipsFreshCache(): Promise<void> {
+  resetState()
+  fs.writeFileSync(
+    CACHE_FILE,
+    JSON.stringify({
+      animevietsub: { baseUrl: 'https://animevietsub.site', verifiedAt: new Date().toISOString() },
+    }),
+    'utf-8'
+  )
+  const { fetch: impl, calls } = routedFetch({})
+
+  const outcome = await resolveProviderDomain('animevietsub', { fetch: impl }, { onlyStale: true })
+  assert.equal(outcome.status, 'ok')
+  assert.equal(outcome.baseUrl, 'https://animevietsub.site')
+  assert.equal(calls.length, 0, 'a fresh verified domain made a network probe')
+
+  resetState()
+}
+
 async function main(): Promise<void> {
   blockNetwork()
 
@@ -401,6 +421,7 @@ async function main(): Promise<void> {
     ['resolve fan-out', checkResolveFanOut],
     ['resolve with everything dead', checkResolveAllDead],
     ['resolve skips manual override', checkResolveSkipsManual],
+    ['resolve only-stale skips fresh verified cache', checkResolveSkipsFreshCache],
   ]
 
   try {

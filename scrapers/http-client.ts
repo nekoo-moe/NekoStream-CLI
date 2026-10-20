@@ -8,10 +8,10 @@
 import { HostThrottle } from './fingerprint'
 
 /**
- * Global shared host throttle instance (800ms minimum spacing between requests per host).
+ * Global shared host throttle instance (350ms minimum spacing between requests per host).
  * Sharing this across providers ensures requests to the same CDN / media host do not collide.
  */
-export const sharedHostThrottle = new HostThrottle(800)
+export const sharedHostThrottle = new HostThrottle(350)
 
 /**
  * Hosts confirmed to block raw fetch() (returning 403, 520, or CF challenge).

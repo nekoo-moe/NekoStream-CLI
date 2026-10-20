@@ -56,7 +56,7 @@ export async function resolveProviderDomains(): Promise<void> {
 
   let outcomes: ResolveOutcome[]
   try {
-    outcomes = await resolveAllDomains()
+    outcomes = await resolveAllDomains(undefined, { onlyStale: true })
   } finally {
     spinner.stop()
   }

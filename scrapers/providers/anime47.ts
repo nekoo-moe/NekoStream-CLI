@@ -1,6 +1,5 @@
 import * as cheerio from 'cheerio'
 import { BaseScraper, AnimeSearchResult, AnimeDetail, Episode, VideoServer, StreamInfo } from '../base'
-import { enrichWithAniList } from '../anilist'
 import { externalApi } from '../external-api'
 import { getProviderCookieHeader, getProviderToken } from '../../storage'
 import { fetchA47Page } from '../auth-service'
@@ -350,12 +349,7 @@ export class Anime47Provider extends BaseScraper {
         if (!detail.episodeCount && anilistMeta?.episodes) detail.episodeCount = anilistMeta.episodes
       } catch { /* non-fatal */ }
 
-      // ── AniList image enrichment ──────────────────────────────────────────
-      try {
-        const anilist = await enrichWithAniList(detail.title)
-        if (anilist.cover) detail.cover = anilist.cover
-        if (anilist.banner) detail.banner = anilist.banner
-      } catch { /* non-fatal */ }
+
 
       try { cacheHooks.cacheAnime?.(detail) } catch {}
       return detail

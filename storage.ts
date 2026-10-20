@@ -65,11 +65,33 @@ const DEFAULT_SETTINGS: Settings = {
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
+let cachedSettings: Settings | null = null
+let cachedSettingsMtimeMs = 0
+let cachedSettingsSize = 0
+
+export function invalidateSettingsCache(): void {
+  cachedSettings = null
+  cachedSettingsMtimeMs = 0
+  cachedSettingsSize = 0
+}
+
 export function loadSettings(): Settings {
   try {
     if (fs.existsSync(SETTINGS_FILE)) {
+      const stat = fs.statSync(SETTINGS_FILE)
+      if (
+        cachedSettings &&
+        cachedSettingsMtimeMs === stat.mtimeMs &&
+        cachedSettingsSize === stat.size
+      ) {
+        return cachedSettings
+      }
       const data = fs.readFileSync(SETTINGS_FILE, 'utf-8')
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(data) }
+      const parsed: Settings = { ...DEFAULT_SETTINGS, ...JSON.parse(data) }
+      cachedSettings = parsed
+      cachedSettingsMtimeMs = stat.mtimeMs
+      cachedSettingsSize = stat.size
+      return parsed
     }
   } catch (e) {
     console.warn('Failed to load settings', e)
@@ -82,6 +104,14 @@ export function saveSettings(settings: Partial<Settings>) {
   const current = loadSettings()
   const updated = { ...current, ...settings }
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(updated, null, 2), 'utf-8')
+  try {
+    const stat = fs.statSync(SETTINGS_FILE)
+    cachedSettings = updated
+    cachedSettingsMtimeMs = stat.mtimeMs
+    cachedSettingsSize = stat.size
+  } catch {
+    invalidateSettingsCache()
+  }
 }
 
 /**
