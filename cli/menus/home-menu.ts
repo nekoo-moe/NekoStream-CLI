@@ -10,7 +10,15 @@ import {
   type HomeListAction,
   type ProviderId,
 } from '../../provider-types'
-import { clearScreen, getVersion, printEmpty, printLogo, printStatusBadge } from '../../ui'
+import {
+  clearScreen,
+  getVersion,
+  printEmpty,
+  printGoodbye,
+  printLogo,
+  printStatusBadge,
+} from '../../ui'
+import { glyphs, palette } from '../theme'
 import { loadSettings } from '../../storage'
 import { clearDiscordPresence, setBrowsingPresence } from '../../discord'
 import { debugTrace } from '../../logger'
@@ -60,8 +68,8 @@ function accountChoices(provider: ProviderId, status: ProviderAuthStatus): Promp
   if (!isAccountProviderId(provider)) return []
 
   if (!status.loggedIn) {
-    const label = provider === 'anime47' ? 'Đăng nhập Anime47' : 'Đăng nhập AnimeVietsub'
-    return [{ title: label, value: 'login', description: 'Đăng nhập tài khoản provider' }]
+    const label = provider === 'anime47' ? 'đăng nhập anime47' : 'đăng nhập animevietsub'
+    return [{ title: label, value: 'login', description: 'đăng nhập tài khoản provider' }]
   }
 
   const listActions: HomeListAction[] =
@@ -71,32 +79,33 @@ function accountChoices(provider: ProviderId, status: ProviderAuthStatus): Promp
 
   return [
     ...listActions.map((action) => ({
-      title: action === 'favorites' && provider === 'anime47'
-        ? 'Hộp phim / Yêu thích'
-        : HOME_LIST_TITLES[action],
+      title:
+        action === 'favorites' && provider === 'anime47'
+          ? 'hộp phim / yêu thích'
+          : HOME_LIST_TITLES[action].toLowerCase(),
       value: action as HomeAction,
     })),
-    { title: 'Đăng xuất', value: 'logout', description: 'Đăng xuất khỏi provider' },
+    { title: 'đăng xuất', value: 'logout', description: 'đăng xuất khỏi provider' },
   ]
 }
 
 function homeChoices(provider: ProviderId, status: ProviderAuthStatus): PromptChoice<HomeAction>[] {
-  const username = status.loggedIn ? status.userDisplayName || 'MEMBER' : 'KHÁCH'
+  const username = status.loggedIn ? status.userDisplayName || 'member' : 'khách'
 
   return [
-    { separator: 'KHÁM PHÁ' },
-    { title: 'Tìm anime', value: 'search', description: 'Tìm kiếm theo tên phim' },
-    { title: 'Đang thịnh hành', value: 'trending', description: 'Danh sách nổi bật từ provider' },
-    { title: 'Mới cập nhật', value: 'latest', description: 'Các tập/phim vừa được cập nhật' },
-    { separator: `TÀI KHOẢN : ${username.toUpperCase()}` },
+    { separator: 'khám phá' },
+    { title: 'tìm anime', value: 'search', description: 'tìm kiếm theo tên phim' },
+    { title: 'đang thịnh hành', value: 'trending', description: 'danh sách nổi bật từ provider' },
+    { title: 'mới cập nhật', value: 'latest', description: 'các tập vừa được cập nhật' },
+    { separator: `tài khoản · ${username}` },
     ...accountChoices(provider, status),
-    { separator: 'HỆ THỐNG' },
-    { title: 'Mở ứng dụng Desktop', value: 'open_desktop', description: 'Cửa sổ xem phim Native App' },
-    { title: 'Mở giao diện Web', value: 'open_web', description: 'Xem phim trên trình duyệt Web' },
-    { title: 'Tiếp tục xem', value: 'history', description: 'Lịch sử xem phim Local' },
-    { title: 'Cài đặt hệ thống', value: 'settings', description: 'Tùy chỉnh hệ thống & domain' },
-    { title: 'Đổi Provider', value: 'change_provider', description: 'Chuyển nguồn phim khác' },
-    { title: 'Thoát ứng dụng', value: 'exit' },
+    { separator: 'hệ thống' },
+    { title: 'mở ứng dụng desktop', value: 'open_desktop', description: 'cửa sổ xem phim native app' },
+    { title: 'mở giao diện web', value: 'open_web', description: 'xem phim trên trình duyệt' },
+    { title: 'tiếp tục xem', value: 'history', description: 'lịch sử xem phim local' },
+    { title: 'cài đặt hệ thống', value: 'settings', description: 'tùy chỉnh hệ thống & domain' },
+    { title: 'đổi provider', value: 'change_provider', description: 'chuyển nguồn phim khác' },
+    { title: 'thoát', value: 'exit' },
   ]
 }
 
@@ -104,15 +113,17 @@ function renderHome(provider: ProviderId, status: ProviderAuthStatus): void {
   clearScreen()
   printLogo()
 
-  const providerPill = `${chalk.hex('#10b981')('●')} ${chalk.bold.white(provider.toUpperCase())}`
-  const userPill = status.loggedIn
-    ? `${chalk.hex('#38bdf8')('👤')} ${chalk.hex('#e2e8f0')(status.userDisplayName || 'MEMBER')} ${chalk.hex('#64748b')(`(${status.cookieCount || 0} cookies)`)}`
-    : chalk.hex('#64748b')('○ Chưa đăng nhập')
-  const verPill = chalk.hex('#94a3b8')(`v${getVersion()}`)
-  const sep = chalk.hex('#334155')('   │   ')
+  // Statusline: state dot, provider, identity, version — a terminal statusbar,
+  // not a row of badges.
+  const dot = status.loggedIn ? chalk.hex(palette.green)(glyphs.bullet) : chalk.hex(palette.subtle)(glyphs.empty)
+  const providerName = chalk.hex(palette.text).bold(provider)
+  const user = status.loggedIn
+    ? chalk.hex(palette.soft)(status.userDisplayName || 'member')
+    : chalk.hex(palette.muted)('chưa đăng nhập')
+  const version = chalk.hex(palette.subtle)(`v${getVersion()}`)
+  const sep = chalk.hex(palette.border)('  ·  ')
 
-  const infoLine = `${providerPill}${sep}${userPill}${sep}${verPill}`
-  printStatusBadge(infoLine)
+  printStatusBadge(`${dot} ${providerName}${sep}${user}${sep}${version}`)
   debugTrace('home rendered', { provider, loggedIn: status.loggedIn })
 }
 
@@ -120,19 +131,19 @@ async function runSearch(provider: ProviderId): Promise<void> {
   const { keyword } = await prompts<'keyword', string>({
     type: 'text',
     name: 'keyword',
-    message: 'Nhập tên anime cần tìm (Esc: quay lại)',
+    message: 'nhập tên anime cần tìm (esc: quay lại)',
   })
   if (!keyword) return
 
   const results = await withSpinner(
-    `Đang tìm "${keyword}" trên ${provider}...`,
-    'Tìm kiếm thất bại',
+    `đang tìm "${keyword}" trên ${provider}...`,
+    'tìm kiếm thất bại',
     () => getProvider(provider).search(keyword)
   )
   if (results === undefined) return
 
   if (results.length === 0) {
-    printEmpty('\nKhông tìm thấy kết quả phù hợp.')
+    printEmpty('không tìm thấy kết quả phù hợp.')
     await sleep(NOTICE_DELAY_MS)
     return
   }
@@ -145,14 +156,14 @@ async function runHomeRail(provider: ProviderId, rail: 'trending' | 'latest'): P
   const label = rail === 'trending' ? 'thịnh hành' : 'mới cập nhật'
 
   const results = await withSpinner(
-    `Đang tải danh sách ${label}...`,
-    `Không tải được danh sách ${label}`,
+    `đang tải danh sách ${label}...`,
+    `không tải được danh sách ${label}`,
     () => getProvider(provider).getHomeCards(rail)
   )
   if (results === undefined) return
 
   if (results.length === 0) {
-    printEmpty(`\nProvider này chưa có danh sách ${label}.`)
+    printEmpty(`provider này chưa có danh sách ${label}.`)
     await sleep(NOTICE_DELAY_MS)
     return
   }
@@ -170,7 +181,7 @@ async function changeProvider(current: ProviderId): Promise<ProviderId> {
   const { newProvider } = await prompts<'newProvider', ProviderId>({
     type: 'select',
     name: 'newProvider',
-    message: 'Chọn provider',
+    message: 'chọn provider',
     choices: PROVIDER_IDS.map((name) => ({ title: name, value: name })),
   })
   if (newProvider) {
@@ -182,7 +193,7 @@ async function changeProvider(current: ProviderId): Promise<ProviderId> {
 function exitApplication(): never {
   clearScreen()
   clearDiscordPresence()
-  console.log(chalk.magenta('\nCảm ơn bạn đã dùng NekoStream CLI.\n'))
+  printGoodbye()
   process.exit(0)
 }
 
@@ -199,7 +210,7 @@ export async function showHomeMenu(): Promise<void> {
     const { action } = await prompts<'action', HomeAction>({
       type: 'select',
       name: 'action',
-      message: 'Trang chủ',
+      message: 'trang chủ',
       choices: homeChoices(currentProvider, status),
     })
 
@@ -220,7 +231,7 @@ export async function showHomeMenu(): Promise<void> {
 
       case 'logout':
         if (isAccountProviderId(currentProvider)) logoutProvider(currentProvider)
-        console.log(chalk.yellow('\nĐã đăng xuất.'))
+        console.log(`\n${chalk.hex(palette.yellow)('đã đăng xuất.')}`)
         await sleep(CONFIRM_DELAY_MS)
         break
 
@@ -248,9 +259,11 @@ export async function showHomeMenu(): Promise<void> {
         break
 
       case 'open_desktop':
-        console.log(chalk.magenta('\n[NekoStream Desktop] Đang mở ứng dụng Desktop...'))
+        console.log(
+          `\n${chalk.hex(palette.accent)(glyphs.star)} ${chalk.hex(palette.soft)('desktop — đang mở ứng dụng native...')}`
+        )
         await launchDesktopApp().catch((err) => {
-          console.error(chalk.red('\nKhông thể mở ứng dụng Desktop:'), err.message)
+          console.error(`\n${chalk.hex(palette.red)('không thể mở ứng dụng desktop:')}`, err.message)
         })
         break
 
@@ -259,9 +272,13 @@ export async function showHomeMenu(): Promise<void> {
           activeWebServer = await startWebServer()
         }
         openBrowser(activeWebServer.url)
-        console.log(chalk.cyan(`\n[NekoStream Web] Giao diện Web đang chạy tại: ${chalk.bold.underline(activeWebServer.url)}`))
-        console.log(chalk.gray('Trình duyệt web của bạn đã được mở. Nhấn Enter để quay lại menu chính...\n'))
-        await prompts({ type: 'text', name: 'pressEnter', message: 'Nhấn Enter để tiếp tục' })
+        console.log(
+          `\n${chalk.hex(palette.accent)(glyphs.star)} ${chalk.hex(palette.soft)('web — giao diện chạy tại')} ${chalk.hex(palette.primary).bold.underline(activeWebServer.url)}`
+        )
+        console.log(
+          `${chalk.hex(palette.subtle)('trình duyệt đã được mở. nhấn enter để quay lại menu chính...\n')}`
+        )
+        await prompts({ type: 'text', name: 'pressEnter', message: 'nhấn enter để tiếp tục' })
         break
     }
   }

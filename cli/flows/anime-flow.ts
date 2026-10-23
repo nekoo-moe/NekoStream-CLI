@@ -13,6 +13,7 @@ import {
 } from '../../ui'
 import { saveHistoryEntry } from '../../storage'
 import { setBrowsingPresence, setWatchingPresence } from '../../discord'
+import { palette } from '../theme'
 import type {
   AnimeDetail,
   AnimeSearchResult,
@@ -66,14 +67,14 @@ async function selectEpisode(
   flushStdin()
 
   const choices: PromptChoice<Episode>[] = episodes.map((episode, index) => ({
-    title: `${chalk.bold(String(index + 1).padStart(2))}. ${singleLine(episodeLabel(episode))}`,
+    title: `${String(index + 1).padStart(2)}. ${singleLine(episodeLabel(episode))}`,
     value: episode,
   }))
 
   const { episode } = await prompts<'episode', Episode>({
     type: 'grid',
     name: 'episode',
-    message: 'Chọn tập phim (Esc: quay lại)',
+    message: 'chọn tập phim (esc: quay lại)',
     choices,
   })
 
@@ -87,13 +88,13 @@ async function selectServer(
   const { server } = await prompts<'server', VideoServer>({
     type: 'select',
     name: 'server',
-    message: 'Chọn server phát (Esc: quay lại)',
+    message: 'chọn server phát (esc: quay lại)',
     choices: servers.map((entry, index) => {
-      const quality = chalk.gray(`[${entry.quality || 'Auto'}]`)
+      const quality = chalk.hex(palette.subtle)(`[${entry.quality || 'auto'}]`)
       const detail =
         providerName === 'animevietsub'
           ? quality
-          : chalk.gray(`[${entry.quality || 'Auto'}] (${entry.type || 'stream'})`)
+          : chalk.hex(palette.subtle)(`[${entry.quality || 'auto'}] (${entry.type || 'stream'})`)
 
       return {
         title: `${index + 1}. ${entry.name}`,
@@ -146,29 +147,29 @@ async function runEpisodeSession(
 
   while (true) {
     clearScreen()
-    printBanner('Chọn server', anime.title)
+    printBanner('chọn server', anime.title)
     drawAnimeInfoCard(anime, episodeLabel(episode))
 
     const servers = await withSpinner(
-      'Đang tải server phát...',
-      'Không tải được server phát',
+      'đang tải server phát...',
+      'không tải được server phát',
       () => provider.getVideoServers(episode.href || episode.id)
     )
     if (servers === undefined) return
     if (servers.length === 0) {
-      await reportEmpty('Không tìm thấy server phát cho tập này.')
+      await reportEmpty('không tìm thấy server phát cho tập này.')
       return
     }
 
     const server = await selectServer(providerName, servers)
     if (!server) return
 
-    const streamInfo = await withSpinner('Đang lấy stream URL...', 'Không lấy được stream', () =>
+    const streamInfo = await withSpinner('đang lấy stream url...', 'không lấy được stream', () =>
       provider.extractStreamUrl(server)
     )
     if (streamInfo === undefined) continue
     if (!streamInfo || !streamInfo.url) {
-      await reportEmpty('Không lấy được stream URL.')
+      await reportEmpty('không lấy được stream url.')
       continue
     }
 
@@ -183,12 +184,12 @@ export async function openAnimeMenu(providerName: ProviderId, animeId: string): 
   const provider = getProvider(providerName)
 
   const data = await withSpinner(
-    'Đang tải thông tin phim và danh sách tập...',
-    'Không tải được danh sách tập',
+    'đang tải thông tin phim và danh sách tập...',
+    'không tải được danh sách tập',
     async () => {
       const episodesPromise = provider.getEpisodes(animeId)
-    
-    
+
+
       const detailPromise = provider.getAnimeDetail
         ? provider.getAnimeDetail(animeId).catch(() => null)
         : Promise.resolve(null)
@@ -199,7 +200,7 @@ export async function openAnimeMenu(providerName: ProviderId, animeId: string): 
   const [episodes, anime] = data
 
   if (episodes.length === 0) {
-    printEmpty('\nKhông tìm thấy tập phim nào.')
+    printEmpty('không tìm thấy tập phim nào.')
     await sleep(NOTICE_DELAY_MS)
     return
   }
@@ -231,14 +232,14 @@ export async function showAnimeList(
 
   while (true) {
     clearScreen()
-    printBanner(`Provider: ${providerName.toUpperCase()}`, title.toUpperCase())
+    printBanner(`provider: ${providerName}`, title)
 
     flushStdin()
 
     const { animeId } = await prompts<'animeId', string>({
       type: 'search',
       name: 'animeId',
-      message: 'Chọn anime (Esc: quay lại)',
+      message: 'chọn anime (esc: quay lại)',
       pageSize: 15,
       choices: list.map((anime, index) => {
         const meta = singleLine(anime.status || anime.year?.toString() || '')
@@ -267,7 +268,7 @@ export async function showUserDataList(
   setBrowsingPresence(`Đang xem ${title}`, providerName, title)
 
   if (items.length === 0) {
-    printEmpty('\nDanh sách đang trống.')
+    printEmpty('danh sách đang trống.')
     await sleep(1500)
     return
   }
@@ -280,27 +281,27 @@ export async function showUserDataList(
 
     const page = items.slice(offset, offset + USER_LIST_PAGE_SIZE)
     const choices: PromptChoice<string>[] = page.map((item, index) => {
-      const episode = item.episodeNumber ? chalk.gray(` [Tập ${item.episodeNumber}]`) : ''
-      const status = item.status ? chalk.cyan(` (${item.status})`) : ''
+      const episode = item.episodeNumber ? chalk.hex(palette.subtle)(` [tập ${item.episodeNumber}]`) : ''
+      const status = item.status ? chalk.hex(palette.cyan)(` (${item.status})`) : ''
       return {
-        title: `${chalk.bold(String(offset + index + 1).padStart(3))}. ${item.title}${episode}${status}`,
+        title: `${String(offset + index + 1).padStart(3)}. ${item.title}${episode}${status}`,
         value: item.animeId,
       }
     })
 
     const remaining = items.length - offset - USER_LIST_PAGE_SIZE
     if (remaining > 0) {
-      choices.push({ title: chalk.yellow(`▼ Xem thêm (${remaining} còn lại)`), value: '__next__' })
+      choices.push({ title: chalk.hex(palette.yellow)(`▼ xem thêm (${remaining} còn lại)`), value: '__next__' })
     }
     if (offset > 0) {
-      choices.push({ title: chalk.yellow('▲ Trang trước'), value: '__prev__' })
+      choices.push({ title: chalk.hex(palette.yellow)('▲ trang trước'), value: '__prev__' })
     }
-    choices.push({ title: chalk.gray('← Quay lại'), value: '__back__' })
+    choices.push({ title: chalk.hex(palette.subtle)('← quay lại'), value: '__back__' })
 
     const { animeId } = await prompts<'animeId', string>({
       type: 'search',
       name: 'animeId',
-      message: 'Chọn anime để xem (Esc: quay lại)',
+      message: 'chọn anime để xem (esc: quay lại)',
       pageSize: USER_LIST_PAGE_SIZE,
       choices,
     })

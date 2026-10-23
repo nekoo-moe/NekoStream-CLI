@@ -1,17 +1,23 @@
 import chalk from 'chalk'
 import ora from 'ora'
 import { printError } from '../ui'
+import { palette, spinnerStyle } from './theme'
 
 /** How long a transient message stays on screen before the menu repaints. */
 export const NOTICE_DELAY_MS = 1000
 export const CONFIRM_DELAY_MS = 500
+
+/** Spinner in the theme's braille frames; warm color to match the accent. */
+function createSpinner(message: string) {
+  return ora({ text: message, spinner: spinnerStyle, color: 'yellow' }).start()
+}
 
 export async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export function formatToggle(value?: boolean): string {
-  return value ? chalk.green('Bật') : chalk.red('Tắt')
+  return value ? chalk.hex(palette.green)('bật') : chalk.hex(palette.red)('tắt')
 }
 
 /**
@@ -34,13 +40,13 @@ export function formatError(error: unknown): string {
 /** Print a failure and hold it on screen long enough to be read. */
 export async function reportFailure(label: string, error?: unknown): Promise<void> {
   const detail = error === undefined ? '' : `: ${formatError(error)}`
-  printError(`\n${label}${detail}`)
+  printError(`\n${label.toLowerCase()}${detail}`)
   await sleep(NOTICE_DELAY_MS)
 }
 
 /** Print an empty-result notice and hold it on screen. */
 export async function reportEmpty(message: string): Promise<void> {
-  printError(`\n${message}`)
+  printError(`\n${message.toLowerCase()}`)
   await sleep(NOTICE_DELAY_MS)
 }
 
@@ -53,7 +59,7 @@ export async function withSpinner<T>(
   failure: string,
   task: () => Promise<T>
 ): Promise<T | undefined> {
-  const spinner = ora(message).start()
+  const spinner = createSpinner(message)
   try {
     const value = await task()
     spinner.stop()
@@ -73,7 +79,7 @@ export async function withSilentSpinner<T>(
   message: string,
   task: () => Promise<T>
 ): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> {
-  const spinner = ora(message).start()
+  const spinner = createSpinner(message)
   try {
     const value = await task()
     spinner.stop()
@@ -90,8 +96,8 @@ export async function withSilentSpinner<T>(
 export async function warnIfDeprecatedProvider(provider?: string): Promise<void> {
   if (provider === 'anime47' || provider === 'animehay') {
     console.log(
-      chalk.red(
-        '\nProvider này có thể không còn hoạt động đúng chức năng, khuyên bạn chuyển sang sử dụng AnimeVietsub Provider để có trải nghiệm tốt nhất.\n'
+      chalk.hex(palette.red)(
+        '\nprovider này có thể không còn hoạt động đúng chức năng, khuyên bạn chuyển sang animevietsub để có trải nghiệm tốt nhất.\n'
       )
     )
     await sleep(NOTICE_DELAY_MS)

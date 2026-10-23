@@ -84,18 +84,18 @@ export async function openProviderList(
   title = listTitle(provider, request)
 ): Promise<void> {
   const outcome = await withSilentSpinner(
-    `Đang tải dữ liệu từ ${PROVIDER_LABELS[provider]}...`,
+    `đang tải dữ liệu từ ${PROVIDER_LABELS[provider].toLowerCase()}...`,
     () => fetchProviderData(provider, request)
   )
 
   if (!outcome.ok) {
-    await reportFailure('Lỗi', outcome.error)
+    await reportFailure('lỗi', outcome.error)
     return
   }
 
   const result = outcome.value
   if (!result.success) {
-    await reportFailure(result.error || 'Không tải được dữ liệu.')
+    await reportFailure(result.error || 'không tải được dữ liệu.')
     return
   }
 

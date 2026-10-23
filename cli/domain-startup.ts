@@ -3,6 +3,7 @@ import ora, { type Ora } from 'ora'
 import { debugLog } from '../logger'
 import { resolveAllDomains, type ResolveOutcome } from '../scrapers/domain-resolver'
 import { CONFIRM_DELAY_MS, sleep } from './feedback'
+import { palette, spinnerStyle } from './theme'
 
 /**
  * The fast path — probing the domain already in use — normally answers well
@@ -29,7 +30,7 @@ function summarize(outcomes: ResolveOutcome[]): { changed: ResolveOutcome[]; fai
 function delayedSpinner(text: string): { stop: () => void; wasShown: () => boolean } {
   let spinner: Ora | undefined
   const timer = setTimeout(() => {
-    spinner = ora(text).start()
+    spinner = ora({ text, spinner: spinnerStyle, color: 'yellow' }).start()
   }, SPINNER_DELAY_MS)
 
   return {
@@ -52,7 +53,7 @@ function delayedSpinner(text: string): { stop: () => void; wasShown: () => boole
  * simply mean the cached or seeded domain is used as-is.
  */
 export async function resolveProviderDomains(): Promise<void> {
-  const spinner = delayedSpinner('Đang dò domain provider...')
+  const spinner = delayedSpinner('đang dò domain provider...')
 
   let outcomes: ResolveOutcome[]
   try {
@@ -71,7 +72,9 @@ export async function resolveProviderDomains(): Promise<void> {
   // expected case and the whole point of the fast path.
   if (changed.length > 0) {
     for (const outcome of changed) {
-      console.log(chalk.cyan(`  Domain ${outcome.provider} đã đổi -> ${outcome.baseUrl}`))
+      console.log(
+        `${chalk.hex(palette.cyan)(`  domain ${outcome.provider} đã đổi`)} ${chalk.hex(palette.subtle)('→')} ${chalk.hex(palette.soft)(outcome.baseUrl)}`
+      )
     }
     await sleep(CONFIRM_DELAY_MS)
     return
@@ -82,7 +85,9 @@ export async function resolveProviderDomains(): Promise<void> {
   // cannot act on; with it, the line only follows visible work.
   if (failed.length > 0 && spinner.wasShown()) {
     const names = failed.map((o) => o.provider).join(', ')
-    console.log(chalk.yellow(`  Không dò được domain sống cho: ${names}. Dùng domain đã lưu.`))
+    console.log(
+      chalk.hex(palette.yellow)(`  không dò được domain sống cho: ${names}. dùng domain đã lưu.`)
+    )
     await sleep(CONFIRM_DELAY_MS)
   }
 }

@@ -52,23 +52,35 @@ const LOGO_LINES = [
   '▀   ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀   ▀▀▀▀   ▀   ▀  ▀ ▀▀▀▀ ▀  ▀ ▀   ▀'
 ]
 const LOGO_WIDTH = 54
+// Vertical shade fade, bright at the top: the wordmark reads as one sculpted
+// block instead of three flat rows.
+const LOGO_SHADES = ['#eeeeee', '#a8a8a8', '#6e6e6e']
+const TAGLINE = 'stream anime, right in your terminal'
 
 export function printLogo() {
   const pad = centerPad(LOGO_WIDTH)
 
   console.log('')
-  for (const line of LOGO_LINES) {
-    const p1 = chalk.bold.white(line.slice(0, 20))
-    const gap = line.slice(20, 23)
-    const p2 = chalk.hex('#94a3b8')(line.slice(23, 39))
-    const p3 = chalk.hex('#64748b')(line.slice(39))
-    console.log(`${pad}${p1}${gap}${p2}${p3}`)
-  }
+  LOGO_LINES.forEach((line, index) => {
+    console.log(`${pad}${chalk.hex(LOGO_SHADES[index]).bold(line)}`)
+  })
+  console.log(`${pad}${uiText.brand(glyphs.star)} ${uiText.subtle(TAGLINE)}`)
+  console.log(`${pad}${uiText.border(glyphs.horizontal.repeat(LOGO_WIDTH))}`)
   console.log('')
 }
 
 export function printStatusBadge(badgeText: string) {
   console.log(centerLine(badgeText, visibleLength(badgeText)))
+  console.log('')
+}
+
+/** Minimal sign-off shared by the exit action and Ctrl+C. */
+export function printGoodbye() {
+  const line = `${uiText.brand(glyphs.star)} ${uiText.title('nekostream')} ${uiText.subtle(
+    '— hẹn gặp lại ~ meow'
+  )}`
+  console.log('')
+  console.log(centerLine(line, visibleLength(line)))
   console.log('')
 }
 
@@ -83,12 +95,6 @@ function boxedLine(content: string, width: number, active = false): string {
   return `${left} ${padRight(content, width - 4)} ${right}`
 }
 
-function innerRule(label: string, width: number): string {
-  const text = label ? ` ${label} ` : ''
-  const fill = glyphs.horizontal.repeat(Math.max(0, width - visibleLength(text)))
-  return uiText.border(`${text}${fill}`)
-}
-
 function renderMeta(label: string, value?: string | number | null) {
   return `${uiText.label(label)} ${uiText.value(cleanInline(value))}`
 }
@@ -99,11 +105,21 @@ function renderMetadataLines(items: StatusItem[], innerWidth: number): string[] 
   return wrapText(pieces.join(divider), innerWidth)
 }
 
-function printPanelHeader(anime: AnimeDetail, width: number, innerWidth: number, pad: string) {
-  console.log(pad + boxedLine(uiText.accent(truncate(anime.title, innerWidth)), width, true))
+/** Thin labeled rule in the Claude Code style: `─ mô tả ─────`. */
+function railSection(label: string, width: number): string {
+  const lead = ` ${label} `
+  const dashes = Math.max(1, width - visibleLength(lead) - 2)
+  return `${uiText.subtle(glyphs.horizontal)}${uiText.muted(lead)}${uiText.border(
+    glyphs.horizontal.repeat(dashes)
+  )}`
+}
+
+function printRailHeader(anime: AnimeDetail, width: number, pad: string) {
+  const rail = uiText.accent(glyphs.bar)
+  console.log(pad + `${rail} ${uiText.title(truncate(anime.title, width))}`)
 
   if (anime.titleAlt) {
-    console.log(pad + boxedLine(uiText.muted(truncate(anime.titleAlt, innerWidth)), width, true))
+    console.log(pad + `${rail} ${uiText.muted(truncate(anime.titleAlt, width))}`)
   }
 }
 
@@ -118,9 +134,9 @@ function animeMetadata(anime: AnimeDetail): StatusItem[] {
 }
 
 export function printBanner(title?: string, subtitle?: string) {
-  const heading = title ? uiText.title(title) : uiText.title('NekoStream')
-  const sub = subtitle ? `  ${uiText.subtle('·')}  ${uiText.subtitle(subtitle)}` : ''
-  const line = `${chalk.hex(palette.primary)('● ')}${heading}${sub}`
+  const heading = title ? uiText.title(title.toLowerCase()) : uiText.title('nekostream')
+  const sub = subtitle ? `  ${uiText.subtle(glyphs.dot)}  ${uiText.subtitle(subtitle.toLowerCase())}` : ''
+  const line = `${uiText.brand(glyphs.bar)} ${heading}${sub}`
 
   console.log('')
   console.log(centerLine(line, visibleLength(line)))
@@ -131,17 +147,17 @@ export function printUpdateNotice(currentVersion: string, latestVersion: string,
   const width = contentWidth(74, 54)
   const pad = centerPad(width)
   const innerWidth = width - 4
-  const title = `${uiText.warning('Cập nhật mới')} ${uiText.danger(currentVersion)} ${uiText.subtle('->')} ${uiText.success(latestVersion)}`
+  const title = `${uiText.warning('cập nhật mới')} ${uiText.danger(currentVersion)} ${uiText.subtle('→')} ${uiText.success(latestVersion)}`
   const command = `npm i -g ${packageName}@latest`
 
   console.log('')
   console.log(pad + borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  console.log(pad + boxedLine(`${uiText.brand('NekoStream')} ${uiText.subtle(glyphs.dot)} ${title}`, width, true))
+  console.log(pad + boxedLine(`${uiText.brand('nekostream')} ${uiText.subtle(glyphs.dot)} ${title}`, width, true))
   console.log(pad + borderLine(width, glyphs.teeLeft, glyphs.teeRight))
   for (const line of wrapText('Vui lòng cập nhật CLI để tiếp tục sử dụng ứng dụng.', innerWidth)) {
-    console.log(pad + boxedLine(uiText.value(line), width))
+    console.log(pad + boxedLine(uiText.quietValue(line), width))
   }
-  console.log(pad + boxedLine(`${uiText.label('Lệnh')} ${uiText.focus(command)}`, width))
+  console.log(pad + boxedLine(`${uiText.label('lệnh')} ${uiText.focus(command)}`, width))
   console.log(`${pad}${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
 }
 
@@ -156,64 +172,64 @@ export function drawAnimeCard(anime: AnimeDetail) {
   const width = contentWidth(74, 54)
   const pad = centerPad(width)
   const innerWidth = width - 4
+  const rail = uiText.accent(glyphs.bar)
   const description = cleanDescription(anime.descriptionVi) ||
     cleanDescription(anime.description) ||
     cleanDescription(anime.descriptionEn)
 
-  console.log(pad + borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  printPanelHeader(anime, width, innerWidth, pad)
-  console.log(pad + borderLine(width, glyphs.teeLeft, glyphs.teeRight))
+  console.log('')
+  printRailHeader(anime, innerWidth, pad)
 
   for (const line of renderMetadataLines(animeMetadata(anime), innerWidth)) {
-    console.log(pad + boxedLine(line, width))
+    console.log(pad + `${rail} ${line}`)
   }
 
   if (description) {
-    console.log(pad + boxedLine('', width))
-    console.log(pad + boxedLine(innerRule('Mô tả', innerWidth), width))
+    console.log(pad + rail)
+    console.log(pad + `${rail} ${railSection('mô tả', innerWidth)}`)
     for (const line of wrapText(description, innerWidth).slice(0, 6)) {
-      console.log(pad + boxedLine(uiText.muted(line), width))
+      console.log(pad + `${rail} ${uiText.quietValue(line)}`)
     }
   }
 
-  console.log(`${pad}${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
+  console.log('')
 }
 
 export function drawAnimeInfoCard(anime: AnimeDetail, selectedEpisode?: string) {
   const width = contentWidth(74, 54)
   const pad = centerPad(width)
   const innerWidth = width - 4
+  const rail = uiText.accent(glyphs.bar)
 
-  console.log(pad + borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  printPanelHeader(anime, width, innerWidth, pad)
-  console.log(pad + borderLine(width, glyphs.teeLeft, glyphs.teeRight))
+  console.log('')
+  printRailHeader(anime, innerWidth, pad)
 
   for (const line of renderMetadataLines(animeMetadata(anime), innerWidth)) {
-    console.log(pad + boxedLine(line, width))
+    console.log(pad + `${rail} ${line}`)
   }
 
   if (selectedEpisode) {
-    console.log(pad + boxedLine('', width))
+    console.log(pad + rail)
     for (const line of wrapText(`${renderMeta('Đang chọn', selectedEpisode)}`, innerWidth)) {
-      console.log(pad + boxedLine(line, width))
+      console.log(pad + `${rail} ${line}`)
     }
   }
 
-  console.log(`${pad}${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
+  console.log('')
 }
 
 export function printHint(message: string) {
-  console.log(centerLine(uiText.muted(message)))
+  console.log(centerLine(`${uiText.subtle(glyphs.pointer)} ${uiText.muted(message.toLowerCase())}`))
 }
 
 export function printEmpty(message: string) {
-  console.log(centerLine(uiText.warning(message)))
+  console.log(centerLine(`${uiText.warning(glyphs.empty)} ${uiText.warning(message.toLowerCase())}`))
 }
 
 export function printSuccess(message: string) {
-  console.log(centerLine(uiText.success(message)))
+  console.log(centerLine(`${uiText.success(glyphs.bullet)} ${uiText.success(message.toLowerCase())}`))
 }
 
 export function printError(message: string) {
-  console.log(centerLine(uiText.danger(message)))
+  console.log(centerLine(`${uiText.danger(glyphs.crossMark)} ${uiText.danger(message)}`))
 }

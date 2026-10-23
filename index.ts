@@ -1,12 +1,13 @@
 ﻿import chalk from 'chalk'
 import { clearDiscordPresence } from './discord'
 import { runApplication } from './cli/application'
-import { clearScreen } from './ui'
+import { clearScreen, printGoodbye } from './ui'
+import { palette } from './cli/theme'
 
 function shutdown(): void {
   clearScreen()
   clearDiscordPresence()
-  console.log(chalk.magenta('\nCảm ơn bạn đã dùng NekoStream CLI.\n'))
+  printGoodbye()
 }
 
 process.on('SIGINT', () => {
@@ -15,6 +16,6 @@ process.on('SIGINT', () => {
 })
 
 runApplication().catch((error: unknown) => {
-  console.error(chalk.red('Lỗi nghiêm trọng:'), error)
+  console.error(chalk.hex(palette.red)('lỗi nghiêm trọng:'), error)
   process.exitCode = 1
 })

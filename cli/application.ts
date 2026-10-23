@@ -3,6 +3,7 @@ import { initDiscord } from '../discord'
 import { debugLog } from '../logger'
 import { ensureDataDir } from '../storage'
 import { getVersion } from '../ui'
+import { palette } from './theme'
 import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
@@ -10,24 +11,27 @@ import { startWebServer, openBrowser } from './web-server'
 import { launchDesktopApp } from '../player'
 
 function printHelp(version: string): void {
+  const heading = (text: string) => chalk.hex(palette.muted).bold(text)
+  const flag = (name: string) => chalk.hex(palette.soft)(name)
+
   console.log(`
-${chalk.bold.cyan('NekoStream CLI')} ${chalk.hex('#64748b')(`v${version}`)}
-A polished CLI for discovering and streaming anime from Vietnamese providers.
+${chalk.hex(palette.text).bold('nekostream')} ${chalk.hex(palette.subtle)(`v${version}`)}
+${chalk.hex(palette.muted)('stream anime from vietnamese providers, right in your terminal.')}
 
-${chalk.bold.white('USAGE')}
-  $ nekostream [command|flags]
+${heading('USAGE')}
+  ${flag('$ nekostream [command|flags]')}
 
-${chalk.bold.white('FLAGS')}
-  -v, --version        Show version number and exit
-  -h, --help           Show this help message and exit
-  --web                Start headless local web server and open in browser
-  --desktop, --app     Launch standalone native desktop player app
+${heading('FLAGS')}
+  ${flag('-v, --version')}        show version number and exit
+  ${flag('-h, --help')}           show this help message and exit
+  ${flag('--web')}                start headless local web server and open in browser
+  ${flag('--desktop, --app')}     launch standalone native desktop player app
 
-${chalk.bold.white('EXAMPLES')}
-  $ nekostream                     Launch interactive terminal UI
-  $ nekostream --web               Launch local web player interface
-  $ nekostream --desktop           Launch native desktop application
-  $ nekostream --version           Print installed version
+${heading('EXAMPLES')}
+  ${flag('$ nekostream')}                     launch interactive terminal UI
+  ${flag('$ nekostream --web')}               launch local web player interface
+  ${flag('$ nekostream --desktop')}           launch native desktop application
+  ${flag('$ nekostream --version')}           print installed version
 `)
 }
 
@@ -55,7 +59,7 @@ export async function runApplication(): Promise<void> {
     process.argv.includes('--app') ||
     process.argv.includes('app')
   ) {
-    console.log(chalk.magenta('\n[NekoStream Desktop] Đang khởi chạy ứng dụng Desktop...'))
+    console.log(`\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('desktop — đang khởi chạy ứng dụng native...')}`)
     await launchDesktopApp()
     return
   }
@@ -63,15 +67,21 @@ export async function runApplication(): Promise<void> {
   if (process.argv.includes('--web') || process.argv.includes('web')) {
     ensureDataDir()
     const instance = await startWebServer()
-    console.log(chalk.cyan(`\n[NekoStream Web] Giao diện Web đang chạy tại: ${chalk.bold.underline(instance.url)}`))
-    console.log(chalk.gray('Nhấn Ctrl+C để dừng server.\n'))
+    console.log(
+      `\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('web — giao diện chạy tại')} ${chalk.hex(palette.primary).bold.underline(instance.url)}`
+    )
+    console.log(`${chalk.hex(palette.subtle)('nhấn ctrl+c để dừng server.\n')}`)
     openBrowser(instance.url)
     return new Promise(() => {})
   }
 
   if (!process.stdin.isTTY) {
-    console.error(chalk.yellow('NekoStream CLI requires an interactive TTY terminal to run the interactive UI.'))
-    console.error(chalk.gray("Run 'nekostream --help' for available flags and options."))
+    console.error(
+      chalk.hex(palette.yellow)(
+        'nekostream requires an interactive TTY terminal to run the interactive UI.'
+      )
+    )
+    console.error(chalk.hex(palette.subtle)("run 'nekostream --help' for available flags and options."))
     process.exitCode = 2
     return
   }

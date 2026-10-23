@@ -70,14 +70,19 @@ async function fetchLatestVersion(): Promise<string | null> {
 
 function runUpdate(): void {
   const installCommand = `npm i -g ${NPM_PACKAGE_NAME}@latest`
-  const spinner = ora(`Đang cập nhật (${installCommand})...`).start()
+  const spinner = ora({
+    text: `đang cập nhật (${installCommand})...`,
+    color: 'yellow'
+  }).start()
   try {
     execSync(installCommand, { stdio: 'ignore' })
     spinner.succeed(
-      chalk.green('Đã cập nhật thành công! Vui lòng chạy lại lệnh để sử dụng bản mới.')
+      chalk.hex('#7fd88f')('đã cập nhật thành công! vui lòng chạy lại lệnh để dùng bản mới.')
     )
   } catch {
-    spinner.fail(chalk.red(`Cập nhật thất bại. Vui lòng chạy thủ công: ${installCommand}`))
+    spinner.fail(
+      chalk.hex('#e06c75')(`cập nhật thất bại. vui lòng chạy thủ công: ${installCommand}`)
+    )
   }
 }
 
@@ -131,7 +136,7 @@ export async function checkUpdate(force = false): Promise<void> {
   const { update } = await prompts<'update', boolean>({
     type: 'confirm',
     name: 'update',
-    message: 'Bạn có muốn tự động cập nhật ngay bây giờ?',
+    message: 'bạn có muốn tự động cập nhật ngay bây giờ?',
     initial: true,
   })
 
@@ -139,7 +144,7 @@ export async function checkUpdate(force = false): Promise<void> {
     runUpdate()
   } else {
     console.log(
-      chalk.red(`\nVui lòng chạy \`npm i -g ${NPM_PACKAGE_NAME}@latest\` để cập nhật thủ công.`)
+      chalk.hex('#e06c75')(`\nvui lòng chạy \`npm i -g ${NPM_PACKAGE_NAME}@latest\` để cập nhật thủ công.`)
     )
   }
 

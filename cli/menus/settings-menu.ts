@@ -17,7 +17,8 @@ import {
 } from '../../scrapers/domain-resolver'
 import { setBrowsingPresence, toggleDiscordPresence } from '../../discord'
 import { debugLog, debugTrace } from '../../logger'
-import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, sleep, warnIfDeprecatedProvider } from '../feedback'
+import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, formatToggle, sleep, warnIfDeprecatedProvider } from '../feedback'
+import { palette, spinnerStyle } from '../theme'
 
 const QUALITY_OPTIONS = ['1080p', '720p', '480p', 'auto'] as const
 
@@ -25,7 +26,7 @@ async function chooseDefaultProvider(): Promise<void> {
   const { newProvider } = await prompts<'newProvider', ProviderId>({
     type: 'select',
     name: 'newProvider',
-    message: 'Chọn provider mặc định',
+    message: 'chọn provider mặc định',
     choices: PROVIDER_IDS.map((name) => ({ title: name, value: name })),
   })
   if (newProvider) {
@@ -38,7 +39,7 @@ async function chooseDefaultQuality(): Promise<void> {
   const { newQuality } = await prompts<'newQuality', string>({
     type: 'select',
     name: 'newQuality',
-    message: 'Chọn chất lượng mặc định',
+    message: 'chọn chất lượng mặc định',
     choices: QUALITY_OPTIONS.map((quality) => ({ title: quality, value: quality })),
   })
   if (newQuality) saveSettings({ defaultQuality: newQuality })
@@ -60,7 +61,7 @@ async function editProviderDomain(provider: ProviderId, currentDomain?: string):
   const { newDomain } = await prompts<'newDomain', string>({
     type: 'text',
     name: 'newDomain',
-    message: `Nhập domain mới cho ${provider} (ví dụ animevietsub.tv). Để trống để đặt lại:`,
+    message: `nhập domain mới cho ${provider} (ví dụ animevietsub.tv). để trống để đặt lại:`,
     initial: currentDomain || '',
   })
 
@@ -98,13 +99,13 @@ function formatVerifiedAt(iso?: string): string {
 function describeDomain(info: ResolvedDomain): string {
   switch (info.source) {
     case 'manual':
-      return `${chalk.green(info.baseUrl)} ${chalk.gray('(thủ công)')}`
+      return `${chalk.hex(palette.green)(info.baseUrl)} ${chalk.hex(palette.subtle)('(thủ công)')}`
     case 'verified': {
       const at = formatVerifiedAt(info.verifiedAt)
-      return `${chalk.cyan(info.baseUrl)} ${chalk.gray(at ? `(tự dò ${at})` : '(tự dò)')}`
+      return `${chalk.hex(palette.cyan)(info.baseUrl)} ${chalk.hex(palette.subtle)(at ? `(tự dò ${at})` : '(tự dò)')}`
     }
     case 'seed':
-      return `${chalk.gray(info.baseUrl)} ${chalk.gray('(mặc định)')}`
+      return `${chalk.hex(palette.soft)(info.baseUrl)} ${chalk.hex(palette.subtle)('(mặc định)')}`
   }
 }
 
@@ -118,7 +119,7 @@ async function redetectDomains(): Promise<void> {
   // never reconsiders an earlier TLD that has since come back.
   clearDomainCache()
 
-  const spinner = ora('Đang dò lại domain provider...').start()
+  const spinner = ora({ text: 'đang dò lại domain provider...', spinner: spinnerStyle, color: 'yellow' }).start()
   const outcomes = await resolveAllDomains()
   spinner.stop()
 
@@ -145,7 +146,7 @@ async function redetectDomains(): Promise<void> {
 async function showDomainMenu(): Promise<void> {
   while (true) {
     clearScreen()
-    printBanner('Domain provider', 'Đổi domain khi provider bị chặn hoặc đổi địa chỉ')
+    printBanner('domain provider', 'đổi domain khi provider bị chặn hoặc đổi địa chỉ')
 
     const currentDomains = loadSettings().providerDomains || {}
 
@@ -154,14 +155,14 @@ async function showDomainMenu(): Promise<void> {
       value: name,
     }))
 
-    choices.push({ title: chalk.cyan('Dò lại domain ngay'), value: 'redetect' })
-    choices.push({ title: chalk.red('Đặt lại tất cả domain mặc định'), value: 'reset' })
-    choices.push({ title: chalk.gray('Quay lại Cài đặt'), value: 'back' })
+    choices.push({ title: chalk.hex(palette.cyan)('dò lại domain ngay'), value: 'redetect' })
+    choices.push({ title: chalk.hex(palette.red)('đặt lại tất cả domain mặc định'), value: 'reset' })
+    choices.push({ title: chalk.hex(palette.subtle)('quay lại cài đặt'), value: 'back' })
 
     const { selectedProvider } = await prompts<'selectedProvider', DomainAction>({
       type: 'select',
       name: 'selectedProvider',
-      message: 'Chọn provider cần cấu hình (Esc: quay lại)',
+      message: 'chọn provider cần cấu hình (esc: quay lại)',
       choices,
     })
 
@@ -192,7 +193,7 @@ export async function showSettingsMenu(): Promise<void> {
 
   while (true) {
     clearScreen()
-    printBanner('Cài đặt', 'Tùy chỉnh trải nghiệm xem và nhà cung cấp')
+    printBanner('cài đặt', 'tùy chỉnh trải nghiệm xem và nhà cung cấp')
 
     const settings = loadSettings()
     const debugEnabled = Boolean(settings.debugMode || settings.developerMode)
@@ -200,17 +201,17 @@ export async function showSettingsMenu(): Promise<void> {
     const { action } = await prompts<'action', SettingsAction>({
       type: 'select',
       name: 'action',
-      message: 'Cấu hình hệ thống (Esc: Thoát)',
+      message: 'cấu hình hệ thống (esc: thoát)',
       choices: [
-        { separator: 'CẤU HÌNH' },
-        { title: 'Provider mặc định', description: settings.defaultProvider, value: 'provider' },
-        { title: 'Chất lượng mặc định', description: settings.defaultQuality, value: 'quality' },
-        { title: 'Tự phát tập tiếp theo', description: settings.autoPlayNext ? 'Bật' : 'Tắt', value: 'autoplay' },
-        { title: 'Discord Rich Presence', description: settings.discordRpcEnabled ? 'Bật' : 'Tắt', value: 'discord' },
-        { title: 'Debug mode', description: debugEnabled ? 'Bật' : 'Tắt', value: 'debug' },
-        { title: 'Cấu hình domain provider', description: 'Quản lý domain', value: 'domains' },
-        { separator: 'TRỞ VỀ' },
-        { title: 'Quay lại', description: '', value: 'back' },
+        { separator: 'cấu hình' },
+        { title: 'provider mặc định', description: settings.defaultProvider, value: 'provider' },
+        { title: 'chất lượng mặc định', description: settings.defaultQuality, value: 'quality' },
+        { title: 'tự phát tập tiếp theo', description: formatToggle(settings.autoPlayNext), value: 'autoplay' },
+        { title: 'discord rich presence', description: formatToggle(settings.discordRpcEnabled), value: 'discord' },
+        { title: 'debug mode', description: formatToggle(debugEnabled), value: 'debug' },
+        { title: 'cấu hình domain provider', description: 'quản lý domain', value: 'domains' },
+        { separator: 'trở về' },
+        { title: 'quay lại', description: '', value: 'back' },
       ],
     })
     debugTrace('settings action selected', action)

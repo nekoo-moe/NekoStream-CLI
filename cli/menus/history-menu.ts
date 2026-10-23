@@ -13,7 +13,7 @@ async function confirmClearHistory(): Promise<void> {
   const { confirm } = await prompts<'confirm', boolean>({
     type: 'confirm',
     name: 'confirm',
-    message: 'Bạn có chắc muốn xóa toàn bộ lịch sử?',
+    message: 'bạn có chắc muốn xóa toàn bộ lịch sử?',
   })
 
   if (!confirm) return
@@ -29,17 +29,17 @@ export async function showHistoryMenu(): Promise<void> {
 
   while (true) {
     clearScreen()
-    printBanner('Tiếp tục xem', 'Mở lại bộ phim bạn xem gần đây')
+    printBanner('tiếp tục xem', 'mở lại bộ phim bạn xem gần đây')
 
     const history = loadHistory()
 
     if (history.length === 0) {
-      printEmpty('Lịch sử xem đang trống.')
+      printEmpty('lịch sử xem đang trống.')
       await sleep(NOTICE_DELAY_MS)
       return
     }
 
-    const choices: PromptChoice<number>[] = [{ separator: 'LỊCH SỬ LOCAL' }]
+    const choices: PromptChoice<number>[] = [{ separator: 'lịch sử local' }]
     history.forEach((item, index) => {
       choices.push({
         title: `${item.animeTitle} · ${item.episodeTitle}`,
@@ -48,13 +48,13 @@ export async function showHistoryMenu(): Promise<void> {
       })
     })
 
-    choices.push({ title: 'Xóa toàn bộ lịch sử', description: 'Xóa sạch lịch sử local', value: ACTION_CLEAR })
-    choices.push({ title: 'Quay lại', description: '', value: ACTION_BACK })
+    choices.push({ title: 'xóa toàn bộ lịch sử', description: 'xóa sạch lịch sử local', value: ACTION_CLEAR })
+    choices.push({ title: 'quay lại', description: '', value: ACTION_BACK })
 
     const { selectedIndex } = await prompts<'selectedIndex', number>({
       type: 'select',
       name: 'selectedIndex',
-      message: 'Chọn tập muốn xem tiếp (Esc: quay lại)',
+      message: 'chọn tập muốn xem tiếp (esc: quay lại)',
       choices,
     })
 

@@ -1,8 +1,7 @@
 import chalk from 'chalk'
 import readline from 'readline'
-import { palette } from './cli/theme'
+import { glyphs, palette } from './cli/theme'
 import {
-  centerLine,
   centerPad,
   contentWidth,
   padRight,
@@ -148,7 +147,7 @@ function prepareItems<Value>(
       isSeparator: false,
       title: 'Quay lại',
       value: GOBACK_SENTINEL as any,
-      description: 'Trở về màn hình trước'
+      description: 'trở về màn hình trước'
     })
   }
 
@@ -194,7 +193,7 @@ function boxRow(content: string, width: number, pad: string): string {
   return `${pad}${chalk.hex(palette.border)('│')}${content}${' '.repeat(spaces)}${chalk.hex(palette.border)('│')}`
 }
 
-function twoColumnRow(left: string, right: string, width: number, pad: string): string {
+function twoColumnRow(left: string, right: string, width: number, pad: string, highlight = false): string {
   const inner = width - 2
   let rLen = visibleLength(right)
   let lLen = visibleLength(left)
@@ -217,7 +216,44 @@ function twoColumnRow(left: string, right: string, width: number, pad: string): 
   }
 
   const spaces = Math.max(0, inner - lLen - rLen)
-  return `${pad}${chalk.hex(palette.border)('│')}${left}${' '.repeat(spaces)}${right}${chalk.hex(palette.border)('│')}`
+  let interior = `${left}${' '.repeat(spaces)}${right}`
+  if (highlight) {
+    // Full-bleed selection bar, the way coding-agent TUIs mark the focused row.
+    interior = chalk.bgHex(palette.selectionBg)(interior)
+  }
+  return `${pad}${chalk.hex(palette.border)('│')}${interior}${chalk.hex(palette.border)('│')}`
+}
+
+/** Dialog divider `├───┤` separating the title bar and footer from the body. */
+function dividerRow(width: number, pad: string): string {
+  return `${pad}${chalk.hex(palette.border)(`├${'─'.repeat(width - 2)}┤`)}`
+}
+
+/** Keybind hint segments: keys slightly brighter than their labels. */
+function hintText(pairs: [string, string][]): string {
+  return pairs
+    .map(([key, label]) => `${chalk.hex(palette.soft)(key)} ${chalk.hex(palette.muted)(label)}`)
+    .join(chalk.hex(palette.subtle)(' · '))
+}
+
+/** In-dialog section heading: `── LABEL ─────`, caps in muted gray. */
+function sectionRow(label: string, width: number, pad: string): string {
+  const inner = width - 2
+  const heading = label.toUpperCase()
+  const lead = `  ── ${heading} `
+  const dashes = Math.max(0, inner - visibleLength(lead))
+  return boxRow(
+    `${chalk.hex(palette.subtle)('──')} ${chalk.hex(palette.muted).bold(heading)} ${chalk.hex(
+      palette.border
+    )(glyphs.horizontal.repeat(dashes))}`,
+    width,
+    pad
+  )
+}
+
+/** Footer bar inside the dialog: hints left, page indicator right. */
+function footerRow(hints: string, page: string, width: number, pad: string): string {
+  return twoColumnRow(`  ${hints}`, page ? `${chalk.hex(palette.subtle)(page)}  ` : '  ', width, pad)
 }
 
 function emptyRow(width: number, pad: string): string {
@@ -294,28 +330,25 @@ async function selectCard<Value>(
       const width = computeDynamicWidth(items, message, 74, 104)
       const pad = centerPad(width)
       const inner = width - 2
+      const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+      const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
 
       const lines: string[] = []
 
-      // Top border
+      // Dialog frame: title bar / divider / body / divider / hint bar.
       lines.push(topRow(width, pad))
-
-      // Header row
-      const titleText = `  ${chalk.bold.white(message)}`
-      const rightHint = query
-        ? `${chalk.hex(palette.primary)(`Lọc: ${query}`)}  `
+      const headerRight = query
+        ? `${chalk.hex(palette.primary).bold(query)} ${chalk.hex(palette.subtle)('· esc')}  `
         : `${chalk.hex(palette.subtle)('esc')}  `
-      lines.push(twoColumnRow(titleText, rightHint, width, pad))
-
-      // Spacing
+      lines.push(
+        twoColumnRow(`  ${chalk.bold.hex(palette.text)(message)}`, headerRight, width, pad)
+      )
+      lines.push(dividerRow(width, pad))
       lines.push(emptyRow(width, pad))
 
       if (filtered.length === 0) {
-        const noRes = chalk.hex(palette.muted)('  Không tìm thấy mục nào phù hợp')
-        lines.push(boxRow(noRes, width, pad))
+        lines.push(boxRow(`  ${chalk.hex(palette.muted)('không tìm thấy mục nào phù hợp')}`, width, pad))
       } else {
-        const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
-        const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
         const pageStart = currentPage * pageSize
         const pageItems = filtered.slice(pageStart, pageStart + pageSize)
 
@@ -329,26 +362,25 @@ async function selectCard<Value>(
           }
 
           if (prevSep) {
-            const sepText = `  ${chalk.hex(palette.primary)('◆')} ${chalk.bold.hex(palette.muted)(prevSep.title.toUpperCase())}`
-            lines.push(boxRow(sepText, width, pad))
+            lines.push(sectionRow(prevSep.title, width, pad))
           }
 
           for (let i = firstOrig; i <= lastOrig; i++) {
             const it = items[i]
             if (it.isSeparator) {
-              lines.push(emptyRow(width, pad))
-              const sepLine = `  ${chalk.hex(palette.primary)('◆')} ${chalk.bold.hex(palette.muted)(it.title.toUpperCase())}`
-              lines.push(boxRow(sepLine, width, pad))
+              lines.push(sectionRow(it.title, width, pad))
               continue
             }
 
             const itemIndexInFiltered = filtered.findIndex((f) => f.originalIndex === i)
-            const hotkey = itemIndexInFiltered >= 0 && itemIndexInFiltered < 9
-              ? chalk.hex(palette.subtle)(`${itemIndexInFiltered + 1} `)
-              : '  '
-
             const isCurrent = filtered[selected]?.originalIndex === i
-            const prefix = isCurrent ? `  ${chalk.hex(palette.primary).bold('▌ ')}` : '    '
+            const hotkey =
+              itemIndexInFiltered >= 0 && itemIndexInFiltered < 9
+                ? isCurrent
+                  ? chalk.hex(palette.selectionMeta).bold(`${itemIndexInFiltered + 1} `)
+                  : chalk.hex(palette.border)(`${itemIndexInFiltered + 1} `)
+                : '  '
+
             const availForContent = inner - 6 - 2
 
             let titleText = it.title
@@ -371,15 +403,24 @@ async function selectCard<Value>(
               }
             }
 
-            const left = `${prefix}${hotkey}${isCurrent ? chalk.bold.white(titleText) : chalk.hex(palette.text)(titleText)}`
-            const right = descText ? `${isCurrent ? chalk.hex('#cbd5e1')(descText) : chalk.hex(palette.subtle)(descText)}  ` : ''
-            lines.push(twoColumnRow(left, right, width, pad))
+            const left = `  ${hotkey}${
+              isCurrent
+                ? chalk.hex(palette.selectionFg).bold(titleText)
+                : chalk.hex(palette.soft)(titleText)
+            }`
+            const right = descText
+              ? `${
+                  isCurrent
+                    ? chalk.hex(palette.selectionMeta)(descText)
+                    : chalk.hex(palette.subtle)(descText)
+                }  `
+              : ''
+            lines.push(twoColumnRow(left, right, width, pad, isCurrent))
           }
         } else {
           for (let i = 0; i < pageItems.length; i++) {
             const entry = pageItems[i]
             const isCurrent = pageStart + i === selected
-            const prefix = isCurrent ? `  ${chalk.hex(palette.primary).bold('▌ ')}` : '    '
             const availForContent = inner - 4 - 2
 
             let titleText = entry.item.title
@@ -402,26 +443,39 @@ async function selectCard<Value>(
               }
             }
 
-            const left = `${prefix}${isCurrent ? chalk.bold.white(titleText) : chalk.hex(palette.text)(titleText)}`
-            const right = descText ? `${isCurrent ? chalk.hex('#cbd5e1')(descText) : chalk.hex(palette.subtle)(descText)}  ` : ''
-            lines.push(twoColumnRow(left, right, width, pad))
+            const left = `  ${
+              isCurrent
+                ? chalk.hex(palette.selectionFg).bold(titleText)
+                : chalk.hex(palette.soft)(titleText)
+            }`
+            const right = descText
+              ? `${
+                  isCurrent
+                    ? chalk.hex(palette.selectionMeta)(descText)
+                    : chalk.hex(palette.subtle)(descText)
+                }  `
+              : ''
+            lines.push(twoColumnRow(left, right, width, pad, isCurrent))
           }
-        }
-
-        if (pageCount > 1) {
-          lines.push(emptyRow(width, pad))
-          const pageInfo = chalk.hex(palette.subtle)(`  Trang ${currentPage + 1}/${pageCount}`)
-          lines.push(boxRow(pageInfo, width, pad))
         }
       }
 
-      // Spacing & Bottom border
       lines.push(emptyRow(width, pad))
+      lines.push(dividerRow(width, pad))
+      lines.push(
+        footerRow(
+          hintText([
+            ['↑↓', 'di chuyển'],
+            ['1-9', 'chọn nhanh'],
+            ['enter', 'chọn'],
+            ['esc', 'quay lại']
+          ]),
+          pageCount > 1 ? `${currentPage + 1}/${pageCount}` : '',
+          width,
+          pad
+        )
+      )
       lines.push(bottomRow(width, pad))
-
-      // Footer
-      const footerHint = chalk.hex(palette.muted)('↑↓ di chuyển  ·  1-9 chọn  ·  Enter chọn  ·  Esc quay lại')
-      lines.push(centerLine(footerHint, visibleLength(footerHint)))
 
       process.stdout.write(`${lines.join('\n')}\n`)
       renderedLines = lines.length
@@ -563,30 +617,36 @@ async function searchCard<Value>(
       const width = computeDynamicWidth(items, message, 74, 104)
       const pad = centerPad(width)
       const inner = width - 2
+      const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+      const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
 
       const lines: string[] = []
       lines.push(topRow(width, pad))
-      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
+      lines.push(
+        twoColumnRow(
+          `  ${chalk.bold.hex(palette.text)(message)}`,
+          `${chalk.hex(palette.subtle)('esc')}  `,
+          width,
+          pad
+        )
+      )
+      lines.push(dividerRow(width, pad))
 
       // Search input line
-      const searchPlaceholder = query ? '' : chalk.hex(palette.subtle)('Gõ để tìm kiếm...')
-      const searchLine = `  ${chalk.hex(palette.primary)('Search: ')}${chalk.bold.white(query)}${searchPlaceholder}`
+      const searchPlaceholder = query ? '' : chalk.hex(palette.subtle)('gõ để lọc...')
+      const searchLine = `  ${chalk.hex(palette.primary)(glyphs.cursor)} ${chalk.hex(palette.text)(query)}${searchPlaceholder}`
       lines.push(boxRow(searchLine, width, pad))
       lines.push(emptyRow(width, pad))
 
       if (filtered.length === 0) {
-        const noRes = chalk.hex(palette.muted)('  Không tìm thấy kết quả phù hợp')
-        lines.push(boxRow(noRes, width, pad))
+        lines.push(boxRow(`  ${chalk.hex(palette.muted)('không tìm thấy kết quả phù hợp')}`, width, pad))
       } else {
-        const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
-        const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
         const pageStart = currentPage * pageSize
         const pageItems = filtered.slice(pageStart, pageStart + pageSize)
 
         for (let i = 0; i < pageItems.length; i++) {
           const it = pageItems[i]
           const isCurrent = pageStart + i === selected
-          const prefix = isCurrent ? `  ${chalk.hex(palette.primary).bold('▌ ')}` : '    '
           const availForContent = inner - 4 - 2
 
           let titleText = it.title
@@ -609,23 +669,38 @@ async function searchCard<Value>(
             }
           }
 
-          const left = `${prefix}${isCurrent ? chalk.bold.white(titleText) : chalk.hex(palette.text)(titleText)}`
-          const right = descText ? `${isCurrent ? chalk.hex('#cbd5e1')(descText) : chalk.hex(palette.subtle)(descText)}  ` : ''
-          lines.push(twoColumnRow(left, right, width, pad))
-        }
-
-        if (pageCount > 1) {
-          lines.push(emptyRow(width, pad))
-          const pageInfo = chalk.hex(palette.subtle)(`  Trang ${currentPage + 1}/${pageCount}`)
-          lines.push(boxRow(pageInfo, width, pad))
+          const left = `  ${
+            isCurrent
+              ? chalk.hex(palette.selectionFg).bold(titleText)
+              : chalk.hex(palette.soft)(titleText)
+          }`
+          const right = descText
+            ? `${
+                isCurrent
+                  ? chalk.hex(palette.selectionMeta)(descText)
+                  : chalk.hex(palette.subtle)(descText)
+              }  `
+            : ''
+          lines.push(twoColumnRow(left, right, width, pad, isCurrent))
         }
       }
 
       lines.push(emptyRow(width, pad))
+      lines.push(dividerRow(width, pad))
+      lines.push(
+        footerRow(
+          hintText([
+            ['gõ', 'để lọc'],
+            ['↑↓', 'di chuyển'],
+            ['enter', 'chọn'],
+            ['esc', 'quay lại']
+          ]),
+          pageCount > 1 ? `${currentPage + 1}/${pageCount}` : '',
+          width,
+          pad
+        )
+      )
       lines.push(bottomRow(width, pad))
-
-      const footer = chalk.hex(palette.muted)('↑↓ di chuyển  ·  Enter chọn  ·  Esc quay lại')
-      lines.push(centerLine(footer, visibleLength(footer)))
 
       process.stdout.write(`${lines.join('\n')}\n`)
       renderedLines = lines.length
@@ -740,18 +815,35 @@ async function inputCard(
 
       const lines: string[] = []
       lines.push(topRow(width, pad))
-      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
+      lines.push(
+        twoColumnRow(
+          `  ${chalk.bold.hex(palette.text)(message)}`,
+          `${chalk.hex(palette.subtle)('esc')}  `,
+          width,
+          pad
+        )
+      )
+      lines.push(dividerRow(width, pad))
       lines.push(emptyRow(width, pad))
 
       const cursorChar = chalk.hex(palette.primary)('█')
-      const inputLine = `  ${chalk.hex(palette.primary)('› ')}${chalk.bold.white(value)}${cursorChar}`
+      const inputLine = `  ${chalk.hex(palette.primary)(glyphs.cursor)} ${chalk.hex(palette.text)(value)}${cursorChar}`
       lines.push(boxRow(inputLine, width, pad))
 
       lines.push(emptyRow(width, pad))
+      lines.push(dividerRow(width, pad))
+      lines.push(
+        footerRow(
+          hintText([
+            ['enter', 'xác nhận'],
+            ['esc', 'quay lại']
+          ]),
+          '',
+          width,
+          pad
+        )
+      )
       lines.push(bottomRow(width, pad))
-
-      const footer = chalk.hex(palette.muted)('Enter xác nhận  ·  Esc quay lại')
-      lines.push(centerLine(footer, visibleLength(footer)))
 
       process.stdout.write(`${lines.join('\n')}\n`)
       renderedLines = lines.length
@@ -826,24 +918,42 @@ async function confirmCard(
 
       const lines: string[] = []
       lines.push(topRow(width, pad))
-      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
+      lines.push(
+        twoColumnRow(
+          `  ${chalk.bold.hex(palette.text)(message)}`,
+          `${chalk.hex(palette.subtle)('esc')}  `,
+          width,
+          pad
+        )
+      )
+      lines.push(dividerRow(width, pad))
       lines.push(emptyRow(width, pad))
 
       const yesPill = confirmed
-        ? chalk.hex(palette.primary).bold('▌ Có (Yes)')
-        : chalk.hex(palette.muted)('  Có (Yes)')
+        ? `  ${chalk.hex(palette.primary).bold(`${glyphs.cursor} có`)}`
+        : `    ${chalk.hex(palette.subtle)('có')}`
       const noPill = !confirmed
-        ? chalk.hex(palette.primary).bold('▌ Không (No)')
-        : chalk.hex(palette.muted)('  Không (No)')
+        ? `  ${chalk.hex(palette.primary).bold(`${glyphs.cursor} không`)}`
+        : `    ${chalk.hex(palette.subtle)('không')}`
 
-      const optLine = `    ${yesPill}        ${noPill}`
+      const optLine = `  ${yesPill}      ${noPill}`
       lines.push(boxRow(optLine, width, pad))
 
       lines.push(emptyRow(width, pad))
+      lines.push(dividerRow(width, pad))
+      lines.push(
+        footerRow(
+          hintText([
+            ['←→', 'chọn'],
+            ['enter', 'xác nhận'],
+            ['esc', 'quay lại']
+          ]),
+          '',
+          width,
+          pad
+        )
+      )
       lines.push(bottomRow(width, pad))
-
-      const footer = chalk.hex(palette.muted)('←→ chọn  ·  Enter xác nhận  ·  Esc quay lại')
-      lines.push(centerLine(footer, visibleLength(footer)))
 
       process.stdout.write(`${lines.join('\n')}\n`)
       renderedLines = lines.length
@@ -975,12 +1085,20 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
 
       const lines: string[] = []
       lines.push(topRow(width, pad))
-      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
+      lines.push(
+        twoColumnRow(
+          `  ${chalk.bold.hex(palette.text)(message)}`,
+          `${chalk.hex(palette.subtle)('esc')}  `,
+          width,
+          pad
+        )
+      )
+      lines.push(dividerRow(width, pad))
 
       const searchHint = query
-        ? chalk.hex(palette.primary)(`Lọc: ${query}`)
-        : chalk.hex(palette.subtle)('Gõ số tập để tìm...')
-      lines.push(boxRow(`  ${searchHint}`, width, pad))
+        ? `${chalk.hex(palette.primary).bold(query)} ${chalk.hex(palette.subtle)('· gõ số tập')}`
+        : chalk.hex(palette.subtle)('gõ số tập để tìm...')
+      lines.push(boxRow(`  ${chalk.hex(palette.primary)(glyphs.cursor)} ${searchHint}`, width, pad))
       lines.push(emptyRow(width, pad))
 
       for (let row = 0; row < rows; row++) {
@@ -991,9 +1109,9 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
           if (index >= pageChoices.length) continue
 
           const isCur = index === selectedOnPage
-          const prefix = isCur ? chalk.hex(palette.primary)('▌ ') : '  '
+          const prefix = isCur ? chalk.hex(palette.primary)(`${glyphs.cursor} `) : '  '
           const label = truncate(pageChoices[index].name, columnWidth - 2)
-          const cell = `${prefix}${isCur ? chalk.bold.white(label) : chalk.hex(palette.text)(label)}`
+          const cell = `${prefix}${isCur ? chalk.hex(palette.primary).bold(label) : chalk.hex(palette.soft)(label)}`
           cells.push(padRight(cell, columnWidth))
         }
 
@@ -1002,11 +1120,21 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
       }
 
       lines.push(emptyRow(width, pad))
+      lines.push(dividerRow(width, pad))
+      lines.push(
+        footerRow(
+          hintText([
+            ['↑↓←→', 'di chuyển'],
+            ['pgup/pgdn', 'trang'],
+            ['enter', 'chọn'],
+            ['esc', 'quay lại']
+          ]),
+          filtered.length > pageSize ? `${page + 1}/${pageCount}` : '',
+          width,
+          pad
+        )
+      )
       lines.push(bottomRow(width, pad))
-
-      const pageLabel = filtered.length > pageSize ? ` · Trang ${page + 1}/${pageCount}` : ''
-      const footer = chalk.hex(palette.muted)(`↑↓←→ di chuyển · PgUp/PgDn trang · Enter chọn · Esc quay lại${pageLabel}`)
-      lines.push(centerLine(footer, visibleLength(footer)))
 
       process.stdout.write(`${lines.join('\n')}\n`)
       renderedLines = lines.length
