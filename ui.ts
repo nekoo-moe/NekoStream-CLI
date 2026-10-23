@@ -47,26 +47,23 @@ export function getVersion(): string {
 }
 
 const LOGO_LINES = [
-  '█▀▀█ █▀▀█ █  █ █▀▀█  █▀▀█ ▀▀█▀▀ █▀▀█ █▀▀█ █▀▀█ █▀▄▀█',
-  '█  █ █▀▀▀ █▄▀  █  █  ▀▀▀█   █   █▀▀▄ █▀▀▀ █▄▄█ █ █ █',
-  '▀  ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀  ▀▀▀▀   ▀   ▀  ▀ ▀▀▀▀ ▀  ▀ ▀   ▀'
+  '█▄  █ █▀▀▀ █  █ █▀▀█   ▄▀▀▀ ▀▀█▀▀ █▀▀█ █▀▀▀ █▀▀█ █▀▄▀█',
+  '█ ▀▄█ █▀▀  █▄▀  █  █   ▀▀▀▄   █   █▀▀▄ █▀▀  █▄▄█ █ █ █',
+  '▀   ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀   ▀▀▀▀   ▀   ▀  ▀ ▀▀▀▀ ▀  ▀ ▀   ▀'
 ]
-const LOGO_WIDTH = 53
+const LOGO_WIDTH = 54
 
 export function printLogo() {
-  const version = getVersion()
   const pad = centerPad(LOGO_WIDTH)
 
   console.log('')
   for (const line of LOGO_LINES) {
     const p1 = chalk.bold.white(line.slice(0, 20))
-    const p2 = chalk.hex('#94a3b8')(line.slice(20, 36))
-    const p3 = chalk.hex('#64748b')(line.slice(36))
-    console.log(`${pad}${p1}${p2}${p3}`)
+    const gap = line.slice(20, 23)
+    const p2 = chalk.hex('#94a3b8')(line.slice(23, 39))
+    const p3 = chalk.hex('#64748b')(line.slice(39))
+    console.log(`${pad}${p1}${gap}${p2}${p3}`)
   }
-
-  const verText = uiText.subtle(`v${version}`)
-  console.log(centerLine(verText, visibleLength(verText)))
   console.log('')
 }
 

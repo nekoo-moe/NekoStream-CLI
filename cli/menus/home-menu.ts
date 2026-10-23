@@ -10,7 +10,7 @@ import {
   type HomeListAction,
   type ProviderId,
 } from '../../provider-types'
-import { clearScreen, printEmpty, printLogo, printStatusBadge } from '../../ui'
+import { clearScreen, getVersion, printEmpty, printLogo, printStatusBadge } from '../../ui'
 import { loadSettings } from '../../storage'
 import { clearDiscordPresence, setBrowsingPresence } from '../../discord'
 import { debugTrace } from '../../logger'
@@ -104,13 +104,14 @@ function renderHome(provider: ProviderId, status: ProviderAuthStatus): void {
   clearScreen()
   printLogo()
 
-  const statusBadge = status.loggedIn
-    ? `${chalk.hex('#10b981')('● ')}${chalk.hex('#cbd5e1')(status.userDisplayName || 'MEMBER')} ${chalk.hex('#64748b')(`(${status.cookieCount || 0} cookies)`)}`
-    : `${chalk.hex('#f43f5e')('○ ')}${chalk.hex('#64748b')('Chưa đăng nhập')}`
+  const providerPill = `${chalk.hex('#10b981')('●')} ${chalk.bold.white(provider.toUpperCase())}`
+  const userPill = status.loggedIn
+    ? `${chalk.hex('#38bdf8')('👤')} ${chalk.hex('#e2e8f0')(status.userDisplayName || 'MEMBER')} ${chalk.hex('#64748b')(`(${status.cookieCount || 0} cookies)`)}`
+    : chalk.hex('#64748b')('○ Chưa đăng nhập')
+  const verPill = chalk.hex('#94a3b8')(`v${getVersion()}`)
+  const sep = chalk.hex('#334155')('   │   ')
 
-  const providerBadge = `${chalk.hex('#38bdf8')(provider)}`
-  const infoLine = `${statusBadge}  ${chalk.hex('#475569')('·')}  ${chalk.hex('#94a3b8')('Provider: ')}${providerBadge}`
-
+  const infoLine = `${providerPill}${sep}${userPill}${sep}${verPill}`
   printStatusBadge(infoLine)
   debugTrace('home rendered', { provider, loggedIn: status.loggedIn })
 }

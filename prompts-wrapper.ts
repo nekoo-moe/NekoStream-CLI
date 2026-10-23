@@ -156,6 +156,28 @@ function prepareItems<Value>(
   return items
 }
 
+function boxRow(content: string, width: number, pad: string): string {
+  const inner = width - 2
+  return `${pad}${chalk.hex(palette.border)('│')}${padRight(content, inner)}${chalk.hex(palette.border)('│')}`
+}
+
+function twoColumnRow(left: string, right: string, width: number, pad: string): string {
+  const inner = width - 2
+  return `${pad}${chalk.hex(palette.border)('│')}${padBoth(left, right, inner)}${chalk.hex(palette.border)('│')}`
+}
+
+function emptyRow(width: number, pad: string): string {
+  return `${pad}${chalk.hex(palette.border)('│')}${' '.repeat(width - 2)}${chalk.hex(palette.border)('│')}`
+}
+
+function topRow(width: number, pad: string): string {
+  return `${pad}${chalk.hex(palette.border)(`╭${'─'.repeat(width - 2)}╮`)}`
+}
+
+function bottomRow(width: number, pad: string): string {
+  return `${pad}${chalk.hex(palette.border)(`╰${'─'.repeat(width - 2)}╯`)}`
+}
+
 // ── Select Card ─────────────────────────────────────────────────────────────
 
 async function selectCard<Value>(
@@ -217,27 +239,26 @@ async function selectCard<Value>(
 
       const width = contentWidth(74, 54)
       const pad = centerPad(width)
-      const innerWidth = width - 4
-      const border = chalk.hex(palette.border)
+      const inner = width - 2
 
       const lines: string[] = []
 
       // Top border
-      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
+      lines.push(topRow(width, pad))
 
       // Header row
-      const titleText = chalk.bold.white(message)
+      const titleText = `  ${chalk.bold.white(message)}`
       const rightHint = query
-        ? chalk.hex(palette.primary)(`Lọc: ${query}`)
-        : chalk.hex(palette.subtle)('esc')
-      lines.push(pad + border('│ ') + padBoth(titleText, rightHint, innerWidth) + border(' │'))
+        ? `${chalk.hex(palette.primary)(`Lọc: ${query}`)}  `
+        : `${chalk.hex(palette.subtle)('esc')}  `
+      lines.push(twoColumnRow(titleText, rightHint, width, pad))
 
       // Spacing
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(emptyRow(width, pad))
 
       if (filtered.length === 0) {
         const noRes = chalk.hex(palette.muted)('  Không tìm thấy mục nào phù hợp')
-        lines.push(pad + border('│ ') + padRight(noRes, innerWidth) + border(' │'))
+        lines.push(boxRow(noRes, width, pad))
       } else {
         const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
         const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
@@ -254,31 +275,41 @@ async function selectCard<Value>(
           }
 
           if (prevSep) {
-            const sepText = chalk.bold.hex(palette.muted)(prevSep.title.toUpperCase())
-            lines.push(pad + border('│  ') + padRight(sepText, innerWidth - 2) + border(' │'))
+            const sepText = `  ${chalk.hex(palette.primary)('◆')} ${chalk.bold.hex(palette.muted)(prevSep.title.toUpperCase())}`
+            lines.push(boxRow(sepText, width, pad))
           }
 
           for (let i = firstOrig; i <= lastOrig; i++) {
             const it = items[i]
             if (it.isSeparator) {
-              const sepLine = chalk.bold.hex(palette.muted)(it.title.toUpperCase())
-              lines.push(pad + border('│  ') + padRight(sepLine, innerWidth - 2) + border(' │'))
+              lines.push(emptyRow(width, pad))
+              const sepLine = `  ${chalk.hex(palette.primary)('◆')} ${chalk.bold.hex(palette.muted)(it.title.toUpperCase())}`
+              lines.push(boxRow(sepLine, width, pad))
               continue
             }
 
+            const itemIndexInFiltered = filtered.findIndex((f) => f.originalIndex === i)
+            const hotkey = itemIndexInFiltered >= 0 && itemIndexInFiltered < 9
+              ? chalk.hex(palette.subtle)(`${itemIndexInFiltered + 1} `)
+              : '  '
+
             const isCurrent = filtered[selected]?.originalIndex === i
             if (isCurrent) {
-              const left = `  ${chalk.hex(palette.primary)('▌ ')}${chalk.bold.white(it.title)}`
-              const right = it.description
-                ? `${chalk.hex(palette.muted)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+              const left = `  ${chalk.hex(palette.primary).bold('▌ ')}${hotkey}${chalk.bold.white(it.title)}`
+              const leftLen = visibleLength(left)
+              const availRight = inner - leftLen - 4
+              const right = it.description && availRight > 8
+                ? `${chalk.hex('#cbd5e1')(truncate(it.description, availRight))}  `
                 : ''
-              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+              lines.push(twoColumnRow(left, right, width, pad))
             } else {
-              const left = `    ${chalk.hex(palette.text)(it.title)}`
-              const right = it.description
-                ? `${chalk.hex(palette.subtle)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+              const left = `    ${hotkey}${chalk.hex(palette.text)(it.title)}`
+              const leftLen = visibleLength(left)
+              const availRight = inner - leftLen - 4
+              const right = it.description && availRight > 8
+                ? `${chalk.hex(palette.subtle)(truncate(it.description, availRight))}  `
                 : ''
-              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+              lines.push(twoColumnRow(left, right, width, pad))
             }
           }
         } else {
@@ -286,34 +317,38 @@ async function selectCard<Value>(
             const entry = pageItems[i]
             const isCurrent = pageStart + i === selected
             if (isCurrent) {
-              const left = `  ${chalk.hex(palette.primary)('▌ ')}${chalk.bold.white(entry.item.title)}`
-              const right = entry.item.description
-                ? `${chalk.hex(palette.muted)(truncate(entry.item.description, Math.floor(innerWidth * 0.42)))}  `
+              const left = `  ${chalk.hex(palette.primary).bold('▌ ')}${chalk.bold.white(entry.item.title)}`
+              const leftLen = visibleLength(left)
+              const availRight = inner - leftLen - 4
+              const right = entry.item.description && availRight > 8
+                ? `${chalk.hex('#cbd5e1')(truncate(entry.item.description, availRight))}  `
                 : ''
-              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+              lines.push(twoColumnRow(left, right, width, pad))
             } else {
               const left = `    ${chalk.hex(palette.text)(entry.item.title)}`
-              const right = entry.item.description
-                ? `${chalk.hex(palette.subtle)(truncate(entry.item.description, Math.floor(innerWidth * 0.42)))}  `
+              const leftLen = visibleLength(left)
+              const availRight = inner - leftLen - 4
+              const right = entry.item.description && availRight > 8
+                ? `${chalk.hex(palette.subtle)(truncate(entry.item.description, availRight))}  `
                 : ''
-              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+              lines.push(twoColumnRow(left, right, width, pad))
             }
           }
         }
 
         if (pageCount > 1) {
-          lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+          lines.push(emptyRow(width, pad))
           const pageInfo = chalk.hex(palette.subtle)(`  Trang ${currentPage + 1}/${pageCount}`)
-          lines.push(pad + border('│') + padRight(pageInfo, width - 2) + border('│'))
+          lines.push(boxRow(pageInfo, width, pad))
         }
       }
 
       // Spacing & Bottom border
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
-      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+      lines.push(emptyRow(width, pad))
+      lines.push(bottomRow(width, pad))
 
       // Footer
-      const footerHint = chalk.hex(palette.muted)('↑↓ di chuyển  ·  Enter chọn  ·  Esc quay lại')
+      const footerHint = chalk.hex(palette.muted)('↑↓ di chuyển  ·  1-9 chọn  ·  Enter chọn  ·  Esc quay lại')
       lines.push(centerLine(footerHint, visibleLength(footerHint)))
 
       process.stdout.write(`${lines.join('\n')}\n`)
@@ -322,6 +357,15 @@ async function selectCard<Value>(
 
     const onKeypress = (_str: string, key: any) => {
       const filtered = getFilteredSelectables()
+
+      if (!query && _str >= '1' && _str <= '9') {
+        const targetIdx = Number(_str) - 1
+        if (targetIdx < filtered.length) {
+          selected = targetIdx
+          render()
+          return
+        }
+      }
 
       if (key?.name === 'escape') {
         done(undefined)
@@ -446,22 +490,21 @@ async function searchCard<Value>(
 
       const width = contentWidth(74, 54)
       const pad = centerPad(width)
-      const innerWidth = width - 4
-      const border = chalk.hex(palette.border)
+      const inner = width - 2
 
       const lines: string[] = []
-      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
-      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
+      lines.push(topRow(width, pad))
+      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
 
       // Search input line
       const searchPlaceholder = query ? '' : chalk.hex(palette.subtle)('Gõ để tìm kiếm...')
       const searchLine = `  ${chalk.hex(palette.primary)('Search: ')}${chalk.bold.white(query)}${searchPlaceholder}`
-      lines.push(pad + border('│') + padRight(searchLine, width - 2) + border('│'))
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(boxRow(searchLine, width, pad))
+      lines.push(emptyRow(width, pad))
 
       if (filtered.length === 0) {
         const noRes = chalk.hex(palette.muted)('  Không tìm thấy kết quả phù hợp')
-        lines.push(pad + border('│ ') + padRight(noRes, innerWidth) + border(' │'))
+        lines.push(boxRow(noRes, width, pad))
       } else {
         const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
         const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
@@ -472,29 +515,33 @@ async function searchCard<Value>(
           const it = pageItems[i]
           const isCurrent = pageStart + i === selected
           if (isCurrent) {
-            const left = `  ${chalk.hex(palette.primary)('▌ ')}${chalk.bold.white(it.title)}`
-            const right = it.description
-              ? `${chalk.hex(palette.muted)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+            const left = `  ${chalk.hex(palette.primary).bold('▌ ')}${chalk.bold.white(it.title)}`
+            const leftLen = visibleLength(left)
+            const availRight = inner - leftLen - 4
+            const right = it.description && availRight > 8
+              ? `${chalk.hex('#cbd5e1')(truncate(it.description, availRight))}  `
               : ''
-            lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+            lines.push(twoColumnRow(left, right, width, pad))
           } else {
             const left = `    ${chalk.hex(palette.text)(it.title)}`
-            const right = it.description
-              ? `${chalk.hex(palette.subtle)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+            const leftLen = visibleLength(left)
+            const availRight = inner - leftLen - 4
+            const right = it.description && availRight > 8
+              ? `${chalk.hex(palette.subtle)(truncate(it.description, availRight))}  `
               : ''
-            lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+            lines.push(twoColumnRow(left, right, width, pad))
           }
         }
 
         if (pageCount > 1) {
-          lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+          lines.push(emptyRow(width, pad))
           const pageInfo = chalk.hex(palette.subtle)(`  Trang ${currentPage + 1}/${pageCount}`)
-          lines.push(pad + border('│') + padRight(pageInfo, width - 2) + border('│'))
+          lines.push(boxRow(pageInfo, width, pad))
         }
       }
 
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
-      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+      lines.push(emptyRow(width, pad))
+      lines.push(bottomRow(width, pad))
 
       const footer = chalk.hex(palette.muted)('↑↓ di chuyển  ·  Enter chọn  ·  Esc quay lại')
       lines.push(centerLine(footer, visibleLength(footer)))
@@ -609,20 +656,18 @@ async function inputCard(
 
       const width = contentWidth(74, 54)
       const pad = centerPad(width)
-      const innerWidth = width - 4
-      const border = chalk.hex(palette.border)
 
       const lines: string[] = []
-      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
-      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(topRow(width, pad))
+      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
+      lines.push(emptyRow(width, pad))
 
       const cursorChar = chalk.hex(palette.primary)('█')
       const inputLine = `  ${chalk.hex(palette.primary)('› ')}${chalk.bold.white(value)}${cursorChar}`
-      lines.push(pad + border('│') + padRight(inputLine, width - 2) + border('│'))
+      lines.push(boxRow(inputLine, width, pad))
 
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
-      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+      lines.push(emptyRow(width, pad))
+      lines.push(bottomRow(width, pad))
 
       const footer = chalk.hex(palette.muted)('Enter xác nhận  ·  Esc quay lại')
       lines.push(centerLine(footer, visibleLength(footer)))
@@ -697,13 +742,11 @@ async function confirmCard(
 
       const width = contentWidth(74, 54)
       const pad = centerPad(width)
-      const innerWidth = width - 4
-      const border = chalk.hex(palette.border)
 
       const lines: string[] = []
-      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
-      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(topRow(width, pad))
+      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
+      lines.push(emptyRow(width, pad))
 
       const yesPill = confirmed
         ? chalk.hex(palette.primary).bold('▌ Có (Yes)')
@@ -713,10 +756,10 @@ async function confirmCard(
         : chalk.hex(palette.muted)('  Không (No)')
 
       const optLine = `    ${yesPill}        ${noPill}`
-      lines.push(pad + border('│') + padRight(optLine, width - 2) + border('│'))
+      lines.push(boxRow(optLine, width, pad))
 
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
-      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+      lines.push(emptyRow(width, pad))
+      lines.push(bottomRow(width, pad))
 
       const footer = chalk.hex(palette.muted)('←→ chọn  ·  Enter xác nhận  ·  Esc quay lại')
       lines.push(centerLine(footer, visibleLength(footer)))
@@ -842,8 +885,6 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
       const filtered = filterGridChoices(choices, query)
       const { columnWidth, columns, rows, pageSize, width } = gridLayout(filtered)
       const pad = centerPad(width)
-      const innerWidth = width - 4
-      const border = chalk.hex(palette.border)
       const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
       page = Math.max(0, Math.min(page, pageCount - 1))
       selected = Math.max(0, Math.min(selected, Math.max(0, filtered.length - 1)))
@@ -852,14 +893,14 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
       const selectedOnPage = selected - pageStart
 
       const lines: string[] = []
-      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
-      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
+      lines.push(topRow(width, pad))
+      lines.push(twoColumnRow(`  ${chalk.bold.white(message)}`, `${chalk.hex(palette.subtle)('esc')}  `, width, pad))
 
       const searchHint = query
         ? chalk.hex(palette.primary)(`Lọc: ${query}`)
         : chalk.hex(palette.subtle)('Gõ số tập để tìm...')
-      lines.push(pad + border('│  ') + padRight(searchHint, innerWidth - 2) + border(' │'))
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(boxRow(`  ${searchHint}`, width, pad))
+      lines.push(emptyRow(width, pad))
 
       for (let row = 0; row < rows; row++) {
         const cells: string[] = []
@@ -876,11 +917,11 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
         }
 
         const rowContent = cells.join(chalk.hex(palette.border)(' │ '))
-        lines.push(pad + border('│ ') + padRight(rowContent, innerWidth) + border(' │'))
+        lines.push(boxRow(`  ${rowContent}`, width, pad))
       }
 
-      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
-      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+      lines.push(emptyRow(width, pad))
+      lines.push(bottomRow(width, pad))
 
       const pageLabel = filtered.length > pageSize ? ` · Trang ${page + 1}/${pageCount}` : ''
       const footer = chalk.hex(palette.muted)(`↑↓←→ di chuyển · PgUp/PgDn trang · Enter chọn · Esc quay lại${pageLabel}`)

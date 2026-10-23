@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "better-cli": {
+      "source": "yogin16/better-cli",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "be97bc6e13ec60f2a10f098e8be13efdbb336b1a5e17709a9d3b3d52799d9211"
+    },
     "material-3": {
       "source": "hamen/material-3-skill",
       "sourceType": "github",
