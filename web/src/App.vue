@@ -385,6 +385,18 @@ async function playServer(server: VideoServer) {
   }
 }
 
+/** Episode picked from inside the player: load servers, keep the same server when possible, play. */
+async function handlePlayerSelectEpisode(ep: Episode) {
+  await selectEpisode(ep)
+  const preferred = currentServer.value
+    ? episodeServers.value.find((s) => s.name === currentServer.value?.name)
+    : undefined
+  const target = preferred || episodeServers.value[0]
+  if (target) {
+    await playServer(target)
+  }
+}
+
 async function quickPlay(anime: any) {
   await openAnimeDetail(anime)
   if (episodeServers.value.length > 0) {
@@ -472,7 +484,7 @@ onMounted(() => {
       <!-- Main Content Area -->
       <main class="flex-1 pb-20">
         <!-- Search Mode with Material 3 Skeleton Loading -->
-        <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+        <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 view-enter">
           <div class="flex items-center justify-between mb-6">
             <h2 class="text-2xl font-bold text-md-on-surface font-sans flex items-center gap-3">
               <span v-if="isLoadingSearch">Đang tìm kiếm anime...</span>
@@ -504,12 +516,13 @@ onMounted(() => {
           <!-- Real Results Grid -->
           <div
             v-else-if="searchResults.length > 0"
-            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal"
           >
             <AnimeCard
-              v-for="item in searchResults"
+              v-for="(item, i) in searchResults"
               :key="item.id"
               :anime="item"
+              :style="{ '--stagger-i': i }"
               @click="openAnimeDetail(item)"
               @play="quickPlay(item)"
             />
@@ -524,6 +537,7 @@ onMounted(() => {
         <!-- Favorites Tab Mode (Tủ phim AVS) -->
         <FavoritesView
           v-else-if="currentTab === 'favorites'"
+          class="view-enter"
           :auth-status="authStatus"
           @select-anime="(a) => openAnimeDetail({ id: a.id, title: a.title, source: currentProvider })"
           @open-login="showLoginModal = true"
@@ -532,6 +546,7 @@ onMounted(() => {
         <!-- History Tab Mode (Lịch sử xem AVS + Local) -->
         <HistoryView
           v-else-if="currentTab === 'history'"
+          class="view-enter"
           :auth-status="authStatus"
           @select-anime="(a) => openAnimeDetail({ id: a.id, title: a.title, source: currentProvider })"
           @resume-watch="handleResumeWatch"
@@ -539,7 +554,7 @@ onMounted(() => {
         />
 
         <!-- Trending Tab Mode -->
-        <section v-else-if="currentTab === 'trending'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+        <section v-else-if="currentTab === 'trending'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 view-enter">
           <div class="flex items-center justify-between mb-6">
             <h2 class="text-2xl font-bold text-md-on-surface font-sans">
               Anime Đang thịnh hành (Trang {{ trendingPage }})
@@ -552,11 +567,12 @@ onMounted(() => {
           </div>
 
           <!-- Card Grid -->
-          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal">
             <AnimeCard
-              v-for="item in filteredTrending"
+              v-for="(item, i) in filteredTrending"
               :key="item.id"
               :anime="item"
+              :style="{ '--stagger-i': i }"
               @click="openAnimeDetail(item)"
               @play="quickPlay(item)"
             />
@@ -601,7 +617,7 @@ onMounted(() => {
         </section>
 
         <!-- Latest Tab Mode -->
-        <section v-else-if="currentTab === 'latest'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+        <section v-else-if="currentTab === 'latest'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 view-enter">
           <div class="flex items-center justify-between mb-6">
             <h2 class="text-2xl font-bold text-md-on-surface font-sans">
               Anime Mới cập nhật (Trang {{ latestPage }})
@@ -614,11 +630,12 @@ onMounted(() => {
           </div>
 
           <!-- Card Grid -->
-          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal">
             <AnimeCard
-              v-for="item in filteredLatest"
+              v-for="(item, i) in filteredLatest"
               :key="item.id"
               :anime="item"
+              :style="{ '--stagger-i': i }"
               @click="openAnimeDetail(item)"
               @play="quickPlay(item)"
             />
@@ -665,6 +682,7 @@ onMounted(() => {
         <!-- Schedule Tab Mode (Lịch chiếu phim Anime) -->
         <ScheduleView
           v-else-if="currentTab === 'schedule'"
+          class="view-enter"
           :schedules="schedules"
           :is-loading="isLoadingSchedule"
           :current-provider="currentProvider"
@@ -673,7 +691,7 @@ onMounted(() => {
         />
 
         <!-- Genre Showcase Mode (Active when a genre tag is selected) -->
-        <section v-else-if="selectedGenre !== 'Tất cả'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+        <section v-else-if="selectedGenre !== 'Tất cả'" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 view-enter">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div class="space-y-1">
               <div class="flex items-center gap-2.5">
@@ -692,7 +710,7 @@ onMounted(() => {
             <!-- Clear filter action -->
             <button
               @click="clearGenreFilter"
-              class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-rose/20 hover:text-rose hover:border-rose/30 transition-all duration-200 cursor-pointer shadow-elevation-1 active:scale-95"
+              class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-md-surface-container-high border border-md-outline-variant/40 text-md-on-surface hover:bg-md-secondary-container hover:text-md-on-secondary-container hover:border-transparent transition-all duration-200 cursor-pointer shadow-elevation-1 active:scale-95"
             >
               <X class="w-3.5 h-3.5" />
               <span>Bỏ lọc</span>
@@ -714,12 +732,13 @@ onMounted(() => {
           <!-- Cards Grid -->
           <div
             v-else-if="genreAnimes.length > 0"
-            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal"
           >
             <AnimeCard
-              v-for="item in genreAnimes"
+              v-for="(item, i) in genreAnimes"
               :key="item.id"
               :anime="item"
+              :style="{ '--stagger-i': i }"
               @click="openAnimeDetail(item)"
               @play="quickPlay(item)"
             />
@@ -884,10 +903,13 @@ onMounted(() => {
       :stream="currentStream"
       :title="currentPlayingAnimeTitle"
       :episode-title="currentPlayingEpisodeTitle"
+      :episodes="animeEpisodes"
+      :current-episode="selectedEpisode"
       :servers="episodeServers"
       :current-server="currentServer"
       @close="currentStream = null"
       @switch-server="playServer"
+      @select-episode="handlePlayerSelectEpisode"
     />
 
     <!-- Login Modal (AnimeVietsub Auth) -->

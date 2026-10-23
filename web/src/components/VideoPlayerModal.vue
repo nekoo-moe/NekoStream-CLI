@@ -1,14 +1,27 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { X, ArrowLeft, Server, Monitor, AlertTriangle, ChevronDown } from 'lucide-vue-next'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import {
+  X,
+  ArrowLeft,
+  Server,
+  AlertTriangle,
+  ChevronDown,
+  ListVideo,
+  SkipBack,
+  SkipForward,
+  Play,
+  ExternalLink,
+} from 'lucide-vue-next'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
-import type { StreamInfo, VideoServer } from '../types/anime'
+import type { Episode, StreamInfo, VideoServer } from '../types/anime'
 
 const props = defineProps<{
   stream: StreamInfo | null
   title: string
   episodeTitle: string
+  episodes?: Episode[]
+  currentEpisode?: Episode | null
   servers?: VideoServer[]
   currentServer?: VideoServer | null
 }>()
@@ -16,11 +29,14 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'switchServer', server: VideoServer): void
+  (e: 'selectEpisode', episode: Episode): void
 }>()
 
 const artContainer = ref<HTMLDivElement | null>(null)
 let playerInstance: Artplayer | null = null
 const showServerMenu = ref(false)
+const showEpisodeDrawer = ref(false)
+const episodeListEl = ref<HTMLDivElement | null>(null)
 
 // Top Controls Auto-hiding Logic
 const isControlsVisible = ref(true)
@@ -73,6 +89,67 @@ const hdxServer = computed(() => {
   return props.servers?.find((s) => s.name.includes('HDX') || s.name.includes('HYDRAX') || s.name.includes('ABYSS'))
 })
 
+// ── Episode navigation ─────────────────────────────────────────────────────
+
+const episodeIndex = computed(() => {
+  if (!props.episodes || !props.currentEpisode) return -1
+  return props.episodes.findIndex((ep) => ep.id === props.currentEpisode!.id)
+})
+
+const hasPrev = computed(() => episodeIndex.value > 0)
+const hasNext = computed(() => props.episodes && episodeIndex.value >= 0 && episodeIndex.value < props.episodes.length - 1)
+
+const nextEpisode = computed(() => {
+  if (!props.episodes || !hasNext.value) return null
+  return props.episodes[episodeIndex.value + 1]
+})
+
+function goPrevEpisode() {
+  if (!hasPrev.value || !props.episodes) return
+  cancelAutoNext()
+  emit('selectEpisode', props.episodes[episodeIndex.value - 1])
+}
+
+function goNextEpisode() {
+  if (!nextEpisode.value) return
+  cancelAutoNext()
+  emit('selectEpisode', nextEpisode.value)
+}
+
+// ── Autoplay next episode countdown ────────────────────────────────────────
+
+const AUTO_NEXT_SECONDS = 10
+const autoNextCountdown = ref<number | null>(null)
+let autoNextTimer: ReturnType<typeof setInterval> | null = null
+
+function beginAutoNextCountdown() {
+  if (!nextEpisode.value) return
+  cancelAutoNext()
+  autoNextCountdown.value = AUTO_NEXT_SECONDS
+  autoNextTimer = setInterval(() => {
+    if (autoNextCountdown.value === null) {
+      cancelAutoNext()
+      return
+    }
+    autoNextCountdown.value -= 1
+    if (autoNextCountdown.value <= 0) {
+      const target = nextEpisode.value
+      cancelAutoNext()
+      if (target) emit('selectEpisode', target)
+    }
+  }, 1000)
+}
+
+function cancelAutoNext() {
+  if (autoNextTimer) {
+    clearInterval(autoNextTimer)
+    autoNextTimer = null
+  }
+  autoNextCountdown.value = null
+}
+
+// ── Player init ────────────────────────────────────────────────────────────
+
 function initPlayer() {
   if (!props.stream || !artContainer.value) return
 
@@ -121,20 +198,60 @@ function initPlayer() {
       },
     },
   })
+
+  playerInstance.on('ended', () => {
+    if (nextEpisode.value) beginAutoNextCountdown()
+  })
 }
 
-watch(() => props.stream, () => {
-  initPlayer()
+watch(
+  () => props.stream,
+  () => {
+    cancelAutoNext()
+    initPlayer()
+  }
+)
+
+watch(showEpisodeDrawer, async (open) => {
+  if (open) {
+    showControls()
+    await nextTick()
+    const active = episodeListEl.value?.querySelector('[data-active="true"]')
+    active?.scrollIntoView({ block: 'center' })
+  }
 })
+
+function handleKeyDown(e: KeyboardEvent) {
+  // Only when Artplayer has not already consumed the key.
+  if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+  if (e.key.toLowerCase() === 'n') {
+    goNextEpisode()
+  } else if (e.key.toLowerCase() === 'p') {
+    goPrevEpisode()
+  } else if (e.key.toLowerCase() === 'e') {
+    showEpisodeDrawer.value = !showEpisodeDrawer.value
+  }
+}
+
+function episodeLabel(ep: Episode): string {
+  return ep.title || `Tập ${ep.number}`
+}
+
+function openProviderTab() {
+  if (props.stream?.url) window.open(props.stream.url, '_blank', 'noopener')
+}
 
 onMounted(() => {
   initPlayer()
   showControls()
   window.addEventListener('mousemove', handleGlobalMouseMove)
+  window.addEventListener('keydown', handleKeyDown)
 })
 
 onUnmounted(() => {
   window.removeEventListener('mousemove', handleGlobalMouseMove)
+  window.removeEventListener('keydown', handleKeyDown)
+  cancelAutoNext()
   if (hideTimer) {
     clearTimeout(hideTimer)
     hideTimer = null
@@ -184,7 +301,7 @@ onUnmounted(() => {
           isControlsVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-6 pointer-events-none'
         ]"
       >
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-4 min-w-0">
           <button
             @click="emit('close')"
             class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
@@ -193,26 +310,65 @@ onUnmounted(() => {
             <ArrowLeft class="w-5 h-5" />
           </button>
 
-          <div class="space-y-0.5">
-            <h2 class="text-base sm:text-lg font-bold text-white font-sans drop-shadow-md">
+          <div class="space-y-0.5 min-w-0">
+            <h2 class="text-base sm:text-lg font-bold text-white font-sans drop-shadow-md truncate">
               {{ title }}
             </h2>
             <p class="text-xs sm:text-sm text-white/70 font-mono drop-shadow-sm flex items-center gap-2">
-              <span>{{ episodeTitle }}</span>
-              <span v-if="currentServer" class="px-2 py-0.5 rounded-full bg-white/10 text-white/90 text-[10px]">
+              <span class="truncate">{{ episodeTitle }}</span>
+              <span v-if="currentServer" class="px-2 py-0.5 rounded-full bg-white/10 text-white/90 text-[10px] shrink-0">
                 {{ currentServer.name }} [{{ currentServer.quality || '1080p' }}]
               </span>
             </p>
           </div>
         </div>
 
-        <!-- Right: Server Quick Switch + Close -->
-        <div class="flex items-center gap-3">
+        <!-- Right: Episode nav + Server switch + Episode list + Close -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Prev / Next episode (M3 icon buttons) -->
+          <div
+            v-if="episodes && episodes.length > 1"
+            class="flex items-center gap-1.5 px-1.5 py-1.5 rounded-full bg-white/10"
+          >
+            <button
+              :disabled="!hasPrev"
+              @click="goPrevEpisode"
+              class="w-8 h-8 rounded-full hover:bg-white/20 disabled:opacity-30 disabled:pointer-events-none text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              :title="hasPrev ? 'Tập trước (P)' : 'Đã là tập đầu'"
+            >
+              <SkipBack class="w-4 h-4" />
+            </button>
+            <span class="text-[11px] font-mono text-white/80 tabular-nums px-0.5">
+              {{ episodeIndex + 1 }}/{{ episodes.length }}
+            </span>
+            <button
+              :disabled="!hasNext"
+              @click="goNextEpisode"
+              class="w-8 h-8 rounded-full hover:bg-white/20 disabled:opacity-30 disabled:pointer-events-none text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              :title="hasNext ? 'Tập tiếp theo (N)' : 'Đã là tập cuối'"
+            >
+              <SkipForward class="w-4 h-4" />
+            </button>
+          </div>
+
+          <!-- Episode drawer toggle -->
+          <button
+            v-if="episodes && episodes.length > 0"
+            @click="showEpisodeDrawer = !showEpisodeDrawer"
+            :class="[
+              'w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer',
+              showEpisodeDrawer ? 'bg-md-primary text-md-on-primary' : 'bg-white/10 hover:bg-white/20 text-white'
+            ]"
+            title="Danh sách tập (E)"
+          >
+            <ListVideo class="w-5 h-5" />
+          </button>
+
           <!-- Server Selector (if multiple servers provided) -->
           <div v-if="servers && servers.length > 1" class="relative">
             <button
               @click.stop="showServerMenu = !showServerMenu"
-              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-mono font-semibold transition-colors cursor-pointer"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-mono font-semibold transition-colors cursor-pointer"
             >
               <Server class="w-3.5 h-3.5 text-md-primary" />
               <span>Đổi Server</span>
@@ -239,6 +395,16 @@ onUnmounted(() => {
               </button>
             </div>
           </div>
+
+          <!-- Open raw stream in new tab (escape hatch for stubborn iframe pages) -->
+          <button
+            v-if="stream.type === 'iframe'"
+            @click="openProviderTab"
+            class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            title="Mở tab gốc của server này"
+          >
+            <ExternalLink class="w-5 h-5" />
+          </button>
 
           <!-- Close Button -->
           <button
@@ -288,7 +454,123 @@ onUnmounted(() => {
             Đổi sang HDX
           </button>
         </div>
+
+        <!-- Autoplay Next Episode Countdown (Netflix style) -->
+        <Transition name="auto-next">
+          <div
+            v-if="autoNextCountdown !== null && nextEpisode"
+            class="absolute bottom-8 right-8 z-50 w-80 max-w-[90%] rounded-3xl bg-md-surface-container-high/95 border border-md-outline-variant/50 shadow-elevation-5 backdrop-blur-xl overflow-hidden"
+          >
+            <div class="px-5 pt-4 pb-3">
+              <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-md-on-surface-variant">
+                Tập tiếp theo sau {{ autoNextCountdown }}s
+              </p>
+              <p class="text-sm font-bold text-md-on-surface font-sans mt-1 line-clamp-1">
+                {{ episodeLabel(nextEpisode) }}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 px-3 pb-3">
+              <button
+                @click="nextEpisode && emit('selectEpisode', nextEpisode)"
+                class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-md-primary text-md-on-primary text-xs font-bold transition-transform hover:scale-[1.02] active:scale-95 cursor-pointer"
+              >
+                <Play class="w-3.5 h-3.5 fill-current" />
+                <span>Xem ngay</span>
+              </button>
+              <button
+                @click="cancelAutoNext"
+                class="px-4 py-2.5 rounded-full bg-md-surface-container-highest text-md-on-surface-variant hover:text-md-on-surface text-xs font-bold transition-colors cursor-pointer"
+              >
+                Hủy
+              </button>
+            </div>
+            <!-- Countdown progress bar -->
+            <div class="h-1 bg-md-surface-container-highest">
+              <div
+                class="h-full bg-md-primary transition-[width] duration-1000 ease-linear"
+                :style="{ width: `${(autoNextCountdown / 10) * 100}%` }"
+              />
+            </div>
+          </div>
+        </Transition>
       </div>
+
+      <!-- Episode Drawer (right side sheet, M3) -->
+      <Transition name="drawer">
+        <aside
+          v-if="showEpisodeDrawer && episodes"
+          class="absolute top-0 right-0 bottom-0 z-50 w-80 max-w-[85vw] bg-md-surface-container/95 backdrop-blur-2xl border-l border-md-outline-variant/40 flex flex-col shadow-elevation-5"
+          @mouseenter="onHeaderMouseEnter"
+        >
+          <div class="flex items-center justify-between px-5 py-4 border-b border-md-outline-variant/30">
+            <div>
+              <h3 class="text-sm font-bold text-md-on-surface font-sans">Danh sách tập</h3>
+              <p class="text-[11px] font-mono text-md-on-surface-variant mt-0.5">{{ episodes.length }} tập khả dụng</p>
+            </div>
+            <button
+              @click="showEpisodeDrawer = false"
+              class="w-8 h-8 rounded-full bg-md-surface-container-highest hover:bg-rose/20 hover:text-rose text-md-on-surface flex items-center justify-center transition-all cursor-pointer"
+              title="Đóng"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <div ref="episodeListEl" class="flex-1 overflow-y-auto p-2.5 space-y-1.5 custom-scrollbar">
+            <button
+              v-for="ep in episodes"
+              :key="ep.id"
+              :data-active="currentEpisode?.id === ep.id"
+              @click="emit('selectEpisode', ep)"
+              :class="[
+                'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-left transition-all duration-200 cursor-pointer border',
+                currentEpisode?.id === ep.id
+                  ? 'bg-md-primary text-md-on-primary border-md-primary shadow-elevation-2'
+                  : 'bg-md-surface-container-high/60 text-md-on-surface hover:bg-md-surface-container-highest border-transparent'
+              ]"
+            >
+              <span
+                :class="[
+                  'w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold shrink-0',
+                  currentEpisode?.id === ep.id
+                    ? 'bg-md-on-primary/20'
+                    : 'bg-md-surface-container-highest text-md-on-surface-variant'
+                ]"
+              >
+                {{ ep.number || '•' }}
+              </span>
+              <span class="text-xs sm:text-sm font-semibold line-clamp-1">{{ episodeLabel(ep) }}</span>
+            </button>
+          </div>
+        </aside>
+      </Transition>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Autoplay-next card: emphasized decelerate enter, accelerate exit */
+.auto-next-enter-active {
+  transition: all 0.4s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+.auto-next-leave-active {
+  transition: all 0.2s cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+.auto-next-enter-from,
+.auto-next-leave-to {
+  opacity: 0;
+  transform: translateY(24px) scale(0.96);
+}
+
+/* Side sheet: shared-axis X slide */
+.drawer-enter-active {
+  transition: all 0.35s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+.drawer-leave-active {
+  transition: all 0.2s cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+.drawer-enter-from,
+.drawer-leave-to {
+  transform: translateX(100%);
+}
+</style>

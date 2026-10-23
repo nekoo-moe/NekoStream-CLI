@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NekoStream CLI Player</title>
   <style>
+    :root {
+      /* NekoStream Material 3 dark tokens (matches the web app) */
+      --md-sys-color-surface-container-lowest: #0f0d13;
+      --md-sys-color-on-surface: #e6e0e9;
+      --md-sys-color-on-surface-variant: #cac4d0;
+      --md-sys-color-primary: #ff5c93;
+      --md-sys-color-on-primary: #380018;
+      --md-sys-color-outline-variant: #49454f;
+      --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+    }
     body, html {
       margin: 0;
       padding: 0;
@@ -12,7 +22,7 @@
       height: 100%;
       background-color: #000;
       overflow: hidden;
-      font-family: sans-serif;
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     #player-container {
       width: 100%;
@@ -120,32 +130,44 @@
       left: 0;
       width: 100%;
       height: 100%;
-      background: #000;
+      background: #0f0d13;
       z-index: 9997;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      transition: opacity 0.5s ease;
+      color: var(--md-sys-color-on-surface);
+      transition: opacity 0.5s var(--md-sys-motion-easing-emphasized-decelerate);
     }
     .spinner {
-      width: 40px;
-      height: 40px;
-      border: 4px solid rgba(255, 255, 255, 0.1);
-      border-top: 4px solid #E11D48;
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 92, 147, 0.18);
+      border-top: 4px solid var(--md-sys-color-primary);
       border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 20px;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 22px;
     }
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
     .loading-text {
-      font-size: 16px;
-      color: #aaa;
-      letter-spacing: 1px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+    .loading-text::after {
+      content: '';
+      animation: dots 1.4s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+      100% { content: ''; }
     }
   </style>
   <script src="./node_modules/hls.js/dist/hls.min.js"></script>
@@ -364,7 +386,7 @@
           playsInline: true,
           autoPlayback: true,
           airplay: true,
-          theme: '#ff0055',
+          theme: '#ff5c93',
           customType: {
             m3u8: function(video, url) {
               if (Hls.isSupported()) {
