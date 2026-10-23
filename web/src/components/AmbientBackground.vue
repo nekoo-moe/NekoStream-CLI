@@ -21,22 +21,15 @@ onUnmounted(() => {
 
 <template>
   <div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden bg-bg">
-    <!-- Aurora gradient blobs -->
+    <!-- Restrained ambient wash: two tonal blooms, barely there. Color stays
+         on components; the canvas stays quiet. -->
     <div
-      class="absolute -top-32 -left-32 w-[650px] h-[650px] rounded-full blur-[140px] opacity-20 bg-accent transition-transform duration-700 ease-out"
+      class="absolute -top-40 -left-24 w-[620px] h-[620px] rounded-full blur-[150px] opacity-[0.07] bg-accent transition-transform duration-700 ease-out"
       :style="{ transform: `translate3d(${pointerX * 0.8}px, ${pointerY * 0.8}px, 0)` }"
     />
     <div
-      class="absolute top-1/4 -right-32 w-[550px] h-[550px] rounded-full blur-[130px] opacity-15 bg-violet transition-transform duration-700 ease-out"
+      class="absolute bottom-0 right-0 w-[560px] h-[560px] rounded-full blur-[150px] opacity-[0.06] bg-violet transition-transform duration-700 ease-out"
       :style="{ transform: `translate3d(${pointerX * -0.6}px, ${pointerY * -0.6}px, 0)` }"
-    />
-    <div
-      class="absolute bottom-10 left-1/3 w-[500px] h-[500px] rounded-full blur-[120px] opacity-15 bg-orange transition-transform duration-700 ease-out"
-      :style="{ transform: `translate3d(${pointerX * 0.5}px, ${pointerY * 0.5}px, 0)` }"
-    />
-    <div
-      class="absolute top-2/3 right-1/4 w-[400px] h-[400px] rounded-full blur-[110px] opacity-10 bg-sky transition-transform duration-700 ease-out"
-      :style="{ transform: `translate3d(${pointerX * -0.4}px, ${pointerY * -0.4}px, 0)` }"
     />
   </div>
 </template>

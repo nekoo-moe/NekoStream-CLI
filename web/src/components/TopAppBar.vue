@@ -106,7 +106,7 @@ function clearSearch() {
           <span class="capitalize">{{ currentProvider }}</span>
           <span
             v-if="currentProvider === 'anime47' || currentProvider === 'animehay'"
-            class="w-2 h-2 rounded-full bg-rose animate-ping"
+            class="w-2 h-2 rounded-full bg-md-error animate-ping"
           />
           <span v-else class="w-2 h-2 rounded-full bg-mint" />
         </button>
@@ -130,7 +130,7 @@ function clearSearch() {
             <span>{{ p.name }}</span>
             <span
               v-if="p.isDeprecated"
-              class="px-2 py-0.5 rounded-full text-[9px] bg-rose/20 text-rose font-mono"
+              class="px-2 py-0.5 rounded-full text-[9px] bg-md-error/15 text-md-error font-mono"
             >
               Cảnh báo
             </span>
@@ -160,7 +160,7 @@ function clearSearch() {
           />
           <div
             v-else
-            class="w-5 h-5 rounded-full bg-gradient-to-tr from-rose to-orange flex items-center justify-center text-[10px] text-white font-bold"
+            class="w-5 h-5 rounded-full bg-md-secondary-container text-md-on-secondary-container flex items-center justify-center text-[10px] font-bold"
           >
             {{ (authStatus.userDisplayName || 'U')[0].toUpperCase() }}
           </div>
@@ -172,7 +172,7 @@ function clearSearch() {
         <button
           v-else
           @click="emit('openLogin')"
-          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-rose/20 to-orange/20 border border-rose/40 hover:border-rose text-xs font-mono font-bold text-rose hover:text-white hover:bg-gradient-to-r hover:from-rose hover:to-orange transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-secondary-container text-md-on-secondary-container border border-transparent hover:bg-md-primary hover:text-md-on-primary text-xs font-semibold transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
         >
           <LogIn class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Đăng nhập AVS</span>
@@ -198,7 +198,7 @@ function clearSearch() {
             @click="emit('selectTab', 'favorites'); showUserMenu = false"
             class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
           >
-            <Bookmark class="w-4 h-4 text-amber-400" />
+            <Bookmark class="w-4 h-4 text-md-on-surface-variant" />
             <span>Tủ phim của tôi</span>
           </button>
 
@@ -206,7 +206,7 @@ function clearSearch() {
             @click="emit('selectTab', 'history'); showUserMenu = false"
             class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
           >
-            <Clock class="w-4 h-4 text-rose" />
+            <Clock class="w-4 h-4 text-md-on-surface-variant" />
             <span>Lịch sử xem AVS</span>
           </button>
 
@@ -237,9 +237,9 @@ function clearSearch() {
       <button
         v-if="customSelectedGenreItem"
         @click="emit('selectGenre', customSelectedGenreItem.name)"
-        class="group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95 bg-gradient-to-r from-md-primary-container/90 to-md-secondary-container/90 text-md-on-primary-container border-md-primary/50 shadow-elevation-1 font-bold"
+        class="group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95 bg-md-secondary-container text-md-on-secondary-container border-transparent font-bold"
       >
-        <Check class="w-3.5 h-3.5 text-md-on-primary-container stroke-[2.5] shrink-0" />
+        <Check class="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
         <span>{{ customSelectedGenreItem.name }}</span>
       </button>
 
@@ -251,14 +251,14 @@ function clearSearch() {
         :class="[
           'group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95',
           selectedGenre === genre.name
-            ? 'bg-gradient-to-r from-md-primary-container/90 to-md-secondary-container/90 text-md-on-primary-container border-md-primary/50 shadow-elevation-1 font-bold'
+            ? 'bg-md-secondary-container text-md-on-secondary-container border-transparent font-bold'
             : 'bg-md-surface-container/70 hover:bg-md-surface-container-high text-md-on-surface-variant hover:text-md-on-surface border-md-outline-variant/30 hover:border-md-outline/60 font-medium'
         ]"
       >
         <!-- Leading Icon: MD3 Checkmark when selected, Category Icon when unselected -->
         <Check
           v-if="selectedGenre === genre.name"
-          class="w-3.5 h-3.5 text-md-on-primary-container stroke-[2.5] shrink-0"
+          class="w-3.5 h-3.5 stroke-[2.5] shrink-0"
         />
         <component
           :is="genre.icon"
@@ -285,7 +285,7 @@ function clearSearch() {
       <button
         v-if="selectedGenre !== 'Tất cả'"
         @click="emit('selectGenre', 'Tất cả')"
-        class="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[11px] font-mono font-bold bg-rose/10 hover:bg-rose/20 text-rose border border-rose/30 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+        class="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[11px] font-bold bg-md-secondary-container text-md-on-secondary-container border border-transparent hover:bg-md-primary hover:text-md-on-primary transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
         title="Bỏ lọc thể loại, trở về tất cả"
       >
         <X class="w-3.5 h-3.5" />

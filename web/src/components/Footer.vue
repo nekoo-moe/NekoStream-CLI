@@ -17,11 +17,11 @@ function scrollToTop() {
         <!-- Brand & Description -->
         <div class="md:col-span-2 space-y-4">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-md-primary via-md-secondary to-orange flex items-center justify-center shadow-elevation-2">
-              <Film class="w-5 h-5 text-md-on-primary" />
+            <div class="w-10 h-10 rounded-2xl bg-md-primary text-md-on-primary flex items-center justify-center shadow-elevation-1">
+              <Film class="w-5 h-5" />
             </div>
             <div>
-              <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-md-primary via-rose to-md-tertiary bg-clip-text text-transparent font-sans">
+              <span class="text-xl font-extrabold tracking-tight text-md-on-surface font-sans">
                 NekoStream
               </span>
               <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-md-primary-container text-md-on-primary-container border border-md-primary/30">

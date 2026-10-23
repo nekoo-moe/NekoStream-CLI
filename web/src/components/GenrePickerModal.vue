@@ -87,7 +87,7 @@ onUnmounted(() => {
 
         <button
           @click="emit('close')"
-          class="w-8 h-8 rounded-full bg-md-surface-container-highest hover:bg-rose/20 hover:text-rose text-md-on-surface flex items-center justify-center transition-all cursor-pointer"
+          class="w-8 h-8 rounded-full bg-md-surface-container-highest hover:bg-md-on-surface/10 text-md-on-surface flex items-center justify-center transition-all cursor-pointer"
           title="Đóng (ESC)"
         >
           <X class="w-4 h-4" />
@@ -141,7 +141,7 @@ onUnmounted(() => {
             :class="[
               'group p-3 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex items-center justify-between active:scale-95 select-none',
               selectedGenre === genre.name
-                ? 'bg-gradient-to-r from-md-primary-container/90 to-md-secondary-container/90 text-md-on-primary-container border-md-primary shadow-elevation-1'
+                ? 'bg-md-secondary-container text-md-on-secondary-container border-md-secondary'
                 : 'bg-md-surface-container-high/70 hover:bg-md-surface-container-highest text-md-on-surface border-md-outline-variant/30 hover:border-md-primary/40'
             ]"
           >

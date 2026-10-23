@@ -12,7 +12,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div v-if="items && items.length > 0" class="my-8 max-w-7xl mx-auto px-4 sm:px-8">
+  <div v-if="items && items.length > 0" v-reveal class="my-8 max-w-7xl mx-auto px-4 sm:px-8">
     <!-- Header -->
     <div class="flex items-center gap-2.5 mb-4">
       <div class="p-1.5 rounded-lg bg-md-primary/15 text-md-primary">
@@ -26,8 +26,9 @@ const emit = defineEmits<{
     <!-- 16:9 Landscape Cards Track (Emby / Stremio style) -->
     <div class="flex gap-4 sm:gap-6 overflow-x-auto py-2 no-scrollbar" style="scrollbar-width: none;">
       <div
-        v-for="item in items"
+        v-for="(item, idx) in items"
         :key="item.animeId + item.episodeId"
+        :style="{ '--stagger-i': idx }"
         @click="emit('play', item)"
         class="flex-none w-[260px] sm:w-[300px] cursor-pointer rounded-2xl bg-md-surface-container border border-md-outline-variant/30 overflow-hidden hover:border-md-primary/60 transition-all duration-300 hover:scale-[1.02] hover:shadow-elevation-3 group"
       >
@@ -52,11 +53,6 @@ const emit = defineEmits<{
             >
               <Play class="w-4 h-4 fill-current ml-0.5" />
             </button>
-          </div>
-
-          <!-- Progress Bar at bottom of card -->
-          <div class="w-full h-1.5 rounded-full bg-md-surface-container-highest overflow-hidden">
-            <div class="h-full bg-md-primary rounded-full w-3/5" />
           </div>
         </div>
       </div>

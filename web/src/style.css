@@ -46,6 +46,28 @@
   --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
   --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short: 200ms;
+  --md-sys-motion-duration-medium: 350ms;
+  --md-sys-motion-duration-long: 500ms;
+
+  /* MD3 Typescale (dark readable defaults, Be Vietnam Pro) */
+  --md-sys-typescale-display-large-font: 'Be Vietnam Pro', sans-serif;
+  --md-sys-typescale-display-large-size: 3.5625rem;
+  --md-sys-typescale-display-large-weight: 700;
+  --md-sys-typescale-headline-medium-size: 1.75rem;
+  --md-sys-typescale-headline-medium-weight: 700;
+  --md-sys-typescale-title-large-size: 1.375rem;
+  --md-sys-typescale-title-large-weight: 700;
+  --md-sys-typescale-title-medium-size: 1rem;
+  --md-sys-typescale-title-medium-weight: 600;
+  --md-sys-typescale-body-large-size: 1rem;
+  --md-sys-typescale-body-large-weight: 400;
+  --md-sys-typescale-body-medium-size: 0.875rem;
+  --md-sys-typescale-body-medium-weight: 400;
+  --md-sys-typescale-label-large-size: 0.875rem;
+  --md-sys-typescale-label-large-weight: 600;
+  --md-sys-typescale-label-small-size: 0.75rem;
+  --md-sys-typescale-label-small-weight: 600;
 
   /* Gradients */
   --g-accent: linear-gradient(135deg, #ff5c93 0%, #8a5cff 50%, #ff9a5c 100%);
@@ -147,4 +169,95 @@ body {
   );
   background-size: 200% 100%;
   animation: md3-shimmer 1.8s infinite ease-in-out;
+}
+
+/* ── MD3 Motion: view transitions & staggered reveals ─────────────────── */
+
+@keyframes md3-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes md3-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes md3-scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Utility classes referenced across components. They were previously used
+   but never defined — modals and overlays appeared with no motion at all. */
+.animate-fade-in {
+  animation: md3-fade-in 0.3s var(--md-sys-motion-easing-emphasized-decelerate) both;
+}
+
+.animate-scale-up {
+  animation: md3-scale-up 0.42s var(--md-sys-motion-easing-emphasized-decelerate) both;
+}
+
+/* Page-level enter: emphasized decelerate (MD3 enter transitions) */
+.view-enter {
+  animation: md3-fade-slide-up 0.4s var(--md-sys-motion-easing-emphasized-decelerate) both;
+}
+
+/* Staggered card reveal: children cascade in with a small delay each */
+.stagger-reveal > * {
+  animation: md3-fade-slide-up 0.45s var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 12) * 40ms);
+}
+
+/* Scroll reveal (v-reveal directive): hidden until first intersection */
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(26px);
+}
+
+.reveal-hidden.revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s var(--md-sys-motion-easing-emphasized-decelerate),
+    transform 0.5s var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter,
+  .stagger-reveal > *,
+  .animate-fade-in,
+  .animate-scale-up,
+  .skeleton-shimmer {
+    animation: none;
+  }
+  .reveal-hidden {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── MD3 focus indication ─────────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }

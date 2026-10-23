@@ -23,9 +23,9 @@ const emit = defineEmits<{
     <div class="flex flex-col items-center gap-6">
       <div
         @click="emit('selectTab', 'home')"
-        class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-md-primary via-md-secondary to-orange flex items-center justify-center cursor-pointer shadow-elevation-2 transition-transform duration-200 hover:scale-105 active:scale-95"
+        class="w-12 h-12 rounded-2xl bg-md-primary text-md-on-primary flex items-center justify-center cursor-pointer shadow-elevation-1 transition-transform duration-200 hover:scale-105 active:scale-95"
       >
-        <Film class="w-6 h-6 text-md-on-primary" />
+        <Film class="w-6 h-6" />
       </div>
 
       <!-- Navigation Destinations -->
@@ -212,7 +212,7 @@ const emit = defineEmits<{
           <span>{{ p.name }}</span>
           <span
             v-if="p.isDeprecated"
-            class="px-1.5 py-0.5 rounded-full text-[9px] bg-rose/20 text-rose font-mono"
+            class="px-1.5 py-0.5 rounded-full text-[9px] bg-md-error/15 text-md-error font-mono"
           >
             Cảnh báo
           </span>

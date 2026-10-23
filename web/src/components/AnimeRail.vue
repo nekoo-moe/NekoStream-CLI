@@ -29,7 +29,7 @@ function scrollRight() {
 </script>
 
 <template>
-  <section v-if="items && items.length > 0" class="my-8 sm:my-12 relative group/rail">
+  <section v-if="items && items.length > 0" v-reveal class="my-8 sm:my-12 relative group/rail">
     <!-- Rail Title Header -->
     <div class="max-w-7xl mx-auto px-4 sm:px-8 mb-4 flex items-end justify-between">
       <div>
@@ -64,6 +64,7 @@ function scrollRight() {
           :anime="item"
           :is-rail="true"
           :rank="showRank ? idx + 1 : undefined"
+          :style="{ '--stagger-i': idx }"
           @click="emit('click', item)"
           @play="emit('play', item)"
         />

@@ -88,21 +88,13 @@ async function handleCookieLogin() {
     <div
       class="relative w-full max-w-md rounded-[28px] bg-md-surface-container-high border border-md-outline-variant/30 p-6 sm:p-8 shadow-elevation-4 overflow-hidden flex flex-col gap-6 animate-scale-up"
     >
-      <!-- Background Ambient Glow -->
-      <div
-        class="absolute -top-24 -right-24 w-48 h-48 bg-rose/20 rounded-full blur-3xl pointer-events-none"
-      />
-      <div
-        class="absolute -bottom-24 -left-24 w-48 h-48 bg-md-primary/20 rounded-full blur-3xl pointer-events-none"
-      />
-
       <!-- Header: Logo, Title & Close -->
       <div class="relative flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div
-            class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose via-orange to-amber-500 flex items-center justify-center shadow-elevation-2"
+            class="w-12 h-12 rounded-2xl bg-md-secondary-container text-md-on-secondary-container flex items-center justify-center"
           >
-            <LogIn class="w-6 h-6 text-white" />
+            <LogIn class="w-6 h-6" />
           </div>
           <div>
             <h2 class="text-lg font-bold text-md-on-surface font-sans">
@@ -166,7 +158,7 @@ async function handleCookieLogin() {
         <button
           @click="handleBrowserLogin"
           :disabled="isLoading"
-          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose to-orange hover:from-rose/90 hover:to-orange/90 text-white font-bold text-sm shadow-elevation-2 flex items-center justify-center gap-2.5 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99]"
+          class="w-full py-3.5 rounded-2xl bg-md-primary hover:bg-md-primary/90 text-md-on-primary font-bold text-sm shadow-elevation-1 flex items-center justify-center gap-2.5 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99]"
         >
           <Loader2 v-if="isLoading" class="w-4 h-4 animate-spin" />
           <Globe v-else class="w-4 h-4" />
@@ -210,7 +202,7 @@ async function handleCookieLogin() {
       <!-- Status Alerts -->
       <div
         v-if="errorMessage"
-        class="p-3 rounded-xl bg-rose/15 border border-rose/30 text-rose text-xs flex items-center gap-2"
+        class="p-3 rounded-xl bg-md-error-container text-md-on-error-container text-xs flex items-center gap-2"
       >
         <AlertCircle class="w-4 h-4 shrink-0" />
         <span>{{ errorMessage }}</span>

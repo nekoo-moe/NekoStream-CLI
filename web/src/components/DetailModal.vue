@@ -85,7 +85,7 @@ onUnmounted(() => {
   >
     <div
       @click.stop
-      class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto transition-transform duration-300 max-h-[92vh] overflow-y-auto custom-scrollbar"
+      class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto transition-transform duration-300 max-h-[92vh] overflow-y-auto custom-scrollbar animate-scale-up"
     >
       <!-- Sticky Top Navigation Strip -->
       <div class="sticky top-0 z-40 px-5 sm:px-6 py-3.5 flex items-center justify-between bg-md-surface-container/90 backdrop-blur-xl border-b border-md-outline-variant/30">
@@ -101,7 +101,7 @@ onUnmounted(() => {
         <!-- Close Icon Button -->
         <button
           @click="emit('close')"
-          class="w-9 h-9 rounded-full bg-md-surface-container-highest hover:bg-rose/20 hover:text-rose text-md-on-surface flex items-center justify-center transition-all duration-200 cursor-pointer"
+          class="w-9 h-9 rounded-full bg-md-surface-container-highest hover:bg-md-on-surface/10 text-md-on-surface flex items-center justify-center transition-all duration-200 cursor-pointer"
           title="Đóng (ESC)"
         >
           <X class="w-4 h-4" />

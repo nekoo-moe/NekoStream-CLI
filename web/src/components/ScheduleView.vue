@@ -827,7 +827,7 @@ const currentDayAnimes = computed<AnimeSearchResult[]>(() => {
           :class="[
             'px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-sans font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 shrink-0 border select-none',
             selectedDay === d.key
-              ? 'bg-gradient-to-r from-md-primary to-rose text-md-on-primary border-transparent shadow-elevation-2 scale-105'
+              ? 'bg-md-primary text-md-on-primary border-transparent shadow-elevation-1'
               : 'bg-md-surface-container hover:bg-md-surface-container-high text-md-on-surface border-md-outline-variant/30 hover:border-md-outline'
           ]"
         >

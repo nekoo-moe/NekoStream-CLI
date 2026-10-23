@@ -240,10 +240,10 @@ onUnmounted(() => {
 
           <!-- CTAs: Material 3 Filled Button + Outlined Button -->
           <div class="flex items-center gap-3.5 pt-2">
-            <!-- Play Now (Filled Button) -->
+            <!-- Play Now (M3 Filled Button) -->
             <button
               @click="onPlayClick"
-              class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-md-primary via-rose to-orange text-md-on-primary font-bold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 shadow-elevation-3 cursor-pointer"
+              class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-md-primary text-md-on-primary font-bold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 shadow-elevation-2 cursor-pointer"
             >
               <Play class="w-5 h-5 fill-current" />
               <span>Xem ngay</span>
@@ -305,18 +305,36 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* Slide text cascade: each line enters on its own beat (MD3 emphasized decel). */
 .hero-content-enter-active {
-  transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: none;
 }
+.hero-content-enter-active > * {
+  transition:
+    opacity 0.55s cubic-bezier(0.05, 0.7, 0.1, 1),
+    transform 0.55s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+.hero-content-enter-active > *:nth-child(1) { transition-delay: 0ms; }
+.hero-content-enter-active > *:nth-child(2) { transition-delay: 70ms; }
+.hero-content-enter-active > *:nth-child(3) { transition-delay: 140ms; }
+.hero-content-enter-active > *:nth-child(4) { transition-delay: 210ms; }
 .hero-content-leave-active {
-  transition: all 0.3s cubic-bezier(0.7, 0, 0.84, 0);
+  transition: all 0.25s cubic-bezier(0.3, 0, 0.8, 0.15);
 }
-.hero-content-enter-from {
+.hero-content-enter-from > * {
   opacity: 0;
-  transform: translateY(22px);
+  transform: translateY(26px);
 }
+.hero-content-enter-from > *:nth-child(2) { transform: translateY(34px); }
 .hero-content-leave-to {
   opacity: 0;
   transform: translateY(-12px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-content-enter-active > *,
+  .hero-content-leave-active {
+    transition: opacity 0.2s ease;
+    transform: none;
+  }
 }
 </style>

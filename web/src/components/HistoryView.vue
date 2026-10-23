@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import {
   Clock,
   Play,
   RotateCcw,
-  Loader2,
   LogIn,
-  Info,
   ChevronLeft,
   ChevronRight,
   History,
-  Trash2
+  Info,
 } from 'lucide-vue-next'
 import { fetchHistory } from '../lib/api'
 import type { UserFavoriteItem, HistoryItem, AuthStatus } from '../types/anime'
@@ -75,23 +73,19 @@ function onResumeClick(item: any) {
 </script>
 
 <template>
-  <div class="w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-col gap-8 animate-fade-in">
-    <!-- Header Banner (matching Image 2) -->
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-col gap-6">
+    <!-- Header -->
+    <div class="flex flex-col gap-5">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="space-y-1">
-          <h1 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-md-on-surface font-sans flex flex-wrap items-center gap-2">
-            <span>LỊCH SỬ XEM CỦA</span>
-            <span class="text-rose font-bold">{{ authStatus?.userDisplayName || 'BẠN' }}</span>
-            <span class="text-md-on-surface-variant font-normal">- BẠN ĐÃ XEM</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-rose/20 text-rose font-mono font-black text-lg">
+          <div class="flex items-center gap-3">
+            <h1 class="text-2xl font-bold text-md-on-surface tracking-tight font-sans">Lịch sử xem</h1>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-md-secondary-container text-md-on-secondary-container">
               {{ totalCount || historyItems.length }}
             </span>
-            <span>ANIME GẦN ĐÂY</span>
-          </h1>
-          <p class="text-xs text-md-on-surface-variant font-mono flex items-center gap-2">
-            <span v-if="authStatus?.username" class="text-md-primary font-bold">{{ authStatus.username.startsWith('@') ? authStatus.username : '@' + authStatus.username }} •</span>
-            <span>{{ isAvs ? 'Lịch sử xem đồng bộ trực tiếp từ tài khoản AnimeVietsub' : 'Lịch sử xem trên thiết bị của bạn' }}</span>
+          </div>
+          <p class="text-sm text-md-on-surface-variant">
+            {{ isAvs ? 'Đồng bộ từ tài khoản AnimeVietsub' : 'Lịch sử xem trên thiết bị này' }}
           </p>
         </div>
 
@@ -99,7 +93,7 @@ function onResumeClick(item: any) {
         <button
           @click="loadHistory"
           :disabled="isLoading"
-          class="px-3.5 py-2 rounded-xl bg-md-surface-container border border-md-outline-variant/30 text-xs font-mono font-semibold text-md-on-surface-variant hover:text-md-on-surface flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          class="px-3.5 py-2 rounded-full bg-md-surface-container border border-md-outline-variant/30 text-xs font-semibold text-md-on-surface-variant hover:text-md-on-surface hover:bg-md-surface-container-high flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           title="Làm mới"
         >
           <RotateCcw :class="['w-3.5 h-3.5', isLoading ? 'animate-spin' : '']" />
@@ -107,92 +101,91 @@ function onResumeClick(item: any) {
         </button>
       </div>
 
-      <!-- Info Notice (matching Image 2: "LƯU Ý: Lịch sử xem lưu trên tài khoản của bạn") -->
-      <div
-        :class="[
-          'p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs',
-          isAvs
-            ? 'bg-rose/10 border-rose/30 text-rose-200'
-            : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-        ]"
-      >
-        <div class="flex items-center gap-2.5">
-          <Info class="w-4 h-4 shrink-0 text-rose" v-if="isAvs" />
-          <Info class="w-4 h-4 shrink-0 text-amber-400" v-else />
-          <span>
-            <strong class="font-bold">LƯU Ý:</strong>
-            {{ isAvs ? 'Lịch sử xem lưu trực tiếp trên tài khoản AnimeVietsub của bạn.' : 'Đăng nhập tài khoản AnimeVietsub để lưu lịch sử xem vĩnh viễn trên server.' }}
+      <!-- Storage notice: one quiet tonal banner for both modes -->
+      <div class="p-3.5 sm:p-4 rounded-2xl bg-md-secondary-container/60 text-md-on-secondary-container flex items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <component :is="isAvs ? Clock : Info" class="w-4 h-4 shrink-0" />
+          <span class="truncate">
+            {{ isAvs ? 'Lịch sử xem lưu trực tiếp trên tài khoản AnimeVietsub.' : 'Đăng nhập để đồng bộ lịch sử xem lên tài khoản AnimeVietsub.' }}
           </span>
         </div>
 
         <button
           v-if="!authStatus?.loggedIn"
           @click="emit('openLogin')"
-          class="px-3 py-1 rounded-xl bg-amber-500 text-black font-bold font-mono text-[11px] hover:scale-105 active:scale-95 transition-transform shrink-0 cursor-pointer"
+          class="px-3 py-1.5 rounded-full bg-md-secondary-container hover:bg-md-primary hover:text-md-on-primary font-semibold text-[11px] transition-colors shrink-0 cursor-pointer"
         >
-          Đăng nhập ngay
+          Đăng nhập
         </button>
       </div>
 
-      <!-- Section Title (matching Image 2: "Hôm nay / Gần đây") -->
-      <div class="flex items-center gap-2 pt-2 border-b border-md-outline-variant/20 pb-2">
-        <Clock class="w-4 h-4 text-rose" />
-        <h2 class="text-sm font-bold font-sans text-md-on-surface">
+      <!-- Section Title -->
+      <div class="flex items-center gap-2 border-b border-md-outline-variant/20 pb-3">
+        <History class="w-4 h-4 text-md-on-surface-variant" />
+        <h2 class="text-sm font-semibold text-md-on-surface font-sans">
           {{ isAvs ? 'Hôm nay & Gần đây' : 'Danh sách đã xem' }}
         </h2>
       </div>
     </div>
 
-    <!-- Loading State -->
-    <div v-if="isLoading" class="w-full py-20 flex flex-col items-center justify-center gap-3">
-      <Loader2 class="w-8 h-8 animate-spin text-rose" />
-      <span class="text-xs font-mono text-md-on-surface-variant">Đang tải lịch sử xem...</span>
+    <!-- Loading: skeleton grid -->
+    <div v-if="isLoading" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+      <div
+        v-for="i in 10"
+        :key="i"
+        class="w-full aspect-[2/3] rounded-2xl skeleton-shimmer border border-md-outline-variant/20"
+      />
     </div>
 
     <!-- Empty State -->
     <div
       v-else-if="historyItems.length === 0"
-      class="w-full py-16 text-center text-sm text-md-on-surface-variant font-mono bg-md-surface-container/50 rounded-2xl"
+      class="w-full py-16 flex flex-col items-center gap-3 text-center"
     >
-      Chưa có anime nào trong lịch sử xem
+      <div class="w-14 h-14 rounded-full bg-md-surface-container flex items-center justify-center text-md-on-surface-variant">
+        <History class="w-6 h-6" />
+      </div>
+      <p class="text-sm text-md-on-surface-variant">Chưa có anime nào trong lịch sử xem.</p>
     </div>
 
-    <!-- Anime Grid (matching Image 2) -->
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+    <!-- Anime Grid -->
+    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 stagger-reveal">
       <div
-        v-for="item in (historyItems as any[])"
+        v-for="(item, i) in (historyItems as any[])"
         :key="item.animeId"
+        :style="{ '--stagger-i': i }"
         class="group relative flex flex-col rounded-2xl bg-md-surface-container overflow-hidden border border-md-outline-variant/30 hover:border-md-primary/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-elevation-3"
       >
-        <!-- Poster Image Container -->
+        <!-- Poster -->
         <div
           @click="onCardClick(item)"
           class="relative aspect-[2/3] w-full overflow-hidden bg-md-surface-container-high cursor-pointer"
         >
           <img
-            :src="item.thumbnail || 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop&q=60'"
+            v-if="item.thumbnail"
+            :src="item.thumbnail"
             :alt="item.title || item.animeTitle"
             loading="lazy"
             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
 
-          <!-- Episode Badge (e.g. TẬP 03, HOÀN TẤT) -->
+          <!-- Episode / status badge: neutral tonal -->
           <div
             v-if="item.status || item.episodeTitle"
-            class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-rose text-white text-[10px] font-mono font-extrabold uppercase shadow-elevation-2 tracking-wider"
+            class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-md-surface-container-highest/95 text-md-on-surface text-[10px] font-mono font-bold uppercase shadow-elevation-1 tracking-wider"
           >
             {{ item.status || item.episodeTitle }}
           </div>
 
-          <!-- Play Overlay Icon -->
-          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <div class="w-12 h-12 rounded-full bg-rose text-white flex items-center justify-center shadow-elevation-2 transform scale-75 group-hover:scale-100 transition-transform">
+          <!-- Hover play affordance -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <div class="w-12 h-12 rounded-full bg-md-primary text-md-on-primary flex items-center justify-center shadow-elevation-2 transform scale-75 group-hover:scale-100 transition-transform">
               <Play class="w-5 h-5 fill-current ml-0.5" />
             </div>
           </div>
         </div>
 
-        <!-- Content & Action (matching Image 2) -->
+        <!-- Content & action -->
         <div class="p-3 flex flex-col gap-2 flex-1 justify-between">
           <div @click="onCardClick(item)" class="cursor-pointer">
             <h3
@@ -202,17 +195,16 @@ function onResumeClick(item: any) {
               {{ item.title || item.animeTitle }}
             </h3>
 
-            <!-- Watched Time Info (matching Image 2: "đã xem 7 phút trước") -->
             <div class="flex items-center gap-1.5 text-[11px] font-mono text-md-on-surface-variant/80 pt-1">
-              <Clock class="w-3 h-3 text-md-on-surface-variant/60 shrink-0" />
+              <Clock class="w-3 h-3 shrink-0 opacity-70" />
               <span class="line-clamp-1">{{ item.watchedTime || (item.timestamp ? new Date(item.timestamp).toLocaleDateString('vi-VN') : 'Gần đây') }}</span>
             </div>
           </div>
 
-          <!-- Resume Action Button (matching Image 2: "▶ Xem tiếp Tập XX") -->
+          <!-- Resume: tonal button, fills with primary on hover -->
           <button
             @click="onResumeClick(item)"
-            class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-rose to-orange hover:from-rose/90 hover:to-orange/90 text-white font-bold font-mono text-xs shadow-elevation-1 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            class="w-full py-2 px-3 rounded-xl bg-md-secondary-container text-md-on-secondary-container hover:bg-md-primary hover:text-md-on-primary font-semibold text-xs flex items-center justify-center gap-1.5 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
           >
             <Play class="w-3 h-3 fill-current shrink-0" />
             <span class="line-clamp-1">Xem tiếp {{ item.episodeTitle || 'Tập 01' }}</span>
@@ -226,7 +218,7 @@ function onResumeClick(item: any) {
       <button
         @click="currentPage--; loadHistory()"
         :disabled="currentPage <= 1 || isLoading"
-        class="px-3 py-2 rounded-xl bg-md-surface-container border border-md-outline-variant/30 text-xs font-mono text-md-on-surface disabled:opacity-40 cursor-pointer"
+        class="px-3 py-2 rounded-full bg-md-surface-container border border-md-outline-variant/30 text-xs text-md-on-surface hover:bg-md-surface-container-high disabled:opacity-40 cursor-pointer transition-colors"
       >
         <ChevronLeft class="w-4 h-4" />
       </button>
@@ -238,11 +230,10 @@ function onResumeClick(item: any) {
       <button
         @click="currentPage++; loadHistory()"
         :disabled="currentPage >= totalPages || isLoading"
-        class="px-3 py-2 rounded-xl bg-md-surface-container border border-md-outline-variant/30 text-xs font-mono text-md-on-surface disabled:opacity-40 cursor-pointer"
+        class="px-3 py-2 rounded-full bg-md-surface-container border border-md-outline-variant/30 text-xs text-md-on-surface hover:bg-md-surface-container-high disabled:opacity-40 cursor-pointer transition-colors"
       >
         <ChevronRight class="w-4 h-4" />
       </button>
     </div>
   </div>
 </template>
-
