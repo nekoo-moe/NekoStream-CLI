@@ -96,7 +96,8 @@ async function selectServer(
           : chalk.gray(`[${entry.quality || 'Auto'}] (${entry.type || 'stream'})`)
 
       return {
-        title: `${chalk.bold(`${index + 1}.`)} ${entry.name} ${detail}`,
+        title: `${index + 1}. ${entry.name}`,
+        description: detail,
         value: entry,
       }
     }),
@@ -242,9 +243,10 @@ export async function showAnimeList(
       choices: list.map((anime, index) => {
         const meta = singleLine(anime.status || anime.year?.toString() || '')
         return {
-          title: `${chalk.bold(String(index + 1).padStart(2))}. ${singleLine(anime.title)}${
-            meta ? chalk.gray(` - ${meta}`) : ''
-          }`,
+          title: `${String(index + 1).padStart(2)}. ${singleLine(anime.title)}`,
+          description: meta,
+
+
           value: anime.id,
         }
       }),

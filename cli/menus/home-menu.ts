@@ -10,7 +10,7 @@ import {
   type HomeListAction,
   type ProviderId,
 } from '../../provider-types'
-import { clearScreen, printBanner, printEmpty, printStatusStrip } from '../../ui'
+import { clearScreen, printEmpty, printLogo, printStatusBadge } from '../../ui'
 import { loadSettings } from '../../storage'
 import { clearDiscordPresence, setBrowsingPresence } from '../../discord'
 import { debugTrace } from '../../logger'
@@ -61,7 +61,7 @@ function accountChoices(provider: ProviderId, status: ProviderAuthStatus): Promp
 
   if (!status.loggedIn) {
     const label = provider === 'anime47' ? 'Đăng nhập Anime47' : 'Đăng nhập AnimeVietsub'
-    return [{ title: chalk.green(label), value: 'login' }]
+    return [{ title: label, value: 'login', description: 'Đăng nhập tài khoản provider' }]
   }
 
   const listActions: HomeListAction[] =
@@ -76,7 +76,7 @@ function accountChoices(provider: ProviderId, status: ProviderAuthStatus): Promp
         : HOME_LIST_TITLES[action],
       value: action as HomeAction,
     })),
-    { title: chalk.yellow('Đăng xuất'), value: 'logout' },
+    { title: 'Đăng xuất', value: 'logout', description: 'Đăng xuất khỏi provider' },
   ]
 }
 
@@ -85,33 +85,33 @@ function homeChoices(provider: ProviderId, status: ProviderAuthStatus): PromptCh
 
   return [
     { separator: 'KHÁM PHÁ' },
-    { title: 'Tìm anime', value: 'search', description: 'Tìm theo tên phim' },
+    { title: 'Tìm anime', value: 'search', description: 'Tìm kiếm theo tên phim' },
     { title: 'Đang thịnh hành', value: 'trending', description: 'Danh sách nổi bật từ provider' },
     { title: 'Mới cập nhật', value: 'latest', description: 'Các tập/phim vừa được cập nhật' },
     { separator: `TÀI KHOẢN : ${username.toUpperCase()}` },
     ...accountChoices(provider, status),
     { separator: 'HỆ THỐNG' },
-    { title: chalk.magenta('🖥️  Mở ứng dụng Desktop (Native App)'), value: 'open_desktop', description: 'Xem phim trên cửa sổ ứng dụng Desktop' },
-    { title: chalk.cyan('🌐 Mở giao diện Web (Trình duyệt)'), value: 'open_web', description: 'Xem phim trên giao diện web trực quan' },
-    { title: 'Tiếp tục xem (Lịch sử Local)', value: 'history' },
-    { title: 'Cài đặt hệ thống', value: 'settings' },
-    { title: 'Đổi Provider', value: 'change_provider' },
-    { title: chalk.red('Thoát ứng dụng'), value: 'exit' },
+    { title: 'Mở ứng dụng Desktop', value: 'open_desktop', description: 'Cửa sổ xem phim Native App' },
+    { title: 'Mở giao diện Web', value: 'open_web', description: 'Xem phim trên trình duyệt Web' },
+    { title: 'Tiếp tục xem', value: 'history', description: 'Lịch sử xem phim Local' },
+    { title: 'Cài đặt hệ thống', value: 'settings', description: 'Tùy chỉnh hệ thống & domain' },
+    { title: 'Đổi Provider', value: 'change_provider', description: 'Chuyển nguồn phim khác' },
+    { title: 'Thoát ứng dụng', value: 'exit' },
   ]
 }
 
 function renderHome(provider: ProviderId, status: ProviderAuthStatus): void {
   clearScreen()
+  printLogo()
 
-  const usernameDisplay = status.loggedIn
-    ? chalk.green(`${status.userDisplayName || 'Đã đăng nhập'} (${status.cookieCount || 0} cookies)`)
-    : chalk.red('Chưa đăng nhập')
+  const statusBadge = status.loggedIn
+    ? `${chalk.hex('#10b981')('● ')}${chalk.hex('#cbd5e1')(status.userDisplayName || 'MEMBER')} ${chalk.hex('#64748b')(`(${status.cookieCount || 0} cookies)`)}`
+    : `${chalk.hex('#f43f5e')('○ ')}${chalk.hex('#64748b')('Chưa đăng nhập')}`
 
-  printBanner(`Provider: ${provider.toUpperCase()}`, 'Trang chủ')
-  printStatusStrip([
-    { label: 'Tài khoản', value: usernameDisplay },
-    { label: 'Provider', value: chalk.green(provider) },
-  ])
+  const providerBadge = `${chalk.hex('#38bdf8')(provider)}`
+  const infoLine = `${statusBadge}  ${chalk.hex('#475569')('·')}  ${chalk.hex('#94a3b8')('Provider: ')}${providerBadge}`
+
+  printStatusBadge(infoLine)
   debugTrace('home rendered', { provider, loggedIn: status.loggedIn })
 }
 

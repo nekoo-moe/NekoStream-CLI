@@ -49,6 +49,32 @@ export function terminalWidth(max = 92, min = 56): number {
   return Math.max(min, Math.min(max, width - 4))
 }
 
+export function contentWidth(max = 74, min = 54): number {
+  const width = process.stdout.columns || 80
+  return Math.max(min, Math.min(max, width - 4))
+}
+
+export function centerMargin(width: number): number {
+  const columns = process.stdout.columns || 80
+  return Math.max(0, Math.floor((columns - width) / 2))
+}
+
+export function centerPad(width: number): string {
+  return ' '.repeat(centerMargin(width))
+}
+
+export function centerLine(text: string, width?: number): string {
+  const targetWidth = width ?? visibleLength(text)
+  return `${centerPad(targetWidth)}${text}`
+}
+
+export function padBoth(left: string, right: string, width: number): string {
+  const leftLen = visibleLength(left)
+  const rightLen = visibleLength(right)
+  const spaces = Math.max(1, width - leftLen - rightLen)
+  return `${left}${' '.repeat(spaces)}${right}`
+}
+
 export function padRight(value: string, width: number): string {
   const length = visibleLength(value)
   if (length >= width) return value

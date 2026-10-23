@@ -1,11 +1,23 @@
-import { confirm, input, search, select, Separator } from '@inquirer/prompts'
 import chalk from 'chalk'
 import readline from 'readline'
-import { glyphs, uiText } from './cli/theme'
-import { padRight, terminalWidth, truncate, visibleLength } from './cli/text'
+import { palette } from './cli/theme'
+import {
+  centerLine,
+  centerPad,
+  contentWidth,
+  padBoth,
+  padRight,
+  truncate,
+  visibleLength
+} from './cli/text'
 import { isDebugModeEnabled } from './logger'
 
-export { Separator }
+export class Separator {
+  readonly separator: string
+  constructor(separator = '') {
+    this.separator = separator
+  }
+}
 
 export type PromptChoice<T = unknown> = {
   title?: string
@@ -88,15 +100,8 @@ function normalizeMessage(message: string): string {
     .trim()
 }
 
-function formatSeparator(label: string, leadingBreak = true): string {
-  const width = terminalWidth(64, 42)
-  const text = ` ${label.trim().toUpperCase()} `
-  const fill = '─'.repeat(Math.max(0, width - visibleLength(text) - 2))
-  return `${leadingBreak ? '\n' : ''}${uiText.section(text)}${uiText.border(fill)}`
-}
-
-function promptMessage(message: string): string {
-  return `${uiText.title(message)} ${uiText.subtle('(Esc quay lại)')}`
+function normalized(value: string): string {
+  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
 function clearPromptLines(renderedLines: number): boolean {
@@ -107,35 +112,657 @@ function clearPromptLines(renderedLines: number): boolean {
   return true
 }
 
-function mapChoices(choices: PromptChoice[], includeBack: boolean) {
-  const hasBackChoice = choices.some((choice) => {
-    const value = String(choice.value ?? '').toLowerCase()
-    const title = String(choice.title ?? '').toLowerCase()
-    return value === 'back' || value === '__back__' || title.includes('quay lại') || title.includes('back')
-  })
+interface Item<Value> {
+  isSeparator: boolean
+  title: string
+  value?: Value
+  description?: string
+}
 
-  const mapped = choices.map((choice) => {
-    if (choice.separator) {
-      return new Separator(formatSeparator(choice.separator))
+function prepareItems<Value>(
+  choices: PromptChoice<Value>[],
+  includeBack: boolean
+): Item<Value>[] {
+  const items: Item<Value>[] = []
+  let hasBack = false
+
+  for (const c of choices) {
+    if (c.separator) {
+      items.push({ isSeparator: true, title: c.separator })
+      continue
     }
-
-    return {
-      name: choice.title || String(choice.value ?? ''),
-      value: choice.value,
-      description: choice.description
+    const val = String(c.value ?? '').toLowerCase()
+    const tit = String(c.title ?? '').toLowerCase()
+    if (val === 'back' || val === '__back__' || tit.includes('quay lại')) {
+      hasBack = true
     }
-  })
+    items.push({
+      isSeparator: false,
+      title: c.title || String(c.value ?? ''),
+      value: c.value,
+      description: c.description
+    })
+  }
 
-  if (includeBack && !hasBackChoice) {
-    mapped.push({
-      name: uiText.muted(`${glyphs.back} Quay lại`),
+  if (includeBack && !hasBack) {
+    items.push({
+      isSeparator: false,
+      title: 'Quay lại',
       value: GOBACK_SENTINEL as any,
       description: 'Trở về màn hình trước'
     })
   }
 
-  return mapped
+  return items
 }
+
+// ── Select Card ─────────────────────────────────────────────────────────────
+
+async function selectCard<Value>(
+  options: SelectPromptOptions<any, Value>,
+  signal: AbortSignal
+): Promise<Value | undefined> {
+  const includeBack = shouldOfferBack(options.message || '', options.allowBack)
+  const items = prepareItems(options.choices || [], includeBack)
+  const message = normalizeMessage(options.message || 'Chọn')
+  const pageSize = options.pageSize || 12
+
+  let query = ''
+  let selected = 0
+  let renderedLines = 0
+
+  function getFilteredSelectables(): { item: Item<Value>; originalIndex: number }[] {
+    const term = normalized(query.trim())
+    const result: { item: Item<Value>; originalIndex: number }[] = []
+    items.forEach((item, index) => {
+      if (item.isSeparator) return
+      if (!term) {
+        result.push({ item, originalIndex: index })
+        return
+      }
+      const haystack = normalized(`${item.title} ${item.description || ''}`)
+      if (haystack.includes(term)) {
+        result.push({ item, originalIndex: index })
+      }
+    })
+    return result
+  }
+
+  return await new Promise((resolve) => {
+    const cleanup = () => {
+      process.stdin.off('keypress', onKeypress)
+      signal.removeEventListener('abort', onAbort)
+      process.stdout.write('\x1B[?25h')
+    }
+
+    const done = (val: Value | undefined) => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(val === (GOBACK_SENTINEL as any) ? undefined : val)
+    }
+
+    const onAbort = () => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(undefined)
+    }
+
+    const render = () => {
+      clearPromptLines(renderedLines)
+
+      const filtered = getFilteredSelectables()
+      if (selected >= filtered.length) {
+        selected = Math.max(0, filtered.length - 1)
+      }
+
+      const width = contentWidth(74, 54)
+      const pad = centerPad(width)
+      const innerWidth = width - 4
+      const border = chalk.hex(palette.border)
+
+      const lines: string[] = []
+
+      // Top border
+      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
+
+      // Header row
+      const titleText = chalk.bold.white(message)
+      const rightHint = query
+        ? chalk.hex(palette.primary)(`Lọc: ${query}`)
+        : chalk.hex(palette.subtle)('esc')
+      lines.push(pad + border('│ ') + padBoth(titleText, rightHint, innerWidth) + border(' │'))
+
+      // Spacing
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+
+      if (filtered.length === 0) {
+        const noRes = chalk.hex(palette.muted)('  Không tìm thấy mục nào phù hợp')
+        lines.push(pad + border('│ ') + padRight(noRes, innerWidth) + border(' │'))
+      } else {
+        const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+        const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
+        const pageStart = currentPage * pageSize
+        const pageItems = filtered.slice(pageStart, pageStart + pageSize)
+
+        if (!query.trim()) {
+          const firstOrig = pageItems[0]?.originalIndex ?? 0
+          const lastOrig = pageItems[pageItems.length - 1]?.originalIndex ?? items.length - 1
+
+          let prevSep: Item<Value> | null = null
+          for (let i = 0; i < firstOrig; i++) {
+            if (items[i].isSeparator) prevSep = items[i]
+          }
+
+          if (prevSep) {
+            const sepText = chalk.bold.hex(palette.muted)(prevSep.title.toUpperCase())
+            lines.push(pad + border('│  ') + padRight(sepText, innerWidth - 2) + border(' │'))
+          }
+
+          for (let i = firstOrig; i <= lastOrig; i++) {
+            const it = items[i]
+            if (it.isSeparator) {
+              const sepLine = chalk.bold.hex(palette.muted)(it.title.toUpperCase())
+              lines.push(pad + border('│  ') + padRight(sepLine, innerWidth - 2) + border(' │'))
+              continue
+            }
+
+            const isCurrent = filtered[selected]?.originalIndex === i
+            if (isCurrent) {
+              const left = `  ${chalk.hex(palette.primary)('▌ ')}${chalk.bold.white(it.title)}`
+              const right = it.description
+                ? `${chalk.hex(palette.muted)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+                : ''
+              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+            } else {
+              const left = `    ${chalk.hex(palette.text)(it.title)}`
+              const right = it.description
+                ? `${chalk.hex(palette.subtle)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+                : ''
+              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+            }
+          }
+        } else {
+          for (let i = 0; i < pageItems.length; i++) {
+            const entry = pageItems[i]
+            const isCurrent = pageStart + i === selected
+            if (isCurrent) {
+              const left = `  ${chalk.hex(palette.primary)('▌ ')}${chalk.bold.white(entry.item.title)}`
+              const right = entry.item.description
+                ? `${chalk.hex(palette.muted)(truncate(entry.item.description, Math.floor(innerWidth * 0.42)))}  `
+                : ''
+              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+            } else {
+              const left = `    ${chalk.hex(palette.text)(entry.item.title)}`
+              const right = entry.item.description
+                ? `${chalk.hex(palette.subtle)(truncate(entry.item.description, Math.floor(innerWidth * 0.42)))}  `
+                : ''
+              lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+            }
+          }
+        }
+
+        if (pageCount > 1) {
+          lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+          const pageInfo = chalk.hex(palette.subtle)(`  Trang ${currentPage + 1}/${pageCount}`)
+          lines.push(pad + border('│') + padRight(pageInfo, width - 2) + border('│'))
+        }
+      }
+
+      // Spacing & Bottom border
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+
+      // Footer
+      const footerHint = chalk.hex(palette.muted)('↑↓ di chuyển  ·  Enter chọn  ·  Esc quay lại')
+      lines.push(centerLine(footerHint, visibleLength(footerHint)))
+
+      process.stdout.write(`${lines.join('\n')}\n`)
+      renderedLines = lines.length
+    }
+
+    const onKeypress = (_str: string, key: any) => {
+      const filtered = getFilteredSelectables()
+
+      if (key?.name === 'escape') {
+        done(undefined)
+        return
+      }
+
+      if (key?.name === 'backspace') {
+        if (query.length > 0) {
+          query = query.slice(0, -1)
+          selected = 0
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'return' || key?.name === 'enter') {
+        if (filtered[selected]) {
+          done(filtered[selected].item.value)
+        } else {
+          done(undefined)
+        }
+        return
+      }
+
+      if (key?.name === 'up') {
+        if (filtered.length > 0) {
+          selected = (selected - 1 + filtered.length) % filtered.length
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'down') {
+        if (filtered.length > 0) {
+          selected = (selected + 1) % filtered.length
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'pageup') {
+        if (filtered.length > 0) {
+          selected = Math.max(0, selected - pageSize)
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'pagedown') {
+        if (filtered.length > 0) {
+          selected = Math.min(filtered.length - 1, selected + pageSize)
+          render()
+        }
+        return
+      }
+
+      if (_str && _str >= ' ' && !key?.ctrl && !key?.meta && key?.name !== 'return') {
+        query += _str
+        selected = 0
+        render()
+        return
+      }
+    }
+
+    signal.addEventListener('abort', onAbort)
+    process.stdin.on('keypress', onKeypress)
+    process.stdout.write('\x1B[?25l')
+    render()
+  })
+}
+
+// ── Search Card ─────────────────────────────────────────────────────────────
+
+async function searchCard<Value>(
+  options: SearchPromptOptions<any, Value>,
+  signal: AbortSignal
+): Promise<Value | undefined> {
+  const includeBack = shouldOfferBack(options.message || '', options.allowBack)
+  const items = prepareItems(options.choices || [], includeBack).filter((it) => !it.isSeparator)
+  const message = normalizeMessage(options.message || 'Tìm kiếm')
+  const pageSize = options.pageSize || 12
+
+  let query = ''
+  let selected = 0
+  let renderedLines = 0
+
+  function getFiltered(): Item<Value>[] {
+    const term = normalized(query.trim())
+    if (!term) return items
+    return items.filter((it, index) => {
+      const haystack = normalized(`${index + 1} ${it.title} ${it.description || ''}`)
+      return haystack.includes(term)
+    })
+  }
+
+  return await new Promise((resolve) => {
+    const cleanup = () => {
+      process.stdin.off('keypress', onKeypress)
+      signal.removeEventListener('abort', onAbort)
+      process.stdout.write('\x1B[?25h')
+    }
+
+    const done = (val: Value | undefined) => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(val === (GOBACK_SENTINEL as any) ? undefined : val)
+    }
+
+    const onAbort = () => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(undefined)
+    }
+
+    const render = () => {
+      clearPromptLines(renderedLines)
+
+      const filtered = getFiltered()
+      if (selected >= filtered.length) {
+        selected = Math.max(0, filtered.length - 1)
+      }
+
+      const width = contentWidth(74, 54)
+      const pad = centerPad(width)
+      const innerWidth = width - 4
+      const border = chalk.hex(palette.border)
+
+      const lines: string[] = []
+      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
+      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
+
+      // Search input line
+      const searchPlaceholder = query ? '' : chalk.hex(palette.subtle)('Gõ để tìm kiếm...')
+      const searchLine = `  ${chalk.hex(palette.primary)('Search: ')}${chalk.bold.white(query)}${searchPlaceholder}`
+      lines.push(pad + border('│') + padRight(searchLine, width - 2) + border('│'))
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+
+      if (filtered.length === 0) {
+        const noRes = chalk.hex(palette.muted)('  Không tìm thấy kết quả phù hợp')
+        lines.push(pad + border('│ ') + padRight(noRes, innerWidth) + border(' │'))
+      } else {
+        const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+        const currentPage = Math.max(0, Math.min(pageCount - 1, Math.floor(selected / pageSize)))
+        const pageStart = currentPage * pageSize
+        const pageItems = filtered.slice(pageStart, pageStart + pageSize)
+
+        for (let i = 0; i < pageItems.length; i++) {
+          const it = pageItems[i]
+          const isCurrent = pageStart + i === selected
+          if (isCurrent) {
+            const left = `  ${chalk.hex(palette.primary)('▌ ')}${chalk.bold.white(it.title)}`
+            const right = it.description
+              ? `${chalk.hex(palette.muted)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+              : ''
+            lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+          } else {
+            const left = `    ${chalk.hex(palette.text)(it.title)}`
+            const right = it.description
+              ? `${chalk.hex(palette.subtle)(truncate(it.description, Math.floor(innerWidth * 0.42)))}  `
+              : ''
+            lines.push(pad + border('│') + padBoth(left, right, width - 2) + border('│'))
+          }
+        }
+
+        if (pageCount > 1) {
+          lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+          const pageInfo = chalk.hex(palette.subtle)(`  Trang ${currentPage + 1}/${pageCount}`)
+          lines.push(pad + border('│') + padRight(pageInfo, width - 2) + border('│'))
+        }
+      }
+
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+
+      const footer = chalk.hex(palette.muted)('↑↓ di chuyển  ·  Enter chọn  ·  Esc quay lại')
+      lines.push(centerLine(footer, visibleLength(footer)))
+
+      process.stdout.write(`${lines.join('\n')}\n`)
+      renderedLines = lines.length
+    }
+
+    const onKeypress = (_str: string, key: any) => {
+      const filtered = getFiltered()
+
+      if (key?.name === 'escape') {
+        done(undefined)
+        return
+      }
+
+      if (key?.name === 'backspace') {
+        if (query.length > 0) {
+          query = query.slice(0, -1)
+          selected = 0
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'return' || key?.name === 'enter') {
+        if (filtered[selected]) {
+          done(filtered[selected].value)
+        } else {
+          done(undefined)
+        }
+        return
+      }
+
+      if (key?.name === 'up') {
+        if (filtered.length > 0) {
+          selected = (selected - 1 + filtered.length) % filtered.length
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'down') {
+        if (filtered.length > 0) {
+          selected = (selected + 1) % filtered.length
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'pageup') {
+        if (filtered.length > 0) {
+          selected = Math.max(0, selected - pageSize)
+          render()
+        }
+        return
+      }
+
+      if (key?.name === 'pagedown') {
+        if (filtered.length > 0) {
+          selected = Math.min(filtered.length - 1, selected + pageSize)
+          render()
+        }
+        return
+      }
+
+      if (_str && _str >= ' ' && !key?.ctrl && !key?.meta && key?.name !== 'return') {
+        query += _str
+        selected = 0
+        render()
+      }
+    }
+
+    signal.addEventListener('abort', onAbort)
+    process.stdin.on('keypress', onKeypress)
+    process.stdout.write('\x1B[?25l')
+    render()
+  })
+}
+
+// ── Text Input Card ─────────────────────────────────────────────────────────
+
+async function inputCard(
+  options: TextPromptOptions<any>,
+  signal: AbortSignal
+): Promise<string | undefined> {
+  const message = normalizeMessage(options.message || 'Nhập')
+  let value = options.initial || ''
+  let renderedLines = 0
+
+  return await new Promise((resolve) => {
+    const cleanup = () => {
+      process.stdin.off('keypress', onKeypress)
+      signal.removeEventListener('abort', onAbort)
+      process.stdout.write('\x1B[?25h')
+    }
+
+    const done = (val: string | undefined) => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(val)
+    }
+
+    const onAbort = () => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(undefined)
+    }
+
+    const render = () => {
+      clearPromptLines(renderedLines)
+
+      const width = contentWidth(74, 54)
+      const pad = centerPad(width)
+      const innerWidth = width - 4
+      const border = chalk.hex(palette.border)
+
+      const lines: string[] = []
+      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
+      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+
+      const cursorChar = chalk.hex(palette.primary)('█')
+      const inputLine = `  ${chalk.hex(palette.primary)('› ')}${chalk.bold.white(value)}${cursorChar}`
+      lines.push(pad + border('│') + padRight(inputLine, width - 2) + border('│'))
+
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+
+      const footer = chalk.hex(palette.muted)('Enter xác nhận  ·  Esc quay lại')
+      lines.push(centerLine(footer, visibleLength(footer)))
+
+      process.stdout.write(`${lines.join('\n')}\n`)
+      renderedLines = lines.length
+    }
+
+    const onKeypress = (_str: string, key: any) => {
+      if (key?.name === 'escape') {
+        done(undefined)
+        return
+      }
+
+      if (key?.name === 'return' || key?.name === 'enter') {
+        done(value)
+        return
+      }
+
+      if (key?.name === 'backspace') {
+        if (value.length > 0) {
+          value = value.slice(0, -1)
+          render()
+        }
+        return
+      }
+
+      if (_str && _str >= ' ' && !key?.ctrl && !key?.meta && key?.name !== 'return') {
+        value += _str
+        render()
+      }
+    }
+
+    signal.addEventListener('abort', onAbort)
+    process.stdin.on('keypress', onKeypress)
+    process.stdout.write('\x1B[?25l')
+    render()
+  })
+}
+
+// ── Confirm Card ────────────────────────────────────────────────────────────
+
+async function confirmCard(
+  options: ConfirmPromptOptions<any>,
+  signal: AbortSignal
+): Promise<boolean | undefined> {
+  const message = normalizeMessage(options.message || 'Xác nhận?')
+  let confirmed = options.initial ?? false
+  let renderedLines = 0
+
+  return await new Promise((resolve) => {
+    const cleanup = () => {
+      process.stdin.off('keypress', onKeypress)
+      signal.removeEventListener('abort', onAbort)
+      process.stdout.write('\x1B[?25h')
+    }
+
+    const done = (val: boolean | undefined) => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(val)
+    }
+
+    const onAbort = () => {
+      cleanup()
+      clearPromptLines(renderedLines)
+      resolve(undefined)
+    }
+
+    const render = () => {
+      clearPromptLines(renderedLines)
+
+      const width = contentWidth(74, 54)
+      const pad = centerPad(width)
+      const innerWidth = width - 4
+      const border = chalk.hex(palette.border)
+
+      const lines: string[] = []
+      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
+      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+
+      const yesPill = confirmed
+        ? chalk.hex(palette.primary).bold('▌ Có (Yes)')
+        : chalk.hex(palette.muted)('  Có (Yes)')
+      const noPill = !confirmed
+        ? chalk.hex(palette.primary).bold('▌ Không (No)')
+        : chalk.hex(palette.muted)('  Không (No)')
+
+      const optLine = `    ${yesPill}        ${noPill}`
+      lines.push(pad + border('│') + padRight(optLine, width - 2) + border('│'))
+
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+
+      const footer = chalk.hex(palette.muted)('←→ chọn  ·  Enter xác nhận  ·  Esc quay lại')
+      lines.push(centerLine(footer, visibleLength(footer)))
+
+      process.stdout.write(`${lines.join('\n')}\n`)
+      renderedLines = lines.length
+    }
+
+    const onKeypress = (_str: string, key: any) => {
+      if (key?.name === 'escape') {
+        done(undefined)
+        return
+      }
+
+      if (key?.name === 'return' || key?.name === 'enter') {
+        done(confirmed)
+        return
+      }
+
+      if (key?.name === 'left' || key?.name === 'right') {
+        confirmed = !confirmed
+        render()
+        return
+      }
+
+      if (_str?.toLowerCase() === 'y') {
+        confirmed = true
+        render()
+        return
+      }
+
+      if (_str?.toLowerCase() === 'n') {
+        confirmed = false
+        render()
+        return
+      }
+    }
+
+    signal.addEventListener('abort', onAbort)
+    process.stdin.on('keypress', onKeypress)
+    process.stdout.write('\x1B[?25l')
+    render()
+  })
+}
+
+// ── Select Grid ─────────────────────────────────────────────────────────────
 
 function getGridChoices(choices: PromptChoice[]): GridChoice[] {
   return choices
@@ -146,19 +773,15 @@ function getGridChoices(choices: PromptChoice[]): GridChoice[] {
     }))
 }
 
-function normalized(value: string): string {
-  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-}
-
 function gridLayout(choices: GridChoice[]) {
-  const width = terminalWidth(96, 58)
+  const width = contentWidth(78, 56)
   const longest = choices.reduce((max, choice) => Math.max(max, visibleLength(choice.name)), 0)
-  const columnWidth = Math.max(14, Math.min(28, longest + 2))
-  const columns = Math.max(1, Math.min(6, Math.floor(width / (columnWidth + 3)), choices.length))
-  const maxRows = Math.max(6, Math.min(12, (process.stdout.rows || 30) - 12))
+  const columnWidth = Math.max(14, Math.min(24, longest + 2))
+  const columns = Math.max(1, Math.min(5, Math.floor(width / (columnWidth + 3)), choices.length))
+  const maxRows = Math.max(5, Math.min(10, (process.stdout.rows || 30) - 14))
   const rows = Math.max(1, Math.min(maxRows, Math.ceil(choices.length / columns)))
   const pageSize = columns * rows
-  return { columnWidth, columns, rows, pageSize }
+  return { columnWidth, columns, rows, pageSize, width }
 }
 
 function filterGridChoices(choices: GridChoice[], query: string): GridChoice[] {
@@ -192,49 +815,9 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
   let page = 0
   let query = ''
   let renderedLines = 0
-  const message = normalizeMessage(options.message || 'Chọn')
+  const message = normalizeMessage(options.message || 'Chọn tập phim')
 
-  const render = () => {
-    clearPromptLines(renderedLines)
-
-    const filtered = filterGridChoices(choices, query)
-    const { columnWidth, columns, rows, pageSize } = gridLayout(filtered)
-    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
-    page = Math.max(0, Math.min(page, pageCount - 1))
-    selected = Math.max(0, Math.min(selected, Math.max(0, filtered.length - 1)))
-    const pageStart = page * pageSize
-    const pageChoices = filtered.slice(pageStart, pageStart + pageSize)
-    const selectedOnPage = selected - pageStart
-
-    const lines: string[] = [
-      `${uiText.focus('?')} ${promptMessage(message)}`,
-      `${uiText.label('Search')} ${uiText.value(query || '')}${uiText.subtle(query ? '' : 'Gõ số tập/tên để lọc')}`,
-      formatSeparator('DANH SÁCH TẬP', false)
-    ]
-
-    for (let row = 0; row < rows; row++) {
-      const cells: string[] = []
-
-      for (let col = 0; col < columns; col++) {
-        const index = col * rows + row
-        if (index >= pageChoices.length) continue
-
-        const prefix = index === selectedOnPage ? uiText.focus(glyphs.pointer) : ' '
-        const label = truncate(pageChoices[index].name, columnWidth - 2)
-        const cell = `${prefix} ${index === selectedOnPage ? uiText.focus(label) : uiText.value(label)}`
-        cells.push(padRight(cell, columnWidth))
-      }
-
-      lines.push(cells.join(uiText.border(` ${glyphs.vertical} `)))
-    }
-
-    const pageLabel = filtered.length > pageSize ? ` · Trang ${page + 1}/${pageCount}` : ''
-    lines.push(chalk.gray(`↑↓←→ di chuyển · PgUp/PgDn trang · Enter chọn · Esc quay lại${pageLabel}`))
-    process.stdout.write(`${lines.join('\n')}\n`)
-    renderedLines = lines.length
-  }
-
-  return await new Promise((resolve, reject) => {
+  return await new Promise((resolve) => {
     const cleanup = () => {
       process.stdin.off('keypress', onKeypress)
       signal.removeEventListener('abort', onAbort)
@@ -249,7 +832,62 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
 
     const onAbort = () => {
       cleanup()
-      reject(new Error('ESC_PRESSED'))
+      clearPromptLines(renderedLines)
+      resolve(undefined)
+    }
+
+    const render = () => {
+      clearPromptLines(renderedLines)
+
+      const filtered = filterGridChoices(choices, query)
+      const { columnWidth, columns, rows, pageSize, width } = gridLayout(filtered)
+      const pad = centerPad(width)
+      const innerWidth = width - 4
+      const border = chalk.hex(palette.border)
+      const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+      page = Math.max(0, Math.min(page, pageCount - 1))
+      selected = Math.max(0, Math.min(selected, Math.max(0, filtered.length - 1)))
+      const pageStart = page * pageSize
+      const pageChoices = filtered.slice(pageStart, pageStart + pageSize)
+      const selectedOnPage = selected - pageStart
+
+      const lines: string[] = []
+      lines.push(pad + border(`╭${'─'.repeat(width - 2)}╮`))
+      lines.push(pad + border('│ ') + padBoth(chalk.bold.white(message), chalk.hex(palette.subtle)('esc'), innerWidth) + border(' │'))
+
+      const searchHint = query
+        ? chalk.hex(palette.primary)(`Lọc: ${query}`)
+        : chalk.hex(palette.subtle)('Gõ số tập để tìm...')
+      lines.push(pad + border('│  ') + padRight(searchHint, innerWidth - 2) + border(' │'))
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+
+      for (let row = 0; row < rows; row++) {
+        const cells: string[] = []
+
+        for (let col = 0; col < columns; col++) {
+          const index = col * rows + row
+          if (index >= pageChoices.length) continue
+
+          const isCur = index === selectedOnPage
+          const prefix = isCur ? chalk.hex(palette.primary)('▌ ') : '  '
+          const label = truncate(pageChoices[index].name, columnWidth - 2)
+          const cell = `${prefix}${isCur ? chalk.bold.white(label) : chalk.hex(palette.text)(label)}`
+          cells.push(padRight(cell, columnWidth))
+        }
+
+        const rowContent = cells.join(chalk.hex(palette.border)(' │ '))
+        lines.push(pad + border('│ ') + padRight(rowContent, innerWidth) + border(' │'))
+      }
+
+      lines.push(pad + border(`│${' '.repeat(width - 2)}│`))
+      lines.push(pad + border(`╰${'─'.repeat(width - 2)}╯`))
+
+      const pageLabel = filtered.length > pageSize ? ` · Trang ${page + 1}/${pageCount}` : ''
+      const footer = chalk.hex(palette.muted)(`↑↓←→ di chuyển · PgUp/PgDn trang · Enter chọn · Esc quay lại${pageLabel}`)
+      lines.push(centerLine(footer, visibleLength(footer)))
+
+      process.stdout.write(`${lines.join('\n')}\n`)
+      renderedLines = lines.length
     }
 
     const onKeypress = (_str: string, key: any) => {
@@ -322,6 +960,8 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
   })
 }
 
+// ── Exported Prompts Facade ─────────────────────────────────────────────────
+
 export default async function prompts<Name extends string, Value = any>(
   options: PromptOptions<Name, Value>
 ): Promise<PromptResult<Name, Value>> {
@@ -331,112 +971,36 @@ export default async function prompts<Name extends string, Value = any>(
     readline.emitKeypressEvents(process.stdin)
   }
 
-  const onKeypress = (_str: string, key: any) => {
-    if (key?.name === 'escape') {
-      ac.abort(new Error('ESC_PRESSED'))
-    }
-  }
-
-  if (options.type !== 'grid') {
-    process.stdin.on('keypress', onKeypress)
-  }
-
   try {
     if (options.type === 'grid') {
       const result = await selectGrid(options, ac.signal)
-      return result ? { [options.name]: result } as PromptResult<Name, Value> : {}
+      return result !== undefined ? ({ [options.name]: result } as PromptResult<Name, Value>) : {}
     }
 
     if (options.type === 'select') {
-      const message = normalizeMessage(options.message || 'Chọn')
-      const includeBack = shouldOfferBack(options.message || '', options.allowBack)
-      const choices = mapChoices(options.choices || [], includeBack)
-
-      const result = await select({
-        message: promptMessage(message),
-        choices,
-        pageSize: options.pageSize || 15,
-        loop: false,
-        theme: {
-          helpMode: 'always',
-          prefix: {
-            idle: uiText.focus('?'),
-            done: uiText.success('>')
-          },
-          icon: {
-            cursor: uiText.focus(glyphs.pointer)
-          },
-          style: {
-            keysHelpTip: () => chalk.gray('↑↓ di chuyển · Enter chọn · Esc quay lại')
-          }
-        } as any
-      }, { signal: ac.signal, clearPromptOnDone: true } as any)
-
-      if (result === GOBACK_SENTINEL) return {}
-      return { [options.name]: result } as PromptResult<Name, Value>
+      const result = await selectCard(options, ac.signal)
+      return result !== undefined ? ({ [options.name]: result } as PromptResult<Name, Value>) : {}
     }
 
     if (options.type === 'search') {
-      const message = normalizeMessage(options.message || 'Tìm')
-      const includeBack = shouldOfferBack(options.message || '', options.allowBack)
-      const baseChoices = mapChoices(options.choices || [], includeBack).filter((choice: any) => !(choice instanceof Separator))
-
-      const result = await search({
-        message: promptMessage(message),
-        pageSize: options.pageSize || 15,
-        source: async (term?: string) => {
-          const query = normalized(term || '')
-          if (!query) return baseChoices
-          return baseChoices.filter((choice: any, index: number) => {
-            const haystack = normalized(`${index + 1} ${choice.name || ''} ${choice.description || ''}`)
-            return haystack.includes(query)
-          }).slice(0, options.searchLimit || 50)
-        },
-        theme: {
-          helpMode: 'always',
-          prefix: {
-            idle: uiText.focus('?'),
-            done: uiText.success('>')
-          },
-          icon: {
-            cursor: uiText.focus(glyphs.pointer)
-          },
-          style: {
-            keysHelpTip: () => chalk.gray('Gõ tên/số · Enter chọn · Esc quay lại')
-          }
-        } as any
-      }, { signal: ac.signal, clearPromptOnDone: true } as any)
-
-      if (result === GOBACK_SENTINEL) return {}
-      return { [options.name]: result } as PromptResult<Name, Value>
+      const result = await searchCard(options, ac.signal)
+      return result !== undefined ? ({ [options.name]: result } as PromptResult<Name, Value>) : {}
     }
 
     if (options.type === 'text') {
-      const result = await input({
-        message: promptMessage(normalizeMessage(options.message || 'Nhập')),
-        default: options.initial
-      }, { signal: ac.signal, clearPromptOnDone: true } as any)
-
-      return { [options.name]: result } as PromptResult<Name, Value>
+      const result = await inputCard(options, ac.signal)
+      return result !== undefined ? ({ [options.name]: result } as PromptResult<Name, Value>) : {}
     }
 
     if (options.type === 'confirm') {
-      const result = await confirm({
-        message: uiText.title(options.message || 'Xác nhận?'),
-        default: options.initial
-      }, { signal: ac.signal, clearPromptOnDone: true } as any)
-
-      return { [options.name]: result } as PromptResult<Name, Value>
+      const result = await confirmCard(options, ac.signal)
+      return result !== undefined ? ({ [options.name]: result } as PromptResult<Name, Value>) : {}
     }
   } catch (err: any) {
     if (err.name === 'ExitPromptError' || err.name === 'AbortPromptError' || err.message === 'ESC_PRESSED') {
       return {}
     }
     throw err
-  } finally {
-    if (options.type !== 'grid') {
-      process.stdin.off('keypress', onKeypress)
-    }
   }
 
   return {}

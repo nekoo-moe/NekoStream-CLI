@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+
 import prompts, { type PromptChoice } from '../../prompts-wrapper'
 import { clearScreen, printBanner, printEmpty, printSuccess } from '../../ui'
 import { clearHistory, loadHistory } from '../../storage'
@@ -42,14 +42,14 @@ export async function showHistoryMenu(): Promise<void> {
     const choices: PromptChoice<number>[] = [{ separator: 'LỊCH SỬ LOCAL' }]
     history.forEach((item, index) => {
       choices.push({
-        title: `${chalk.magenta(item.provider)} | ${chalk.bold.white(item.animeTitle)} - ${chalk.cyan(item.episodeTitle)}`,
-        description: `Đã xem: ${new Date(item.timestamp).toLocaleString()}`,
+        title: `${item.animeTitle} · ${item.episodeTitle}`,
+        description: `${item.provider} · ${new Date(item.timestamp).toLocaleDateString()}`,
         value: index,
       })
     })
 
-    choices.push({ title: chalk.red('Xóa lịch sử'), description: '', value: ACTION_CLEAR })
-    choices.push({ title: chalk.gray('Quay lại Home'), description: '', value: ACTION_BACK })
+    choices.push({ title: 'Xóa toàn bộ lịch sử', description: 'Xóa sạch lịch sử local', value: ACTION_CLEAR })
+    choices.push({ title: 'Quay lại', description: '', value: ACTION_BACK })
 
     const { selectedIndex } = await prompts<'selectedIndex', number>({
       type: 'select',

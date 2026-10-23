@@ -17,7 +17,7 @@ import {
 } from '../../scrapers/domain-resolver'
 import { setBrowsingPresence, toggleDiscordPresence } from '../../discord'
 import { debugLog, debugTrace } from '../../logger'
-import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, formatToggle, sleep, warnIfDeprecatedProvider } from '../feedback'
+import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, sleep, warnIfDeprecatedProvider } from '../feedback'
 
 const QUALITY_OPTIONS = ['1080p', '720p', '480p', 'auto'] as const
 
@@ -203,20 +203,14 @@ export async function showSettingsMenu(): Promise<void> {
       message: 'Cấu hình hệ thống (Esc: Thoát)',
       choices: [
         { separator: 'CẤU HÌNH' },
-        {
-          title: `Provider mặc định: ${chalk.green(settings.defaultProvider)}`,
-          value: 'provider',
-        },
-        {
-          title: `Chất lượng mặc định: ${chalk.green(settings.defaultQuality)}`,
-          value: 'quality',
-        },
-        { title: `Tự phát tập tiếp theo: ${formatToggle(settings.autoPlayNext)}`, value: 'autoplay' },
-        { title: `Discord RPC: ${formatToggle(settings.discordRpcEnabled)}`, value: 'discord' },
-        { title: `Debug mode: ${formatToggle(debugEnabled)}`, value: 'debug' },
-        { title: 'Cấu hình domain provider', value: 'domains' },
+        { title: 'Provider mặc định', description: settings.defaultProvider, value: 'provider' },
+        { title: 'Chất lượng mặc định', description: settings.defaultQuality, value: 'quality' },
+        { title: 'Tự phát tập tiếp theo', description: settings.autoPlayNext ? 'Bật' : 'Tắt', value: 'autoplay' },
+        { title: 'Discord Rich Presence', description: settings.discordRpcEnabled ? 'Bật' : 'Tắt', value: 'discord' },
+        { title: 'Debug mode', description: debugEnabled ? 'Bật' : 'Tắt', value: 'debug' },
+        { title: 'Cấu hình domain provider', description: 'Quản lý domain', value: 'domains' },
         { separator: 'TRỞ VỀ' },
-        { title: chalk.gray('Quay lại Home'), value: 'back' },
+        { title: 'Quay lại', description: '', value: 'back' },
       ],
     })
     debugTrace('settings action selected', action)

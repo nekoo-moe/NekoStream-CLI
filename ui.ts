@@ -4,9 +4,19 @@ import * as path from 'path'
 import { isDebugModeEnabled } from './logger'
 import type { AnimeDetail } from './scrapers/base'
 import { glyphs, palette, uiText } from './cli/theme'
-import { cleanDescription, cleanInline, padRight, terminalWidth, truncate, visibleLength, wrapText } from './cli/text'
+import {
+  cleanDescription,
+  cleanInline,
+  contentWidth,
+  centerLine,
+  centerPad,
+  padRight,
+  truncate,
+  visibleLength,
+  wrapText
+} from './cli/text'
 
-type StatusItem = {
+export type StatusItem = {
   label: string
   value?: string | number | null
 }
@@ -25,7 +35,7 @@ export function clearScreen() {
   }
 }
 
-function getVersion(): string {
+export function getVersion(): string {
   try {
     const isCompiled = __dirname.endsWith('dist') || __dirname.endsWith('dist\\') || __dirname.endsWith('dist/')
     const basePath = isCompiled ? path.join(__dirname, '..') : __dirname
@@ -34,6 +44,35 @@ function getVersion(): string {
   } catch {
     return 'unknown'
   }
+}
+
+const LOGO_LINES = [
+  '█▀▀█ █▀▀█ █  █ █▀▀█  █▀▀█ ▀▀█▀▀ █▀▀█ █▀▀█ █▀▀█ █▀▄▀█',
+  '█  █ █▀▀▀ █▄▀  █  █  ▀▀▀█   █   █▀▀▄ █▀▀▀ █▄▄█ █ █ █',
+  '▀  ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀  ▀▀▀▀   ▀   ▀  ▀ ▀▀▀▀ ▀  ▀ ▀   ▀'
+]
+const LOGO_WIDTH = 53
+
+export function printLogo() {
+  const version = getVersion()
+  const pad = centerPad(LOGO_WIDTH)
+
+  console.log('')
+  for (const line of LOGO_LINES) {
+    const p1 = chalk.bold.white(line.slice(0, 20))
+    const p2 = chalk.hex('#94a3b8')(line.slice(20, 36))
+    const p3 = chalk.hex('#64748b')(line.slice(36))
+    console.log(`${pad}${p1}${p2}${p3}`)
+  }
+
+  const verText = uiText.subtle(`v${version}`)
+  console.log(centerLine(verText, visibleLength(verText)))
+  console.log('')
+}
+
+export function printStatusBadge(badgeText: string) {
+  console.log(centerLine(badgeText, visibleLength(badgeText)))
+  console.log('')
 }
 
 function borderLine(width: number, left: string, right: string, active = false): string {
@@ -58,16 +97,16 @@ function renderMeta(label: string, value?: string | number | null) {
 }
 
 function renderMetadataLines(items: StatusItem[], innerWidth: number): string[] {
-  const divider = chalk.hex(palette.border)(` ${glyphs.vertical} `)
+  const divider = chalk.hex(palette.subtle)(`  ${glyphs.dot}  `)
   const pieces = items.map((item) => renderMeta(item.label, item.value))
   return wrapText(pieces.join(divider), innerWidth)
 }
 
-function printPanelHeader(anime: AnimeDetail, width: number, innerWidth: number) {
-  console.log(boxedLine(uiText.accent(truncate(anime.title, innerWidth)), width, true))
+function printPanelHeader(anime: AnimeDetail, width: number, innerWidth: number, pad: string) {
+  console.log(pad + boxedLine(uiText.accent(truncate(anime.title, innerWidth)), width, true))
 
   if (anime.titleAlt) {
-    console.log(boxedLine(uiText.muted(truncate(anime.titleAlt, innerWidth)), width, true))
+    console.log(pad + boxedLine(uiText.muted(truncate(anime.titleAlt, innerWidth)), width, true))
   }
 }
 
@@ -82,108 +121,102 @@ function animeMetadata(anime: AnimeDetail): StatusItem[] {
 }
 
 export function printBanner(title?: string, subtitle?: string) {
-  const width = terminalWidth(92, 58)
-  const version = getVersion()
-  const brand = `${uiText.brand('NekoStream')} ${uiText.subtle(`v${version}`)}`
-  const heading = title ? uiText.title(title) : uiText.title('Terminal')
-  const sub = subtitle ? uiText.subtitle(subtitle) : uiText.subtitle('Fast anime browsing from your terminal')
+  const heading = title ? uiText.title(title) : uiText.title('NekoStream')
+  const sub = subtitle ? `  ${uiText.subtle('·')}  ${uiText.subtitle(subtitle)}` : ''
+  const line = `${chalk.hex(palette.primary)('● ')}${heading}${sub}`
 
   console.log('')
-  console.log(borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  console.log(boxedLine(`${brand} ${uiText.subtle(glyphs.dot)} ${heading}`, width, true))
-  console.log(boxedLine(sub, width))
-  console.log(borderLine(width, glyphs.bottomLeft, glyphs.bottomRight))
+  console.log(centerLine(line, visibleLength(line)))
   console.log('')
 }
 
 export function printUpdateNotice(currentVersion: string, latestVersion: string, packageName: string) {
-  const width = terminalWidth(86, 62)
+  const width = contentWidth(74, 54)
+  const pad = centerPad(width)
   const innerWidth = width - 4
   const title = `${uiText.warning('Cập nhật mới')} ${uiText.danger(currentVersion)} ${uiText.subtle('->')} ${uiText.success(latestVersion)}`
   const command = `npm i -g ${packageName}@latest`
 
   console.log('')
-  console.log(borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  console.log(boxedLine(`${uiText.brand('NekoStream')} ${uiText.subtle(glyphs.dot)} ${title}`, width, true))
-  console.log(borderLine(width, glyphs.teeLeft, glyphs.teeRight))
+  console.log(pad + borderLine(width, glyphs.topLeft, glyphs.topRight, true))
+  console.log(pad + boxedLine(`${uiText.brand('NekoStream')} ${uiText.subtle(glyphs.dot)} ${title}`, width, true))
+  console.log(pad + borderLine(width, glyphs.teeLeft, glyphs.teeRight))
   for (const line of wrapText('Vui lòng cập nhật CLI để tiếp tục sử dụng ứng dụng.', innerWidth)) {
-    console.log(boxedLine(uiText.value(line), width))
+    console.log(pad + boxedLine(uiText.value(line), width))
   }
-  console.log(boxedLine(`${uiText.label('Lệnh')} ${uiText.focus(command)}`, width))
-  console.log(`${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
+  console.log(pad + boxedLine(`${uiText.label('Lệnh')} ${uiText.focus(command)}`, width))
+  console.log(`${pad}${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
 }
 
 export function printStatusStrip(items: StatusItem[]) {
-  const width = terminalWidth(92, 58)
-  const innerWidth = width - 4
-
-  console.log(borderLine(width, glyphs.topLeft, glyphs.topRight))
-  for (const line of renderMetadataLines(items, innerWidth)) {
-    console.log(boxedLine(line, width, true))
-  }
-  console.log(`${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
+  const pieces = items.map((item) => renderMeta(item.label, item.value))
+  const text = pieces.join(chalk.hex(palette.subtle)('  ·  '))
+  console.log(centerLine(text, visibleLength(text)))
+  console.log('')
 }
 
 export function drawAnimeCard(anime: AnimeDetail) {
-  const width = terminalWidth(92, 58)
+  const width = contentWidth(74, 54)
+  const pad = centerPad(width)
   const innerWidth = width - 4
   const description = cleanDescription(anime.descriptionVi) ||
     cleanDescription(anime.description) ||
     cleanDescription(anime.descriptionEn)
 
-  console.log(borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  printPanelHeader(anime, width, innerWidth)
-  console.log(borderLine(width, glyphs.teeLeft, glyphs.teeRight))
+  console.log(pad + borderLine(width, glyphs.topLeft, glyphs.topRight, true))
+  printPanelHeader(anime, width, innerWidth, pad)
+  console.log(pad + borderLine(width, glyphs.teeLeft, glyphs.teeRight))
 
   for (const line of renderMetadataLines(animeMetadata(anime), innerWidth)) {
-    console.log(boxedLine(line, width))
+    console.log(pad + boxedLine(line, width))
   }
 
   if (description) {
-    console.log(boxedLine('', width))
-    console.log(boxedLine(innerRule('Mô tả', innerWidth), width))
-    for (const line of wrapText(description, innerWidth)) {
-      console.log(boxedLine(uiText.muted(line), width))
+    console.log(pad + boxedLine('', width))
+    console.log(pad + boxedLine(innerRule('Mô tả', innerWidth), width))
+    for (const line of wrapText(description, innerWidth).slice(0, 6)) {
+      console.log(pad + boxedLine(uiText.muted(line), width))
     }
   }
 
-  console.log(`${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
+  console.log(`${pad}${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
 }
 
 export function drawAnimeInfoCard(anime: AnimeDetail, selectedEpisode?: string) {
-  const width = terminalWidth(92, 58)
+  const width = contentWidth(74, 54)
+  const pad = centerPad(width)
   const innerWidth = width - 4
 
-  console.log(borderLine(width, glyphs.topLeft, glyphs.topRight, true))
-  printPanelHeader(anime, width, innerWidth)
-  console.log(borderLine(width, glyphs.teeLeft, glyphs.teeRight))
+  console.log(pad + borderLine(width, glyphs.topLeft, glyphs.topRight, true))
+  printPanelHeader(anime, width, innerWidth, pad)
+  console.log(pad + borderLine(width, glyphs.teeLeft, glyphs.teeRight))
 
   for (const line of renderMetadataLines(animeMetadata(anime), innerWidth)) {
-    console.log(boxedLine(line, width))
+    console.log(pad + boxedLine(line, width))
   }
 
   if (selectedEpisode) {
-    console.log(boxedLine('', width))
+    console.log(pad + boxedLine('', width))
     for (const line of wrapText(`${renderMeta('Đang chọn', selectedEpisode)}`, innerWidth)) {
-      console.log(boxedLine(line, width))
+      console.log(pad + boxedLine(line, width))
     }
   }
 
-  console.log(`${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
+  console.log(`${pad}${borderLine(width, glyphs.bottomLeft, glyphs.bottomRight)}\n`)
 }
 
 export function printHint(message: string) {
-  console.log(uiText.muted(message))
+  console.log(centerLine(uiText.muted(message)))
 }
 
 export function printEmpty(message: string) {
-  console.log(uiText.warning(message))
+  console.log(centerLine(uiText.warning(message)))
 }
 
 export function printSuccess(message: string) {
-  console.log(uiText.success(message))
+  console.log(centerLine(uiText.success(message)))
 }
 
 export function printError(message: string) {
-  console.log(uiText.danger(message))
+  console.log(centerLine(uiText.danger(message)))
 }
