@@ -5,7 +5,6 @@ import {
   centerLine,
   centerPad,
   contentWidth,
-  padBoth,
   padRight,
   truncate,
   visibleLength
@@ -156,14 +155,69 @@ function prepareItems<Value>(
   return items
 }
 
+function computeDynamicWidth<T>(
+  items: Item<T>[],
+  message: string,
+  minWidth = 74,
+  maxWidthCap = 104
+): number {
+  const termCols = process.stdout.columns || 80
+  const termMax = Math.max(54, termCols - 4)
+
+  let needed = Math.max(minWidth, visibleLength(message) + 16)
+
+  for (const it of items) {
+    if (it.isSeparator) {
+      needed = Math.max(needed, visibleLength(it.title || '') + 12)
+      continue
+    }
+    const titleLen = visibleLength(it.title || '')
+    const descLen = it.description ? visibleLength(it.description) + 4 : 0
+    const rowNeeded = titleLen + descLen + 12
+    if (rowNeeded > needed) {
+      needed = rowNeeded
+    }
+  }
+
+  const cappedMax = Math.min(maxWidthCap, termMax)
+  return Math.max(minWidth > termMax ? termMax : minWidth, Math.min(needed, cappedMax))
+}
+
 function boxRow(content: string, width: number, pad: string): string {
   const inner = width - 2
-  return `${pad}${chalk.hex(palette.border)('│')}${padRight(content, inner)}${chalk.hex(palette.border)('│')}`
+  let cLen = visibleLength(content)
+  if (cLen > inner) {
+    content = truncate(content, inner)
+    cLen = visibleLength(content)
+  }
+  const spaces = Math.max(0, inner - cLen)
+  return `${pad}${chalk.hex(palette.border)('│')}${content}${' '.repeat(spaces)}${chalk.hex(palette.border)('│')}`
 }
 
 function twoColumnRow(left: string, right: string, width: number, pad: string): string {
   const inner = width - 2
-  return `${pad}${chalk.hex(palette.border)('│')}${padBoth(left, right, inner)}${chalk.hex(palette.border)('│')}`
+  let rLen = visibleLength(right)
+  let lLen = visibleLength(left)
+
+  if (lLen + rLen > inner) {
+    if (rLen > 0) {
+      const maxRight = Math.min(rLen, Math.floor(inner * 0.35))
+      const availForLeft = inner - maxRight - 1
+      if (lLen > availForLeft) {
+        left = truncate(left, availForLeft)
+        lLen = visibleLength(left)
+      }
+      const availForRight = inner - lLen - 1
+      right = availForRight >= 6 ? truncate(right, availForRight) : ''
+      rLen = visibleLength(right)
+    } else {
+      left = truncate(left, inner)
+      lLen = visibleLength(left)
+    }
+  }
+
+  const spaces = Math.max(0, inner - lLen - rLen)
+  return `${pad}${chalk.hex(palette.border)('│')}${left}${' '.repeat(spaces)}${right}${chalk.hex(palette.border)('│')}`
 }
 
 function emptyRow(width: number, pad: string): string {
@@ -237,7 +291,7 @@ async function selectCard<Value>(
         selected = Math.max(0, filtered.length - 1)
       }
 
-      const width = contentWidth(74, 54)
+      const width = computeDynamicWidth(items, message, 74, 104)
       const pad = centerPad(width)
       const inner = width - 2
 
@@ -294,45 +348,63 @@ async function selectCard<Value>(
               : '  '
 
             const isCurrent = filtered[selected]?.originalIndex === i
-            if (isCurrent) {
-              const left = `  ${chalk.hex(palette.primary).bold('▌ ')}${hotkey}${chalk.bold.white(it.title)}`
-              const leftLen = visibleLength(left)
-              const availRight = inner - leftLen - 4
-              const right = it.description && availRight > 8
-                ? `${chalk.hex('#cbd5e1')(truncate(it.description, availRight))}  `
-                : ''
-              lines.push(twoColumnRow(left, right, width, pad))
+            const prefix = isCurrent ? `  ${chalk.hex(palette.primary).bold('▌ ')}` : '    '
+            const availForContent = inner - 6 - 2
+
+            let titleText = it.title
+            let descText = it.description || ''
+            const titleLen = visibleLength(titleText)
+            const descLen = visibleLength(descText)
+
+            if (descLen > 0) {
+              if (titleLen + descLen + 4 > availForContent) {
+                if (titleLen <= availForContent - 14) {
+                  descText = truncate(descText, availForContent - titleLen - 4)
+                } else {
+                  titleText = truncate(titleText, availForContent - 14)
+                  descText = truncate(descText, 10)
+                }
+              }
             } else {
-              const left = `    ${hotkey}${chalk.hex(palette.text)(it.title)}`
-              const leftLen = visibleLength(left)
-              const availRight = inner - leftLen - 4
-              const right = it.description && availRight > 8
-                ? `${chalk.hex(palette.subtle)(truncate(it.description, availRight))}  `
-                : ''
-              lines.push(twoColumnRow(left, right, width, pad))
+              if (titleLen > availForContent) {
+                titleText = truncate(titleText, availForContent)
+              }
             }
+
+            const left = `${prefix}${hotkey}${isCurrent ? chalk.bold.white(titleText) : chalk.hex(palette.text)(titleText)}`
+            const right = descText ? `${isCurrent ? chalk.hex('#cbd5e1')(descText) : chalk.hex(palette.subtle)(descText)}  ` : ''
+            lines.push(twoColumnRow(left, right, width, pad))
           }
         } else {
           for (let i = 0; i < pageItems.length; i++) {
             const entry = pageItems[i]
             const isCurrent = pageStart + i === selected
-            if (isCurrent) {
-              const left = `  ${chalk.hex(palette.primary).bold('▌ ')}${chalk.bold.white(entry.item.title)}`
-              const leftLen = visibleLength(left)
-              const availRight = inner - leftLen - 4
-              const right = entry.item.description && availRight > 8
-                ? `${chalk.hex('#cbd5e1')(truncate(entry.item.description, availRight))}  `
-                : ''
-              lines.push(twoColumnRow(left, right, width, pad))
+            const prefix = isCurrent ? `  ${chalk.hex(palette.primary).bold('▌ ')}` : '    '
+            const availForContent = inner - 4 - 2
+
+            let titleText = entry.item.title
+            let descText = entry.item.description || ''
+            const titleLen = visibleLength(titleText)
+            const descLen = visibleLength(descText)
+
+            if (descLen > 0) {
+              if (titleLen + descLen + 4 > availForContent) {
+                if (titleLen <= availForContent - 14) {
+                  descText = truncate(descText, availForContent - titleLen - 4)
+                } else {
+                  titleText = truncate(titleText, availForContent - 14)
+                  descText = truncate(descText, 10)
+                }
+              }
             } else {
-              const left = `    ${chalk.hex(palette.text)(entry.item.title)}`
-              const leftLen = visibleLength(left)
-              const availRight = inner - leftLen - 4
-              const right = entry.item.description && availRight > 8
-                ? `${chalk.hex(palette.subtle)(truncate(entry.item.description, availRight))}  `
-                : ''
-              lines.push(twoColumnRow(left, right, width, pad))
+              if (titleLen > availForContent) {
+                titleText = truncate(titleText, availForContent)
+              }
             }
+
+            const left = `${prefix}${isCurrent ? chalk.bold.white(titleText) : chalk.hex(palette.text)(titleText)}`
+            const right = descText ? `${isCurrent ? chalk.hex('#cbd5e1')(descText) : chalk.hex(palette.subtle)(descText)}  ` : ''
+            lines.push(twoColumnRow(left, right, width, pad))
           }
         }
 
@@ -488,7 +560,7 @@ async function searchCard<Value>(
         selected = Math.max(0, filtered.length - 1)
       }
 
-      const width = contentWidth(74, 54)
+      const width = computeDynamicWidth(items, message, 74, 104)
       const pad = centerPad(width)
       const inner = width - 2
 
@@ -514,23 +586,32 @@ async function searchCard<Value>(
         for (let i = 0; i < pageItems.length; i++) {
           const it = pageItems[i]
           const isCurrent = pageStart + i === selected
-          if (isCurrent) {
-            const left = `  ${chalk.hex(palette.primary).bold('▌ ')}${chalk.bold.white(it.title)}`
-            const leftLen = visibleLength(left)
-            const availRight = inner - leftLen - 4
-            const right = it.description && availRight > 8
-              ? `${chalk.hex('#cbd5e1')(truncate(it.description, availRight))}  `
-              : ''
-            lines.push(twoColumnRow(left, right, width, pad))
+          const prefix = isCurrent ? `  ${chalk.hex(palette.primary).bold('▌ ')}` : '    '
+          const availForContent = inner - 4 - 2
+
+          let titleText = it.title
+          let descText = it.description || ''
+          const titleLen = visibleLength(titleText)
+          const descLen = visibleLength(descText)
+
+          if (descLen > 0) {
+            if (titleLen + descLen + 4 > availForContent) {
+              if (titleLen <= availForContent - 14) {
+                descText = truncate(descText, availForContent - titleLen - 4)
+              } else {
+                titleText = truncate(titleText, availForContent - 14)
+                descText = truncate(descText, 10)
+              }
+            }
           } else {
-            const left = `    ${chalk.hex(palette.text)(it.title)}`
-            const leftLen = visibleLength(left)
-            const availRight = inner - leftLen - 4
-            const right = it.description && availRight > 8
-              ? `${chalk.hex(palette.subtle)(truncate(it.description, availRight))}  `
-              : ''
-            lines.push(twoColumnRow(left, right, width, pad))
+            if (titleLen > availForContent) {
+              titleText = truncate(titleText, availForContent)
+            }
           }
+
+          const left = `${prefix}${isCurrent ? chalk.bold.white(titleText) : chalk.hex(palette.text)(titleText)}`
+          const right = descText ? `${isCurrent ? chalk.hex('#cbd5e1')(descText) : chalk.hex(palette.subtle)(descText)}  ` : ''
+          lines.push(twoColumnRow(left, right, width, pad))
         }
 
         if (pageCount > 1) {
