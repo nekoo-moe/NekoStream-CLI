@@ -30,6 +30,7 @@ import {
   saveWatchProgress,
   fetchAuthStatus,
   logoutUser,
+  updatePresence,
 } from './lib/api'
 import type {
   AnimeDetail,
@@ -365,24 +366,39 @@ async function selectEpisode(ep: Episode) {
 async function playServer(server: VideoServer) {
   if (!selectedAnime.value || !selectedEpisode.value) return
   currentServer.value = server
+  const episodeTitle =
+    selectedEpisode.value.title || `Tập ${selectedEpisode.value.number}`
   try {
-    const stream = await fetchStream(server, currentProvider.value)
+    const stream = await fetchStream(server, currentProvider.value, {
+      animeTitle: selectedAnime.value.title,
+      episodeTitle,
+    })
     if (stream) {
       currentStream.value = stream
       currentPlayingAnimeTitle.value = selectedAnime.value.title
-      currentPlayingEpisodeTitle.value = selectedEpisode.value.title || `Tập ${selectedEpisode.value.number}`
+      currentPlayingEpisodeTitle.value = episodeTitle
 
       saveWatchProgress({
         provider: currentProvider.value,
         animeId: selectedAnime.value.id,
         animeTitle: selectedAnime.value.title,
         episodeId: selectedEpisode.value.id,
-        episodeTitle: currentPlayingEpisodeTitle.value,
+        episodeTitle,
       })
     }
   } catch (e) {
     console.error('Lỗi lấy luồng stream:', e)
   }
+}
+
+/** Player closed: hand Discord presence back to a browsing state. */
+function handlePlayerClose() {
+  currentStream.value = null
+  updatePresence({
+    mode: 'browsing',
+    details: 'Đang duyệt NekoStream',
+    provider: currentProvider.value,
+  })
 }
 
 /** Episode picked from inside the player: load servers, keep the same server when possible, play. */
@@ -907,7 +923,7 @@ onMounted(() => {
       :current-episode="selectedEpisode"
       :servers="episodeServers"
       :current-server="currentServer"
-      @close="currentStream = null"
+      @close="handlePlayerClose"
       @switch-server="playServer"
       @select-episode="handlePlayerSelectEpisode"
     />

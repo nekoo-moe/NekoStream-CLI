@@ -26,6 +26,7 @@ import { anilistApi } from '../scrapers/anilist-api'
 import type { VideoServer } from '../scrapers/base'
 import { getProviderBaseUrl } from '../scrapers/domain-resolver'
 import { parseUserProfile } from '../scrapers/auth/animevietsub/parsers'
+import { setBrowsingPresence, setWatchingPresence, clearDiscordPresence } from '../discord'
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -457,6 +458,8 @@ export async function handleApiRoute(
       const name = urlObj.searchParams.get('serverName') || 'VIP'
       const type = urlObj.searchParams.get('serverType') || 'hls'
       const quality = urlObj.searchParams.get('serverQuality') || '1080p'
+      const animeTitle = urlObj.searchParams.get('animeTitle') || ''
+      const episodeTitle = urlObj.searchParams.get('episodeTitle') || ''
 
       if (!embedUrl) {
         sendError(res, 400, 'Missing serverUrl')
@@ -473,7 +476,47 @@ export async function handleApiRoute(
 
       const provider = getProvider(providerId)
       const stream = await provider.extractStreamUrl(server)
+
+      // Playback started through the web UI or desktop app: flip Discord
+      // presence to "watching" from this process, the same way the
+      // interactive CLI does when it launches its own player.
+      if (stream?.url && animeTitle) {
+        setWatchingPresence(animeTitle, episodeTitle || 'Đang xem', providerId).catch(() => {})
+      }
+
       sendJson(res, 200, { stream })
+      return true
+    }
+
+    // --- Discord Presence (reported by the web/desktop client) ---
+    if (pathname === '/api/presence') {
+      if (req.method === 'POST') {
+        const body = await parseJsonBody<any>(req)
+        try {
+          if (body.mode === 'watching' && body.animeTitle) {
+            setWatchingPresence(
+              String(body.animeTitle),
+              String(body.episodeTitle || 'Đang xem'),
+              String(body.provider || providerId)
+            ).catch(() => {})
+          } else if (body.mode === 'clear') {
+            clearDiscordPresence()
+          } else {
+            setBrowsingPresence(
+              body.details ? String(body.details) : undefined,
+              body.provider ? String(body.provider) : undefined,
+              body.feature ? String(body.feature) : undefined,
+              body.animeTitle ? String(body.animeTitle) : undefined
+            ).catch(() => {})
+          }
+          sendJson(res, 200, { ok: true })
+        } catch {
+          // Presence is cosmetic — acknowledge even if Discord is down.
+          sendJson(res, 200, { ok: false })
+        }
+        return true
+      }
+      sendError(res, 405, 'Method not allowed')
       return true
     }
 

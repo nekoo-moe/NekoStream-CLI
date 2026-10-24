@@ -130,7 +130,10 @@ async function playEpisode(
     printSuccess('\nTrình phát đã đóng.')
     await sleep(500)
   } catch (error) {
-    await reportFailure('Lỗi player', error)
+    // Closing the player window (non-zero exit) lands here too — hand
+    // presence back to browsing so it never sticks on "watching".
+    setBrowsingPresence('Đang xem thông tin phim', providerName, 'Thông tin Phim', anime.title)
+    await reportFailure('lỗi player', error)
   }
 }
 

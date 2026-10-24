@@ -66,6 +66,9 @@ export async function runApplication(): Promise<void> {
 
   if (process.argv.includes('--web') || process.argv.includes('web')) {
     ensureDataDir()
+    // The web UI reports playback through /api/stream, so this process is the
+    // one that owns Discord presence for the whole web session.
+    initDiscord()
     const instance = await startWebServer()
     console.log(
       `\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('web — giao diện chạy tại')} ${chalk.hex(palette.primary).bold.underline(instance.url)}`

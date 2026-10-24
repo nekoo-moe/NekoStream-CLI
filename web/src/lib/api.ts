@@ -63,7 +63,8 @@ export async function fetchEpisodeServers(
 
 export async function fetchStream(
   server: VideoServer,
-  provider = 'animevietsub'
+  provider = 'animevietsub',
+  context?: { animeTitle?: string; episodeTitle?: string }
 ): Promise<StreamInfo | null> {
   const params = new URLSearchParams({
     provider,
@@ -72,10 +73,34 @@ export async function fetchStream(
     serverType: server.type || 'hls',
     serverQuality: server.quality || '1080p',
   })
+  if (context?.animeTitle) params.append('animeTitle', context.animeTitle)
+  if (context?.episodeTitle) params.append('episodeTitle', context.episodeTitle)
   const res = await fetch(`${API_BASE}/stream?${params.toString()}`)
   if (!res.ok) throw new Error('Không thể lấy luồng phát video')
   const json = await res.json()
   return json.stream || null
+}
+
+/**
+ * Tell the backend to update Discord Rich Presence. Fire-and-forget:
+ * presence is cosmetic and must never surface errors in the UI.
+ */
+export async function updatePresence(entry: {
+  mode: 'browsing' | 'clear'
+  details?: string
+  provider?: string
+  feature?: string
+  animeTitle?: string
+}): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/presence`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    })
+  } catch {
+    // ignore
+  }
 }
 
 export async function saveWatchProgress(entry: {
