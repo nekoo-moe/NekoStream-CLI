@@ -8,6 +8,7 @@ import {
   truncate,
   visibleLength
 } from './cli/text'
+import { repaintScreen } from './ui'
 import { isDebugModeEnabled } from './logger'
 
 export class Separator {
@@ -236,6 +237,23 @@ function hintText(pairs: [string, string][]): string {
     .join(chalk.hex(palette.subtle)(' · '))
 }
 
+/**
+ * Terminal-resize support shared by every prompt.
+ *
+ * Erases the drawn prompt, lets the screen repaint its static header at the
+ * new width, then redraws the dialog centered. Returns the listener to remove
+ * in the prompt's cleanup.
+ */
+function makeResizeHandler(render: () => void, getLines: () => number, resetLines: () => void): () => void {
+  return () => {
+    if (!process.stdout.isTTY) return
+    if (getLines() > 0) clearPromptLines(getLines())
+    resetLines()
+    repaintScreen()
+    render()
+  }
+}
+
 /** In-dialog section heading: `── LABEL ─────`, caps in muted gray. */
 function sectionRow(label: string, width: number, pad: string): string {
   const inner = width - 2
@@ -304,6 +322,7 @@ async function selectCard<Value>(
     const cleanup = () => {
       process.stdin.off('keypress', onKeypress)
       signal.removeEventListener('abort', onAbort)
+      process.stdout.off('resize', handleResize)
       process.stdout.write('\x1B[?25h')
     }
 
@@ -556,8 +575,12 @@ async function selectCard<Value>(
       }
     }
 
+    const handleResize = makeResizeHandler(render, () => renderedLines, () => {
+      renderedLines = 0
+    })
     signal.addEventListener('abort', onAbort)
     process.stdin.on('keypress', onKeypress)
+    process.stdout.on('resize', handleResize)
     process.stdout.write('\x1B[?25l')
     render()
   })
@@ -591,6 +614,7 @@ async function searchCard<Value>(
     const cleanup = () => {
       process.stdin.off('keypress', onKeypress)
       signal.removeEventListener('abort', onAbort)
+      process.stdout.off('resize', handleResize)
       process.stdout.write('\x1B[?25h')
     }
 
@@ -771,8 +795,12 @@ async function searchCard<Value>(
       }
     }
 
+    const handleResize = makeResizeHandler(render, () => renderedLines, () => {
+      renderedLines = 0
+    })
     signal.addEventListener('abort', onAbort)
     process.stdin.on('keypress', onKeypress)
+    process.stdout.on('resize', handleResize)
     process.stdout.write('\x1B[?25l')
     render()
   })
@@ -792,6 +820,7 @@ async function inputCard(
     const cleanup = () => {
       process.stdin.off('keypress', onKeypress)
       signal.removeEventListener('abort', onAbort)
+      process.stdout.off('resize', handleResize)
       process.stdout.write('\x1B[?25h')
     }
 
@@ -874,8 +903,12 @@ async function inputCard(
       }
     }
 
+    const handleResize = makeResizeHandler(render, () => renderedLines, () => {
+      renderedLines = 0
+    })
     signal.addEventListener('abort', onAbort)
     process.stdin.on('keypress', onKeypress)
+    process.stdout.on('resize', handleResize)
     process.stdout.write('\x1B[?25l')
     render()
   })
@@ -895,6 +928,7 @@ async function confirmCard(
     const cleanup = () => {
       process.stdin.off('keypress', onKeypress)
       signal.removeEventListener('abort', onAbort)
+      process.stdout.off('resize', handleResize)
       process.stdout.write('\x1B[?25h')
     }
 
@@ -989,8 +1023,12 @@ async function confirmCard(
       }
     }
 
+    const handleResize = makeResizeHandler(render, () => renderedLines, () => {
+      renderedLines = 0
+    })
     signal.addEventListener('abort', onAbort)
     process.stdin.on('keypress', onKeypress)
+    process.stdout.on('resize', handleResize)
     process.stdout.write('\x1B[?25l')
     render()
   })
@@ -1055,6 +1093,7 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
     const cleanup = () => {
       process.stdin.off('keypress', onKeypress)
       signal.removeEventListener('abort', onAbort)
+      process.stdout.off('resize', handleResize)
       process.stdout.write('\x1B[?25h')
     }
 
@@ -1203,8 +1242,12 @@ async function selectGrid(options: any, signal: AbortSignal): Promise<unknown> {
       render()
     }
 
+    const handleResize = makeResizeHandler(render, () => renderedLines, () => {
+      renderedLines = 0
+    })
     signal.addEventListener('abort', onAbort)
     process.stdin.on('keypress', onKeypress)
+    process.stdout.on('resize', handleResize)
     process.stdout.write('\x1B[?25l')
     render()
   })

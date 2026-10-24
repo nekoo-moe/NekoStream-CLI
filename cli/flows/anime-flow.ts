@@ -10,6 +10,7 @@ import {
   printBanner,
   printEmpty,
   printSuccess,
+  setScreenRepaint,
 } from '../../ui'
 import { saveHistoryEntry } from '../../storage'
 import { setBrowsingPresence, setWatchingPresence } from '../../discord'
@@ -60,8 +61,13 @@ async function selectEpisode(
   anime: AnimeDetail,
   episodes: Episode[]
 ): Promise<Episode | undefined> {
+  setScreenRepaint(() => {
+    clearScreen()
+    printBanner(`provider: ${anime.source}`, anime.title)
+    drawAnimeCard(anime)
+  })
   clearScreen()
-  printBanner(`Provider: ${anime.source.toUpperCase()}`, anime.title)
+  printBanner(`provider: ${anime.source}`, anime.title)
   drawAnimeCard(anime)
 
   flushStdin()
@@ -149,6 +155,11 @@ async function runEpisodeSession(
   const provider = getProvider(providerName)
 
   while (true) {
+    setScreenRepaint(() => {
+      clearScreen()
+      printBanner('chọn server', anime.title)
+      drawAnimeInfoCard(anime, episodeLabel(episode))
+    })
     clearScreen()
     printBanner('chọn server', anime.title)
     drawAnimeInfoCard(anime, episodeLabel(episode))
@@ -234,6 +245,10 @@ export async function showAnimeList(
   setBrowsingPresence(`Danh sách: ${title}`, providerName, title)
 
   while (true) {
+    setScreenRepaint(() => {
+      clearScreen()
+      printBanner(`provider: ${providerName}`, title)
+    })
     clearScreen()
     printBanner(`provider: ${providerName}`, title)
 
@@ -279,6 +294,10 @@ export async function showUserDataList(
   let offset = 0
 
   while (true) {
+    setScreenRepaint(() => {
+      clearScreen()
+      printBanner(title, `${items.length} anime`)
+    })
     clearScreen()
     printBanner(title, `${items.length} anime`)
 

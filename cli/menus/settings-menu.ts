@@ -7,7 +7,7 @@ import {
   type ProviderId,
   type SettingsAction,
 } from '../../provider-types'
-import { clearScreen, printBanner, printHint, printSuccess } from '../../ui'
+import { clearScreen, printBanner, printHint, printSuccess, setScreenRepaint } from '../../ui'
 import { loadSettings, saveSettings } from '../../storage'
 import {
   clearDomainCache,
@@ -145,6 +145,10 @@ async function redetectDomains(): Promise<void> {
 
 async function showDomainMenu(): Promise<void> {
   while (true) {
+    setScreenRepaint(() => {
+      clearScreen()
+      printBanner('domain provider', 'đổi domain khi provider bị chặn hoặc đổi địa chỉ')
+    })
     clearScreen()
     printBanner('domain provider', 'đổi domain khi provider bị chặn hoặc đổi địa chỉ')
 
@@ -192,6 +196,10 @@ export async function showSettingsMenu(): Promise<void> {
   setBrowsingPresence('Đang cài đặt Client', undefined, 'Cài đặt')
 
   while (true) {
+    setScreenRepaint(() => {
+      clearScreen()
+      printBanner('cài đặt', 'tùy chỉnh trải nghiệm xem và nhà cung cấp')
+    })
     clearScreen()
     printBanner('cài đặt', 'tùy chỉnh trải nghiệm xem và nhà cung cấp')
 

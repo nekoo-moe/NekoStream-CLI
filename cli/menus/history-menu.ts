@@ -1,6 +1,6 @@
 
 import prompts, { type PromptChoice } from '../../prompts-wrapper'
-import { clearScreen, printBanner, printEmpty, printSuccess } from '../../ui'
+import { clearScreen, printBanner, printEmpty, printSuccess, setScreenRepaint } from '../../ui'
 import { clearHistory, loadHistory } from '../../storage'
 import { setBrowsingPresence } from '../../discord'
 import { CONFIRM_DELAY_MS, NOTICE_DELAY_MS, sleep } from '../feedback'
@@ -28,6 +28,10 @@ export async function showHistoryMenu(): Promise<void> {
   setBrowsingPresence('Đang xem Lịch Sử', undefined, 'Lịch sử Toàn cục')
 
   while (true) {
+    setScreenRepaint(() => {
+      clearScreen()
+      printBanner('tiếp tục xem', 'mở lại bộ phim bạn xem gần đây')
+    })
     clearScreen()
     printBanner('tiếp tục xem', 'mở lại bộ phim bạn xem gần đây')
 

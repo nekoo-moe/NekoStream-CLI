@@ -21,6 +21,24 @@ export type StatusItem = {
   value?: string | number | null
 }
 
+/**
+ * Repaint hook for the current static screen (logo, banner, info cards).
+ *
+ * Centering is computed from the terminal width at draw time, so a terminal
+ * resize leaves previously printed headers misaligned until they are drawn
+ * again. Interactive prompts call {@link repaintScreen} on the stdout resize
+ * event; each screen registers how to redraw its static parts here.
+ */
+let screenRepaint: (() => void) | null = null
+
+export function setScreenRepaint(fn: (() => void) | null): void {
+  screenRepaint = fn
+}
+
+export function repaintScreen(): void {
+  screenRepaint?.()
+}
+
 export function clearScreen() {
   if (isDebugModeEnabled()) return
 

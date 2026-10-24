@@ -67,8 +67,10 @@ function clearSearch() {
 
 <template>
   <header
-    class="sticky top-0 z-30 w-full h-18 px-4 sm:px-8 flex items-center justify-between cinema-glass border-b border-md-outline-variant/20 transition-all duration-300"
+    class="sticky top-0 z-30 w-full h-18 px-4 sm:px-8 flex items-center cinema-glass border-b border-md-outline-variant/20 transition-all duration-300"
   >
+    <!-- Inner content aligns with the max-w-7xl main column at any width -->
+    <div class="w-full max-w-7xl mx-auto flex items-center justify-between gap-4">
     <!-- Left: MD3 Search Bar -->
     <div class="flex-1 max-w-xl">
       <div
@@ -213,7 +215,7 @@ function clearSearch() {
           <div class="border-t border-md-outline-variant/20 mt-1 pt-1">
             <button
               @click="emit('logout'); showUserMenu = false"
-              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-rose hover:bg-rose/10 transition-colors cursor-pointer"
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-error hover:bg-md-error/10 transition-colors cursor-pointer"
             >
               <LogOut class="w-4 h-4" />
               <span>Đăng xuất</span>
@@ -222,11 +224,12 @@ function clearSearch() {
         </div>
       </div>
     </div>
+    </div>
   </header>
 
   <!-- MD3 Expressive Filter Chips Bar -->
   <div class="relative w-full border-b border-md-outline-variant/20 bg-md-surface/85 backdrop-blur-xl select-none">
-    <div class="w-full px-4 sm:px-8 py-2.5 overflow-x-auto no-scrollbar flex items-center gap-2">
+    <div class="w-full max-w-7xl mx-auto px-4 sm:px-8 py-2.5 overflow-x-auto no-scrollbar flex items-center gap-2">
       <!-- Filter icon & Category label -->
       <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-md-on-surface-variant/80 mr-1 shrink-0">
         <SlidersHorizontal class="w-3.5 h-3.5 text-md-primary" />

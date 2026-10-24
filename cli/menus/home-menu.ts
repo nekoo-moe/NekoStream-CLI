@@ -17,6 +17,7 @@ import {
   printGoodbye,
   printLogo,
   printStatusBadge,
+  setScreenRepaint,
 } from '../../ui'
 import { glyphs, palette } from '../theme'
 import { loadSettings } from '../../storage'
@@ -110,6 +111,9 @@ function homeChoices(provider: ProviderId, status: ProviderAuthStatus): PromptCh
 }
 
 function renderHome(provider: ProviderId, status: ProviderAuthStatus): void {
+  // Prompts repaint the whole screen on terminal resize through this hook,
+  // so the logo and statusline recenter together with the dialog.
+  setScreenRepaint(() => renderHome(provider, status))
   clearScreen()
   printLogo()
 
