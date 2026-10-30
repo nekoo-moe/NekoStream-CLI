@@ -281,6 +281,17 @@ function openProviderTab() {
   if (props.stream?.url) window.open(props.stream.url, '_blank', 'noopener')
 }
 
+function getEmbedUrl(url: string, referer?: string): string {
+  if (!url) return ''
+  if (url.startsWith('/api/embed')) return url
+  const params = new URLSearchParams()
+  params.set('url', url)
+  if (referer) {
+    params.set('referer', referer)
+  }
+  return `/api/embed?${params.toString()}`
+}
+
 onMounted(() => {
   if (props.stream) {
     attachGlobalListeners()
@@ -337,7 +348,7 @@ onUnmounted(() => {
           @mouseenter="onHeaderMouseEnter"
           @mouseleave="onHeaderMouseLeave"
           :class="[
-            'absolute top-0 left-0 right-0 z-40 flex items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-black/95 via-black/50 to-transparent transition-[transform,opacity] will-change-transform',
+            'absolute top-0 left-0 right-0 z-40 flex items-center justify-between p-3 sm:p-6 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:pt-[calc(1.5rem+env(safe-area-inset-top,0px))] bg-gradient-to-b from-black/95 via-black/50 to-transparent transition-[transform,opacity] will-change-transform',
             isControlsVisible
               ? 'opacity-100 translate-y-0 pointer-events-auto duration-300 ease-md-emphasized-decelerate'
               : 'opacity-0 -translate-y-6 pointer-events-none duration-200 ease-md-emphasized-accelerate'
@@ -469,13 +480,14 @@ onUnmounted(() => {
           class="w-full h-full"
         />
 
-        <!-- Iframe Player (DU / Abyss Streams) -->
+        <!-- Iframe Player (DU / Abyss Streams with Anti-Ad Shield & Sandbox) -->
         <iframe
           v-else-if="stream"
           ref="iframeEl"
           :key="stream.url"
-          :src="stream.url"
+          :src="getEmbedUrl(stream.url, stream.headers?.Referer)"
           class="w-full h-full border-0"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen
         />
@@ -504,7 +516,7 @@ onUnmounted(() => {
         <Transition name="auto-next">
           <div
             v-if="autoNextCountdown !== null && nextEpisode"
-            class="absolute bottom-8 right-8 z-50 w-80 max-w-[90%] rounded-3xl bg-md-surface-container-high/95 border border-md-outline-variant/50 shadow-elevation-5 backdrop-blur-xl overflow-hidden"
+            class="absolute bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:bottom-8 right-4 sm:right-8 z-50 w-80 max-w-[90%] rounded-3xl bg-md-surface-container-high/95 border border-md-outline-variant/50 shadow-elevation-5 backdrop-blur-xl overflow-hidden"
           >
             <div class="px-5 pt-4 pb-3">
               <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-md-on-surface-variant">
@@ -544,7 +556,7 @@ onUnmounted(() => {
       <Transition name="drawer">
         <aside
           v-if="showEpisodeDrawer && episodes"
-          class="absolute top-0 right-0 bottom-0 z-50 w-80 max-w-[85vw] bg-md-surface-container/95 backdrop-blur-2xl border-l border-md-outline-variant/40 flex flex-col shadow-elevation-5"
+          class="absolute top-0 right-0 bottom-0 z-50 w-80 max-w-[85vw] bg-md-surface-container/95 backdrop-blur-2xl border-l border-md-outline-variant/40 flex flex-col shadow-elevation-5 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
           @mouseenter="onHeaderMouseEnter"
         >
           <div class="flex items-center justify-between px-5 py-4 border-b border-md-outline-variant/30">

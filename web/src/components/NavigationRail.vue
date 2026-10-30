@@ -227,98 +227,140 @@ const emit = defineEmits<{
     </div>
   </aside>
 
-  <!-- Mobile Bottom Navigation Bar (< 768px, MD3 standard) -->
+  <!-- Mobile Bottom Navigation Bar (< 768px, MD3 standard with Safe Area Insets) -->
   <nav
-    class="md:hidden fixed bottom-0 left-0 right-0 h-16 z-40 bg-md-surface-container/95 backdrop-blur-lg border-t border-md-outline-variant/30 flex items-center justify-around px-2 select-none"
+    class="md:hidden fixed bottom-0 left-0 right-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] z-40 bg-md-surface-container/95 backdrop-blur-xl border-t border-md-outline-variant/30 flex items-center justify-around px-1 select-none"
   >
     <button
       @click="emit('selectTab', 'home')"
-      class="flex flex-col items-center gap-1 py-1"
+      class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1 px-1 touch-manipulation active:scale-95 transition-transform cursor-pointer"
     >
       <div
         :class="[
-          'px-4 py-1 rounded-full transition-colors',
+          'px-3.5 py-1 rounded-full transition-all duration-200',
           currentTab === 'home' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
         ]"
       >
         <Compass class="w-5 h-5" />
       </div>
-      <span class="text-[10px] font-medium text-md-on-surface">Khám phá</span>
+      <span
+        :class="[
+          'text-[9px] sm:text-[10px] font-medium leading-none tracking-tight',
+          currentTab === 'home' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+        ]"
+      >
+        Khám phá
+      </span>
     </button>
 
     <button
       @click="emit('selectTab', 'trending')"
-      class="flex flex-col items-center gap-1 py-1"
+      class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1 px-1 touch-manipulation active:scale-95 transition-transform cursor-pointer"
     >
       <div
         :class="[
-          'px-4 py-1 rounded-full transition-colors',
+          'px-3.5 py-1 rounded-full transition-all duration-200',
           currentTab === 'trending' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
         ]"
       >
         <TrendingUp class="w-5 h-5" />
       </div>
-      <span class="text-[10px] font-medium text-md-on-surface">Xu hướng</span>
+      <span
+        :class="[
+          'text-[9px] sm:text-[10px] font-medium leading-none tracking-tight',
+          currentTab === 'trending' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+        ]"
+      >
+        Xu hướng
+      </span>
     </button>
 
     <button
       @click="emit('selectTab', 'latest')"
-      class="flex flex-col items-center gap-1 py-1"
+      class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1 px-1 touch-manipulation active:scale-95 transition-transform cursor-pointer"
     >
       <div
         :class="[
-          'px-4 py-1 rounded-full transition-colors',
+          'px-3.5 py-1 rounded-full transition-all duration-200',
           currentTab === 'latest' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
         ]"
       >
         <Sparkles class="w-5 h-5" />
       </div>
-      <span class="text-[10px] font-medium text-md-on-surface">Mới nhất</span>
+      <span
+        :class="[
+          'text-[9px] sm:text-[10px] font-medium leading-none tracking-tight',
+          currentTab === 'latest' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+        ]"
+      >
+        Mới nhất
+      </span>
     </button>
 
     <button
       @click="emit('selectTab', 'schedule')"
-      class="flex flex-col items-center gap-1 py-1"
+      class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1 px-1 touch-manipulation active:scale-95 transition-transform cursor-pointer"
     >
       <div
         :class="[
-          'px-4 py-1 rounded-full transition-colors',
+          'px-3.5 py-1 rounded-full transition-all duration-200',
           currentTab === 'schedule' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
         ]"
       >
         <CalendarDays class="w-5 h-5" />
       </div>
-      <span class="text-[10px] font-medium text-md-on-surface">Lịch chiếu</span>
+      <span
+        :class="[
+          'text-[9px] sm:text-[10px] font-medium leading-none tracking-tight',
+          currentTab === 'schedule' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+        ]"
+      >
+        Lịch chiếu
+      </span>
     </button>
 
     <button
       @click="emit('selectTab', 'favorites')"
-      class="flex flex-col items-center gap-1 py-1"
+      class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1 px-1 touch-manipulation active:scale-95 transition-transform cursor-pointer"
     >
       <div
         :class="[
-          'px-4 py-1 rounded-full transition-colors',
+          'px-3.5 py-1 rounded-full transition-all duration-200',
           currentTab === 'favorites' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
         ]"
       >
         <Bookmark class="w-5 h-5" />
       </div>
-      <span class="text-[10px] font-medium text-md-on-surface">Tủ phim</span>
+      <span
+        :class="[
+          'text-[9px] sm:text-[10px] font-medium leading-none tracking-tight',
+          currentTab === 'favorites' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+        ]"
+      >
+        Tủ phim
+      </span>
     </button>
 
     <button
       @click="emit('selectTab', 'history')"
-      class="flex flex-col items-center gap-1 py-1"
+      class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1 px-1 touch-manipulation active:scale-95 transition-transform cursor-pointer"
     >
       <div
         :class="[
-          'px-4 py-1 rounded-full transition-colors',
+          'px-3.5 py-1 rounded-full transition-all duration-200',
           currentTab === 'history' ? 'bg-md-primary-container text-md-on-primary-container' : 'text-md-on-surface-variant'
         ]"
       >
         <Clock class="w-5 h-5" />
       </div>
-      <span class="text-[10px] font-medium text-md-on-surface">Lịch sử</span>
+      <span
+        :class="[
+          'text-[9px] sm:text-[10px] font-medium leading-none tracking-tight',
+          currentTab === 'history' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+        ]"
+      >
+        Lịch sử
+      </span>
     </button>
   </nav>
 </template>

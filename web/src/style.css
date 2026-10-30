@@ -479,3 +479,35 @@ body {
   outline-offset: 2px;
   border-radius: var(--md-sys-shape-corner-extra-small);
 }
+
+/* ── Mobile Safe Area & Touch Ergonomics ────────────────────────────────── */
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-y: contain;
+}
+
+.touch-scroll-x {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+
+/* Tap highlight removal for clean native feel on mobile WebKit */
+* {
+  -webkit-tap-highlight-color: transparent;
+}

@@ -160,7 +160,7 @@ onUnmounted(() => {
 <template>
   <div
     v-if="currentAnime"
-    class="relative w-full h-[65vh] min-h-[500px] max-h-[720px] overflow-hidden select-none bg-md-surface group/billboard"
+    class="relative w-full h-[54vh] sm:h-[65vh] min-h-[380px] sm:min-h-[500px] max-h-[720px] overflow-hidden select-none bg-md-surface group/billboard"
   >
     <!-- Stacked Cinematic Backdrop Slides with True Cross-Fade -->
     <div
@@ -186,7 +186,7 @@ onUnmounted(() => {
     <div class="absolute inset-0 bg-gradient-to-b from-md-surface/40 via-transparent to-transparent pointer-events-none z-1" />
 
     <!-- Content Stage with Animated Text Transition -->
-    <div class="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-end pb-12 sm:pb-16 pointer-events-none">
+    <div class="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-end pb-8 sm:pb-16 pointer-events-none">
       <Transition name="hero-content" mode="out-in">
         <div :key="currentAnime.id" class="max-w-2xl space-y-4 pointer-events-auto">
           <!-- Clean Material 3 Metadata Row -->
@@ -225,7 +225,7 @@ onUnmounted(() => {
 
           <!-- Cinema Headline -->
           <h1
-            class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-md-on-surface leading-[1.08] line-clamp-2 drop-shadow-lg font-sans"
+            class="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-md-on-surface leading-[1.12] line-clamp-2 drop-shadow-lg font-sans"
           >
             {{ currentAnime.title }}
           </h1>
@@ -233,7 +233,7 @@ onUnmounted(() => {
           <!-- Movie/Anime Synopsis Description (Truncated cleanly) -->
           <p
             v-if="displayDescription"
-            class="text-sm sm:text-base text-md-on-surface-variant/95 font-normal leading-relaxed line-clamp-3 max-w-2xl drop-shadow font-sans"
+            class="text-xs sm:text-sm md:text-base text-md-on-surface-variant/95 font-normal leading-relaxed line-clamp-2 sm:line-clamp-3 max-w-2xl drop-shadow font-sans"
           >
             {{ displayDescription }}
           </p>
@@ -243,7 +243,7 @@ onUnmounted(() => {
             <!-- Play Now (M3 Filled Button) -->
             <button
               @click="onPlayClick"
-              class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-md-primary text-md-on-primary font-bold text-sm sm:text-base transition-[transform,box-shadow] duration-200 ease-md-emphasized hover:scale-105 active:scale-95 shadow-elevation-2 hover:shadow-elevation-3 cursor-pointer"
+              class="inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-md-primary text-md-on-primary font-bold text-xs sm:text-sm md:text-base transition-[transform,box-shadow] duration-200 ease-md-emphasized hover:scale-105 active:scale-95 shadow-elevation-2 hover:shadow-elevation-3 cursor-pointer touch-manipulation"
             >
               <Play class="w-5 h-5 fill-current" />
               <span>Xem ngay</span>
@@ -252,7 +252,7 @@ onUnmounted(() => {
             <!-- More Details (Tonal / Outlined Button) -->
             <button
               @click="onDetailClick"
-              class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-sm sm:text-base transition-[transform,background-color,border-color,box-shadow] duration-200 ease-md-emphasized hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 hover:shadow-elevation-2 cursor-pointer"
+              class="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-xs sm:text-sm md:text-base transition-[transform,background-color,border-color,box-shadow] duration-200 ease-md-emphasized hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 hover:shadow-elevation-2 cursor-pointer touch-manipulation"
             >
               <Info class="w-5 h-5 text-md-on-surface-variant" />
               <span>Chi tiết</span>

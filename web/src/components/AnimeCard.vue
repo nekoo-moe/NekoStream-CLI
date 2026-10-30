@@ -77,6 +77,9 @@ const effectiveRating = computed(() => {
 })
 
 function onMouseEnter() {
+  if (typeof window !== 'undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+    return
+  }
   if (closeTimer) {
     clearTimeout(closeTimer)
     closeTimer = null

@@ -82,15 +82,15 @@ onUnmounted(() => {
   <Transition name="md3-dialog">
     <div
       v-if="detail"
-      class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl select-none"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl select-none"
       @click.self="emit('close')"
     >
       <div
         @click.stop
-        class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto max-h-[92vh] overflow-y-auto custom-scrollbar md3-dialog-surface"
+        class="relative w-full max-w-5xl rounded-t-3xl sm:rounded-modal bg-md-surface-container border-t sm:border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 sm:my-auto max-h-[95vh] sm:max-h-[92vh] overflow-y-auto custom-scrollbar md3-dialog-surface"
       >
       <!-- Sticky Top Navigation Strip -->
-      <div class="sticky top-0 z-40 px-5 sm:px-6 py-3.5 flex items-center justify-between bg-md-surface-container/90 backdrop-blur-xl border-b border-md-outline-variant/30">
+      <div class="sticky top-0 z-40 px-4 sm:px-6 py-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:pt-3.5 flex items-center justify-between bg-md-surface-container/95 backdrop-blur-xl border-b border-md-outline-variant/30">
         <!-- Back Button -->
         <button
           @click="emit('close')"
@@ -111,7 +111,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Backdrop Banner Stage -->
-      <div class="relative w-full h-72 sm:h-96 overflow-hidden bg-md-surface-container-lowest">
+      <div class="relative w-full h-52 sm:h-96 overflow-hidden bg-md-surface-container-lowest">
         <img
           :src="detail.banner || detail.cover || detail.thumbnail || ''"
           :alt="detail.title"
@@ -273,14 +273,14 @@ onUnmounted(() => {
           <!-- Episode Pills Grid -->
           <div
             v-else
-            class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-64 overflow-y-auto p-1 custom-scrollbar"
+            class="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2 max-h-64 overflow-y-auto p-1 custom-scrollbar touch-scroll"
           >
             <button
               v-for="ep in filteredEpisodes"
               :key="ep.id"
               @click="emit('selectEpisode', ep)"
               :class="[
-                'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-mono font-bold transition-all duration-200 hover:scale-105 active:scale-95 border',
+                'min-h-[44px] py-2 px-1.5 rounded-xl text-xs sm:text-sm font-mono font-bold flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 border touch-manipulation',
                 selectedEpisode?.id === ep.id
                   ? 'bg-md-primary text-md-on-primary border-md-primary shadow-elevation-2'
                   : 'bg-md-surface-container-high text-md-on-surface hover:bg-md-surface-container-highest border-md-outline-variant/30'
@@ -334,7 +334,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Quick Play Drawer footer if episode selected -->
-        <div v-if="selectedEpisode && activeDetailTab === 'episodes'" class="p-4 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/30 flex items-center justify-between gap-4">
+        <div v-if="selectedEpisode && activeDetailTab === 'episodes'" class="p-3.5 sm:p-4 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/30 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div class="space-y-0.5">
             <span class="text-xs font-mono text-md-on-surface-variant uppercase">Đang chọn:</span>
             <p class="text-sm font-bold text-md-on-surface font-sans">
@@ -345,7 +345,7 @@ onUnmounted(() => {
           <div v-if="servers.length > 0" class="flex items-center gap-2">
             <button
               @click="emit('playServer', servers[0])"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-md-primary text-md-on-primary text-xs sm:text-sm font-bold transition-transform duration-200 hover:scale-105 active:scale-95 shadow-elevation-2"
+              class="inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full bg-md-primary text-md-on-primary text-xs sm:text-sm font-bold transition-transform duration-200 hover:scale-105 active:scale-95 shadow-elevation-2 w-full sm:w-auto touch-manipulation"
             >
               <Play class="w-4 h-4 fill-current" />
               <span>Phát ngay ({{ servers[0].name }})</span>

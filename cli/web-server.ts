@@ -492,6 +492,152 @@ export async function handleApiRoute(
       return true
     }
 
+    // --- Cleaned Stream Embed Proxy (Neutralizes ads, popups & top-level redirects on mobile/tablet) ---
+    if (pathname === '/api/embed') {
+      const targetUrl = urlObj.searchParams.get('url')
+      const referer = urlObj.searchParams.get('referer') || targetUrl || ''
+
+      if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+        sendError(res, 400, 'Invalid or missing target embed URL')
+        return true
+      }
+
+      try {
+        const response = await fetch(targetUrl, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            Referer: referer,
+            Origin: new URL(referer || targetUrl).origin,
+          },
+        })
+
+        if (!response.ok) {
+          sendError(res, response.status, `Target embed returned HTTP ${response.status}`)
+          return true
+        }
+
+        let html = await response.text()
+
+        // 1. Injected Anti-Ad & Sandbox Shield script (runs before any vendor scripts)
+        const shieldScript = `
+<script>
+(function() {
+  // Neutralize window.open popups
+  window.open = function() {
+    return {
+      closed: false,
+      focus: function(){},
+      blur: function(){},
+      close: function(){},
+      postMessage: function(){}
+    };
+  };
+
+  // Neutralize programmatically clicked <a> tags for external ads
+  const origCreateElement = document.createElement.bind(document);
+  document.createElement = function(tagName, options) {
+    const el = origCreateElement(tagName, options);
+    if (typeof tagName === 'string' && tagName.toLowerCase() === 'a') {
+      const origClick = el.click.bind(el);
+      el.click = function() {
+        const href = el.getAttribute('href') || '';
+        if (href.startsWith('http') && !href.includes(location.hostname)) {
+          return;
+        }
+        return origClick();
+      };
+    }
+    return el;
+  };
+
+  // Prevent top-level redirect attempts
+  try {
+    Object.defineProperty(window, 'top', {
+      get: function() { return window.self; },
+      set: function() {}
+    });
+  } catch(e) {}
+
+  // Prevent anti-adblock / anti-sandbox document.write overrides
+  const origDocWrite = document.write.bind(document);
+  document.write = function(content) {
+    if (typeof content === 'string' && (content.includes('AdBlock/Sandbox') || content.includes('Due to certain reasons'))) {
+      return;
+    }
+    return origDocWrite(content);
+  };
+
+  // Immediate event capturer to kill mobile touch & click hijacking before vendor listeners receive them
+  function isAdOverlay(el) {
+    if (!el) return false;
+    const id = (el.id || '').toLowerCase();
+    const cls = (typeof el.className === 'string' ? el.className : '').toLowerCase();
+    return id.includes('overlay') || cls.includes('overlay');
+  }
+
+  function trapAdEvent(e) {
+    if (isAdOverlay(e.target)) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      try { e.target.remove(); } catch(err) {}
+    }
+  }
+
+  window.addEventListener('touchstart', trapAdEvent, true);
+  window.addEventListener('touchend', trapAdEvent, true);
+  window.addEventListener('click', trapAdEvent, true);
+  window.addEventListener('pointerdown', trapAdEvent, true);
+
+  // Remove ad overlays immediately on load
+  function purgeOverlays() {
+    const overlay = document.getElementById('overlay');
+    if (overlay) {
+      overlay.onclick = null;
+      overlay.ontouchend = null;
+      overlay.style.display = 'none';
+      overlay.remove();
+    }
+  }
+  window.addEventListener('DOMContentLoaded', purgeOverlays);
+  window.addEventListener('load', purgeOverlays);
+})();
+</script>
+`
+
+        // 2. Base tag so all relative assets (JS, CSS, fonts, chunks) load from target host
+        const baseTag = `<base href="${targetUrl}">`
+
+        // 3. String transformations to neutralize known click-stealing overlays
+        html = html.replace(/<div id=["']overlay["']/gi, '<div id="overlay" style="display:none!important;"')
+        html = html.replace(/urls\s*=\s*\[[^\]]*\];/g, 'urls = [];')
+        html = html.replace(/window\.abyssConfig\s*=\s*\{[^}]*\};/g, 'window.abyssConfig = { popups: [] };')
+        html = html.replace(/overlay\.onclick\s*=\s*acD/g, '/* removed */')
+        html = html.replace(/overlay\.ontouchend\s*=\s*acD/g, '/* removed */')
+        html = html.replace(/top\.location/g, 'self.location')
+
+        // 4. Inject shield and base into <head>
+        if (html.includes('<head>')) {
+          html = html.replace('<head>', `<head>\n${baseTag}\n${shieldScript}`)
+        } else if (html.includes('<head ')) {
+          html = html.replace(/<head([^>]*)>/, `<head$1>\n${baseTag}\n${shieldScript}`)
+        } else {
+          html = `${baseTag}\n${shieldScript}\n${html}`
+        }
+
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+        })
+        res.end(html)
+        return true
+      } catch (err) {
+        debugError('Proxy embed failed:', err)
+        sendError(res, 502, 'Could not proxy stream embed')
+        return true
+      }
+    }
+
     // --- Discord Presence (reported by the web/desktop client) ---
     if (pathname === '/api/presence') {
       if (req.method === 'POST') {

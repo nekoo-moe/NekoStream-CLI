@@ -67,10 +67,10 @@ function clearSearch() {
 
 <template>
   <header
-    class="sticky top-0 z-30 w-full h-18 px-4 sm:px-8 flex items-center cinema-glass border-b border-md-outline-variant/20 transition-all duration-300"
+    class="sticky top-0 z-30 w-full px-3 sm:px-8 pt-[env(safe-area-inset-top,0px)] cinema-glass border-b border-md-outline-variant/20 transition-all duration-300"
   >
     <!-- Inner content aligns with the max-w-7xl main column at any width -->
-    <div class="w-full max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <div class="w-full max-w-7xl mx-auto h-16 sm:h-18 flex items-center justify-between gap-2 sm:gap-4">
     <!-- Left: MD3 Search Bar -->
     <div class="flex-1 max-w-xl">
       <div
@@ -87,7 +87,7 @@ function clearSearch() {
           @focus="isSearchFocused = true"
           @blur="isSearchFocused = false"
           type="text"
-          placeholder="Tìm kiếm anime, diễn viên, thể loại..."
+          placeholder="Tìm kiếm anime..."
           class="bg-transparent text-sm text-md-on-surface placeholder-md-on-surface-variant/60 focus:outline-none w-full font-sans"
         />
         <button v-if="searchQuery" @click="clearSearch" class="text-md-on-surface-variant hover:text-md-on-surface cursor-pointer">
@@ -97,12 +97,12 @@ function clearSearch() {
     </div>
 
     <!-- Right: Provider Quick Chip & Brand status -->
-    <div class="flex items-center gap-3 ml-4">
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 ml-1 sm:ml-4">
       <!-- Provider Selector Chip -->
       <div class="relative">
         <button
           @click="showProviderMenu = !showProviderMenu"
-          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-[border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
+          class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-[11px] sm:text-xs font-mono font-medium text-md-on-surface transition-[border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Server class="w-3.5 h-3.5 text-md-primary" />
           <span class="capitalize">{{ currentProvider }}</span>
@@ -117,7 +117,7 @@ function clearSearch() {
         <Transition name="md3-menu">
           <div
             v-if="showProviderMenu"
-            class="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
+            class="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
           >
             <button
               v-for="p in providers"
@@ -154,7 +154,7 @@ function clearSearch() {
         <button
           v-if="authStatus?.loggedIn"
           @click="showUserMenu = !showUserMenu"
-          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-[border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
+          class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-[11px] sm:text-xs font-mono font-medium text-md-on-surface transition-[border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
         >
           <img
             v-if="authStatus.userAvatarUrl"
@@ -187,7 +187,7 @@ function clearSearch() {
         <Transition name="md3-menu">
           <div
             v-if="showUserMenu && authStatus?.loggedIn"
-            class="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
+            class="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
           >
             <div class="px-3 py-2 border-b border-md-outline-variant/20 mb-1">
               <p class="text-xs font-bold text-md-on-surface line-clamp-1">
@@ -233,7 +233,7 @@ function clearSearch() {
 
   <!-- MD3 Expressive Filter Chips Bar -->
   <div class="relative w-full border-b border-md-outline-variant/20 bg-md-surface/85 backdrop-blur-xl select-none">
-    <div class="w-full max-w-7xl mx-auto px-4 sm:px-8 py-2.5 overflow-x-auto no-scrollbar flex items-center gap-2">
+    <div class="w-full max-w-7xl mx-auto px-4 sm:px-8 py-2.5 overflow-x-auto no-scrollbar touch-scroll-x flex items-center gap-2">
       <!-- Filter icon & Category label -->
       <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-md-on-surface-variant/80 mr-1 shrink-0">
         <SlidersHorizontal class="w-3.5 h-3.5 text-md-primary" />

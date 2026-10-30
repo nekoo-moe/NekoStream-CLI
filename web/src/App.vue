@@ -179,8 +179,11 @@ const isLoadingTabCards = ref(false)
 
 function getVisiblePages(currentPage: number): number[] {
   const pages: number[] = []
-  const start = Math.max(1, currentPage - 2)
-  const end = start + 4
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640
+  const count = isMobile ? 3 : 5
+  const half = Math.floor(count / 2)
+  const start = Math.max(1, currentPage - half)
+  const end = start + count - 1
   for (let i = start; i <= end; i++) {
     pages.push(i)
   }
@@ -500,7 +503,7 @@ onMounted(() => {
       <!-- Main Content Area -->
       <!-- Views are toggled through one MD3 asymmetric <Transition> (out-in keeps
            layouts from overlapping, so switching tabs never double-thrashes). -->
-      <main class="flex-1 pb-20">
+      <main class="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-20">
         <Transition name="view" mode="out-in">
         <!-- Search Mode with Material 3 Skeleton Loading -->
         <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 view-enter">
@@ -520,7 +523,7 @@ onMounted(() => {
           <!-- Skeleton Loading Grid when searching -->
           <div
             v-if="isLoadingSearch"
-            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6"
           >
             <div
               v-for="i in 12"
@@ -535,7 +538,7 @@ onMounted(() => {
           <!-- Real Results Grid -->
           <div
             v-else-if="searchResults.length > 0"
-            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6 stagger-reveal"
           >
             <AnimeCard
               v-for="(item, i) in searchResults"
@@ -581,12 +584,12 @@ onMounted(() => {
           </div>
 
           <!-- Loading Skeleton -->
-          <div v-if="isLoadingTabCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div v-if="isLoadingTabCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6">
             <div v-for="i in 18" :key="i" class="w-full aspect-[2/3] rounded-2xl skeleton-shimmer" />
           </div>
 
           <!-- Card Grid -->
-          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal">
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6 stagger-reveal">
             <AnimeCard
               v-for="(item, i) in filteredTrending"
               :key="item.id"
@@ -644,12 +647,12 @@ onMounted(() => {
           </div>
 
           <!-- Loading Skeleton -->
-          <div v-if="isLoadingTabCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+          <div v-if="isLoadingTabCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6">
             <div v-for="i in 18" :key="i" class="w-full aspect-[2/3] rounded-2xl skeleton-shimmer" />
           </div>
 
           <!-- Card Grid -->
-          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal">
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6 stagger-reveal">
             <AnimeCard
               v-for="(item, i) in filteredLatest"
               :key="item.id"
@@ -739,7 +742,7 @@ onMounted(() => {
           <!-- Skeleton Loading -->
           <div
             v-if="isLoadingGenre"
-            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6"
           >
             <div
               v-for="i in 18"
@@ -751,7 +754,7 @@ onMounted(() => {
           <!-- Cards Grid -->
           <div
             v-else-if="genreAnimes.length > 0"
-            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 stagger-reveal"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-6 stagger-reveal"
           >
             <AnimeCard
               v-for="(item, i) in genreAnimes"

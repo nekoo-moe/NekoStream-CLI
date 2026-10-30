@@ -45,6 +45,11 @@ async function runWebServerCheck() {
     }
     console.log('  ok  local network IPs retrieval')
 
+    // 5. Anti-ad stream embed proxy validation check
+    const badEmbedRes = await fetch(`${instance.url}/api/embed?url=invalid`)
+    assert.equal(badEmbedRes.status, 400, 'Invalid embed url should return 400')
+    console.log('  ok  anti-ad stream embed proxy validation')
+
     console.log('  ok  web server health, providers, and static frontend')
     console.log('\nweb-server-check: all checks passed\n')
   } finally {
