@@ -41,14 +41,57 @@
   --md-sys-shape-corner-extra-large: 28px;
   --md-sys-shape-corner-full: 9999px;
 
-  /* Motion physics: MD3 Expressive spring transitions */
-  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --md-sys-motion-duration-short: 200ms;
-  --md-sys-motion-duration-medium: 350ms;
-  --md-sys-motion-duration-long: 500ms;
+  /* ── MD3 Motion Tokens ─────────────────────────────────────────────── */
+  /* MD3 Easing Curves (7 Canonical Sets) */
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0.0, 0.8, 0.15);
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+  --md-sys-motion-easing-standard-decelerate: cubic-bezier(0.0, 0.0, 0.2, 1.0);
+  --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.4, 0.0, 1.0, 1.0);
+  --md-sys-motion-easing-linear: cubic-bezier(0.0, 0.0, 1.0, 1.0);
+
+  /* MD3 Duration Scale (Full 16-Step Scale) */
+  --md-sys-motion-duration-short1: 50ms;
+  --md-sys-motion-duration-short2: 100ms;
+  --md-sys-motion-duration-short3: 150ms;
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium1: 250ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-duration-medium3: 350ms;
+  --md-sys-motion-duration-medium4: 400ms;
+  --md-sys-motion-duration-long1: 450ms;
+  --md-sys-motion-duration-long2: 500ms;
+  --md-sys-motion-duration-long3: 550ms;
+  --md-sys-motion-duration-long4: 600ms;
+  --md-sys-motion-duration-extra-long1: 700ms;
+  --md-sys-motion-duration-extra-long2: 800ms;
+  --md-sys-motion-duration-extra-long3: 900ms;
+  --md-sys-motion-duration-extra-long4: 1000ms;
+
+  /* Backward Compatibility Semantic Aliases */
+  --md-sys-motion-duration-short: var(--md-sys-motion-duration-short4);      /* 200ms */
+  --md-sys-motion-duration-medium: var(--md-sys-motion-duration-medium3);   /* 350ms */
+  --md-sys-motion-duration-long: var(--md-sys-motion-duration-long2);       /* 500ms */
+  --md-sys-motion-duration-extra-long: var(--md-sys-motion-duration-extra-long1); /* 700ms */
+
+  /* Hyphenated aliases for tooling & framework safety */
+  --md-sys-motion-duration-short-1: var(--md-sys-motion-duration-short1);
+  --md-sys-motion-duration-short-2: var(--md-sys-motion-duration-short2);
+  --md-sys-motion-duration-short-3: var(--md-sys-motion-duration-short3);
+  --md-sys-motion-duration-short-4: var(--md-sys-motion-duration-short4);
+  --md-sys-motion-duration-medium-1: var(--md-sys-motion-duration-medium1);
+  --md-sys-motion-duration-medium-2: var(--md-sys-motion-duration-medium2);
+  --md-sys-motion-duration-medium-3: var(--md-sys-motion-duration-medium3);
+  --md-sys-motion-duration-medium-4: var(--md-sys-motion-duration-medium4);
+  --md-sys-motion-duration-long-1: var(--md-sys-motion-duration-long1);
+  --md-sys-motion-duration-long-2: var(--md-sys-motion-duration-long2);
+  --md-sys-motion-duration-long-3: var(--md-sys-motion-duration-long3);
+  --md-sys-motion-duration-long-4: var(--md-sys-motion-duration-long4);
+  --md-sys-motion-duration-extra-long-1: var(--md-sys-motion-duration-extra-long1);
+  --md-sys-motion-duration-extra-long-2: var(--md-sys-motion-duration-extra-long2);
+  --md-sys-motion-duration-extra-long-3: var(--md-sys-motion-duration-extra-long3);
+  --md-sys-motion-duration-extra-long-4: var(--md-sys-motion-duration-extra-long4);
 
   /* MD3 Typescale (dark readable defaults, Be Vietnam Pro) */
   --md-sys-typescale-display-large-font: 'Be Vietnam Pro', sans-serif;
@@ -204,28 +247,28 @@ body {
   }
 }
 
-/* Utility classes referenced across components. They were previously used
-   but never defined — modals and overlays appeared with no motion at all. */
+/* Utility classes referenced across components. Standardized with MD3 tokens. */
 .animate-fade-in {
-  animation: md3-fade-in 0.3s var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: md3-fade-in var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
-.animate-scale-up {
-  animation: md3-scale-up 0.42s var(--md-sys-motion-easing-emphasized-decelerate) both;
+.animate-scale-up,
+.animate-scale-in {
+  animation: md3-scale-up var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
-/* Page-level enter: emphasized decelerate (MD3 enter transitions) */
+/* Page-level enter: emphasized decelerate (MD3 enter transitions - 400ms) */
 .view-enter {
-  animation: md3-fade-slide-up 0.4s var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: md3-fade-slide-up var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
-/* Staggered card reveal: children cascade in with a small delay each */
+/* Staggered card reveal: children cascade in with a small delay each (450ms) */
 .stagger-reveal > * {
-  animation: md3-fade-slide-up 0.45s var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: md3-fade-slide-up var(--md-sys-motion-duration-long1) var(--md-sys-motion-easing-emphasized-decelerate) both;
   animation-delay: calc(min(var(--stagger-i, 0), 12) * 40ms);
 }
 
-/* Scroll reveal (v-reveal directive): hidden until first intersection */
+/* Scroll reveal (v-reveal directive): hidden until first intersection (500ms) */
 .reveal-hidden {
   opacity: 0;
   transform: translateY(26px);
@@ -235,22 +278,197 @@ body {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.5s var(--md-sys-motion-easing-emphasized-decelerate),
-    transform 0.5s var(--md-sys-motion-easing-emphasized-decelerate);
+    opacity var(--md-sys-motion-duration-long2) var(--md-sys-motion-easing-emphasized-decelerate),
+    transform var(--md-sys-motion-duration-long2) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
+/* ── MD3 Dialog Transition (Vue <Transition name="md3-dialog">) ───────── */
+
+/* Backdrop (outer container) fade transition */
+.md3-dialog-enter-active {
+  transition: opacity var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-standard-decelerate);
+}
+
+.md3-dialog-leave-active {
+  transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard-accelerate);
+}
+
+.md3-dialog-enter-from,
+.md3-dialog-leave-to {
+  opacity: 0;
+}
+
+.md3-dialog-enter-to,
+.md3-dialog-leave-from {
+  opacity: 1;
+}
+
+/* Inner surface: scale & slide asymmetric motion */
+.md3-dialog-enter-active > div,
+.md3-dialog-enter-active .md3-dialog-surface,
+.md3-dialog-surface-enter-active {
+  transition:
+    transform var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate),
+    opacity var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate);
+  will-change: transform, opacity;
+}
+
+.md3-dialog-leave-active > div,
+.md3-dialog-leave-active .md3-dialog-surface,
+.md3-dialog-surface-leave-active {
+  transition:
+    transform var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-accelerate),
+    opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-accelerate);
+  will-change: transform, opacity;
+}
+
+.md3-dialog-enter-from > div,
+.md3-dialog-enter-from .md3-dialog-surface,
+.md3-dialog-surface-enter-from {
+  opacity: 0;
+  transform: scale(0.92) translateY(16px);
+}
+
+.md3-dialog-leave-to > div,
+.md3-dialog-leave-to .md3-dialog-surface,
+.md3-dialog-surface-leave-to {
+  opacity: 0;
+  transform: scale(0.95) translateY(12px);
+}
+
+.md3-dialog-enter-to > div,
+.md3-dialog-leave-from > div,
+.md3-dialog-enter-to .md3-dialog-surface,
+.md3-dialog-leave-from .md3-dialog-surface,
+.md3-dialog-surface-enter-to,
+.md3-dialog-surface-leave-from {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+/* ── MD3 Fullscreen Player Modal Transition (Vue <Transition name="md3-player-modal">) ── */
+.md3-player-modal-enter-active {
+  transition: opacity var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.md3-player-modal-leave-active {
+  transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-accelerate);
+}
+
+.md3-player-modal-enter-from,
+.md3-player-modal-leave-to {
+  opacity: 0;
+}
+
+.md3-player-modal-enter-to,
+.md3-player-modal-leave-from {
+  opacity: 1;
+}
+
+/* ── MD3 Popover / Menu Transition (Vue <Transition name="md3-menu">) ──── */
+.md3-menu-enter-active {
+  transition:
+    opacity var(--md-sys-motion-duration-medium1) var(--md-sys-motion-easing-emphasized-decelerate),
+    transform var(--md-sys-motion-duration-medium1) var(--md-sys-motion-easing-emphasized-decelerate);
+  transform-origin: top right;
+}
+
+.md3-menu-leave-active {
+  transition:
+    opacity var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-emphasized-accelerate),
+    transform var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-emphasized-accelerate);
+  transform-origin: top right;
+}
+
+.md3-menu-enter-from {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.md3-menu-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.md3-menu-enter-to,
+.md3-menu-leave-from {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ── MD3 Fade Transition (Vue <Transition name="md3-fade">) ───────────── */
+.md3-fade-enter-active {
+  transition: opacity var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-standard-decelerate);
+}
+
+.md3-fade-leave-active {
+  transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard-accelerate);
+}
+
+.md3-fade-enter-from,
+.md3-fade-leave-to {
+  opacity: 0;
+}
+
+.md3-fade-enter-to,
+.md3-fade-leave-from {
+  opacity: 1;
+}
+
+/* ── MD3 Accessibility: Reduced Motion ───────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .view-enter,
   .stagger-reveal > *,
   .animate-fade-in,
   .animate-scale-up,
-  .skeleton-shimmer {
-    animation: none;
+  .animate-scale-in,
+  .md3-dialog-enter-active,
+  .md3-dialog-leave-active,
+  .md3-dialog-surface-enter-active,
+  .md3-dialog-surface-leave-active,
+  .md3-player-modal-enter-active,
+  .md3-player-modal-leave-active,
+  .md3-menu-enter-active,
+  .md3-menu-leave-active,
+  .md3-fade-enter-active,
+  .md3-fade-leave-active {
+    animation: none !important;
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    transform: none !important;
   }
+
+  .md3-dialog-enter-active > div,
+  .md3-dialog-leave-active > div,
+  .md3-dialog-enter-from > div,
+  .md3-dialog-leave-to > div,
+  .md3-dialog-surface-enter-from,
+  .md3-dialog-surface-leave-to,
+  .md3-menu-enter-from,
+  .md3-menu-leave-to {
+    transform: none !important;
+  }
+
   .reveal-hidden {
-    opacity: 1;
-    transform: none;
-    transition: none;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .skeleton-shimmer {
+    animation: none !important;
+    background: var(--md-sys-color-surface-container-high) !important;
+  }
+
+  .spinner, .animate-spin, .animate-ping, .animate-bounce, .animate-pulse {
+    animation: none !important;
   }
 }
 

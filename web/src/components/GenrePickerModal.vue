@@ -59,16 +59,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-md-surface/85 backdrop-blur-2xl animate-fade-in select-none"
-    @click="emit('close')"
-  >
-    <!-- Modal Container -->
+  <Transition name="md3-dialog">
     <div
-      @click.stop
-      class="relative w-full max-w-3xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 shadow-elevation-5 overflow-hidden flex flex-col max-h-[85vh] my-auto animate-scale-in"
+      v-if="isOpen"
+      class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-md-surface/85 backdrop-blur-2xl select-none"
+      @click="emit('close')"
     >
+      <!-- Modal Container -->
+      <div
+        @click.stop
+        class="relative w-full max-w-3xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 shadow-elevation-5 overflow-hidden flex flex-col max-h-[85vh] my-auto md3-dialog-surface"
+      >
       <!-- Header -->
       <div class="px-5 sm:px-6 py-4 border-b border-md-outline-variant/20 flex items-center justify-between bg-md-surface-container-high/60 backdrop-blur-md">
         <div class="flex items-center gap-2.5">
@@ -189,4 +190,5 @@ onUnmounted(() => {
       </div>
     </div>
   </div>
+  </Transition>
 </template>

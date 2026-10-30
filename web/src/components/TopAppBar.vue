@@ -75,7 +75,7 @@ function clearSearch() {
     <div class="flex-1 max-w-xl">
       <div
         :class="[
-          'flex items-center gap-3 px-4 py-2.5 rounded-full transition-all duration-200',
+          'flex items-center gap-3 px-4 py-2.5 rounded-full transition-[background-color,border-color,box-shadow] duration-200 ease-md-standard',
           isSearchFocused
             ? 'bg-md-surface-container-highest border border-md-primary shadow-elevation-2'
             : 'bg-md-surface-container-high border border-md-outline-variant/30 hover:bg-md-surface-container-highest'
@@ -102,7 +102,7 @@ function clearSearch() {
       <div class="relative">
         <button
           @click="showProviderMenu = !showProviderMenu"
-          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-[border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Server class="w-3.5 h-3.5 text-md-primary" />
           <span class="capitalize">{{ currentProvider }}</span>
@@ -114,36 +114,38 @@ function clearSearch() {
         </button>
 
         <!-- Dropdown Menu -->
-        <div
-          v-if="showProviderMenu"
-          class="absolute right-0 mt-2 w-64 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
-        >
-          <button
-            v-for="p in providers"
-            :key="p.id"
-            @click="emit('selectProvider', p.id); showProviderMenu = false"
-            :class="[
-              'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer',
-              currentProvider === p.id
-                ? 'bg-md-primary-container text-md-on-primary-container'
-                : 'text-md-on-surface hover:bg-md-surface-container-highest'
-            ]"
+        <Transition name="md3-menu">
+          <div
+            v-if="showProviderMenu"
+            class="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
           >
-            <span>{{ p.name }}</span>
-            <span
-              v-if="p.isDeprecated"
-              class="px-2 py-0.5 rounded-full text-[9px] bg-md-error/15 text-md-error font-mono"
+            <button
+              v-for="p in providers"
+              :key="p.id"
+              @click="emit('selectProvider', p.id); showProviderMenu = false"
+              :class="[
+                'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer',
+                currentProvider === p.id
+                  ? 'bg-md-primary-container text-md-on-primary-container'
+                  : 'text-md-on-surface hover:bg-md-surface-container-highest'
+              ]"
             >
-              Cảnh báo
-            </span>
-            <span
-              v-else
-              class="px-2 py-0.5 rounded-full text-[9px] bg-mint/20 text-mint font-mono"
-            >
-              VIP 1080p
-            </span>
-          </button>
-        </div>
+              <span>{{ p.name }}</span>
+              <span
+                v-if="p.isDeprecated"
+                class="px-2 py-0.5 rounded-full text-[9px] bg-md-error/15 text-md-error font-mono"
+              >
+                Cảnh báo
+              </span>
+              <span
+                v-else
+                class="px-2 py-0.5 rounded-full text-[9px] bg-mint/20 text-mint font-mono"
+              >
+                VIP 1080p
+              </span>
+            </button>
+          </div>
+        </Transition>
       </div>
 
       <!-- User Account Chip (AnimeVietsub) -->
@@ -152,7 +154,7 @@ function clearSearch() {
         <button
           v-if="authStatus?.loggedIn"
           @click="showUserMenu = !showUserMenu"
-          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/40 hover:border-md-primary text-xs font-mono font-medium text-md-on-surface transition-[border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
         >
           <img
             v-if="authStatus.userAvatarUrl"
@@ -174,7 +176,7 @@ function clearSearch() {
         <button
           v-else
           @click="emit('openLogin')"
-          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-secondary-container text-md-on-secondary-container border border-transparent hover:bg-md-primary hover:text-md-on-primary text-xs font-semibold transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-secondary-container text-md-on-secondary-container border border-transparent hover:bg-md-primary hover:text-md-on-primary text-xs font-semibold transition-[background-color,color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
         >
           <LogIn class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Đăng nhập AVS</span>
@@ -182,46 +184,48 @@ function clearSearch() {
         </button>
 
         <!-- User Dropdown Menu -->
-        <div
-          v-if="showUserMenu && authStatus?.loggedIn"
-          class="absolute right-0 mt-2 w-64 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl animate-scale-up"
-        >
-          <div class="px-3 py-2 border-b border-md-outline-variant/20 mb-1">
-            <p class="text-xs font-bold text-md-on-surface line-clamp-1">
-              {{ authStatus.userDisplayName }}
-            </p>
-            <p v-if="authStatus.username" class="text-[11px] font-mono text-md-primary font-medium line-clamp-1">
-              {{ authStatus.username.startsWith('@') ? authStatus.username : '@' + authStatus.username }}
-            </p>
-            <p class="text-[10px] font-mono text-md-on-surface-variant/70">AnimeVietsub Connected</p>
-          </div>
-
-          <button
-            @click="emit('selectTab', 'favorites'); showUserMenu = false"
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
+        <Transition name="md3-menu">
+          <div
+            v-if="showUserMenu && authStatus?.loggedIn"
+            class="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40 p-2 shadow-elevation-4 flex flex-col gap-1 z-50 backdrop-blur-2xl"
           >
-            <Bookmark class="w-4 h-4 text-md-on-surface-variant" />
-            <span>Tủ phim của tôi</span>
-          </button>
+            <div class="px-3 py-2 border-b border-md-outline-variant/20 mb-1">
+              <p class="text-xs font-bold text-md-on-surface line-clamp-1">
+                {{ authStatus.userDisplayName }}
+              </p>
+              <p v-if="authStatus.username" class="text-[11px] font-mono text-md-primary font-medium line-clamp-1">
+                {{ authStatus.username.startsWith('@') ? authStatus.username : '@' + authStatus.username }}
+              </p>
+              <p class="text-[10px] font-mono text-md-on-surface-variant/70">AnimeVietsub Connected</p>
+            </div>
 
-          <button
-            @click="emit('selectTab', 'history'); showUserMenu = false"
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
-          >
-            <Clock class="w-4 h-4 text-md-on-surface-variant" />
-            <span>Lịch sử xem AVS</span>
-          </button>
-
-          <div class="border-t border-md-outline-variant/20 mt-1 pt-1">
             <button
-              @click="emit('logout'); showUserMenu = false"
-              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-error hover:bg-md-error/10 transition-colors cursor-pointer"
+              @click="emit('selectTab', 'favorites'); showUserMenu = false"
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
             >
-              <LogOut class="w-4 h-4" />
-              <span>Đăng xuất</span>
+              <Bookmark class="w-4 h-4 text-md-on-surface-variant" />
+              <span>Tủ phim của tôi</span>
             </button>
+
+            <button
+              @click="emit('selectTab', 'history'); showUserMenu = false"
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-on-surface hover:bg-md-surface-container-highest transition-colors cursor-pointer"
+            >
+              <Clock class="w-4 h-4 text-md-on-surface-variant" />
+              <span>Lịch sử xem AVS</span>
+            </button>
+
+            <div class="border-t border-md-outline-variant/20 mt-1 pt-1">
+              <button
+                @click="emit('logout'); showUserMenu = false"
+                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-md-error hover:bg-md-error/10 transition-colors cursor-pointer"
+              >
+                <LogOut class="w-4 h-4" />
+                <span>Đăng xuất</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </Transition>
       </div>
     </div>
     </div>
@@ -240,7 +244,7 @@ function clearSearch() {
       <button
         v-if="customSelectedGenreItem"
         @click="emit('selectGenre', customSelectedGenreItem.name)"
-        class="group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95 bg-md-secondary-container text-md-on-secondary-container border-transparent font-bold"
+        class="group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-[color,background-color,border-color,transform] duration-200 ease-md-standard cursor-pointer shrink-0 border select-none active:scale-95 bg-md-secondary-container text-md-on-secondary-container border-transparent font-bold"
       >
         <Check class="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
         <span>{{ customSelectedGenreItem.name }}</span>
@@ -252,7 +256,7 @@ function clearSearch() {
         :key="genre.name"
         @click="emit('selectGenre', genre.name)"
         :class="[
-          'group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-all duration-200 cursor-pointer shrink-0 border select-none active:scale-95',
+          'group inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-sans transition-[color,background-color,border-color,transform] duration-200 ease-md-standard cursor-pointer shrink-0 border select-none active:scale-95',
           selectedGenre === genre.name
             ? 'bg-md-secondary-container text-md-on-secondary-container border-transparent font-bold'
             : 'bg-md-surface-container/70 hover:bg-md-surface-container-high text-md-on-surface-variant hover:text-md-on-surface border-md-outline-variant/30 hover:border-md-outline/60 font-medium'
@@ -276,7 +280,7 @@ function clearSearch() {
       <!-- Expand Button: Opens Material 3 Genre Picker Dialog (All 35+ Genres) -->
       <button
         @click="showGenreModal = true"
-        class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-sans font-semibold bg-md-surface-container hover:bg-md-primary hover:text-md-on-primary text-md-on-surface border border-md-outline-variant/40 hover:border-md-primary transition-all duration-200 shrink-0 cursor-pointer shadow-elevation-1 active:scale-95"
+        class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-sans font-semibold bg-md-surface-container hover:bg-md-primary hover:text-md-on-primary text-md-on-surface border border-md-outline-variant/40 hover:border-md-primary transition-[color,background-color,border-color,transform] duration-200 ease-md-standard shrink-0 cursor-pointer shadow-elevation-1 active:scale-95"
         title="Mở bảng chọn tất cả thể loại anime"
       >
         <LayoutGrid class="w-3.5 h-3.5 text-md-primary group-hover:text-current" />
@@ -288,7 +292,7 @@ function clearSearch() {
       <button
         v-if="selectedGenre !== 'Tất cả'"
         @click="emit('selectGenre', 'Tất cả')"
-        class="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[11px] font-bold bg-md-secondary-container text-md-on-secondary-container border border-transparent hover:bg-md-primary hover:text-md-on-primary transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+        class="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[11px] font-bold bg-md-secondary-container text-md-on-secondary-container border border-transparent hover:bg-md-primary hover:text-md-on-primary transition-[color,background-color,border-color,transform] duration-200 ease-md-standard shrink-0 cursor-pointer active:scale-95 ml-1"
         title="Bỏ lọc thể loại, trở về tất cả"
       >
         <X class="w-3.5 h-3.5" />
@@ -309,3 +313,43 @@ function clearSearch() {
     @close="showGenreModal = false"
   />
 </template>
+
+<style scoped>
+/* MD3 Popover / Menu Enter & Exit Transitions */
+.md3-menu-enter-active {
+  transition:
+    opacity 250ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+    transform 250ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+  transform-origin: top right;
+}
+
+.md3-menu-leave-active {
+  transition:
+    opacity 150ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    transform 150ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
+  transform-origin: top right;
+}
+
+.md3-menu-enter-from {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.md3-menu-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md3-menu-enter-active,
+  .md3-menu-leave-active {
+    transition: opacity 150ms linear !important;
+    transform: none !important;
+  }
+  .md3-menu-enter-from,
+  .md3-menu-leave-to {
+    opacity: 0 !important;
+    transform: none !important;
+  }
+}
+</style>

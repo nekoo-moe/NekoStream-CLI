@@ -166,12 +166,12 @@ onUnmounted(() => {
     <div
       v-for="(slide, idx) in spotlightList"
       :key="slide.id || idx"
-      class="absolute inset-0 transition-opacity duration-1000 ease-in-out pointer-events-none"
+      class="absolute inset-0 transition-opacity duration-1000 ease-md-standard pointer-events-none"
       :class="currentIndex === idx ? 'opacity-100 z-0' : 'opacity-0 z-0'"
     >
       <!-- Ken Burns Cinematic Zoom Effect -->
       <div
-        class="absolute inset-0 bg-cover bg-center transition-transform duration-[8000ms] ease-out"
+        class="absolute inset-0 bg-cover bg-center transition-transform duration-[8000ms] ease-md-standard-decelerate"
         :class="currentIndex === idx ? 'scale-105' : 'scale-100'"
         :style="{ backgroundImage: `url(${slide.banner || slide.cover || slide.thumbnail || ''})` }"
       />
@@ -243,7 +243,7 @@ onUnmounted(() => {
             <!-- Play Now (M3 Filled Button) -->
             <button
               @click="onPlayClick"
-              class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-md-primary text-md-on-primary font-bold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 shadow-elevation-2 cursor-pointer"
+              class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-md-primary text-md-on-primary font-bold text-sm sm:text-base transition-[transform,box-shadow] duration-200 ease-md-emphasized hover:scale-105 active:scale-95 shadow-elevation-2 hover:shadow-elevation-3 cursor-pointer"
             >
               <Play class="w-5 h-5 fill-current" />
               <span>Xem ngay</span>
@@ -252,7 +252,7 @@ onUnmounted(() => {
             <!-- More Details (Tonal / Outlined Button) -->
             <button
               @click="onDetailClick"
-              class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-sm sm:text-base transition-all duration-200 hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 cursor-pointer"
+              class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-md-surface-container-high/80 hover:bg-md-surface-container-highest border border-md-outline-variant text-md-on-surface font-semibold text-sm sm:text-base transition-[transform,background-color,border-color,box-shadow] duration-200 ease-md-emphasized hover:scale-105 active:scale-95 backdrop-blur-md shadow-elevation-1 hover:shadow-elevation-2 cursor-pointer"
             >
               <Info class="w-5 h-5 text-md-on-surface-variant" />
               <span>Chi tiết</span>
@@ -266,7 +266,7 @@ onUnmounted(() => {
         <!-- Prev Slide Button -->
         <button
           @click="prevSlide"
-          class="w-8 h-8 rounded-full bg-md-surface-container-highest/70 hover:bg-md-primary hover:text-md-on-primary text-md-on-surface flex items-center justify-center transition-all duration-200 backdrop-blur-md opacity-0 group-hover/billboard:opacity-100 cursor-pointer"
+          class="w-8 h-8 rounded-full bg-md-surface-container-highest/70 hover:bg-md-primary hover:text-md-on-primary text-md-on-surface flex items-center justify-center transition-[opacity,transform,background-color,color] duration-200 ease-md-standard hover:scale-105 active:scale-95 backdrop-blur-md opacity-0 group-hover/billboard:opacity-100 cursor-pointer"
           title="Phim trước"
         >
           <ChevronLeft class="w-4 h-4" />
@@ -278,11 +278,11 @@ onUnmounted(() => {
             v-for="(_, idx) in spotlightList.length"
             :key="idx"
             @click="selectSlide(idx)"
+            class="h-2 w-2.5 rounded-full cursor-pointer transition-[transform,background-color,box-shadow] duration-500 ease-md-emphasized origin-center"
             :class="[
-              'h-2 rounded-full transition-all duration-500 cursor-pointer',
               currentIndex === idx
-                ? 'w-9 bg-md-primary shadow-sm shadow-md-primary/50'
-                : 'w-2.5 bg-md-surface-container-highest/80 hover:bg-md-on-surface-variant'
+                ? 'scale-x-[3.2] bg-md-primary shadow-sm shadow-md-primary/50'
+                : 'bg-md-surface-container-highest/80 hover:bg-md-on-surface-variant'
             ]"
             :title="`Chuyển đến phim ${idx + 1}`"
           />
@@ -291,7 +291,7 @@ onUnmounted(() => {
         <!-- Next Slide Button -->
         <button
           @click="nextSlide"
-          class="w-8 h-8 rounded-full bg-md-surface-container-highest/70 hover:bg-md-primary hover:text-md-on-primary text-md-on-surface flex items-center justify-center transition-all duration-200 backdrop-blur-md opacity-0 group-hover/billboard:opacity-100 cursor-pointer"
+          class="w-8 h-8 rounded-full bg-md-surface-container-highest/70 hover:bg-md-primary hover:text-md-on-primary text-md-on-surface flex items-center justify-center transition-[opacity,transform,background-color,color] duration-200 ease-md-standard hover:scale-105 active:scale-95 backdrop-blur-md opacity-0 group-hover/billboard:opacity-100 cursor-pointer"
           title="Phim tiếp theo"
         >
           <ChevronRight class="w-4 h-4" />
@@ -311,15 +311,18 @@ onUnmounted(() => {
 }
 .hero-content-enter-active > * {
   transition:
-    opacity 0.55s cubic-bezier(0.05, 0.7, 0.1, 1),
-    transform 0.55s cubic-bezier(0.05, 0.7, 0.1, 1);
+    opacity var(--md-sys-motion-duration-long3, 550ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+    transform var(--md-sys-motion-duration-long3, 550ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 .hero-content-enter-active > *:nth-child(1) { transition-delay: 0ms; }
 .hero-content-enter-active > *:nth-child(2) { transition-delay: 70ms; }
 .hero-content-enter-active > *:nth-child(3) { transition-delay: 140ms; }
 .hero-content-enter-active > *:nth-child(4) { transition-delay: 210ms; }
+
 .hero-content-leave-active {
-  transition: all 0.25s cubic-bezier(0.3, 0, 0.8, 0.15);
+  transition:
+    opacity var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    transform var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
 }
 .hero-content-enter-from > * {
   opacity: 0;
@@ -330,11 +333,18 @@ onUnmounted(() => {
   opacity: 0;
   transform: translateY(-12px);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .hero-content-enter-active > *,
   .hero-content-leave-active {
-    transition: opacity 0.2s ease;
-    transform: none;
+    transition: opacity 150ms linear !important;
+    transform: none !important;
+    transition-delay: 0ms !important;
+  }
+  .hero-content-enter-from > *,
+  .hero-content-leave-to {
+    opacity: 0 !important;
+    transform: none !important;
   }
 }
 </style>

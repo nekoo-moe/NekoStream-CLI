@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const artContainer = ref<HTMLDivElement | null>(null)
+const iframeEl = ref<HTMLIFrameElement | null>(null)
 let playerInstance: Artplayer | null = null
 const showServerMenu = ref(false)
 const showEpisodeDrawer = ref(false)
@@ -55,7 +56,18 @@ function onMouseMove() {
   showControls()
 }
 
+function attachGlobalListeners() {
+  window.addEventListener('mousemove', handleGlobalMouseMove)
+  window.addEventListener('keydown', handleKeyDown)
+}
+
+function detachGlobalListeners() {
+  window.removeEventListener('mousemove', handleGlobalMouseMove)
+  window.removeEventListener('keydown', handleKeyDown)
+}
+
 function handleGlobalMouseMove(e: MouseEvent) {
+  if (!props.stream) return
   if (e.clientY <= 90) {
     showControls()
   }
@@ -150,6 +162,18 @@ function cancelAutoNext() {
 
 // ── Player init ────────────────────────────────────────────────────────────
 
+function destroyPlayer() {
+  if (playerInstance) {
+    try {
+      playerInstance.pause()
+      playerInstance.destroy(false)
+    } catch (err) {
+      console.warn('Error destroying Artplayer instance:', err)
+    }
+    playerInstance = null
+  }
+}
+
 function initPlayer() {
   if (!props.stream || !artContainer.value) return
 
@@ -157,10 +181,7 @@ function initPlayer() {
     return
   }
 
-  if (playerInstance) {
-    playerInstance.destroy(false)
-    playerInstance = null
-  }
+  destroyPlayer()
 
   playerInstance = new Artplayer({
     container: artContainer.value,
@@ -206,9 +227,27 @@ function initPlayer() {
 
 watch(
   () => props.stream,
-  () => {
-    cancelAutoNext()
-    initPlayer()
+  async (newStream) => {
+    if (newStream) {
+      cancelAutoNext()
+      attachGlobalListeners()
+      showControls()
+      await nextTick()
+      initPlayer()
+    } else {
+      cancelAutoNext()
+      detachGlobalListeners()
+      if (hideTimer) {
+        clearTimeout(hideTimer)
+        hideTimer = null
+      }
+      showServerMenu.value = false
+      showEpisodeDrawer.value = false
+      if (iframeEl.value) {
+        iframeEl.value.src = 'about:blank'
+      }
+      destroyPlayer()
+    }
   }
 )
 
@@ -222,6 +261,7 @@ watch(showEpisodeDrawer, async (open) => {
 })
 
 function handleKeyDown(e: KeyboardEvent) {
+  if (!props.stream) return
   // Only when Artplayer has not already consumed the key.
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
   if (e.key.toLowerCase() === 'n') {
@@ -242,13 +282,15 @@ function openProviderTab() {
 }
 
 onMounted(() => {
-  initPlayer()
-  showControls()
-  window.addEventListener('mousemove', handleGlobalMouseMove)
-  window.addEventListener('keydown', handleKeyDown)
+  if (props.stream) {
+    attachGlobalListeners()
+    showControls()
+    initPlayer()
+  }
 })
 
 onUnmounted(() => {
+  detachGlobalListeners()
   window.removeEventListener('mousemove', handleGlobalMouseMove)
   window.removeEventListener('keydown', handleKeyDown)
   cancelAutoNext()
@@ -256,51 +298,51 @@ onUnmounted(() => {
     clearTimeout(hideTimer)
     hideTimer = null
   }
-  if (playerInstance) {
-    playerInstance.destroy(false)
-    playerInstance = null
-  }
+  destroyPlayer()
 })
 </script>
 
 <template>
-  <div
-    v-if="stream"
-    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-2xl animate-fade-in select-none"
-  >
+  <Transition name="md3-player-modal">
     <div
-      class="relative w-full h-full flex flex-col bg-black overflow-hidden"
-      @mousemove="onMouseMove"
-      @click="showControls"
+      v-if="stream"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-2xl select-none"
     >
-      <!-- Top Hover Trigger Strip: captures cursor near top even when mouse is over iframe -->
       <div
-        class="absolute top-0 left-0 right-0 h-20 z-30 pointer-events-auto cursor-default"
-        @mouseenter="showControls"
-        @mousemove="showControls"
-      />
-
-      <!-- Floating reveal chevron arrow when controls are hidden -->
-      <button
-        v-if="!isControlsVisible"
-        @mouseenter="showControls"
-        @click.stop="showControls"
-        class="absolute top-2 left-1/2 -translate-x-1/2 z-40 p-1 text-white/80 hover:text-white transition-all duration-200 cursor-pointer hover:scale-125 active:scale-95 group focus:outline-none"
-        title="Hiện thanh điều khiển"
-        aria-label="Hiện thanh điều khiển"
+        class="relative w-full h-full flex flex-col bg-black overflow-hidden"
+        @mousemove="onMouseMove"
+        @click="showControls"
       >
-        <ChevronDown class="w-7 h-7 text-white/90 group-hover:text-md-primary drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] animate-bounce transition-colors" />
-      </button>
+        <!-- Top Hover Trigger Strip: captures cursor near top even when mouse is over iframe -->
+        <div
+          class="absolute top-0 left-0 right-0 h-20 z-30 pointer-events-auto cursor-default"
+          @mouseenter="showControls"
+          @mousemove="showControls"
+        />
 
-      <!-- Player Top Bar Overlay (Auto-hiding / hover) -->
-      <header
-        @mouseenter="onHeaderMouseEnter"
-        @mouseleave="onHeaderMouseLeave"
-        :class="[
-          'absolute top-0 left-0 right-0 z-40 flex items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-black/95 via-black/50 to-transparent transition-all duration-300 ease-out',
-          isControlsVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-6 pointer-events-none'
-        ]"
-      >
+        <!-- Floating reveal chevron arrow when controls are hidden -->
+        <button
+          v-if="!isControlsVisible"
+          @mouseenter="showControls"
+          @click.stop="showControls"
+          class="absolute top-2 left-1/2 -translate-x-1/2 z-40 p-1 text-white/80 hover:text-white transition-all duration-200 cursor-pointer hover:scale-125 active:scale-95 group focus:outline-none"
+          title="Hiện thanh điều khiển"
+          aria-label="Hiện thanh điều khiển"
+        >
+          <ChevronDown class="w-7 h-7 text-white/90 group-hover:text-md-primary drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] animate-bounce transition-colors" />
+        </button>
+
+        <!-- Player Top Bar Overlay (Auto-hiding / hover) -->
+        <header
+          @mouseenter="onHeaderMouseEnter"
+          @mouseleave="onHeaderMouseLeave"
+          :class="[
+            'absolute top-0 left-0 right-0 z-40 flex items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-black/95 via-black/50 to-transparent transition-[transform,opacity] will-change-transform',
+            isControlsVisible
+              ? 'opacity-100 translate-y-0 pointer-events-auto duration-300 ease-md-emphasized-decelerate'
+              : 'opacity-0 -translate-y-6 pointer-events-none duration-200 ease-md-emphasized-accelerate'
+          ]"
+        >
         <div class="flex items-center gap-4 min-w-0">
           <button
             @click="emit('close')"
@@ -375,30 +417,32 @@ onUnmounted(() => {
             </button>
 
             <!-- Server dropdown -->
-            <div
-              v-if="showServerMenu"
-              class="absolute right-0 mt-2 w-56 rounded-2xl bg-md-surface-container-high border border-white/15 p-2 shadow-2xl flex flex-col gap-1 z-50 backdrop-blur-2xl"
-            >
-              <button
-                v-for="srv in servers"
-                :key="srv.name + srv.embedUrl"
-                @click="emit('switchServer', srv); showServerMenu = false"
-                :class="[
-                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-mono font-semibold text-left transition-colors cursor-pointer',
-                  currentServer?.name === srv.name
-                    ? 'bg-md-primary text-md-on-primary'
-                    : 'text-white hover:bg-white/10'
-                ]"
+            <Transition name="md3-menu">
+              <div
+                v-if="showServerMenu"
+                class="absolute right-0 mt-2 w-56 rounded-2xl bg-md-surface-container-high border border-white/15 p-2 shadow-2xl flex flex-col gap-1 z-50 backdrop-blur-2xl origin-top-right"
               >
-                <span class="line-clamp-1 mr-2">{{ srv.name }}</span>
-                <span class="text-[10px] opacity-75 shrink-0">{{ srv.quality || 'Auto' }}</span>
-              </button>
-            </div>
+                <button
+                  v-for="srv in servers"
+                  :key="srv.name + srv.embedUrl"
+                  @click="emit('switchServer', srv); showServerMenu = false"
+                  :class="[
+                    'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-mono font-semibold text-left transition-colors cursor-pointer',
+                    currentServer?.name === srv.name
+                      ? 'bg-md-primary text-md-on-primary'
+                      : 'text-white hover:bg-white/10'
+                  ]"
+                >
+                  <span class="line-clamp-1 mr-2">{{ srv.name }}</span>
+                  <span class="text-[10px] opacity-75 shrink-0">{{ srv.quality || 'Auto' }}</span>
+                </button>
+              </div>
+            </Transition>
           </div>
 
           <!-- Open raw stream in new tab (escape hatch for stubborn iframe pages) -->
           <button
-            v-if="stream.type === 'iframe'"
+            v-if="stream?.type === 'iframe'"
             @click="openProviderTab"
             class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
             title="Mở tab gốc của server này"
@@ -420,14 +464,15 @@ onUnmounted(() => {
       <div class="relative w-full h-full flex-1 flex items-center justify-center bg-black">
         <!-- Direct ArtPlayer Container -->
         <div
-          v-if="stream.type !== 'iframe'"
+          v-if="stream?.type !== 'iframe'"
           ref="artContainer"
           class="w-full h-full"
         />
 
         <!-- Iframe Player (DU / Abyss Streams) -->
         <iframe
-          v-else
+          v-else-if="stream"
+          ref="iframeEl"
           :key="stream.url"
           :src="stream.url"
           class="w-full h-full border-0"
@@ -485,10 +530,10 @@ onUnmounted(() => {
               </button>
             </div>
             <!-- Countdown progress bar -->
-            <div class="h-1 bg-md-surface-container-highest">
+            <div class="h-1 bg-md-surface-container-highest overflow-hidden">
               <div
-                class="h-full bg-md-primary transition-[width] duration-1000 ease-linear"
-                :style="{ width: `${(autoNextCountdown / 10) * 100}%` }"
+                class="h-full w-full bg-md-primary origin-left transition-transform duration-1000 ease-linear"
+                :style="{ transform: `scaleX(${autoNextCountdown / 10})` }"
               />
             </div>
           </div>
@@ -546,15 +591,20 @@ onUnmounted(() => {
       </Transition>
     </div>
   </div>
+  </Transition>
 </template>
 
 <style scoped>
-/* Autoplay-next card: emphasized decelerate enter, accelerate exit */
+/* Autoplay-next card: MD3 enter/exit */
 .auto-next-enter-active {
-  transition: all 0.4s cubic-bezier(0.05, 0.7, 0.1, 1);
+  transition: transform 400ms cubic-bezier(0.05, 0.7, 0.1, 1),
+              opacity 400ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  will-change: transform, opacity;
 }
 .auto-next-leave-active {
-  transition: all 0.2s cubic-bezier(0.3, 0, 0.8, 0.15);
+  transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15),
+              opacity 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  will-change: transform, opacity;
 }
 .auto-next-enter-from,
 .auto-next-leave-to {
@@ -562,15 +612,39 @@ onUnmounted(() => {
   transform: translateY(24px) scale(0.96);
 }
 
-/* Side sheet: shared-axis X slide */
+/* Side sheet: shared-axis X slide (MD3 side sheet spec) */
 .drawer-enter-active {
-  transition: all 0.35s cubic-bezier(0.05, 0.7, 0.1, 1);
+  transition: transform 400ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  will-change: transform;
 }
 .drawer-leave-active {
-  transition: all 0.2s cubic-bezier(0.3, 0, 0.8, 0.15);
+  transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  will-change: transform;
 }
 .drawer-enter-from,
 .drawer-leave-to {
   transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auto-next-enter-active,
+  .auto-next-leave-active {
+    transition: opacity 150ms linear !important;
+    transform: none !important;
+  }
+  .auto-next-enter-from,
+  .auto-next-leave-to {
+    transform: none !important;
+    opacity: 0 !important;
+  }
+  .drawer-enter-active,
+  .drawer-leave-active {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+  .drawer-enter-from,
+  .drawer-leave-to {
+    transform: none !important;
+  }
 }
 </style>

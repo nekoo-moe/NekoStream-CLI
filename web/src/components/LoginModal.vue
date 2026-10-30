@@ -80,14 +80,15 @@ async function handleCookieLogin() {
 </script>
 
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
-    @click.self="emit('close')"
-  >
+  <Transition name="md3-dialog">
     <div
-      class="relative w-full max-w-md rounded-[28px] bg-md-surface-container-high border border-md-outline-variant/30 p-6 sm:p-8 shadow-elevation-4 overflow-hidden flex flex-col gap-6 animate-scale-up"
+      v-if="isOpen"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      @click.self="emit('close')"
     >
+      <div
+        class="relative w-full max-w-md rounded-[28px] bg-md-surface-container-high border border-md-outline-variant/30 p-6 sm:p-8 shadow-elevation-4 overflow-hidden flex flex-col gap-6 md3-dialog-surface"
+      >
       <!-- Header: Logo, Title & Close -->
       <div class="relative flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -217,5 +218,6 @@ async function handleCookieLogin() {
       </div>
     </div>
   </div>
+  </Transition>
 </template>
 

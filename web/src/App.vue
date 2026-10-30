@@ -901,8 +901,7 @@ onMounted(() => {
 
     <!-- Detail Modal (Stremio / Netflix style) -->
     <DetailModal
-      v-if="selectedAnime"
-      :detail="animeDetail"
+      :detail="selectedAnime ? animeDetail : null"
       :episodes="animeEpisodes"
       :selected-episode="selectedEpisode"
       :servers="episodeServers"
@@ -915,7 +914,6 @@ onMounted(() => {
 
     <!-- Cinema Video Player Modal -->
     <VideoPlayerModal
-      v-if="currentStream"
       :stream="currentStream"
       :title="currentPlayingAnimeTitle"
       :episode-title="currentPlayingEpisodeTitle"

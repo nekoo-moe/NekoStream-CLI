@@ -64,7 +64,7 @@ const formattedRating = computed(() => {
 })
 
 function handleKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
+  if (e.key === 'Escape' && props.detail) {
     emit('close')
   }
 }
@@ -79,14 +79,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    v-if="detail"
-    class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl animate-fade-in select-none"
-  >
+  <Transition name="md3-dialog">
     <div
-      @click.stop
-      class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto transition-transform duration-300 max-h-[92vh] overflow-y-auto custom-scrollbar animate-scale-up"
+      v-if="detail"
+      class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-md-surface/85 backdrop-blur-2xl select-none"
+      @click.self="emit('close')"
     >
+      <div
+        @click.stop
+        class="relative w-full max-w-5xl rounded-modal bg-md-surface-container border border-md-outline-variant/30 overflow-hidden shadow-elevation-5 my-auto max-h-[92vh] overflow-y-auto custom-scrollbar md3-dialog-surface"
+      >
       <!-- Sticky Top Navigation Strip -->
       <div class="sticky top-0 z-40 px-5 sm:px-6 py-3.5 flex items-center justify-between bg-md-surface-container/90 backdrop-blur-xl border-b border-md-outline-variant/30">
         <!-- Back Button -->
@@ -356,4 +358,5 @@ onUnmounted(() => {
       </div>
     </div>
   </div>
+  </Transition>
 </template>

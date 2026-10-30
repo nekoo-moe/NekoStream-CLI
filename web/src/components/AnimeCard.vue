@@ -194,7 +194,7 @@ function onCardClick() {
     :class="[
       isRail ? 'flex-none w-[165px] sm:w-[195px] md:w-[215px]' : 'w-full',
       showPreview ? 'opacity-0' : 'opacity-100',
-      'relative cursor-pointer select-none rounded-2xl overflow-hidden bg-md-surface-container border border-md-outline-variant/30 transition-all duration-300 hover:scale-[1.03] hover:shadow-elevation-3 hover:border-md-primary/50 group'
+      'relative cursor-pointer select-none rounded-2xl overflow-hidden bg-md-surface-container border border-md-outline-variant/30 transition-[transform,border-color,box-shadow] duration-300 ease-md-emphasized hover:scale-[1.03] hover:shadow-elevation-3 hover:border-md-primary/50 group'
     ]"
   >
     <!-- Netflix Style Rank Number (for Top 10) -->
@@ -211,7 +211,7 @@ function onCardClick() {
         :src="effectiveCover"
         :alt="anime.title"
         loading="lazy"
-        class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+        class="w-full h-full object-cover transition-transform duration-500 ease-md-emphasized group-hover:scale-105"
       />
 
       <!-- Scrim gradient for contrast -->
@@ -250,7 +250,7 @@ function onCardClick() {
         @mouseenter="onPreviewEnter"
         @mouseleave="onPreviewLeave"
         @click="emit('click', anime)"
-        class="fixed z-[999] rounded-2xl overflow-hidden bg-md-surface-container-high border border-md-outline-variant/60 shadow-elevation-5 cursor-pointer transition-all duration-200 select-none flex flex-col justify-between"
+        class="fixed z-[999] rounded-2xl overflow-hidden bg-md-surface-container-high border border-md-outline-variant/60 shadow-elevation-5 cursor-pointer select-none flex flex-col justify-between"
         :style="{
           top: `${previewPos.top}px`,
           left: `${previewPos.left}px`,
@@ -263,7 +263,7 @@ function onCardClick() {
           <img
             :src="effectiveBanner"
             :alt="anime.title"
-            class="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-105"
+            class="w-full h-full object-cover transition-transform duration-500 ease-md-emphasized hover:scale-105"
           />
           <!-- Bottom fade to body -->
           <div class="absolute inset-0 bg-gradient-to-t from-md-surface-container-high via-transparent to-transparent opacity-90" />
@@ -277,7 +277,7 @@ function onCardClick() {
               <!-- Quick Play Button -->
               <button
                 @click.stop="onQuickPlay"
-                class="w-10 h-10 rounded-full bg-md-primary text-md-on-primary flex items-center justify-center shadow-elevation-3 transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+                class="w-10 h-10 rounded-full bg-md-primary text-md-on-primary flex items-center justify-center shadow-elevation-3 transition-[transform,box-shadow] duration-200 ease-md-emphasized hover:scale-110 active:scale-95 hover:shadow-elevation-4 cursor-pointer"
                 title="Xem ngay"
               >
                 <Play class="w-5 h-5 fill-current ml-0.5" />
@@ -286,7 +286,7 @@ function onCardClick() {
               <!-- Open Details Button -->
               <button
                 @click.stop="onOpenDetail"
-                class="w-9 h-9 rounded-full bg-md-surface-container-highest border border-md-outline-variant/40 text-md-on-surface flex items-center justify-center hover:bg-md-primary hover:text-md-on-primary transition-all duration-200 hover:scale-105 cursor-pointer"
+                class="w-9 h-9 rounded-full bg-md-surface-container-highest border border-md-outline-variant/40 text-md-on-surface flex items-center justify-center hover:bg-md-primary hover:text-md-on-primary transition-[background-color,color,border-color,transform] duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer"
                 title="Thông tin chi tiết"
               >
                 <Info class="w-4 h-4" />
@@ -328,14 +328,38 @@ function onCardClick() {
 </template>
 
 <style scoped>
-.preview-pop-enter-active,
-.preview-pop-leave-active {
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+.preview-pop-enter-active {
+  transition:
+    opacity 250ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+    transform 250ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
-.preview-pop-enter-from,
+.preview-pop-leave-active {
+  transition:
+    opacity 150ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    transform 150ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
+}
+
+.preview-pop-enter-from {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
 .preview-pop-leave-to {
   opacity: 0;
-  transform: scale(0.92);
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-pop-enter-active,
+  .preview-pop-leave-active {
+    transition: opacity 150ms linear !important;
+    transform: none !important;
+  }
+  .preview-pop-enter-from,
+  .preview-pop-leave-to {
+    opacity: 0 !important;
+    transform: none !important;
+  }
 }
 </style>
