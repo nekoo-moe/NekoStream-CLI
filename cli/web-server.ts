@@ -570,10 +570,20 @@ export async function handleApiRoute(
     return el;
   };
 
-  // Prevent top-level redirect attempts
+  // Prevent top-level redirect attempts without breaking frame detection (top !== self)
   try {
+    const fakeTop = {
+      get location() {
+        return {
+          href: '',
+          replace: function() {},
+          assign: function() {},
+          reload: function() {}
+        };
+      }
+    };
     Object.defineProperty(window, 'top', {
-      get: function() { return window.self; },
+      get: function() { return fakeTop; },
       set: function() {}
     });
   } catch(e) {}
@@ -627,13 +637,20 @@ export async function handleApiRoute(
         // 2. Base tag so all relative assets (JS, CSS, fonts, chunks) load from target host
         const baseTag = `<base href="${targetUrl}">`
 
-        // 3. String transformations to neutralize known click-stealing overlays
+        // 3. String transformations to neutralize known click-stealing overlays & anti-embed redirects
         html = html.replace(/<div id=["']overlay["']/gi, '<div id="overlay" style="display:none!important;"')
         html = html.replace(/urls\s*=\s*\[[^\]]*\];/g, 'urls = [];')
         html = html.replace(/popups\s*:\s*\[[^\]]*\]/gi, 'popups: []')
         html = html.replace(/overlay\.onclick\s*=\s*acD/g, '/* removed */')
         html = html.replace(/overlay\.ontouchend\s*=\s*acD/g, '/* removed */')
-        html = html.replace(/top\.location/g, 'self.location')
+
+        // Neutralize Abyss / Hydrax anti-embed check that redirects to abyss.to landing page
+        html = html.replace(
+          /if\s*\(\s*top\.location\s*==\s*self\.location[^)]*\)\s*\{[^}]*window\.location\s*=\s*["']https?:\/\/abyss\.to["'];?\s*\}/gi,
+          '/* neutralized abyss redirect */'
+        )
+        html = html.replace(/window\.location\s*=\s*["']https?:\/\/abyss\.to["'];?/gi, '/* neutralized abyss redirect */')
+        html = html.replace(/top\.location\s*==\s*self\.location/g, 'false')
 
         // 4. Inject shield and base into <head>
         if (html.includes('<head>')) {

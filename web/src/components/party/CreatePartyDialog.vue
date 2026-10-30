@@ -10,10 +10,10 @@
         <!-- Scrim -->
         <div class="absolute inset-0 bg-black/75 backdrop-blur-md" />
 
-        <!-- Dialog surface (Horizontal rectangle layout) -->
+        <!-- Dialog surface (Horizontal rectangle layout, expandable with sidebar) -->
         <div
           class="relative w-full max-h-[92vh] bg-md-surface-container-high rounded-[28px] shadow-2xl flex flex-col border border-md-outline-variant/40 overflow-hidden transition-all duration-300"
-          :class="isInParty ? 'max-w-4xl' : 'max-w-lg'"
+          :class="isInParty ? (isSidebarOpen ? 'max-w-6xl' : 'max-w-4xl') : 'max-w-lg'"
           role="dialog"
           aria-modal="true"
           aria-label="Sảnh xem chung Watch Party"
@@ -33,22 +33,45 @@
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              class="w-10 h-10 rounded-full hover:bg-md-on-surface/10 text-md-on-surface-variant flex items-center justify-center transition-colors"
-              title="Đóng"
-              @click="$emit('update:modelValue', false)"
-            >
-              <span class="material-symbols-rounded">close</span>
-            </button>
+
+            <div class="flex items-center gap-2">
+              <!-- Sidebar Toggle Button (Only visible in Party) -->
+              <button
+                v-if="isInParty"
+                type="button"
+                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-label-medium font-bold transition-all shadow-sm"
+                :class="isSidebarOpen
+                  ? 'bg-md-primary text-md-on-primary ring-2 ring-md-primary/30'
+                  : 'bg-md-surface-container-highest text-md-on-surface hover:bg-md-primary/15 hover:text-md-primary'"
+                title="Mở thanh bên Trò chuyện & Voice"
+                @click="isSidebarOpen = !isSidebarOpen"
+              >
+                <span class="material-symbols-rounded text-lg">forum</span>
+                <span class="hidden sm:inline">{{ isSidebarOpen ? 'Đóng Sidebar' : 'Trò chuyện & Voice' }}</span>
+                <span
+                  v-if="partyState.chatMessages.length > 0 || partyState.isVoiceConnected"
+                  class="w-2 h-2 rounded-full shrink-0"
+                  :class="partyState.isVoiceConnected ? 'bg-md-tertiary animate-pulse' : 'bg-md-primary'"
+                />
+              </button>
+
+              <button
+                type="button"
+                class="w-10 h-10 rounded-full hover:bg-md-on-surface/10 text-md-on-surface-variant flex items-center justify-center transition-colors"
+                title="Đóng"
+                @click="$emit('update:modelValue', false)"
+              >
+                <span class="material-symbols-rounded">close</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Body Content -->
-          <div class="p-5 sm:p-6 overflow-y-auto touch-scroll flex-1">
+          <!-- Body Content Area -->
+          <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
             <!-- ───────────────────────────────────────────────────────────── -->
             <!-- CASE 1: NOT IN PARTY (Create or Join Mode)                   -->
             <!-- ───────────────────────────────────────────────────────────── -->
-            <div v-if="!isInParty" class="space-y-5 py-2">
+            <div v-if="!isInParty" class="p-5 sm:p-6 overflow-y-auto touch-scroll flex-1 space-y-5 py-2">
               <!-- Invited mode (from ?party= URL) -->
               <div v-if="inviteRoomId" class="bg-md-primary-container/30 border border-md-primary/40 rounded-2xl p-4 text-center space-y-1">
                 <p class="text-label-medium text-md-primary font-semibold">Lời mời tham gia phòng xem chung</p>
@@ -116,308 +139,416 @@
             </div>
 
             <!-- ───────────────────────────────────────────────────────────── -->
-            <!-- CASE 2: IN PARTY (Lobby Room Dashboard - 2 Columns)          -->
+            <!-- CASE 2: IN PARTY (Lobby Dashboard + Detached Sidebar)         -->
             <!-- ───────────────────────────────────────────────────────────── -->
-            <div v-else class="space-y-5">
-              <!-- Top Banner: Room Code & Action Buttons -->
-              <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-md-surface-container rounded-2xl p-4 border border-md-outline-variant/40">
-                <div class="flex items-center gap-3">
-                  <span class="text-label-large text-md-on-surface-variant font-medium">Mã phòng:</span>
-                  <span class="text-headline-small font-black font-mono text-md-primary tracking-wider">
-                    {{ currentRoom?.id }}
-                  </span>
-                  <span
-                    class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
-                    :class="isHost ? 'bg-md-primary/20 text-md-primary' : 'bg-md-secondary-container text-md-on-secondary-container'"
-                  >
-                    {{ isHost ? 'Chủ phòng' : 'Khách' }}
-                  </span>
+            <template v-else>
+              <!-- Left/Center: Main Lobby Dashboard -->
+              <div class="flex-1 min-w-0 p-5 sm:p-6 overflow-y-auto touch-scroll space-y-5">
+                <!-- Top Banner: Room Code & Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-md-surface-container rounded-2xl p-4 border border-md-outline-variant/40">
+                  <div class="flex items-center gap-3">
+                    <span class="text-label-large text-md-on-surface-variant font-medium">Mã phòng:</span>
+                    <span class="text-headline-small font-black font-mono text-md-primary tracking-wider">
+                      {{ currentRoom?.id }}
+                    </span>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                      :class="isHost ? 'bg-md-primary/20 text-md-primary' : 'bg-md-secondary-container text-md-on-secondary-container'"
+                    >
+                      {{ isHost ? 'Chủ phòng' : 'Khách' }}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-medium text-label-medium transition-all"
+                      :class="copied === 'code' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-md-surface-container-highest text-md-primary hover:bg-md-primary/10'"
+                      @click="copyText(currentRoom!.id, 'code')"
+                    >
+                      <span class="material-symbols-rounded text-base">
+                        {{ copied === 'code' ? 'check' : 'content_copy' }}
+                      </span>
+                      {{ copied === 'code' ? 'Đã sao chép mã!' : 'Sao chép mã' }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-medium text-label-medium transition-all"
+                      :class="copied === 'primary_link' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-md-primary text-md-on-primary hover:bg-md-primary/90'"
+                      @click="copyText(primaryShareLink, 'primary_link')"
+                    >
+                      <span class="material-symbols-rounded text-base">
+                        {{ copied === 'primary_link' ? 'check' : 'link' }}
+                      </span>
+                      {{ copied === 'primary_link' ? 'Đã sao chép link!' : 'Sao chép link mời' }}
+                    </button>
+                  </div>
                 </div>
 
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-medium text-label-medium transition-all"
-                    :class="copied === 'code' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-md-surface-container-highest text-md-primary hover:bg-md-primary/10'"
-                    @click="copyText(currentRoom!.id, 'code')"
-                  >
-                    <span class="material-symbols-rounded text-base">
-                      {{ copied === 'code' ? 'check' : 'content_copy' }}
-                    </span>
-                    {{ copied === 'code' ? 'Đã sao chép mã!' : 'Sao chép mã' }}
-                  </button>
+                <!-- Two Equal Columns (Spacious & Clean without cramped chat) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <!-- Column 1: Members List -->
+                  <div class="bg-md-surface-container rounded-3xl p-5 border border-md-outline-variant/40 flex flex-col justify-between space-y-4">
+                    <div>
+                      <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                          <span class="material-symbols-rounded text-md-primary">group</span>
+                          <h3 class="text-title-medium font-bold text-md-on-surface">Thành viên trong phòng</h3>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-label-small font-bold bg-md-primary/15 text-md-primary">
+                          {{ members.length }} người
+                        </span>
+                      </div>
 
-                  <button
-                    type="button"
-                    class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-medium text-label-medium transition-all"
-                    :class="copied === 'primary_link' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-md-primary text-md-on-primary hover:bg-md-primary/90'"
-                    @click="copyText(primaryShareLink, 'primary_link')"
-                  >
-                    <span class="material-symbols-rounded text-base">
-                      {{ copied === 'primary_link' ? 'check' : 'link' }}
-                    </span>
-                    {{ copied === 'primary_link' ? 'Đã sao chép link!' : 'Sao chép link mời' }}
-                  </button>
+                      <!-- Members List (Full Height & Spacious) -->
+                      <div class="space-y-2.5 max-h-[380px] overflow-y-auto touch-scroll pr-1">
+                        <div
+                          v-for="m in members"
+                          :key="m.peerId"
+                          class="flex items-center justify-between p-3 rounded-2xl bg-md-surface-container-highest/60 border border-md-outline-variant/20 transition-all hover:bg-md-surface-container-highest"
+                        >
+                          <div class="flex items-center gap-3 min-w-0">
+                            <div
+                              class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0"
+                              :class="[
+                                m.isHost ? 'bg-md-primary text-md-on-primary' : 'bg-md-secondary-container text-md-on-secondary-container',
+                                (m.speaking || partyState.speakingPeers.has(m.peerId)) ? 'ring-2 ring-md-tertiary ring-offset-2 ring-offset-md-surface-container animate-pulse' : ''
+                              ]"
+                            >
+                              {{ m.nickname.charAt(0).toUpperCase() }}
+                            </div>
+                            <div class="min-w-0">
+                              <div class="flex items-center gap-1.5">
+                                <span class="text-body-medium font-semibold text-md-on-surface truncate">{{ m.nickname }}</span>
+                                <span v-if="m.isHost" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-md-primary/20 text-md-primary shrink-0">HOST</span>
+                                <span v-if="m.peerId === partyState.selfMember?.peerId" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-md-surface-container-highest text-md-on-surface-variant shrink-0">BẠN</span>
+                              </div>
+                              <p class="text-xs text-md-on-surface-variant">
+                                {{ (m.speaking || partyState.speakingPeers.has(m.peerId)) ? 'Đang nói...' : (m.micMuted ? 'Đã tắt mic' : 'Đang nghe') }}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <span
+                              class="material-symbols-rounded text-lg"
+                              :class="m.micMuted ? 'text-md-error' : ((m.speaking || partyState.speakingPeers.has(m.peerId)) ? 'text-md-tertiary animate-pulse' : 'text-md-on-surface-variant')"
+                            >
+                              {{ m.micMuted ? 'mic_off' : 'mic' }}
+                            </span>
+                            <button
+                              v-if="isHost && !m.isHost"
+                              type="button"
+                              class="w-8 h-8 flex items-center justify-center rounded-full text-md-error hover:bg-md-error/15 active:scale-90 transition-all ml-1"
+                              title="Đá khỏi phòng"
+                              @click="kickMember(m.peerId)"
+                            >
+                              <span class="material-symbols-rounded text-sm">person_remove</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Sidebar Quick Access Callout -->
+                    <div class="bg-md-surface-container-highest/60 rounded-2xl p-3 border border-md-outline-variant/30 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="material-symbols-rounded text-md-primary text-xl">forum</span>
+                        <div class="min-w-0">
+                          <p class="text-label-medium font-semibold text-md-on-surface truncate">Trò chuyện & Voice Chat</p>
+                          <p class="text-label-small text-md-on-surface-variant truncate">
+                            {{ partyState.isVoiceConnected ? 'Đã kết nối Voice • Nhấn để trò chuyện' : 'Nhấn nút để mở thanh bên trò chuyện và voice' }}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        class="px-3.5 py-1.5 rounded-full bg-md-primary/15 text-md-primary hover:bg-md-primary hover:text-md-on-primary font-bold text-xs transition-all shrink-0"
+                        @click="isSidebarOpen = true"
+                      >
+                        {{ isSidebarOpen ? 'Đang mở' : 'Mở ngay' }}
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Column 2: Movie Sync Status & Invite Links -->
+                  <div class="bg-md-surface-container rounded-3xl p-5 border border-md-outline-variant/40 flex flex-col justify-between space-y-4">
+                    <!-- Movie Sync Status Box -->
+                    <div class="bg-md-surface-container-highest/60 rounded-2xl p-4 border border-md-outline-variant/30 space-y-2">
+                      <div class="flex items-center gap-2">
+                        <span class="material-symbols-rounded text-md-primary">movie</span>
+                        <h4 class="text-label-large font-bold text-md-on-surface">Trạng thái phát phim</h4>
+                      </div>
+
+                      <div v-if="hasActivePlayback" class="space-y-2">
+                        <p class="text-body-small text-md-on-surface font-medium">
+                          Đang phát: <strong class="text-md-primary">{{ currentPlayingTitle || 'Phim đã chọn' }}</strong>
+                        </p>
+                        <button
+                          type="button"
+                          class="w-full flex items-center justify-center gap-2 py-2.5 rounded-full bg-md-primary text-md-on-primary font-bold text-xs hover:bg-md-primary/90 transition-all shadow-md"
+                          @click="$emit('openPlayer'); $emit('update:modelValue', false)"
+                        >
+                          <span class="material-symbols-rounded text-base">play_arrow</span>
+                          Vào xem phim cùng phòng ngay
+                        </button>
+                      </div>
+
+                      <div v-else class="text-center py-3 space-y-1">
+                        <span class="material-symbols-rounded text-2xl text-md-on-surface-variant/60">schedule</span>
+                        <p class="text-body-small text-md-on-surface-variant font-medium">
+                          {{ isHost ? 'Bạn đang ở sảnh chờ. Hãy ra trang chủ chọn một bộ phim để cả phòng cùng xem!' : 'Chủ phòng đang chọn phim. Bạn chỉ cần ngồi chờ, phim sẽ tự động phát!' }}
+                        </p>
+                      </div>
+                    </div>
+
+                    <!-- Share section: LAN & Internet -->
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <h4 class="text-label-medium font-bold text-md-on-surface">Chia sẻ liên kết sảnh</h4>
+                        <div class="flex gap-1 p-0.5 bg-md-surface-container-highest rounded-full text-label-small">
+                          <button
+                            type="button"
+                            class="px-2.5 py-1 rounded-full transition-colors"
+                            :class="shareTab === 'wifi' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
+                            @click="shareTab = 'wifi'"
+                          >
+                            Cùng Wi-Fi
+                          </button>
+                          <button
+                            type="button"
+                            class="px-2.5 py-1 rounded-full transition-colors"
+                            :class="shareTab === 'internet' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
+                            @click="shareTab = 'internet'"
+                          >
+                            Internet (4G/5G)
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Share Tab A: Wi-Fi -->
+                      <div v-if="shareTab === 'wifi'" class="space-y-2">
+                        <div class="flex justify-center py-1">
+                          <div class="bg-white p-2.5 rounded-xl shadow">
+                            <img :src="qrUrl" alt="Wi-Fi QR" width="130" height="130" class="rounded block" />
+                          </div>
+                        </div>
+                        <div
+                          v-for="(link, idx) in displayLanLinks.slice(0, 2)"
+                          :key="link"
+                          class="flex items-center justify-between bg-md-surface-container-highest/70 rounded-xl px-3 py-1.5 text-[11px] font-mono border border-md-outline-variant/30"
+                        >
+                          <span class="truncate mr-2">{{ link }}</span>
+                          <button
+                            type="button"
+                            class="shrink-0 text-md-primary font-bold hover:underline"
+                            @click="copyText(link, 'lan_' + idx)"
+                          >
+                            {{ copied === 'lan_' + idx ? 'Đã chép' : 'Chép' }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Share Tab B: Internet Tunnel -->
+                      <div v-else class="space-y-2">
+                        <template v-if="tunnelUrl">
+                          <div class="flex justify-center py-1">
+                            <div class="bg-white p-2.5 rounded-xl shadow">
+                              <img :src="tunnelQrUrl" alt="Tunnel QR" width="130" height="130" class="rounded block" />
+                            </div>
+                          </div>
+                          <div class="flex items-center justify-between bg-md-tertiary-container/30 rounded-xl px-3 py-1.5 text-[11px] font-mono border border-md-tertiary/30">
+                            <span class="truncate mr-2">{{ tunnelLink }}</span>
+                            <button
+                              type="button"
+                              class="shrink-0 text-md-tertiary font-bold hover:underline"
+                              @click="copyText(tunnelLink!, 'tunnel')"
+                            >
+                              {{ copied === 'tunnel' ? 'Đã chép' : 'Chép' }}
+                            </button>
+                          </div>
+                        </template>
+                        <template v-else-if="canUseInternetTunnel">
+                          <div class="text-center py-4 space-y-2">
+                            <p class="text-xs text-md-on-surface-variant">Tạo link HTTPS toàn cầu cho bạn bè ở xa</p>
+                            <button
+                              type="button"
+                              :disabled="isTunnelStarting"
+                              class="w-full py-2.5 rounded-full bg-md-tertiary-container text-md-on-tertiary-container font-bold text-xs hover:brightness-110 active:scale-95 transition-all shadow"
+                              @click="startTunnel"
+                            >
+                              {{ isTunnelStarting ? 'Đang kết nối Cloudflare...' : 'Bật Link Internet' }}
+                            </button>
+                          </div>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <!-- Two Equal Columns -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <!-- Column 1: Members List & Voice / Chat -->
-                <div class="bg-md-surface-container rounded-3xl p-5 border border-md-outline-variant/40 flex flex-col justify-between space-y-4">
-                  <div>
-                    <div class="flex items-center justify-between mb-2">
-                      <div class="flex items-center gap-2">
-                        <span class="material-symbols-rounded text-md-primary">group</span>
-                        <h3 class="text-title-medium font-bold text-md-on-surface">Thành viên trong phòng</h3>
-                      </div>
-                      <span class="px-2 py-0.5 rounded-full text-label-small font-bold bg-md-primary/15 text-md-primary">
-                        {{ members.length }} người
+              <!-- ───────────────────────────────────────────────────────────── -->
+              <!-- DETACHED DEDICATED SIDEBAR: Voice Chat & Text Chat            -->
+              <!-- ───────────────────────────────────────────────────────────── -->
+              <aside
+                v-if="isSidebarOpen"
+                class="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-md-outline-variant/40 bg-md-surface-container flex flex-col shrink-0 min-h-0 transition-all duration-300"
+                aria-label="Thanh bên trò chuyện và thoại"
+              >
+                <!-- Sidebar Header -->
+                <div class="flex items-center justify-between px-4 py-3 border-b border-md-outline-variant/40 bg-md-surface-container-high shrink-0">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-rounded text-md-primary">forum</span>
+                    <h3 class="text-title-small font-bold text-md-on-surface">Trò chuyện & Voice</h3>
+                  </div>
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-full hover:bg-md-on-surface/10 text-md-on-surface-variant flex items-center justify-center transition-colors"
+                    title="Thu nhỏ Sidebar"
+                    @click="isSidebarOpen = false"
+                  >
+                    <span class="material-symbols-rounded text-base">close</span>
+                  </button>
+                </div>
+
+                <!-- Section 1: Voice Chat Control Hub -->
+                <div class="p-4 bg-md-surface-container-highest/60 border-b border-md-outline-variant/30 space-y-3 shrink-0">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="w-2.5 h-2.5 rounded-full"
+                        :class="partyState.isVoiceConnected ? 'bg-md-tertiary animate-pulse' : 'bg-md-on-surface-variant/40'"
+                      />
+                      <span class="text-label-medium font-bold text-md-on-surface">
+                        {{ partyState.isVoiceConnected ? 'Đang kết nối Voice' : 'Chưa vào Voice' }}
                       </span>
                     </div>
 
-                    <!-- Members List -->
-                    <div class="space-y-2 max-h-56 overflow-y-auto touch-scroll pr-1">
-                      <div
-                        v-for="m in members"
-                        :key="m.peerId"
-                        class="flex items-center justify-between p-2.5 rounded-2xl bg-md-surface-container-highest/60 border border-md-outline-variant/20"
-                      >
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <div
-                            class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
-                            :class="[
-                              m.isHost ? 'bg-md-primary text-md-on-primary' : 'bg-md-secondary-container text-md-on-secondary-container',
-                              m.speaking ? 'ring-2 ring-md-tertiary ring-offset-2 ring-offset-md-surface-container animate-pulse' : ''
-                            ]"
-                          >
-                            {{ m.nickname.charAt(0).toUpperCase() }}
-                          </div>
-                          <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                              <span class="text-body-medium font-semibold text-md-on-surface truncate">{{ m.nickname }}</span>
-                              <span v-if="m.isHost" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-md-primary/20 text-md-primary shrink-0">HOST</span>
-                              <span v-if="m.peerId === partyState.selfMember?.peerId" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-md-surface-container-highest text-md-on-surface-variant shrink-0">BẠN</span>
-                            </div>
-                            <p class="text-[11px] text-md-on-surface-variant">
-                              {{ (m.speaking || partyState.speakingPeers.has(m.peerId)) ? 'Đang nói...' : (m.micMuted ? 'Đã tắt mic' : 'Đang nghe') }}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div class="flex items-center gap-1 shrink-0">
-                          <span
-                            class="material-symbols-rounded text-base"
-                            :class="m.micMuted ? 'text-md-error' : ((m.speaking || partyState.speakingPeers.has(m.peerId)) ? 'text-md-tertiary animate-pulse' : 'text-md-on-surface-variant')"
-                          >
-                            {{ m.micMuted ? 'mic_off' : 'mic' }}
-                          </span>
-                          <button
-                            v-if="isHost && !m.isHost"
-                            type="button"
-                            class="w-7 h-7 flex items-center justify-center rounded-full text-md-error hover:bg-md-error/10 active:scale-90 transition-all ml-1"
-                            title="Đá khỏi phòng"
-                            @click="kickMember(m.peerId)"
-                          >
-                            <span class="material-symbols-rounded text-sm">person_remove</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                    <span
+                      v-if="partyState.isVoiceConnected"
+                      class="text-[11px] text-md-on-surface-variant font-medium"
+                    >
+                      {{ isLocalMuted ? 'Mic đã tắt' : 'Mic đang bật' }}
+                    </span>
                   </div>
 
-                  <!-- Voice & Chat Toolbar inside Lobby -->
-                  <div class="bg-md-surface-container-highest/80 rounded-2xl p-3 border border-md-outline-variant/30 space-y-3">
-                    <div class="flex items-center justify-between">
-                      <div class="flex items-center gap-2">
-                        <span
-                          class="w-2.5 h-2.5 rounded-full"
-                          :class="partyState.isVoiceConnected ? 'bg-md-tertiary animate-pulse' : 'bg-md-on-surface-variant/40'"
-                        />
-                        <span class="text-label-medium font-semibold text-md-on-surface">Đàm thoại Voice Chat</span>
-                      </div>
+                  <!-- Voice Actions -->
+                  <div v-if="!partyState.isVoiceConnected">
+                    <button
+                      type="button"
+                      class="w-full py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-xs bg-md-primary text-md-on-primary hover:bg-md-primary/90 active:scale-95 transition-all shadow-md shadow-md-primary/20"
+                      @click="joinVoiceChat"
+                    >
+                      <span class="material-symbols-rounded text-lg">mic</span>
+                      Vào phòng Voice Chat ngay
+                    </button>
+                  </div>
 
-                      <!-- Not yet joined voice -->
-                      <button
-                        v-if="!partyState.isVoiceConnected"
-                        type="button"
-                        class="px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-bold bg-md-primary text-md-on-primary hover:bg-md-primary/90 active:scale-95 transition-all shadow-md shadow-md-primary/20"
-                        @click="joinVoiceChat"
-                      >
-                        <span class="material-symbols-rounded text-base">mic</span>
-                        Vào Voice Chat
-                      </button>
+                  <div v-else class="flex items-center gap-2">
+                    <!-- Toggle Mic -->
+                    <button
+                      type="button"
+                      class="flex-1 py-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold transition-all"
+                      :class="isLocalMuted ? 'bg-md-error/20 text-md-error hover:bg-md-error/30' : 'bg-md-primary text-md-on-primary hover:bg-md-primary/90'"
+                      @click="toggleLocalMic"
+                    >
+                      <span class="material-symbols-rounded text-base">{{ isLocalMuted ? 'mic_off' : 'mic' }}</span>
+                      {{ isLocalMuted ? 'Bật Mic' : 'Tắt Mic' }}
+                    </button>
 
-                      <!-- Already joined voice -->
-                      <div v-else class="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          class="px-3 py-1.5 rounded-full flex items-center gap-1 text-xs font-semibold transition-all"
-                          :class="isLocalMuted ? 'bg-md-error/20 text-md-error' : 'bg-md-primary/20 text-md-primary'"
-                          @click="toggleLocalMic"
-                        >
-                          <span class="material-symbols-rounded text-base">{{ isLocalMuted ? 'mic_off' : 'mic' }}</span>
-                          {{ isLocalMuted ? 'Bật Mic' : 'Đang bật mic' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="p-1.5 rounded-full text-md-on-surface-variant hover:bg-md-on-surface/10 transition-colors"
-                          :class="isLocalDeafened ? 'text-md-error' : ''"
-                          :title="isLocalDeafened ? 'Bật tiếng phòng' : 'Tắt tiếng phòng'"
-                          @click="toggleLocalDeafen"
-                        >
-                          <span class="material-symbols-rounded text-base">{{ isLocalDeafened ? 'volume_off' : 'volume_up' }}</span>
-                        </button>
-                      </div>
-                    </div>
+                    <!-- Toggle Deafen -->
+                    <button
+                      type="button"
+                      class="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
+                      :class="isLocalDeafened ? 'bg-md-error/20 text-md-error' : 'bg-md-surface-container-highest text-md-on-surface hover:bg-md-surface-container-highest/80'"
+                      :title="isLocalDeafened ? 'Bật âm thanh phòng' : 'Tắt âm thanh phòng'"
+                      @click="toggleLocalDeafen"
+                    >
+                      <span class="material-symbols-rounded text-base">{{ isLocalDeafened ? 'volume_off' : 'volume_up' }}</span>
+                    </button>
 
-                    <!-- Mini Lobby Chat Stream -->
-                    <div v-if="partyState.chatMessages.length > 0" class="max-h-24 overflow-y-auto space-y-1.5 pr-1 touch-scroll text-xs">
-                      <div
-                        v-for="(msg, idx) in partyState.chatMessages.slice(-8)"
-                        :key="idx"
-                        class="flex items-start gap-1.5 bg-md-surface-container/60 px-2.5 py-1 rounded-xl"
-                      >
-                        <span class="font-bold text-md-primary shrink-0">{{ msg.nickname }}:</span>
-                        <span class="text-md-on-surface break-words">{{ msg.text }}</span>
-                      </div>
-                    </div>
+                    <!-- Disconnect Voice -->
+                    <button
+                      type="button"
+                      class="w-10 h-10 rounded-full bg-md-error/15 text-md-error hover:bg-md-error/25 flex items-center justify-center transition-all"
+                      title="Rời phòng Voice"
+                      @click="leaveVoiceChat"
+                    >
+                      <span class="material-symbols-rounded text-base">call_end</span>
+                    </button>
+                  </div>
 
-                    <!-- Mini Lobby Chat Input -->
-                    <form class="flex items-center gap-2 pt-1" @submit.prevent="sendLobbyMessage">
-                      <input
-                        v-model="lobbyInputMsg"
-                        type="text"
-                        maxlength="150"
-                        placeholder="Nhắn tin cho cả phòng..."
-                        class="flex-1 bg-md-surface-container rounded-full px-3.5 py-1.5 text-xs text-md-on-surface outline-none border border-transparent focus:border-md-primary"
-                      />
-                      <button
-                        type="submit"
-                        :disabled="!lobbyInputMsg.trim()"
-                        class="w-8 h-8 flex items-center justify-center rounded-full bg-md-primary text-md-on-primary disabled:opacity-40"
-                      >
-                        <span class="material-symbols-rounded text-sm">send</span>
-                      </button>
-                    </form>
+                  <!-- Active Speakers Indicator -->
+                  <div
+                    v-if="partyState.isVoiceConnected && speakingMembers.length > 0"
+                    class="pt-1 flex items-center gap-1.5 text-[11px] text-md-tertiary font-semibold"
+                  >
+                    <span class="material-symbols-rounded text-sm animate-pulse">volume_up</span>
+                    <span>Đang nói: {{ speakingMembers.map(m => m.nickname).join(', ') }}</span>
                   </div>
                 </div>
 
-                <!-- Column 2: Movie Sync Status & Invite Links -->
-                <div class="bg-md-surface-container rounded-3xl p-5 border border-md-outline-variant/40 flex flex-col justify-between space-y-4">
-                  <!-- Movie Sync Status Box -->
-                  <div class="bg-md-surface-container-highest/60 rounded-2xl p-4 border border-md-outline-variant/30 space-y-2">
-                    <div class="flex items-center gap-2">
-                      <span class="material-symbols-rounded text-md-primary">movie</span>
-                      <h4 class="text-label-large font-bold text-md-on-surface">Trạng thái phát phim</h4>
+                <!-- Section 2: Text Chat Stream -->
+                <div class="flex-1 min-h-0 flex flex-col bg-md-surface-container/50">
+                  <div
+                    ref="chatContainer"
+                    class="flex-1 overflow-y-auto p-4 space-y-3 touch-scroll text-xs"
+                  >
+                    <div
+                      v-if="partyState.chatMessages.length === 0"
+                      class="h-full flex flex-col items-center justify-center text-center text-md-on-surface-variant/70 p-4 space-y-1.5"
+                    >
+                      <span class="material-symbols-rounded text-3xl opacity-40">chat</span>
+                      <p class="font-semibold text-body-small">Chưa có tin nhắn nào</p>
+                      <p class="text-[11px]">Hãy gửi tin nhắn đầu tiên để cùng trò chuyện!</p>
                     </div>
 
-                    <div v-if="hasActivePlayback" class="space-y-2">
-                      <p class="text-body-small text-md-on-surface font-medium">
-                        Đang phát: <strong class="text-md-primary">{{ currentPlayingTitle || 'Phim đã chọn' }}</strong>
-                      </p>
-                      <button
-                        type="button"
-                        class="w-full flex items-center justify-center gap-2 py-2 rounded-full bg-md-primary text-md-on-primary font-bold text-xs hover:bg-md-primary/90 transition-all shadow-md"
-                        @click="$emit('openPlayer'); $emit('update:modelValue', false)"
-                      >
-                        <span class="material-symbols-rounded text-base">play_arrow</span>
-                        Vào xem phim cùng phòng ngay
-                      </button>
-                    </div>
-
-                    <div v-else class="text-center py-3 space-y-1">
-                      <span class="material-symbols-rounded text-2xl text-md-on-surface-variant/60">schedule</span>
-                      <p class="text-body-small text-md-on-surface-variant font-medium">
-                        {{ isHost ? 'Bạn đang ở sảnh chờ. Hãy ra trang chủ chọn một bộ phim để cả phòng cùng xem!' : 'Chủ phòng đang chọn phim. Bạn chỉ cần ngồi chờ, phim sẽ tự động phát!' }}
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Share section: LAN & Internet -->
-                  <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                      <h4 class="text-label-medium font-bold text-md-on-surface">Chia sẻ liên kết sảnh</h4>
-                      <div class="flex gap-1 text-[11px] font-semibold">
-                        <button
-                          type="button"
-                          class="px-2.5 py-1 rounded-full transition-colors"
-                          :class="shareTab === 'wifi' ? 'bg-md-primary text-md-on-primary' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
-                          @click="shareTab = 'wifi'"
-                        >
-                          Cùng Wi-Fi
-                        </button>
-                        <button
-                          type="button"
-                          class="px-2.5 py-1 rounded-full transition-colors"
-                          :class="shareTab === 'internet' ? 'bg-md-primary text-md-on-primary' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
-                          @click="shareTab = 'internet'"
-                        >
-                          Internet (4G/5G)
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Share Tab A: Wi-Fi -->
-                    <div v-if="shareTab === 'wifi'" class="space-y-2">
-                      <div class="flex justify-center py-1">
-                        <div class="bg-white p-2.5 rounded-xl shadow">
-                          <img :src="qrUrl" alt="Wi-Fi QR" width="130" height="130" class="rounded block" />
-                        </div>
+                    <div
+                      v-for="(msg, idx) in partyState.chatMessages"
+                      :key="idx"
+                      class="flex flex-col"
+                      :class="msg.isSelf ? 'items-end' : 'items-start'"
+                    >
+                      <div class="flex items-center gap-1.5 mb-1 px-1">
+                        <span class="font-bold text-[11px] text-md-on-surface-variant">{{ msg.nickname }}</span>
+                        <span class="text-[10px] text-md-on-surface-variant/60">{{ formatMsgTime(msg.timestamp) }}</span>
                       </div>
                       <div
-                        v-for="(link, idx) in displayLanLinks.slice(0, 2)"
-                        :key="link"
-                        class="flex items-center justify-between bg-md-surface-container-highest/70 rounded-xl px-3 py-1.5 text-[11px] font-mono border border-md-outline-variant/30"
+                        class="max-w-[85%] rounded-2xl px-3.5 py-2 text-body-small break-words leading-relaxed shadow-sm"
+                        :class="msg.isSelf
+                          ? 'bg-md-primary text-md-on-primary rounded-br-xs'
+                          : 'bg-md-surface-container-highest text-md-on-surface rounded-bl-xs'"
                       >
-                        <span class="truncate mr-2">{{ link }}</span>
-                        <button
-                          type="button"
-                          class="shrink-0 text-md-primary font-bold hover:underline"
-                          @click="copyText(link, 'lan_' + idx)"
-                        >
-                          {{ copied === 'lan_' + idx ? 'Đã chép' : 'Chép' }}
-                        </button>
+                        {{ msg.text }}
                       </div>
                     </div>
-
-                    <!-- Share Tab B: Internet Tunnel -->
-                    <div v-else class="space-y-2">
-                      <template v-if="tunnelUrl">
-                        <div class="flex justify-center py-1">
-                          <div class="bg-white p-2.5 rounded-xl shadow">
-                            <img :src="tunnelQrUrl" alt="Tunnel QR" width="130" height="130" class="rounded block" />
-                          </div>
-                        </div>
-                        <div class="flex items-center justify-between bg-md-tertiary-container/30 rounded-xl px-3 py-1.5 text-[11px] font-mono border border-md-tertiary/30">
-                          <span class="truncate mr-2">{{ tunnelLink }}</span>
-                          <button
-                            type="button"
-                            class="shrink-0 text-md-tertiary font-bold hover:underline"
-                            @click="copyText(tunnelLink!, 'tunnel')"
-                          >
-                            {{ copied === 'tunnel' ? 'Đã chép' : 'Chép' }}
-                          </button>
-                        </div>
-                      </template>
-                      <template v-else-if="canUseInternetTunnel">
-                        <div class="text-center py-4 space-y-2">
-                          <p class="text-xs text-md-on-surface-variant">Tạo link HTTPS toàn cầu cho bạn bè ở xa</p>
-                          <button
-                            type="button"
-                            :disabled="isTunnelStarting"
-                            class="w-full py-2.5 rounded-full bg-md-tertiary-container text-md-on-tertiary-container font-bold text-xs"
-                            @click="startTunnel"
-                          >
-                            {{ isTunnelStarting ? 'Đang kết nối Cloudflare...' : 'Bật Link Internet' }}
-                          </button>
-                        </div>
-                      </template>
-                    </div>
                   </div>
+
+                  <!-- Section 3: Text Chat Input -->
+                  <form
+                    class="p-3 border-t border-md-outline-variant/40 bg-md-surface-container-high flex items-center gap-2 shrink-0"
+                    @submit.prevent="sendLobbyMessage"
+                  >
+                    <input
+                      v-model="lobbyInputMsg"
+                      type="text"
+                      maxlength="200"
+                      placeholder="Nhắn tin cho cả phòng..."
+                      class="flex-1 bg-md-surface-container rounded-full px-4 py-2 text-body-small text-md-on-surface outline-none border border-transparent focus:border-md-primary transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      :disabled="!lobbyInputMsg.trim()"
+                      class="w-9 h-9 flex items-center justify-center rounded-full bg-md-primary text-md-on-primary disabled:opacity-40 hover:bg-md-primary/90 active:scale-95 transition-all shrink-0 shadow-sm"
+                      title="Gửi tin nhắn"
+                    >
+                      <span class="material-symbols-rounded text-base">send</span>
+                    </button>
+                  </form>
                 </div>
-              </div>
-            </div>
+              </aside>
+            </template>
           </div>
 
           <!-- Footer Actions -->
@@ -431,13 +562,15 @@
                 {{ isHost ? 'Giải tán phòng' : 'Rời phòng' }}
               </button>
 
-              <button
-                type="button"
-                class="px-6 py-2.5 rounded-full bg-md-primary text-md-on-primary font-bold text-label-large hover:bg-md-primary/90 active:scale-95 transition-all shadow-md"
-                @click="$emit('update:modelValue', false)"
-              >
-                {{ isHost ? 'Thu nhỏ & Chọn phim' : 'Đóng sảnh chờ' }}
-              </button>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="px-6 py-2.5 rounded-full bg-md-primary text-md-on-primary font-bold text-label-large hover:bg-md-primary/90 active:scale-95 transition-all shadow-md"
+                  @click="$emit('update:modelValue', false)"
+                >
+                  {{ isHost ? 'Thu nhỏ & Chọn phim' : 'Đóng sảnh chờ' }}
+                </button>
+              </div>
             </template>
             <template v-else>
               <button
@@ -456,7 +589,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { API_BASE } from '@/lib/api'
 import type { CreateRoomResponse, SystemContext, PartyMember } from '@/types/party'
 import { partyClient, partyState } from '@/lib/party-client'
@@ -487,10 +620,12 @@ const copied = ref<string | null>(null)
 const qrError = ref(false)
 const shareTab = ref<'wifi' | 'internet'>('wifi')
 
-// Lobby state
+// Sidebar & Detached Chat/Voice State
+const isSidebarOpen = ref(false)
 const lobbyInputMsg = ref('')
 const isLocalMuted = ref(false)
 const isLocalDeafened = ref(false)
+const chatContainer = ref<HTMLDivElement | null>(null)
 
 // Cloudflared & Tunnel
 const isInstalling = ref(false)
@@ -504,6 +639,12 @@ const currentRoom = computed(() => partyState.room)
 const members = computed<PartyMember[]>(() => partyState.members)
 const isHost = computed(() => partyState.selfMember?.isHost ?? false)
 const hasActivePlayback = computed(() => Boolean(partyState.room?.playback?.animeId))
+
+const speakingMembers = computed(() => {
+  return members.value.filter(
+    (m) => m.speaking || partyState.speakingPeers.has(m.peerId)
+  )
+})
 
 const inviteRoomId = computed(() => {
   if (props.initialPartyId) return props.initialPartyId
@@ -590,6 +731,18 @@ watch(
   { immediate: true }
 )
 
+watch(
+  () => partyState.chatMessages.length,
+  async () => {
+    if (isSidebarOpen.value) {
+      await nextTick()
+      if (chatContainer.value) {
+        chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+      }
+    }
+  }
+)
+
 onMounted(() => {
   fetchSystemContext()
 })
@@ -669,11 +822,23 @@ function toggleLocalDeafen() {
   voiceEngine.setDeafened(isLocalDeafened.value)
 }
 
+function leaveVoiceChat() {
+  voiceEngine.destroy()
+  isLocalMuted.value = false
+  isLocalDeafened.value = false
+}
+
 function sendLobbyMessage() {
   const text = lobbyInputMsg.value.trim()
   if (!text) return
   partyClient.sendChat(text, 0)
   lobbyInputMsg.value = ''
+}
+
+function formatMsgTime(ts?: number): string {
+  if (!ts) return ''
+  const d = new Date(ts)
+  return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
 }
 
 async function startTunnel() {
