@@ -148,9 +148,9 @@ function setupSessionSecurity() {
     callback({ requestHeaders: headers })
   })
 
-  // Block permission requests except fullscreen
+  // Block permission requests except fullscreen and clipboard
   sess.setPermissionRequestHandler((webContents, permission, callback) => {
-    if (permission === 'fullscreen') {
+    if (permission === 'fullscreen' || permission.includes('clipboard')) {
       return callback(true)
     }
     callback(false)

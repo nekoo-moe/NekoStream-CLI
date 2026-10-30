@@ -98,6 +98,27 @@ function clearSearch() {
 
     <!-- Right: Provider Quick Chip & Brand status -->
     <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 ml-1 sm:ml-4">
+        <!-- Watch Party Quick Button -->
+        <button
+          type="button"
+          @click="emit('openParty')"
+          :class="[
+            'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border text-[11px] sm:text-xs font-semibold transition-all duration-200 ease-md-standard hover:scale-105 active:scale-95 cursor-pointer',
+            isPartyActive
+              ? 'bg-md-primary text-md-on-primary border-transparent shadow-md shadow-md-primary/20'
+              : 'bg-md-surface-container-high border-md-outline-variant/40 hover:border-md-primary text-md-on-surface'
+          ]"
+          :title="isPartyActive ? 'Xem thông tin phòng xem chung' : 'Tạo sảnh xem chung cùng bạn bè'"
+        >
+          <Users class="w-3.5 h-3.5" :class="isPartyActive ? 'text-md-on-primary' : 'text-md-primary'" />
+          <span class="hidden sm:inline">{{ isPartyActive ? 'Phòng xem' : 'Sảnh xem chung' }}</span>
+          <span
+            v-if="isPartyActive && partyMemberCount"
+            class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold"
+          >
+            {{ partyMemberCount }}
+          </span>
+        </button>
       <!-- Provider Selector Chip -->
       <div class="relative">
         <button

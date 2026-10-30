@@ -1109,6 +1109,27 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
               updatedAt: msg.timestamp,
             })
             break
+          case 'party_navigate': {
+            const room = roomManager.getRoom(roomId)
+            if (room && (peerId === room.hostPeerId || room.settings.allowPeerControl)) {
+              room.playback.animeId = msg.anime.id
+              if (msg.episode?.id) room.playback.episodeId = msg.episode.id
+              room.playback.time = 0
+              room.playback.playing = true
+              room.playback.updatedAt = Date.now()
+              roomManager.broadcastToRoom(
+                room,
+                {
+                  type: 'party_navigate_broadcast',
+                  anime: msg.anime,
+                  episode: msg.episode,
+                  serverName: msg.serverName,
+                },
+                peerId
+              )
+            }
+            break
+          }
           case 'sync_episode':
             roomManager.updatePlayback(roomId, peerId, 'episode', {
               animeId: msg.animeId,

@@ -2,6 +2,11 @@
 import { ref, onMounted, computed } from 'vue'
 import { partyClient } from './lib/party-client'
 import { API_BASE } from './lib/api'
+import CreatePartyDialog from './components/party/CreatePartyDialog.vue'
+import PartySideSheet from './components/party/PartySideSheet.vue'
+import VoiceControlBar from './components/party/VoiceControlBar.vue'
+import { voiceEngine } from './lib/webrtc-voice'
+import type { PartyMember, ChatMessage, RoomSettings, PartyNavigateData } from './types/party'
 import AmbientBackground from './components/AmbientBackground.vue'
 import NavigationRail from './components/NavigationRail.vue'
 import TopAppBar from './components/TopAppBar.vue'
@@ -110,6 +115,40 @@ const isLoadingHome = ref(true)
 
 // Detail Modal State
 const selectedAnime = ref<AnimeSearchResult | null>(null)
+
+// Global Persistent Watch Party State
+const showCreatePartyModal = ref(false)
+const showPartySideSheet = ref(false)
+const partyMembers = ref<PartyMember[]>([])
+const partyChatMessages = ref<ChatMessage[]>([])
+const partySettings = ref<RoomSettings>({ allowPeerControl: false, locked: false })
+const unreadChatCount = ref(0)
+const voiceConnected = ref(false)
+
+const isPartyActive = computed(() => partyClient.isConnected && !!partyClient.room)
+const partyMemberCount = computed(() => partyMembers.value.length)
+
+async function handlePartyJoined() {
+  try {
+    await voiceEngine.init(
+      (targetVol) => {
+        // audio ducking handled in player
+      },
+      () => {}
+    )
+    voiceConnected.value = true
+  } catch (err) {
+    console.warn('Voice init failed or mic denied:', err)
+    voiceConnected.value = false
+  }
+}
+
+function leavePartyRoom() {
+  partyClient.disconnect()
+  voiceEngine.destroy()
+  voiceConnected.value = false
+  showPartySideSheet.value = false
+}
 const animeDetail = ref<AnimeDetail | null>(null)
 const animeEpisodes = ref<Episode[]>([])
 const selectedEpisode = ref<Episode | null>(null)
@@ -500,7 +539,62 @@ async function checkPartyUrlParam() {
   }
 }
 
+function setupPartyListeners() {
+  partyClient.on('membersUpdate', (members) => {
+    partyMembers.value = [...members]
+  })
+
+  partyClient.on('settingsUpdate', (settings) => {
+    partySettings.value = { ...settings }
+  })
+
+  partyClient.on('chat', (msg) => {
+    partyChatMessages.value.push(msg)
+    if (!showPartySideSheet.value) {
+      unreadChatCount.value++
+    }
+  })
+
+  partyClient.on('dissolved', (reason) => {
+    alert(reason || 'Phòng xem chung đã giải tán.')
+    showPartySideSheet.value = false
+    voiceEngine.destroy()
+    voiceConnected.value = false
+  })
+
+  partyClient.on('kicked', (reason) => {
+    alert(reason || 'Bạn đã bị mời ra khỏi phòng xem chung.')
+    showPartySideSheet.value = false
+    voiceEngine.destroy()
+    voiceConnected.value = false
+  })
+
+  // Automatic redirect all room members when Host selects a movie
+  partyClient.on('navigate', async (nav: PartyNavigateData) => {
+    try {
+      await openAnimeDetail(nav.anime)
+      if (nav.episode) {
+        const ep =
+          animeEpisodes.value.find((e: any) => e.id === nav.episode?.id) ||
+          nav.episode
+        await selectEpisode(ep as any)
+        if (nav.serverName && episodeServers.value.length > 0) {
+          const targetSrv =
+            episodeServers.value.find((s: any) => s.name === nav.serverName) ||
+            episodeServers.value[0]
+          await playServer(targetSrv)
+        } else if (episodeServers.value.length > 0) {
+          await playServer(episodeServers.value[0])
+        }
+      }
+    } catch (err) {
+      console.error('Lỗi tự động điều hướng xem chung cùng chủ phòng:', err)
+    }
+  })
+}
+
 onMounted(() => {
+  setupPartyListeners()
   loadInitialData()
   checkPartyUrlParam()
 })

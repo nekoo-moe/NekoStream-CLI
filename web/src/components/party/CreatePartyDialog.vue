@@ -4,201 +4,251 @@
     <Transition name="party-dialog">
       <div
         v-if="modelValue"
-        class="fixed inset-0 z-[200] flex items-center justify-center p-4"
+        class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6"
         @click.self="$emit('update:modelValue', false)"
       >
         <!-- Scrim -->
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-md" />
 
-        <!-- Dialog surface -->
+        <!-- Dialog surface (Horizontal rectangle on desktop) -->
         <div
-          class="relative w-full max-w-md bg-md-surface-container-high rounded-[28px] shadow-2xl overflow-hidden"
+          class="relative w-full max-h-[92vh] bg-md-surface-container-high rounded-[28px] shadow-2xl flex flex-col border border-md-outline-variant/40 overflow-hidden transition-all duration-300"
+          :class="roomInfo ? 'max-w-4xl' : 'max-w-md'"
           role="dialog"
           aria-modal="true"
           aria-label="Tạo phòng Watch Party"
         >
           <!-- Header -->
-          <div class="flex items-center gap-3 px-6 pt-6 pb-4">
-            <span class="material-symbols-rounded text-md-primary text-3xl">groups</span>
-            <div>
-              <h2 class="text-title-large text-md-on-surface font-semibold">Xem chung</h2>
-              <p class="text-body-small text-md-on-surface-variant">Mời bạn bè xem anime cùng bạn</p>
+          <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-md-outline-variant/40 bg-md-surface-container shrink-0">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-md-primary/15 text-md-primary flex items-center justify-center">
+                <span class="material-symbols-rounded text-2xl">groups</span>
+              </div>
+              <div>
+                <h2 class="text-title-large text-md-on-surface font-bold">Xem chung (Watch Party)</h2>
+                <p class="text-body-small text-md-on-surface-variant">Chia sẻ phim cùng bạn bè với thoại trực tiếp và đồng bộ 100%</p>
+              </div>
             </div>
             <button
-              class="ml-auto touch-target rounded-full hover:bg-md-on-surface/8 transition-colors p-2"
+              type="button"
+              class="w-10 h-10 rounded-full hover:bg-md-on-surface/10 text-md-on-surface-variant flex items-center justify-center transition-colors"
+              title="Đóng"
               @click="$emit('update:modelValue', false)"
             >
-              <span class="material-symbols-rounded text-md-on-surface-variant">close</span>
+              <span class="material-symbols-rounded">close</span>
             </button>
           </div>
 
-          <div class="px-6 pb-6 space-y-5">
-            <!-- Nickname input -->
-            <div>
-              <label class="text-label-medium text-md-on-surface-variant mb-1 block">Tên hiển thị của bạn</label>
-              <input
-                v-model="nickname"
-                type="text"
-                maxlength="20"
-                placeholder="Nhập tên..."
-                class="w-full bg-md-surface-container rounded-2xl px-4 py-3 text-body-large text-md-on-surface outline-none border border-md-outline-variant focus:border-md-primary transition-colors"
-              />
+          <!-- Body Container (Scrollable if needed) -->
+          <div class="p-5 sm:p-6 overflow-y-auto touch-scroll flex-1">
+            <!-- Step 1: Input Nickname & Create -->
+            <div v-if="!roomInfo" class="space-y-5 py-2">
+              <div>
+                <label class="text-label-medium text-md-on-surface-variant mb-2 block font-medium">Tên hiển thị của bạn trong phòng</label>
+                <input
+                  v-model="nickname"
+                  type="text"
+                  maxlength="20"
+                  placeholder="Nhập tên của bạn (ví dụ: Neko, heiznerd...)"
+                  class="w-full bg-md-surface-container rounded-2xl px-4 py-3.5 text-body-large text-md-on-surface outline-none border border-md-outline-variant focus:border-md-primary transition-colors"
+                  @keydown.enter="createRoom"
+                />
+              </div>
+
+              <button
+                type="button"
+                :disabled="!nickname.trim() || isCreating"
+                class="w-full flex items-center justify-center gap-2 bg-md-primary text-md-on-primary rounded-full py-3.5 font-bold text-label-large disabled:opacity-40 hover:bg-md-primary/90 active:scale-[.98] transition-all shadow-lg shadow-md-primary/20"
+                @click="createRoom"
+              >
+                <span class="material-symbols-rounded text-xl">add</span>
+                {{ isCreating ? 'Đang khởi tạo phòng...' : 'Tạo phòng xem chung' }}
+              </button>
             </div>
 
-            <!-- Create button -->
-            <button
-              :disabled="!nickname.trim() || isCreating"
-              class="w-full flex items-center justify-center gap-2 bg-md-primary text-md-on-primary rounded-full py-3 font-semibold text-label-large disabled:opacity-40 hover:bg-md-primary/90 active:scale-[.98] transition-all"
-              @click="createRoom"
-            >
-              <span class="material-symbols-rounded text-lg">add</span>
-              {{ isCreating ? 'Đang tạo phòng...' : 'Tạo phòng mới' }}
-            </button>
+            <!-- Step 2: Landscape Rectangle 2-Column Layout after Room Created -->
+            <div v-else class="space-y-5">
+              <!-- Top Banner: Room Code Display -->
+              <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-md-surface-container rounded-2xl p-4 border border-md-outline-variant/40">
+                <div class="flex items-center gap-3">
+                  <span class="text-label-large text-md-on-surface-variant font-medium">Mã phòng:</span>
+                  <span class="text-headline-small font-black font-mono text-md-primary tracking-wider">
+                    {{ roomInfo.roomId }}
+                  </span>
+                </div>
 
-            <!-- Room info (after created) -->
-            <template v-if="roomInfo">
-              <!-- Room code -->
-              <div class="bg-md-surface-container rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                  <span class="text-label-medium text-md-on-surface-variant">Mã phòng</span>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
                   <button
-                    class="flex items-center gap-1 text-md-primary text-label-medium hover:underline"
-                    @click="copyText(roomInfo!.roomId)"
+                    type="button"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-medium text-label-medium transition-all"
+                    :class="copied === 'code' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-md-surface-container-highest text-md-primary hover:bg-md-primary/10'"
+                    @click="copyText(roomInfo!.roomId, 'code')"
                   >
-                    <span class="material-symbols-rounded text-base">content_copy</span>
-                    {{ copied === 'code' ? 'Đã sao chép!' : 'Sao chép' }}
+                    <span class="material-symbols-rounded text-base">
+                      {{ copied === 'code' ? 'check' : 'content_copy' }}
+                    </span>
+                    {{ copied === 'code' ? 'Đã sao chép mã!' : 'Sao chép mã' }}
                   </button>
-                </div>
-                <div class="text-display-small font-bold text-md-primary tracking-widest text-center">
-                  {{ roomInfo.roomId }}
-                </div>
-              </div>
 
-              <!-- LAN links -->
-              <div class="space-y-2">
-                <p class="text-label-medium text-md-on-surface-variant flex items-center gap-1">
-                  <span class="material-symbols-rounded text-base">wifi</span>
-                  Cùng mạng Wi-Fi (nhanh nhất)
-                </p>
-                <div
-                  v-for="link in displayLanLinks"
-                  :key="link"
-                  class="flex items-center justify-between bg-md-surface-container rounded-xl px-3 py-2"
-                >
-                  <span class="text-body-small text-md-on-surface font-mono truncate mr-2">{{ link }}</span>
                   <button
-                    class="shrink-0 text-md-primary"
-                    @click="copyText(link)"
+                    type="button"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-medium text-label-medium transition-all"
+                    :class="copied === 'primary_link' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-md-primary text-md-on-primary hover:bg-md-primary/90'"
+                    @click="copyText(primaryShareLink, 'primary_link')"
                   >
-                    <span class="material-symbols-rounded text-base">content_copy</span>
+                    <span class="material-symbols-rounded text-base">
+                      {{ copied === 'primary_link' ? 'check' : 'link' }}
+                    </span>
+                    {{ copied === 'primary_link' ? 'Đã sao chép link!' : 'Sao chép link mời' }}
                   </button>
                 </div>
               </div>
 
-              <!-- QR Code (LAN) -->
-              <div class="flex justify-center">
-                <div class="bg-white p-3 rounded-2xl">
-                  <img
-                    :src="qrUrl"
-                    alt="QR Code"
-                    width="160"
-                    height="160"
-                    class="rounded-lg"
-                    @error="qrError = true"
-                  />
-                </div>
-              </div>
-              <p class="text-body-small text-md-on-surface-variant text-center -mt-2">
-                Quét QR bằng điện thoại để vào nhanh
-              </p>
-
-              <!-- Internet tunnel section -->
-              <div class="border border-md-outline-variant rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
+              <!-- Two Equal Columns: LAN vs Internet -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Column 1: Local Network (Wi-Fi / LAN) -->
+                <div class="bg-md-surface-container rounded-3xl p-5 border border-md-outline-variant/40 flex flex-col justify-between space-y-4">
                   <div>
-                    <p class="text-label-large text-md-on-surface font-medium flex items-center gap-1">
-                      <span class="material-symbols-rounded text-base text-md-tertiary">public</span>
-                      Link Internet (4G/5G, khác mạng)
-                    </p>
-                    <p class="text-body-small text-md-on-surface-variant mt-0.5">
-                      Dùng Cloudflare Quick Tunnel — miễn phí, không cần tài khoản
-                    </p>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="material-symbols-rounded text-md-primary">wifi</span>
+                      <h3 class="text-title-medium font-bold text-md-on-surface">Cùng mạng Wi-Fi (Nhanh nhất)</h3>
+                    </div>
+                    <p class="text-body-small text-md-on-surface-variant">Dành cho bạn bè, người thân ở cùng nhà hoặc chung kết nối Wi-Fi.</p>
+                  </div>
+
+                  <!-- LAN QR Code -->
+                  <div class="flex flex-col items-center justify-center py-2">
+                    <div class="bg-white p-3 rounded-2xl shadow-md">
+                      <img
+                        :src="qrUrl"
+                        alt="Wi-Fi QR Code"
+                        width="150"
+                        height="150"
+                        class="rounded-lg block"
+                        @error="qrError = true"
+                      />
+                    </div>
+                    <p class="text-label-small text-md-on-surface-variant mt-2">Quét camera điện thoại để vào</p>
+                  </div>
+
+                  <!-- LAN Links list -->
+                  <div class="space-y-1.5">
+                    <div
+                      v-for="(link, idx) in displayLanLinks"
+                      :key="link"
+                      class="flex items-center justify-between bg-md-surface-container-highest/70 rounded-xl px-3 py-2 border border-md-outline-variant/30"
+                    >
+                      <span class="text-body-small text-md-on-surface font-mono truncate mr-2">{{ link }}</span>
+                      <button
+                        type="button"
+                        class="shrink-0 flex items-center gap-1 text-label-small font-medium transition-colors"
+                        :class="copied === 'lan_' + idx ? 'text-md-tertiary font-bold' : 'text-md-primary hover:underline'"
+                        @click="copyText(link, 'lan_' + idx)"
+                      >
+                        <span class="material-symbols-rounded text-base">
+                          {{ copied === 'lan_' + idx ? 'check' : 'content_copy' }}
+                        </span>
+                        {{ copied === 'lan_' + idx ? 'Đã chép' : 'Chép' }}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <!-- Desktop: cloudflared flow -->
-                <template v-if="canUseInternetTunnel">
-                  <!-- Not installed → install prompt -->
-                  <template v-if="systemCtx.cloudflaredStatus === 'not_installed' && !cloudflaredInstalled">
-                    <div class="bg-md-secondary-container/40 rounded-xl p-3 space-y-2">
-                      <p class="text-body-small text-md-on-surface-variant">
-                        Cần tải <strong>cloudflared</strong> (~14 MB) để tạo link Internet
-                      </p>
+                <!-- Column 2: Remote Internet (Cloudflare Quick Tunnel) -->
+                <div class="bg-md-surface-container rounded-3xl p-5 border border-md-outline-variant/40 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="material-symbols-rounded text-md-tertiary">public</span>
+                      <h3 class="text-title-medium font-bold text-md-on-surface">Link Internet (Khác mạng / 4G)</h3>
+                    </div>
+                    <p class="text-body-small text-md-on-surface-variant">Dùng Cloudflare Quick Tunnel — bảo mật HTTPS, miễn phí, không cần mở port.</p>
+                  </div>
+
+                  <!-- Internet Tunnel Content -->
+                  <div class="flex-1 flex flex-col justify-center">
+                    <!-- Case A: Cloudflared Not installed -->
+                    <div v-if="systemCtx?.cloudflaredStatus === 'not_installed' && !cloudflaredInstalled" class="bg-md-secondary-container/30 rounded-2xl p-4 space-y-3 text-center my-auto">
+                      <span class="material-symbols-rounded text-3xl text-md-secondary">cloud_download</span>
+                      <p class="text-body-small text-md-on-surface">Cần tải <strong>cloudflared</strong> (~14 MB) để tạo liên kết Internet công khai.</p>
                       <button
+                        type="button"
                         :disabled="isInstalling"
-                        class="w-full flex items-center justify-center gap-2 bg-md-secondary-container text-md-on-secondary-container rounded-full py-2.5 text-label-medium font-medium disabled:opacity-50 hover:brightness-105 active:scale-[.98] transition-all"
+                        class="w-full flex items-center justify-center gap-2 bg-md-primary text-md-on-primary rounded-full py-2.5 text-label-medium font-bold disabled:opacity-50 hover:bg-md-primary/90 active:scale-[.98] transition-all"
                         @click="installCloudflared"
                       >
                         <span class="material-symbols-rounded text-base">download</span>
-                        {{ isInstalling ? 'Đang tải...' : 'Tải về & Cài đặt' }}
+                        {{ isInstalling ? 'Đang tải cloudflared...' : 'Tải về & Cài đặt 1-Click' }}
                       </button>
-                      <!-- Progress bar -->
-                      <div v-if="isInstalling" class="space-y-1">
-                        <div class="h-1 bg-md-surface-variant rounded-full overflow-hidden">
-                          <div
-                            class="h-full bg-md-primary rounded-full transition-all duration-300"
-                            :style="{ width: installProgress + '%' }"
-                          />
+                      <div v-if="isInstalling" class="space-y-1 pt-1">
+                        <div class="h-1.5 bg-md-surface-variant rounded-full overflow-hidden">
+                          <div class="h-full bg-md-primary rounded-full transition-all duration-300" :style="{ width: installProgress + '%' }" />
                         </div>
-                        <p class="text-body-small text-md-on-surface-variant text-right">{{ installProgress }}%</p>
+                        <p class="text-label-small text-md-on-surface-variant text-right">{{ installProgress }}%</p>
                       </div>
                     </div>
-                  </template>
 
-                  <!-- Installed → start tunnel button -->
-                  <template v-else-if="!tunnelUrl">
-                    <button
-                      :disabled="isTunnelStarting"
-                      class="w-full flex items-center justify-center gap-2 bg-md-tertiary-container text-md-on-tertiary-container rounded-full py-2.5 text-label-medium font-medium disabled:opacity-50 hover:brightness-105 active:scale-[.98] transition-all"
-                      @click="startTunnel"
-                    >
-                      <span class="material-symbols-rounded text-base">{{ isTunnelStarting ? 'sync' : 'rocket_launch' }}</span>
-                      {{ isTunnelStarting ? 'Đang kết nối Cloudflare...' : 'Bật link Internet' }}
-                    </button>
-                  </template>
+                    <!-- Case B: Cloudflared ready, tunnel not started yet -->
+                    <div v-else-if="!tunnelUrl" class="text-center py-6 my-auto space-y-3">
+                      <span class="material-symbols-rounded text-4xl text-md-tertiary">rocket_launch</span>
+                      <p class="text-body-small text-md-on-surface-variant px-4">Tạo đường link HTTPS toàn cầu để bạn bè ở xa cùng tham gia phòng.</p>
+                      <button
+                        type="button"
+                        :disabled="isTunnelStarting"
+                        class="w-full flex items-center justify-center gap-2 bg-md-tertiary-container text-md-on-tertiary-container rounded-full py-3 text-label-large font-bold hover:brightness-105 active:scale-[.98] transition-all shadow-md"
+                        @click="startTunnel"
+                      >
+                        <span class="material-symbols-rounded text-lg">{{ isTunnelStarting ? 'sync' : 'bolt' }}</span>
+                        {{ isTunnelStarting ? 'Đang kết nối Cloudflare...' : 'Bật Link Internet' }}
+                      </button>
+                    </div>
 
-                  <!-- Tunnel active → show URL -->
-                  <template v-else>
-                    <div class="space-y-2">
-                      <div class="flex items-center justify-between bg-md-tertiary-container/40 rounded-xl px-3 py-2">
+                    <!-- Case C: Tunnel is running -->
+                    <div v-else class="space-y-3 flex flex-col items-center">
+                      <div class="bg-white p-3 rounded-2xl shadow-md">
+                        <img :src="tunnelQrUrl" alt="Tunnel QR" width="150" height="150" class="rounded-lg block" />
+                      </div>
+                      <p class="text-label-small text-md-on-surface-variant">Quét để vào qua Internet 4G/5G</p>
+
+                      <div class="w-full flex items-center justify-between bg-md-tertiary-container/30 rounded-xl px-3 py-2 border border-md-tertiary/30">
                         <span class="text-body-small text-md-on-surface font-mono truncate mr-2">{{ tunnelLink }}</span>
-                        <button class="shrink-0 text-md-tertiary" @click="copyText(tunnelLink!)">
-                          <span class="material-symbols-rounded text-base">content_copy</span>
+                        <button
+                          type="button"
+                          class="shrink-0 flex items-center gap-1 text-label-small font-bold text-md-tertiary hover:underline"
+                          @click="copyText(tunnelLink!, 'tunnel')"
+                        >
+                          <span class="material-symbols-rounded text-base">
+                            {{ copied === 'tunnel' ? 'check' : 'content_copy' }}
+                          </span>
+                          {{ copied === 'tunnel' ? 'Đã chép' : 'Chép' }}
                         </button>
                       </div>
-                      <div class="flex justify-center">
-                        <div class="bg-white p-2 rounded-xl">
-                          <img :src="tunnelQrUrl" alt="Tunnel QR" width="128" height="128" class="rounded" />
-                        </div>
-                      </div>
+
                       <button
-                        class="w-full text-label-small text-md-error hover:underline"
+                        type="button"
+                        class="text-label-small text-md-error hover:underline pt-1"
                         @click="stopTunnel"
                       >
                         Tắt link Internet
                       </button>
                     </div>
-                  </template>
-                </template>
-
-                <!-- Not desktop → info message -->
-                <template v-else>
-                  <p class="text-body-small text-md-on-surface-variant italic">
-                    Tính năng Internet Link chỉ khả dụng trên <strong>Desktop app</strong>.
-                  </p>
-                </template>
+                  </div>
+                </div>
               </div>
-            </template>
+            </div>
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="px-6 py-4 border-t border-md-outline-variant/40 bg-md-surface-container flex items-center justify-between shrink-0">
+            <span class="text-body-small text-md-on-surface-variant hidden sm:inline">
+              {{ roomInfo ? 'Bạn bè quét QR hoặc dán link vào trình duyệt là có thể xem chung ngay.' : 'Khởi tạo phòng xem chung hoàn toàn miễn phí.' }}
+            </span>
+            <button
+              type="button"
+              class="ml-auto px-6 py-2.5 rounded-full bg-md-surface-container-highest text-md-on-surface font-semibold text-label-large hover:bg-md-on-surface/10 active:scale-95 transition-all"
+              @click="$emit('update:modelValue', false)"
+            >
+              {{ roomInfo ? 'Xong & Tiếp tục xem' : 'Hủy' }}
+            </button>
           </div>
         </div>
       </div>
@@ -245,12 +295,13 @@ const displayLanLinks = computed(() => {
 })
 
 const primaryShareLink = computed(() =>
-  displayLanLinks.value[1] ?? displayLanLinks.value[0] ?? ''
+  tunnelLink.value || displayLanLinks.value[1] || displayLanLinks.value[0] || ''
 )
 
 const qrUrl = computed(() => {
-  if (!primaryShareLink.value || qrError.value) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(primaryShareLink.value)}`
+  const link = displayLanLinks.value[1] || displayLanLinks.value[0] || ''
+  if (!link || qrError.value) return ''
+  return `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`
 })
 
 const tunnelLink = computed(() =>
@@ -261,14 +312,9 @@ const tunnelLink = computed(() =>
 
 const tunnelQrUrl = computed(() =>
   tunnelLink.value
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=128x128&data=${encodeURIComponent(tunnelLink.value)}`
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(tunnelLink.value)}`
     : ''
 )
-
-const canUseInternetTunnel = computed(() => {
-  if (!systemCtx.value) return true
-  return systemCtx.value.isDesktop !== false
-})
 
 async function fetchSystemContext() {
   try {
@@ -313,7 +359,7 @@ async function createRoom() {
       }),
     })
     if (!res.ok) throw new Error(await res.text())
-    const data = await res.json() as CreateRoomResponse
+    const data = (await res.json()) as CreateRoomResponse
     roomInfo.value = data
 
     // Connect as host
@@ -371,9 +417,11 @@ async function startTunnel() {
   isTunnelStarting.value = true
   try {
     const res = await fetch(`${API_BASE}/party/tunnel/start`, { method: 'POST' })
-    const data = await res.json() as { ok: boolean; tunnelUrl?: string }
+    const data = (await res.json()) as { ok: boolean; tunnelUrl?: string }
     if (data.ok && data.tunnelUrl) tunnelUrl.value = data.tunnelUrl
-  } catch { /* ignore */ } finally {
+  } catch {
+    /* ignore */
+  } finally {
     isTunnelStarting.value = false
   }
 }
@@ -383,12 +431,45 @@ async function stopTunnel() {
   tunnelUrl.value = null
 }
 
-async function copyText(text: string) {
+/**
+ * Robust clipboard copy supporting modern navigator.clipboard and execCommand fallback
+ */
+async function copyText(text: string, key?: string) {
+  const id = key || text
+  let copiedOk = false
+
   try {
-    await navigator.clipboard.writeText(text)
-    copied.value = text
-    setTimeout(() => { copied.value = null }, 2000)
-  } catch { /* ignore */ }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text)
+      copiedOk = true
+    }
+  } catch (err) {
+    console.warn('navigator.clipboard writeText failed, using fallback:', err)
+  }
+
+  if (!copiedOk) {
+    try {
+      const textArea = document.createElement('textarea')
+      textArea.value = text
+      textArea.setAttribute('readonly', '')
+      textArea.style.position = 'fixed'
+      textArea.style.left = '-9999px'
+      textArea.style.top = '-9999px'
+      document.body.appendChild(textArea)
+      textArea.focus()
+      textArea.select()
+      textArea.setSelectionRange(0, 99999)
+      copiedOk = document.execCommand('copy')
+      document.body.removeChild(textArea)
+    } catch (fallbackErr) {
+      console.error('execCommand copy failed:', fallbackErr)
+    }
+  }
+
+  copied.value = id
+  setTimeout(() => {
+    if (copied.value === id) copied.value = null
+  }, 2200)
 }
 </script>
 
@@ -407,16 +488,7 @@ async function copyText(text: string) {
 }
 .party-dialog-enter-from > div:last-child,
 .party-dialog-leave-to > div:last-child {
-  transform: scale(0.9) translateY(12px);
+  transform: scale(0.95) translateY(12px);
   opacity: 0;
 }
-
-.touch-target {
-  min-width: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 </style>
-

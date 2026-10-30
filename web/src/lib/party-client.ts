@@ -14,6 +14,7 @@ import type {
   ReactionItem,
   SignalingMessage,
   RoomSettings,
+  PartyNavigateData,
 } from '@/types/party'
 
 // ── Drift compensation constants ─────────────────────────────────────────────
@@ -45,6 +46,7 @@ export type PartyEventMap = {
   dissolved: (reason: string) => void
   speakingUpdate: (peerId: string, speaking: boolean) => void
   voiceRelay: (fromPeerId: string, kind: 'offer' | 'answer' | 'ice', payload: unknown) => void
+  navigate: (data: PartyNavigateData) => void
   connected: () => void
   disconnected: () => void
   error: (reason: string) => void
@@ -75,6 +77,7 @@ export class PartyClient {
     dissolved: [],
     speakingUpdate: [],
     voiceRelay: [],
+    navigate: [],
     connected: [],
     disconnected: [],
     error: [],
@@ -205,6 +208,13 @@ export class PartyClient {
           episodeId: msg.episodeId,
         })
         break
+      case 'party_navigate_broadcast':
+        this.emit('navigate', {
+          anime: msg.anime,
+          episode: msg.episode,
+          serverName: msg.serverName,
+        })
+        break
       case 'sync_heartbeat':
         this.applyDriftCorrection(msg.time, msg.playing, msg.rate, msg.timestamp)
         break
@@ -282,6 +292,14 @@ export class PartyClient {
   }
 
   // ── Send helpers ─────────────────────────────────────────────────────────────
+
+  sendNavigate(
+    anime: { id: string; title: string; source?: string },
+    episode?: { id: string; title?: string },
+    serverName?: string
+  ): void {
+    this.send({ type: 'party_navigate', anime, episode, serverName })
+  }
 
   sendChat(text: string, videoTime: number): void {
     this.send({ type: 'chat_message', text, videoTime })

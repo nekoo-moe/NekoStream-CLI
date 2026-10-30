@@ -49,6 +49,19 @@ export type SignalingMessage =
   | { type: 'party_kicked'; reason?: string }
   | { type: 'room_dissolved'; reason: string }
   | { type: 'room_member_joined'; member: PartyMember }
+  // Navigation & Lobby
+  | {
+      type: 'party_navigate';
+      anime: { id: string; title: string; source?: string };
+      episode?: { id: string; title?: string };
+      serverName?: string;
+    }
+  | {
+      type: 'party_navigate_broadcast';
+      anime: { id: string; title: string; source?: string };
+      episode?: { id: string; title?: string };
+      serverName?: string;
+    }
   // Sync
   | { type: 'sync_play'; time: number; timestamp: number }
   | { type: 'sync_pause'; time: number; timestamp: number }

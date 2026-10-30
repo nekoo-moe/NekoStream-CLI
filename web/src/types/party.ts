@@ -51,6 +51,12 @@ export interface SystemContext {
   cloudflaredStatus: 'ready' | 'not_installed' | 'checking'
 }
 
+export interface PartyNavigateData {
+  anime: { id: string; title: string; source?: string }
+  episode?: { id: string; title?: string }
+  serverName?: string
+}
+
 // All message types (subset used by frontend)
 export type SignalingMessage =
   | { type: 'party_joined'; member: PartyMember; room: RoomPublicInfo }
@@ -59,6 +65,7 @@ export type SignalingMessage =
   | { type: 'party_kicked'; reason?: string }
   | { type: 'room_dissolved'; reason: string }
   | { type: 'room_member_joined'; member: PartyMember }
+  | { type: 'party_navigate_broadcast'; anime: { id: string; title: string; source?: string }; episode?: { id: string; title?: string }; serverName?: string }
   | { type: 'sync_action'; action: 'play' | 'pause' | 'seek' | 'episode'; time: number; timestamp: number; animeId?: string; episodeId?: string }
   | { type: 'sync_heartbeat'; time: number; playing: boolean; rate: number; timestamp: number }
   | { type: 'chat_broadcast'; peerId: string; nickname: string; text: string; videoTime: number; ts: number }
