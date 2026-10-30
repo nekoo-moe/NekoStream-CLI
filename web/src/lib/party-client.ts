@@ -6,6 +6,7 @@
  * events for the UI (chat, danmaku, reactions, members).
  */
 
+import { reactive } from 'vue'
 import type {
   RoomPublicInfo,
   PartyMember,
@@ -16,6 +17,38 @@ import type {
   RoomSettings,
   PartyNavigateData,
 } from '@/types/party'
+
+export interface PartyState {
+  isConnected: boolean
+  roomId: string | null
+  room: RoomPublicInfo | null
+  selfMember: PartyMember | null
+  members: PartyMember[]
+  chatMessages: ChatMessage[]
+  speakingPeers: Set<string>
+  isVoiceConnected: boolean
+  isMuted: boolean
+  isDeafened: boolean
+  isGuestSession: boolean
+}
+
+export const partyState = reactive<PartyState>({
+  isConnected: false,
+  roomId: null,
+  room: null,
+  selfMember: null,
+  members: [],
+  chatMessages: [],
+  speakingPeers: new Set<string>(),
+  isVoiceConnected: false,
+  isMuted: false,
+  isDeafened: false,
+  isGuestSession:
+    typeof window !== 'undefined'
+      ? Boolean(new URLSearchParams(window.location.search).get('party')) ||
+        sessionStorage.getItem('neko_guest_mode') === 'true'
+      : false,
+})
 
 // ── Drift compensation constants ─────────────────────────────────────────────
 
@@ -124,6 +157,8 @@ export class PartyClient {
     this._nickname = nickname
     this.peerId = existingPeerId ?? `peer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 
+    partyState.roomId = roomId
+
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const wsUrl = `${proto}//${window.location.host}/ws/party`
     this.ws = new WebSocket(wsUrl)
@@ -142,10 +177,12 @@ export class PartyClient {
     this.ws.onclose = () => {
       this.emit('disconnected')
       this.ws = null
+      partyState.isConnected = false
     }
 
     this.ws.onerror = () => {
       this.emit('error', 'Kết nối WebSocket thất bại')
+      partyState.isConnected = false
     }
   }
 
@@ -157,6 +194,14 @@ export class PartyClient {
     }
     this._room = null
     this._selfMember = null
+
+    partyState.isConnected = false
+    partyState.roomId = null
+    partyState.room = null
+    partyState.selfMember = null
+    partyState.members = []
+    partyState.speakingPeers.clear()
+    partyState.isVoiceConnected = false
   }
 
   private send(msg: object): void {
@@ -170,16 +215,24 @@ export class PartyClient {
       case 'party_joined':
         this._room = msg.room
         this._selfMember = msg.member
+        partyState.isConnected = true
+        partyState.roomId = msg.room.id
+        partyState.room = msg.room
+        partyState.selfMember = msg.member
+        partyState.members = [...msg.room.members]
         this.emit('connected')
         this.emit('membersUpdate', msg.room.members)
         break
       case 'party_join_error':
+        partyState.isConnected = false
         this.emit('error', msg.reason)
         this.ws?.close()
         break
       case 'room_member_joined':
         if (this._room) {
           this._room.members.push(msg.member)
+          partyState.room = this._room
+          partyState.members = [...this._room.members]
           this.emit('memberJoined', msg.member)
           this.emit('membersUpdate', this._room.members)
         }
@@ -187,19 +240,38 @@ export class PartyClient {
       case 'party_member_left':
         if (this._room) {
           this._room.members = this._room.members.filter((m) => m.peerId !== msg.peerId)
+          partyState.room = this._room
+          partyState.members = [...this._room.members]
+          partyState.speakingPeers.delete(msg.peerId)
           this.emit('memberLeft', msg.peerId)
           this.emit('membersUpdate', this._room.members)
         }
         break
       case 'party_kicked':
+        partyState.isConnected = false
+        partyState.room = null
+        partyState.selfMember = null
+        partyState.members = []
+        partyState.speakingPeers.clear()
         this.emit('kicked', msg.reason)
         this.ws?.close()
         break
       case 'room_dissolved':
+        partyState.isConnected = false
+        partyState.room = null
+        partyState.selfMember = null
+        partyState.members = []
+        partyState.speakingPeers.clear()
         this.emit('dissolved', msg.reason)
         this.ws?.close()
         break
       case 'sync_action':
+        if (this._room && this._room.playback) {
+          if (msg.animeId) this._room.playback.animeId = msg.animeId
+          if (msg.episodeId) this._room.playback.episodeId = msg.episodeId
+          this._room.playback.time = msg.time
+          partyState.room = this._room
+        }
         this.emit('sync', {
           action: msg.action,
           time: msg.time,
@@ -209,6 +281,11 @@ export class PartyClient {
         })
         break
       case 'party_navigate_broadcast':
+        if (this._room && this._room.playback) {
+          this._room.playback.animeId = msg.anime.id
+          this._room.playback.episodeId = msg.episode?.id || ''
+          partyState.room = this._room
+        }
         this.emit('navigate', {
           anime: msg.anime,
           episode: msg.episode,
@@ -218,16 +295,19 @@ export class PartyClient {
       case 'sync_heartbeat':
         this.applyDriftCorrection(msg.time, msg.playing, msg.rate, msg.timestamp)
         break
-      case 'chat_broadcast':
-        this.emit('chat', {
+      case 'chat_broadcast': {
+        const chatItem: ChatMessage = {
           peerId: msg.peerId,
           nickname: msg.nickname,
           text: msg.text,
           videoTime: msg.videoTime,
           ts: msg.ts,
           isSelf: msg.peerId === this.peerId,
-        })
+        }
+        partyState.chatMessages.push(chatItem)
+        this.emit('chat', chatItem)
         break
+      }
       case 'danmaku_broadcast':
         this.emit('danmaku', {
           id: `dan-${Date.now()}-${Math.random()}`,
@@ -248,14 +328,23 @@ export class PartyClient {
         this.emit('voiceRelay', msg.fromPeerId, msg.kind, msg.payload)
         break
       case 'voice_speaking_broadcast':
+        if (msg.speaking) {
+          partyState.speakingPeers.add(msg.peerId)
+        } else {
+          partyState.speakingPeers.delete(msg.peerId)
+        }
         if (this._room) {
           const m = this._room.members.find((x) => x.peerId === msg.peerId)
           if (m) m.speaking = msg.speaking
+          partyState.members = [...this._room.members]
         }
         this.emit('speakingUpdate', msg.peerId, msg.speaking)
         break
       case 'room_settings_broadcast':
-        if (this._room) this._room.settings = msg.settings
+        if (this._room) {
+          this._room.settings = msg.settings
+          partyState.room = this._room
+        }
         this.emit('settingsUpdate', msg.settings)
         break
     }

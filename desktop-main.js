@@ -194,6 +194,14 @@ async function createMainWindow(appUrl) {
     return { action: 'deny' }
   })
 
+  // Prevent embedded iframes or external scripts from navigating the top-level main window
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    if (!targetUrl.startsWith('http://localhost') && !targetUrl.startsWith('http://127.0.0.1')) {
+      event.preventDefault()
+      console.warn('[Security] Blocked unauthorized top-level window navigation to:', targetUrl)
+    }
+  })
+
   // Frame script injector to neutralize anti-adblock detection & popup triggers in HDX / Abyss / Hydrax
   const injectIntoFrame = (frame) => {
     try {

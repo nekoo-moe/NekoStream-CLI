@@ -16,6 +16,7 @@ import {
 } from 'lucide-vue-next'
 import type { ProviderItem, AuthStatus } from '../types/anime'
 import { FEATURED_GENRES, ALL_GENRES } from '../lib/genres'
+import { partyState } from '../lib/party-client'
 import GenrePickerModal from './GenrePickerModal.vue'
 
 const props = defineProps<{
@@ -32,6 +33,7 @@ const emit = defineEmits<{
   (e: 'openLogin'): void
   (e: 'logout'): void
   (e: 'selectTab', tab: string): void
+  (e: 'openParty'): void
 }>()
 
 const searchQuery = ref('')
@@ -39,6 +41,9 @@ const isSearchFocused = ref(false)
 const showProviderMenu = ref(false)
 const showUserMenu = ref(false)
 const showGenreModal = ref(false)
+const isPartyActive = computed(() => partyState.isConnected && !!partyState.room)
+const partyMemberCount = computed(() => partyState.members.length)
+const isGuest = computed(() => partyState.isGuestSession)
 
 // Check if currently selected genre is in featured list
 const isSelectedInFeatured = computed(() => {
@@ -169,8 +174,17 @@ function clearSearch() {
         </Transition>
       </div>
 
+      <!-- Guest Mode Pill -->
+      <div
+        v-if="isGuest"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-md-secondary-container/80 text-md-on-secondary-container text-xs font-semibold"
+      >
+        <span class="w-2 h-2 rounded-full bg-md-tertiary animate-pulse" />
+        <span>Khách xem chung</span>
+      </div>
+
       <!-- User Account Chip (AnimeVietsub) -->
-      <div class="relative">
+      <div v-else class="relative">
         <!-- Logged In State -->
         <button
           v-if="authStatus?.loggedIn"

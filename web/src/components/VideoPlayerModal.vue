@@ -563,9 +563,9 @@ onUnmounted(() => {
           v-else-if="stream"
           ref="iframeEl"
           :key="stream.url"
-          :src="isDesktopApp ? stream.url : getEmbedUrl(stream.url, stream.headers?.Referer)"
+          :src="getEmbedUrl(stream.url, stream.headers?.Referer)"
           class="w-full h-full border-0"
-          :sandbox="isDesktopApp ? undefined : 'allow-scripts allow-same-origin allow-forms allow-presentation'"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen
         />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { partyClient } from './lib/party-client'
+import { partyClient, partyState } from './lib/party-client'
 import { API_BASE } from './lib/api'
 import CreatePartyDialog from './components/party/CreatePartyDialog.vue'
 import PartySideSheet from './components/party/PartySideSheet.vue'
@@ -59,6 +59,19 @@ const selectedGenre = ref('Tất cả')
 
 // Auth State (AnimeVietsub)
 const authStatus = ref<AuthStatus | null>(null)
+
+const displayAuthStatus = computed(() => {
+  if (partyState.isGuestSession) {
+    return null
+  }
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('party') || sessionStorage.getItem('neko_guest_mode') === 'true') {
+      return null
+    }
+  }
+  return authStatus.value
+})
 const showLoginModal = ref(false)
 
 async function refreshAuthStatus() {
@@ -503,39 +516,16 @@ async function handleResumeWatch(item: {
   }
 }
 
-async function checkPartyUrlParam() {
+function checkPartyUrlParam() {
   if (typeof window === 'undefined') return
   const params = new URLSearchParams(window.location.search)
   const partyId = params.get('party')
-  if (!partyId) return
-
-  try {
-    const res = await fetch(`${API_BASE}/party/info/${encodeURIComponent(partyId)}`)
-    if (!res.ok) {
-      alert('Phòng xem chung không tồn tại hoặc đã kết thúc.')
-      return
+  if (partyId) {
+    sessionStorage.setItem('neko_guest_mode', 'true')
+    partyState.isGuestSession = true
+    if (!isPartyActive.value) {
+      showCreatePartyModal.value = true
     }
-    const info = await res.json()
-    const nickname = prompt('Nhập tên hiển thị của bạn để vào phòng xem chung:', 'Khách ' + Math.floor(Math.random() * 900 + 100))
-    if (!nickname) return
-
-    partyClient.connect(partyId, nickname)
-
-    // Late catch-up: If host is already watching an anime
-    if (info.playback?.animeId) {
-      await openAnimeDetail({ id: info.playback.animeId, title: 'Anime Xem Chung', source: currentProvider.value })
-      if (info.playback.episodeId) {
-        const ep = animeEpisodes.value.find((e: any) => e.id === info.playback.episodeId) || animeEpisodes.value[0]
-        if (ep) {
-          await selectEpisode(ep)
-          if (episodeServers.value.length > 0) {
-            await playServer(episodeServers.value[0])
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.error('Lỗi khi tham gia phòng xem chung:', err)
   }
 }
 
@@ -621,7 +611,7 @@ onMounted(() => {
         :current-provider="currentProvider"
         :providers="providers"
         :selected-genre="selectedGenre"
-        :auth-status="authStatus"
+        :auth-status="displayAuthStatus"
         :is-party-active="isPartyActive"
         :party-member-count="partyMemberCount"
         @open-party="showCreatePartyModal = true"
