@@ -159,7 +159,7 @@ export interface AnimeVietsubProfile {
 /**
  * Parses user profile information from AnimeVietsub /account/info/?tab=hoso
  */
-export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.sale'): AnimeVietsubProfile {
+export function parseUserProfile(html: string, baseUrl = 'https://animevietsub.news'): AnimeVietsubProfile {
   const $ = cheerio.load(html)
   let userDisplayName: string | undefined
   let username: string | undefined

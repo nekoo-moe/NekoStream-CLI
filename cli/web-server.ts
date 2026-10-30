@@ -560,6 +560,8 @@ export async function handleApiRoute(
       if (Array.isArray(body.cookies)) {
         cookies = body.cookies
       } else if (typeof body.cookieString === 'string') {
+        const AVS_BASE = getProviderBaseUrl('animevietsub')
+        const cookieDomain = '.' + new URL(AVS_BASE).hostname.replace(/^www\./, '')
         cookies = body.cookieString
           .split(';')
           .map((part: string) => part.trim())
@@ -571,7 +573,7 @@ export async function handleApiRoute(
             return {
               name,
               value,
-              domain: '.animevietsub.sale',
+              domain: cookieDomain,
               path: '/',
               secure: true,
               httpOnly: false,

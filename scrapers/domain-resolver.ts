@@ -72,6 +72,12 @@ export interface ResolvedDomain {
   verifiedAt?: string
 }
 
+/** Known dead / retired hosts that must never be accepted as active domains. */
+export const RETIRED_PROVIDER_HOSTS = new Set([
+  'animevietsub.sale',
+  'animevietsub.li',
+])
+
 // ── Cache file ───────────────────────────────────────────────────────────────
 
 function readCache(): DomainCache {
@@ -93,7 +99,9 @@ function readCache(): DomainCache {
       const origin = normalizeBaseUrl(entry.baseUrl)
       if (!origin) continue
       const spec = PROVIDER_DOMAIN_SPECS[provider as ResolvedProviderId]
-      if (!matchesLabel(new URL(origin).hostname, spec.label)) continue
+      const hostname = new URL(origin).hostname.toLowerCase()
+      if (!matchesLabel(hostname, spec.label)) continue
+      if (RETIRED_PROVIDER_HOSTS.has(hostname)) continue
 
       result[provider as ResolvedProviderId] = {
         baseUrl: origin,
@@ -187,11 +195,18 @@ function manualOverride(provider: ResolvedProviderId): string | null {
     if (!raw || !raw.trim()) return null
     const origin = normalizeBaseUrl(raw)
     if (!origin) return null
+    const hostname = new URL(origin).hostname.toLowerCase()
     // A typo that lands on someone else's domain is worth surfacing rather than
     // silently sending cookies to.
-    if (!matchesLabel(new URL(origin).hostname, PROVIDER_DOMAIN_SPECS[provider].label)) {
+    if (!matchesLabel(hostname, PROVIDER_DOMAIN_SPECS[provider].label)) {
       debugWarn(
         `[Domain] Bỏ qua override thủ công cho ${provider}: ${origin} không thuộc provider này`
+      )
+      return null
+    }
+    if (RETIRED_PROVIDER_HOSTS.has(hostname)) {
+      debugWarn(
+        `[Domain] Bỏ qua override không còn hoạt động cho ${provider}: ${origin}`
       )
       return null
     }
@@ -282,7 +297,9 @@ export function getAlternateBaseUrls(provider: ResolvedProviderId): string[] {
 export function rememberVerifiedDomain(provider: ResolvedProviderId, baseUrl: string): void {
   const origin = normalizeBaseUrl(baseUrl)
   if (!origin) return
-  if (!matchesLabel(new URL(origin).hostname, PROVIDER_DOMAIN_SPECS[provider].label)) return
+  const hostname = new URL(origin).hostname.toLowerCase()
+  if (!matchesLabel(hostname, PROVIDER_DOMAIN_SPECS[provider].label)) return
+  if (RETIRED_PROVIDER_HOSTS.has(hostname)) return
   if (manualOverride(provider)) return
   if (getResolvedBaseUrl(provider) === origin) return
 

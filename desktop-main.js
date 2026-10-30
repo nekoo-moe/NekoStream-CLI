@@ -120,7 +120,7 @@ function setupSessionSecurity() {
   sess.webRequest.onBeforeSendHeaders({ urls: ['*://*/*'] }, (details, callback) => {
     const headers = { ...details.requestHeaders }
     const url = details.url.toLowerCase()
-    let avsBase = 'https://animevietsub.sale/'
+    let avsBase = 'https://animevietsub.news/'
     try {
       avsBase = getResolvedBaseUrl('animevietsub') || avsBase
       if (!avsBase.endsWith('/')) avsBase += '/'

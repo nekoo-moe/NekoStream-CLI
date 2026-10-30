@@ -57,7 +57,7 @@ export const PROVIDER_DOMAIN_SPECS: Record<ResolvedProviderId, ProviderDomainSpe
     label: 'animevietsub',
     // .site and .love are the long-lived pair; the rest are domains the site
     // has actually used, plus the TLDs it has rotated through historically.
-    tlds: ['site', 'love', 'fan', 'bz', 'tv', 'pro', 'net', 'cc'],
+    tlds: ['site', 'news', 'tv', 'fan', 'love', 'bz', 'pro', 'net', 'cc'],
     probePath: '/',
     // `TPost` is the CSS class on every card in their homepage grid, and
     // `/phim/` is the detail-page prefix. A page with both is their template;

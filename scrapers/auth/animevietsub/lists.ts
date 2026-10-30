@@ -1,5 +1,10 @@
 import { loadAuthSession, type StoredCookie } from '../../../storage'
-import { getProviderBaseUrl, getAlternateBaseUrls } from '../../domain-resolver'
+import {
+  getProviderBaseUrl,
+  getAlternateBaseUrls,
+  rememberVerifiedDomain
+} from '../../domain-resolver'
+import { debugWarn } from '../../../logger'
 import type { UserDataResult, UserDataItem } from '../auth-types'
 import { parseAvsAnimeList, parseAvsPagination } from './parsers'
 
@@ -21,33 +26,57 @@ export async function fetchAvsPage(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
     })
 
-    // Inject all saved cookies
-    const pwCookies = cookies
-      .filter(c => c.name && c.value)
-      .map(c => ({
-        name: c.name,
-        value: c.value,
-        domain: c.domain || '.animevietsub.site',
-        path: c.path || '/',
-        secure: c.secure,
-        httpOnly: c.httpOnly,
-        sameSite: (c.sameSite || 'Lax') as 'Strict' | 'Lax' | 'None',
-        expires: c.expirationDate ?? -1
-      }))
+    // Inject all saved cookies for the target domain and canonical animevietsub domain
+    const targetHost = new URL(url).hostname
+    const targetDomain = '.' + targetHost.replace(/^www\./, '')
+    const targetDomains = [targetDomain, '.animevietsub.news']
+
+    const pwCookies: Array<{
+      name: string
+      value: string
+      domain: string
+      path: string
+      secure?: boolean
+      httpOnly?: boolean
+      sameSite?: 'Strict' | 'Lax' | 'None'
+      expires?: number
+    }> = []
+
+    for (const c of cookies) {
+      if (!c.name || !c.value) continue
+      const cookieBases = [c.domain, ...targetDomains].filter(Boolean) as string[]
+      const seenDomains = new Set<string>()
+      for (const d of cookieBases) {
+        const cleanDomain = d.startsWith('.') ? d : `.${d}`
+        if (seenDomains.has(cleanDomain)) continue
+        seenDomains.add(cleanDomain)
+        pwCookies.push({
+          name: c.name,
+          value: c.value,
+          domain: cleanDomain,
+          path: c.path || '/',
+          secure: c.secure ?? true,
+          httpOnly: c.httpOnly ?? false,
+          sameSite: (c.sameSite || 'Lax') as 'Strict' | 'Lax' | 'None',
+          expires: c.expirationDate ?? -1
+        })
+      }
+    }
 
     await context.addCookies(pwCookies)
 
     const page = await context.newPage()
-    // Block images/media to speed up (we only need HTML)
+    // Block images/media to speed up (we only need HTML).
+    // Catch abort rejections because navigations/redirects can cancel requests in-flight.
     await context.route('**/*.{png,jpg,jpeg,gif,webp,svg,ico,woff,woff2,ttf,mp4,webm,mp3}', r =>
-      r.abort()
+      r.abort().catch(() => {})
     )
 
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
     const finalUrl = page.url()
 
     if (/dang-nhap|\/login/i.test(finalUrl)) {
-      console.warn('[AVS] Redirected to login — cookie invalid/expired. Please re-login.')
+      debugWarn('[AVS] Redirected to login — cookie invalid/expired. Please re-login.')
       return null
     }
 
@@ -63,7 +92,7 @@ export async function fetchAvsPage(
     }
     return { html, finalUrl }
   } catch (err) {
-    console.error(`[AVS] Page fetch error for ${url}:`, err)
+    debugWarn(`[AVS] Page fetch error for ${url}:`, err)
     return null
   } finally {
     await browser?.close().catch(() => {})
@@ -107,6 +136,12 @@ export async function fetchAnimeVietsubList(
       const items = parseAvsAnimeList(result.html)
       const pagination = parseAvsPagination(result.html)
       if (items.length > 0 || page === 1) {
+        try {
+          const finalOrigin = new URL(result.finalUrl).origin
+          rememberVerifiedDomain('animevietsub', finalOrigin)
+        } catch {
+          // non-fatal
+        }
         return {
           success: true,
           authenticated: true,
