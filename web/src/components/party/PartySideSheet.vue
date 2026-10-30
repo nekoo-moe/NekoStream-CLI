@@ -318,3 +318,4 @@ function toggleRoomLock(evt: Event) {
   partyClient.sendSettingsUpdate({ locked: checked })
 }
 </script>
+

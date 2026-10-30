@@ -127,7 +127,7 @@
                 </div>
 
                 <!-- Desktop: cloudflared flow -->
-                <template v-if="systemCtx?.isDesktop">
+                <template v-if="canUseInternetTunnel">
                   <!-- Not installed → install prompt -->
                   <template v-if="systemCtx.cloudflaredStatus === 'not_installed' && !cloudflaredInstalled">
                     <div class="bg-md-secondary-container/40 rounded-xl p-3 space-y-2">
@@ -207,7 +207,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { API_BASE } from '@/lib/api'
 import type { CreateRoomResponse, SystemContext } from '@/types/party'
 import { partyClient } from '@/lib/party-client'
@@ -265,11 +265,38 @@ const tunnelQrUrl = computed(() =>
     : ''
 )
 
-onMounted(async () => {
+const canUseInternetTunnel = computed(() => {
+  if (!systemCtx.value) return true
+  return systemCtx.value.isDesktop !== false
+})
+
+async function fetchSystemContext() {
   try {
     const res = await fetch(`${API_BASE}/system/context`)
-    if (res.ok) systemCtx.value = await res.json() as SystemContext
-  } catch { /* ignore */ }
+    if (res.ok) {
+      const data = (await res.json()) as SystemContext
+      systemCtx.value = data
+      if (data.cloudflaredStatus === 'ready') {
+        cloudflaredInstalled.value = true
+      }
+    }
+  } catch (err) {
+    console.warn('Could not fetch system context:', err)
+  }
+}
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) {
+      fetchSystemContext()
+    }
+  },
+  { immediate: true }
+)
+
+onMounted(() => {
+  fetchSystemContext()
 })
 
 async function createRoom() {

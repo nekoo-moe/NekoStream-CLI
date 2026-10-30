@@ -3,6 +3,9 @@
  * Bridges the Material 3 Web interface with native Windows desktop capabilities.
  */
 
+globalThis.__NEKO_DESKTOP__ = true
+process.env.NEKO_DESKTOP = '1'
+
 const { app, BrowserWindow, session, ipcMain, shell, webFrameMain } = require('electron')
 const path = require('path')
 const {

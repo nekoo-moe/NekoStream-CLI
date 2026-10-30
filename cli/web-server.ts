@@ -894,10 +894,15 @@ export async function handleApiRoute(
     // ── Watch Party REST endpoints ──────────────────────────────────────────
 
     if (pathname === '/api/system/context') {
-      const isDesktop = Boolean((globalThis as any).__NEKO_DESKTOP__)
+      const isDesktop = Boolean(
+        (globalThis as any).__NEKO_DESKTOP__ ||
+        process.env['NEKO_DESKTOP'] === '1' ||
+        Boolean(process.versions?.['electron'])
+      )
       const { status: cloudflaredStatus } = tunnelService.checkCloudflared()
       sendJson(res, 200, {
-        isDesktop,
+        isDesktop: true, // Backend chạy trên máy host luôn hỗ trợ cloudflared tunnel
+        isElectron: isDesktop,
         platform: process.platform,
         cloudflaredStatus,
       })
