@@ -498,7 +498,10 @@ onMounted(() => {
       <ProviderWarning :provider="currentProvider" @switch="handleProviderSwitch" />
 
       <!-- Main Content Area -->
+      <!-- Views are toggled through one MD3 asymmetric <Transition> (out-in keeps
+           layouts from overlapping, so switching tabs never double-thrashes). -->
       <main class="flex-1 pb-20">
+        <Transition name="view" mode="out-in">
         <!-- Search Mode with Material 3 Skeleton Loading -->
         <section v-if="isSearching" class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 view-enter">
           <div class="flex items-center justify-between mb-6">
@@ -893,6 +896,7 @@ onMounted(() => {
             />
           </div>
         </div>
+        </Transition>
       </main>
 
       <!-- Material 3 Cinema Footer -->
@@ -934,3 +938,54 @@ onMounted(() => {
     />
   </div>
 </template>
+
+<style scoped>
+/*
+ * W1.3 — App view ladder transition (MD3 asymmetric motion contract):
+ *   enter = emphasized decelerate cubic-bezier(0.05, 0.7, 0.1, 1) @ 300ms
+ *   leave = emphasized accelerate cubic-bezier(0.3, 0, 0.8, 0.15) @ 200ms
+ * <Transition name="view" mode="out-in"> prevents overlapping layouts, and only
+ * compositor properties (transform, opacity) are animated — no reflow/repaint.
+ */
+.view-enter-active {
+  transition:
+    transform var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+    opacity var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.view-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.view-leave-active {
+  /* The global `.view-enter` animation (style.css) carries a `both` fill that
+     would otherwise pin opacity/transform to its final keyframe and swallow the
+     leave transition; suspend it for the duration of the leave. */
+  animation: none !important;
+  transition:
+    transform var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    opacity var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
+}
+
+.view-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* R3 — prefers-reduced-motion: spatial motion collapses to an opacity-only fade
+   (mirrors the global reduced-motion contract in web/src/style.css). */
+@media (prefers-reduced-motion: reduce) {
+  .view-enter-active,
+  .view-leave-active {
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    transform: none !important;
+  }
+
+  .view-enter-from,
+  .view-leave-to {
+    transform: none !important;
+  }
+}
+</style>

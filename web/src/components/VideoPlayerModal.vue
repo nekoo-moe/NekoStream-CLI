@@ -464,7 +464,7 @@ onUnmounted(() => {
       <div class="relative w-full h-full flex-1 flex items-center justify-center bg-black">
         <!-- Direct ArtPlayer Container -->
         <div
-          v-if="stream?.type !== 'iframe'"
+          v-if="stream.type !== 'iframe'"
           ref="artContainer"
           class="w-full h-full"
         />
