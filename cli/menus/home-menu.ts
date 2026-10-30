@@ -30,7 +30,7 @@ import { openProviderList, type ProviderListRequest } from '../flows/provider-li
 import { loginToProvider } from '../flows/auth-flow'
 import { showHistoryMenu } from './history-menu'
 import { showSettingsMenu } from './settings-menu'
-import { startWebServer, openBrowser, type WebServerInstance } from '../web-server'
+import { startWebServer, openBrowser, printWebServerBanner, type WebServerInstance } from '../web-server'
 import { launchDesktopApp } from '../../player'
 
 let activeWebServer: WebServerInstance | null = null
@@ -276,12 +276,7 @@ export async function showHomeMenu(): Promise<void> {
           activeWebServer = await startWebServer()
         }
         openBrowser(activeWebServer.url)
-        console.log(
-          `\n${chalk.hex(palette.accent)(glyphs.star)} ${chalk.hex(palette.soft)('web — giao diện chạy tại')} ${chalk.hex(palette.primary).bold.underline(activeWebServer.url)}`
-        )
-        console.log(
-          `${chalk.hex(palette.subtle)('trình duyệt đã được mở. nhấn enter để quay lại menu chính...\n')}`
-        )
+        printWebServerBanner({ mode: 'web', port: activeWebServer.port, isMenu: true })
         await prompts({ type: 'text', name: 'pressEnter', message: 'nhấn enter để tiếp tục' })
         break
     }

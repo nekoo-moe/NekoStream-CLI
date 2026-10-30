@@ -41,7 +41,7 @@ async function startBackendServer() {
     const { ensureDataDir } = require('./dist/storage')
     const { resolveProviderDomains } = require('./dist/cli/domain-startup')
     const { initDiscord } = require('./dist/discord')
-    const { startWebServer } = require('./dist/cli/web-server')
+    const { startWebServer, printWebServerBanner } = require('./dist/cli/web-server')
 
     ensureDataDir()
     await resolveProviderDomains().catch((err) => {
@@ -49,8 +49,11 @@ async function startBackendServer() {
     })
     await initDiscord().catch(() => {})
 
-    // Bind to ephemeral port on 127.0.0.1 for maximum isolation and speed
-    const instance = await startWebServer(0, '127.0.0.1')
+    // Bind on 0.0.0.0 so other LAN devices can connect and test
+    const instance = await startWebServer(3000, '0.0.0.0')
+    if (typeof printWebServerBanner === 'function') {
+      printWebServerBanner({ mode: 'desktop', port: instance.port })
+    }
     return instance
   } catch (err) {
     console.error('[Desktop Startup] Failed to start internal web server:', err)

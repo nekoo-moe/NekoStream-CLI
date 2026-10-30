@@ -1,7 +1,11 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { exec, execSync } from 'node:child_process'
+import chalk from 'chalk'
+import { palette } from './theme'
+import { getVersion } from '../ui'
 import { getProvider } from '../providers'
 import { PROVIDER_IDS, type ProviderId } from '../provider-types'
 import {
@@ -818,5 +822,94 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
       })
     })
   })
+}
+
+/**
+ * Returns list of IPv4 addresses on local network interfaces (e.g. 192.168.x.x, 10.x.x.x).
+ */
+export function getLocalNetworkIps(): string[] {
+  try {
+    const interfaces = os.networkInterfaces()
+    const addresses: string[] = []
+    for (const name of Object.keys(interfaces)) {
+      const netList = interfaces[name]
+      if (!netList) continue
+      for (const net of netList) {
+        const isIPv4 = net.family === 'IPv4' || (net.family as unknown) === 4
+        if (isIPv4 && !net.internal && net.address) {
+          addresses.push(net.address)
+        }
+      }
+    }
+    return [...new Set(addresses)]
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Clears the terminal screen buffer and resets cursor position.
+ */
+export function clearTerminal(): void {
+  if (process.stdout.isTTY) {
+    process.stdout.write('\x1B[2J\x1B[3J\x1B[H')
+  } else {
+    try {
+      console.clear()
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export interface WebServerBannerOptions {
+  mode: 'web' | 'desktop'
+  port: number
+  isMenu?: boolean
+}
+
+/**
+ * Clears the terminal once and displays the server's local & LAN network URLs.
+ */
+export function printWebServerBanner(options: WebServerBannerOptions): void {
+  clearTerminal()
+
+  const { mode, port, isMenu } = options
+  const isDesktop = mode === 'desktop'
+  const modeLabel = isDesktop ? 'Desktop App & Local Server' : 'Web Server'
+  const networkIps = getLocalNetworkIps()
+
+  const dot = chalk.hex(palette.green)('●')
+  const brand = chalk.hex(palette.accent).bold('NekoStream')
+  const tag = chalk.hex(palette.subtle)('·')
+  const subtitle = chalk.hex(palette.soft)(modeLabel)
+  const version = chalk.hex(palette.subtle)(`v${getVersion()}`)
+
+  console.log(`\n  ${dot}  ${brand}  ${tag}  ${subtitle}  ${tag}  ${version}\n`)
+
+  const localUrl = `http://localhost:${port}`
+  console.log(
+    `  ${chalk.hex(palette.muted)('➜')}  ${chalk.hex(palette.soft).bold('Local:  ')}  ${chalk.hex(palette.primary).bold.underline(localUrl)}`
+  )
+
+  if (networkIps.length > 0) {
+    for (const ip of networkIps) {
+      const netUrl = `http://${ip}:${port}`
+      console.log(
+        `  ${chalk.hex(palette.muted)('➜')}  ${chalk.hex(palette.soft).bold('Network:')}  ${chalk.hex(palette.cyan).bold.underline(netUrl)}`
+      )
+    }
+  } else {
+    console.log(
+      `  ${chalk.hex(palette.muted)('➜')}  ${chalk.hex(palette.subtle)('Network:  (không tìm thấy IPv4 cục bộ)')}`
+    )
+  }
+
+  const hint = isMenu
+    ? 'trình duyệt đã được mở. nhấn enter để quay lại menu chính...'
+    : isDesktop
+      ? 'nhấn ctrl+c hoặc đóng cửa sổ ứng dụng desktop để dừng.'
+      : 'nhấn ctrl+c để dừng server.'
+  console.log(`\n  ${chalk.hex(palette.subtle)(hint)}\n`)
 }
 

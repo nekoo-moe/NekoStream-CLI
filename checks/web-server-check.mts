@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { startWebServer } from '../cli/web-server'
+import { startWebServer, getLocalNetworkIps } from '../cli/web-server'
 
 async function runWebServerCheck() {
   console.log('--- Web Server Check ---')
@@ -35,6 +35,15 @@ async function runWebServerCheck() {
       assert.equal(assetRes.status, 200, 'Asset JS should return 200')
       assert(assetRes.headers.get('content-type')?.includes('javascript'), 'Asset should have javascript content-type')
     }
+
+    // 4. Local network IPs utility check
+    const ips = getLocalNetworkIps()
+    assert(Array.isArray(ips), 'getLocalNetworkIps should return an array')
+    for (const ip of ips) {
+      assert(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip), `IP should be IPv4: ${ip}`)
+      assert(!ip.startsWith('127.'), `IP should not be loopback: ${ip}`)
+    }
+    console.log('  ok  local network IPs retrieval')
 
     console.log('  ok  web server health, providers, and static frontend')
     console.log('\nweb-server-check: all checks passed\n')

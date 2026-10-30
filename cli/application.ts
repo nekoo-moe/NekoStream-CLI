@@ -7,7 +7,7 @@ import { palette } from './theme'
 import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
-import { startWebServer, openBrowser } from './web-server'
+import { startWebServer, openBrowser, printWebServerBanner } from './web-server'
 import { launchDesktopApp } from '../player'
 
 function printHelp(version: string): void {
@@ -70,10 +70,7 @@ export async function runApplication(): Promise<void> {
     // one that owns Discord presence for the whole web session.
     initDiscord()
     const instance = await startWebServer()
-    console.log(
-      `\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('web — giao diện chạy tại')} ${chalk.hex(palette.primary).bold.underline(instance.url)}`
-    )
-    console.log(`${chalk.hex(palette.subtle)('nhấn ctrl+c để dừng server.\n')}`)
+    printWebServerBanner({ mode: 'web', port: instance.port })
     openBrowser(instance.url)
     return new Promise(() => {})
   }
