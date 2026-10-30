@@ -442,6 +442,25 @@ async function playServer(server: VideoServer) {
         episodeId: selectedEpisode.value.id,
         episodeTitle,
       })
+
+      // If in Watch Party and host, navigate all room members to this video
+      if (
+        partyState.isConnected &&
+        (partyState.selfMember?.isHost || !partyState.room || partyState.selfMember == null)
+      ) {
+        partyClient.sendNavigate(
+          {
+            id: selectedAnime.value.id,
+            title: selectedAnime.value.title,
+            source: selectedAnime.value.source,
+          },
+          {
+            id: selectedEpisode.value.id,
+            title: episodeTitle,
+          },
+          server.name
+        )
+      }
     }
   } catch (e) {
     console.error('Lỗi lấy luồng stream:', e)
@@ -562,6 +581,7 @@ function setupPartyListeners() {
   // Automatic redirect all room members when Host selects a movie
   partyClient.on('navigate', async (nav: PartyNavigateData) => {
     try {
+      showCreatePartyModal.value = false
       await openAnimeDetail(nav.anime)
       if (nav.episode) {
         const ep =

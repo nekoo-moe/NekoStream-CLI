@@ -499,11 +499,26 @@ export async function handleApiRoute(
     // --- Cleaned Stream Embed Proxy (Neutralizes ads, popups & top-level redirects on mobile/tablet) ---
     if (pathname === '/api/embed') {
       const targetUrl = urlObj.searchParams.get('url')
-      const referer = urlObj.searchParams.get('referer') || targetUrl || ''
+      let referer = urlObj.searchParams.get('referer') || ''
 
       if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
         sendError(res, 400, 'Invalid or missing target embed URL')
         return true
+      }
+
+      const isAbyssOrHydrax =
+        targetUrl.includes('abyss') ||
+        targetUrl.includes('hydrax') ||
+        targetUrl.includes('iamcdn') ||
+        targetUrl.includes('short.ink')
+
+      if (
+        !referer ||
+        referer === targetUrl ||
+        (isAbyssOrHydrax && (referer.includes('abyss') || referer.includes('hydrax')))
+      ) {
+        const avs = getProviderBaseUrl('animevietsub') || 'https://animevietsub.news/'
+        referer = avs.endsWith('/') ? avs : `${avs}/`
       }
 
       try {
@@ -512,7 +527,7 @@ export async function handleApiRoute(
             'User-Agent':
               'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
             Referer: referer,
-            Origin: new URL(referer || targetUrl).origin,
+            Origin: new URL(referer).origin,
           },
         })
 

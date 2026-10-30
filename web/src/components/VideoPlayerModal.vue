@@ -16,7 +16,7 @@ import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import type { Episode, StreamInfo, VideoServer } from '../types/anime'
 import type { PartyMember, ChatMessage, RoomSettings } from '../types/party'
-import { partyClient } from '../lib/party-client'
+import { partyClient, partyState } from '../lib/party-client'
 import { voiceEngine } from '../lib/webrtc-voice'
 import CreatePartyDialog from './party/CreatePartyDialog.vue'
 import PartySideSheet from './party/PartySideSheet.vue'
@@ -49,19 +49,19 @@ const episodeListEl = ref<HTMLDivElement | null>(null)
 // Watch Party State
 const showCreatePartyModal = ref(false)
 const showPartySideSheet = ref(false)
-const partyMembers = ref<PartyMember[]>([])
-const partyChatMessages = ref<ChatMessage[]>([])
+const partyMembers = computed(() => partyState.members)
+const partyChatMessages = computed(() => partyState.chatMessages)
 const partySettings = ref<RoomSettings>({ allowPeerControl: false, locked: false })
 const unreadChatCount = ref(0)
-const voiceConnected = ref(false)
+const voiceConnected = computed(() => partyState.isVoiceConnected)
 const floatingReactionsRef = ref<any>(null)
 let isApplyingRemoteSync = false
 const currentVideoTime = ref(0)
 
-const isPartyActive = computed(() => partyClient.isConnected && !!partyClient.room)
+const isPartyActive = computed(() => partyState.isConnected && !!partyState.room)
 const canControlPlayback = computed(() => {
   if (!isPartyActive.value) return true
-  if (partyClient.selfMember?.isHost) return true
+  if (partyState.selfMember?.isHost) return true
   return partySettings.value.allowPeerControl
 })
 
@@ -310,26 +310,23 @@ function openProviderTab() {
 async function handlePartyJoined() {
   try {
     await voiceEngine.init(
-      (targetVol, rampMs) => {
+      (targetVol) => {
         if (playerInstance) {
           playerInstance.volume = targetVol
         }
       },
       (speaking) => {
-        // local speaking state
+        partyClient.sendVoiceSpeaking(speaking)
       }
     )
-    voiceConnected.value = true
   } catch (err) {
     console.warn('Microphone permission not granted or voice init failed:', err)
-    voiceConnected.value = false
   }
 }
 
 function leavePartyRoom() {
   partyClient.disconnect()
   voiceEngine.destroy()
-  voiceConnected.value = false
   showPartySideSheet.value = false
 }
 

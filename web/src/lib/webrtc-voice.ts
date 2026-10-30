@@ -8,7 +8,7 @@
  *  - Triggers Audio Ducking callbacks for the video player
  */
 
-import { partyClient } from './party-client'
+import { partyClient, partyState } from './party-client'
 
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -30,34 +30,85 @@ export class WebRTCVoiceEngine {
   private isSpeaking = false
   private isMuted = false
   private isDeafened = false
+  private signalingSetup = false
+
+  /** Map of peerId -> persistent HTMLAudioElement (keeps audio playing and avoids GC) */
+  private remoteAudioElements = new Map<string, HTMLAudioElement>()
+  private remoteAudioNodes = new Map<string, GainNode>()
 
   /** Called with true/false when local user speaking state changes */
   onSpeakingChange: ((speaking: boolean) => void) | null = null
   /** Called with target volume (0–1) when ducking should be applied */
   onDuck: ((targetVolume: number, rampMs: number) => void) | null = null
 
-  private remoteAudioNodes = new Map<string, GainNode>()
+  constructor() {
+    this.setupSignalingHandlers()
+  }
 
   async init(
-    onDuck: (targetVolume: number, rampMs: number) => void,
-    onSpeakingChange: (speaking: boolean) => void
+    onDuck?: (targetVolume: number, rampMs: number) => void,
+    onSpeakingChange?: (speaking: boolean) => void
   ): Promise<MediaStream> {
-    this.onDuck = onDuck
-    this.onSpeakingChange = onSpeakingChange
+    if (onDuck) this.onDuck = onDuck
+    if (onSpeakingChange) this.onSpeakingChange = onSpeakingChange
 
-    this.localStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    })
+    if (!this.localStream) {
+      this.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      })
 
-    this.audioCtx = new AudioContext()
-    const source = this.audioCtx.createMediaStreamSource(this.localStream)
-    this.analyser = this.audioCtx.createAnalyser()
-    this.analyser.fftSize = 512
-    source.connect(this.analyser)
+      const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext
+      this.audioCtx = new AudioCtxClass()
+      if (this.audioCtx.state === 'suspended') {
+        await this.audioCtx.resume().catch(console.warn)
+      }
 
-    this.startVAD()
-    this.setupSignalingHandlers()
+      const source = this.audioCtx.createMediaStreamSource(this.localStream)
+      this.analyser = this.audioCtx.createAnalyser()
+      this.analyser.fftSize = 512
+      source.connect(this.analyser)
+
+      this.startVAD()
+    } else {
+      if (this.audioCtx && this.audioCtx.state === 'suspended') {
+        await this.audioCtx.resume().catch(console.warn)
+      }
+    }
+
+    partyState.isVoiceConnected = true
+    partyState.isMuted = this.isMuted
+    partyState.isDeafened = this.isDeafened
+
+    // Update existing peer connections with local track
+    const localTrack = this.localStream.getAudioTracks()[0]
+    if (localTrack) {
+      for (const [peerId, pc] of this.peers.entries()) {
+        const senders = pc.getSenders()
+        const audioSender = senders.find((s) => s.track?.kind === 'audio' || s.track === null)
+        if (audioSender) {
+          void audioSender.replaceTrack(localTrack).catch(console.warn)
+        } else {
+          pc.addTrack(localTrack, this.localStream)
+          void pc.createOffer()
+            .then((offer) => pc.setLocalDescription(offer))
+            .then(() => {
+              if (pc.localDescription) {
+                partyClient.sendVoiceOffer(peerId, pc.localDescription)
+              }
+            })
+            .catch(console.warn)
+        }
+      }
+    }
+
+    // Connect to all existing members in the room
+    const members = partyClient.room?.members || []
+    for (const m of members) {
+      if (m.peerId !== partyClient.selfMember?.peerId && !this.peers.has(m.peerId)) {
+        void this.connectPeer(m.peerId, true)
+      }
+    }
 
     return this.localStream
   }
@@ -65,6 +116,8 @@ export class WebRTCVoiceEngine {
   private startVAD(): void {
     if (!this.analyser) return
     const buffer = new Float32Array(this.analyser.fftSize)
+    if (this.vadInterval) clearInterval(this.vadInterval)
+
     this.vadInterval = setInterval(() => {
       if (!this.analyser || this.isMuted) return
       this.analyser.getFloatTimeDomainData(buffer)
@@ -96,6 +149,9 @@ export class WebRTCVoiceEngine {
   }
 
   private setupSignalingHandlers(): void {
+    if (this.signalingSetup) return
+    this.signalingSetup = true
+
     partyClient.on('voiceRelay', (fromPeerId, kind, payload) => {
       if (kind === 'offer') {
         void this.handleOffer(fromPeerId, payload as RTCSessionDescriptionInit)
@@ -107,7 +163,7 @@ export class WebRTCVoiceEngine {
     })
 
     partyClient.on('memberJoined', (member) => {
-      // We are the existing peer — initiate connection to new member
+      // Connect to new member if we are in voice or existing peer
       void this.connectPeer(member.peerId, true)
     })
 
@@ -116,11 +172,9 @@ export class WebRTCVoiceEngine {
     })
 
     partyClient.on('speakingUpdate', (_peerId, speaking) => {
-      // Any remote peer speaking → duck the player volume
       if (speaking) {
         this.onDuck?.(DUCK_VOLUME, DUCK_RAMP_MS)
       } else {
-        // Check if anyone else is still speaking
         const anyoneSpeaking = partyClient.room?.members.some(
           (m) => m.speaking && m.peerId !== partyClient.selfMember?.peerId
         ) ?? false
@@ -139,28 +193,49 @@ export class WebRTCVoiceEngine {
     const pc = new RTCPeerConnection({ iceServers })
     this.peers.set(peerId, pc)
 
-    // Add local audio track
+    // Add local audio track if captured, otherwise add transceiver to allow receiving
     if (this.localStream) {
       for (const track of this.localStream.getTracks()) {
         pc.addTrack(track, this.localStream)
       }
+    } else {
+      try {
+        pc.addTransceiver('audio', { direction: 'recvonly' })
+      } catch (err) {
+        console.warn('Transceiver add warning:', err)
+      }
     }
 
-    // Handle remote audio
+    // Handle remote incoming audio
     pc.ontrack = (evt) => {
-      const remoteStream = evt.streams[0]
-      if (!remoteStream || this.isDeafened) return
-      const audioEl = new Audio()
-      audioEl.srcObject = remoteStream
-      audioEl.autoplay = true
+      const remoteStream = evt.streams[0] || new MediaStream([evt.track])
+      if (!remoteStream) return
 
-      // Route through AudioContext for future volume control
+      let audioEl = this.remoteAudioElements.get(peerId)
+      if (!audioEl) {
+        audioEl = document.createElement('audio')
+        audioEl.autoplay = true
+        audioEl.style.display = 'none'
+        document.body.appendChild(audioEl)
+        this.remoteAudioElements.set(peerId, audioEl)
+      }
+      audioEl.srcObject = remoteStream
+      audioEl.muted = this.isDeafened
+      audioEl.play().catch((err) => {
+        console.warn('[Voice] Autoplay blocked, waiting for user gesture:', err)
+      })
+
+      // Route through AudioContext for volume ducking
       if (this.audioCtx) {
-        const src = this.audioCtx.createMediaStreamSource(remoteStream)
-        const gain = this.audioCtx.createGain()
-        src.connect(gain)
-        gain.connect(this.audioCtx.destination)
-        this.remoteAudioNodes.set(peerId, gain)
+        try {
+          const src = this.audioCtx.createMediaStreamSource(remoteStream)
+          const gain = this.audioCtx.createGain()
+          src.connect(gain)
+          gain.connect(this.audioCtx.destination)
+          this.remoteAudioNodes.set(peerId, gain)
+        } catch {
+          /* ignore AudioContext routing errors */
+        }
       }
     }
 
@@ -170,9 +245,13 @@ export class WebRTCVoiceEngine {
     }
 
     if (isInitiator) {
-      const offer = await pc.createOffer()
-      await pc.setLocalDescription(offer)
-      partyClient.sendVoiceOffer(peerId, offer)
+      try {
+        const offer = await pc.createOffer()
+        await pc.setLocalDescription(offer)
+        partyClient.sendVoiceOffer(peerId, offer)
+      } catch (err) {
+        console.warn('Create offer error:', err)
+      }
     }
   }
 
@@ -180,21 +259,35 @@ export class WebRTCVoiceEngine {
     await this.connectPeer(fromPeerId, false)
     const pc = this.peers.get(fromPeerId)
     if (!pc) return
-    await pc.setRemoteDescription(sdp)
-    const answer = await pc.createAnswer()
-    await pc.setLocalDescription(answer)
-    partyClient.sendVoiceAnswer(fromPeerId, answer)
+    try {
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp))
+      const answer = await pc.createAnswer()
+      await pc.setLocalDescription(answer)
+      partyClient.sendVoiceAnswer(fromPeerId, answer)
+    } catch (err) {
+      console.warn('Handle offer error:', err)
+    }
   }
 
   private async handleAnswer(fromPeerId: string, sdp: RTCSessionDescriptionInit): Promise<void> {
     const pc = this.peers.get(fromPeerId)
-    if (pc) await pc.setRemoteDescription(sdp)
+    if (pc) {
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp))
+      } catch (err) {
+        console.warn('Handle answer error:', err)
+      }
+    }
   }
 
   private async handleIce(fromPeerId: string, candidate: RTCIceCandidateInit): Promise<void> {
     const pc = this.peers.get(fromPeerId)
     if (pc?.remoteDescription) {
-      await pc.addIceCandidate(new RTCIceCandidate(candidate))
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate))
+      } catch (err) {
+        console.warn('Handle ICE error:', err)
+      }
     }
   }
 
@@ -202,15 +295,30 @@ export class WebRTCVoiceEngine {
     this.peers.get(peerId)?.close()
     this.peers.delete(peerId)
     this.remoteAudioNodes.delete(peerId)
+
+    const el = this.remoteAudioElements.get(peerId)
+    if (el) {
+      el.pause()
+      el.srcObject = null
+      el.remove()
+      this.remoteAudioElements.delete(peerId)
+    }
   }
 
   setMuted(muted: boolean): void {
     this.isMuted = muted
-    this.localStream?.getAudioTracks().forEach((t) => { t.enabled = !muted })
+    partyState.isMuted = muted
+    this.localStream?.getAudioTracks().forEach((t) => {
+      t.enabled = !muted
+    })
   }
 
   setDeafened(deafened: boolean): void {
     this.isDeafened = deafened
+    partyState.isDeafened = deafened
+    for (const el of this.remoteAudioElements.values()) {
+      el.muted = deafened
+    }
     for (const gain of this.remoteAudioNodes.values()) {
       gain.gain.value = deafened ? 0 : 1
     }
@@ -223,12 +331,22 @@ export class WebRTCVoiceEngine {
     for (const pc of this.peers.values()) pc.close()
     this.peers.clear()
     this.remoteAudioNodes.clear()
-    this.audioCtx?.close()
-    this.audioCtx = null
+
+    for (const el of this.remoteAudioElements.values()) {
+      el.pause()
+      el.srcObject = null
+      el.remove()
+    }
+    this.remoteAudioElements.clear()
+
+    if (this.audioCtx) {
+      void this.audioCtx.close().catch(console.warn)
+      this.audioCtx = null
+    }
     this.localStream = null
     this.analyser = null
+    partyState.isVoiceConnected = false
   }
 }
 
 export const voiceEngine = new WebRTCVoiceEngine()
-

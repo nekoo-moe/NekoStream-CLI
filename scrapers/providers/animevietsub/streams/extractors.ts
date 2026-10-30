@@ -26,7 +26,7 @@ export function extractFromAbyssServer(
   defaultBaseUrl: string
 ): StreamInfo {
   try {
-    const refererVal = server.referer || embedUrl
+    const refererVal = server.referer || (defaultBaseUrl.endsWith('/') ? defaultBaseUrl : `${defaultBaseUrl}/`)
     return {
       url: embedUrl,
       type: 'iframe',

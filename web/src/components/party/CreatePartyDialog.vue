@@ -230,10 +230,26 @@
                   <div class="bg-md-surface-container-highest/80 rounded-2xl p-3 border border-md-outline-variant/30 space-y-3">
                     <div class="flex items-center justify-between">
                       <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-md-tertiary animate-pulse" />
+                        <span
+                          class="w-2.5 h-2.5 rounded-full"
+                          :class="partyState.isVoiceConnected ? 'bg-md-tertiary animate-pulse' : 'bg-md-on-surface-variant/40'"
+                        />
                         <span class="text-label-medium font-semibold text-md-on-surface">Đàm thoại Voice Chat</span>
                       </div>
-                      <div class="flex items-center gap-1.5">
+
+                      <!-- Not yet joined voice -->
+                      <button
+                        v-if="!partyState.isVoiceConnected"
+                        type="button"
+                        class="px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-bold bg-md-primary text-md-on-primary hover:bg-md-primary/90 active:scale-95 transition-all shadow-md shadow-md-primary/20"
+                        @click="joinVoiceChat"
+                      >
+                        <span class="material-symbols-rounded text-base">mic</span>
+                        Vào Voice Chat
+                      </button>
+
+                      <!-- Already joined voice -->
+                      <div v-else class="flex items-center gap-1.5">
                         <button
                           type="button"
                           class="px-3 py-1.5 rounded-full flex items-center gap-1 text-xs font-semibold transition-all"
@@ -624,22 +640,28 @@ function kickMember(peerId: string) {
   }
 }
 
+async function joinVoiceChat() {
+  try {
+    await voiceEngine.init(
+      () => {},
+      (speaking) => {
+        partyClient.sendVoiceSpeaking(speaking)
+      }
+    )
+    isLocalMuted.value = false
+  } catch (err) {
+    console.warn('Microphone permission or voice init failed:', err)
+    alert('Vui lòng cho phép quyền truy cập Micro trên trình duyệt để sử dụng Voice Chat.')
+  }
+}
+
 async function toggleLocalMic() {
+  if (!partyState.isVoiceConnected) {
+    await joinVoiceChat()
+    return
+  }
   isLocalMuted.value = !isLocalMuted.value
   voiceEngine.setMuted(isLocalMuted.value)
-  if (!partyState.isVoiceConnected && !isLocalMuted.value) {
-    try {
-      await voiceEngine.init(
-        () => {},
-        (speaking) => {
-          partyClient.sendVoiceSpeaking(speaking)
-        }
-      )
-      partyState.isVoiceConnected = true
-    } catch (err) {
-      console.warn('Microphone permission or voice init failed:', err)
-    }
-  }
 }
 
 function toggleLocalDeafen() {
