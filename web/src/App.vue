@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+import { partyClient } from './lib/party-client'
+import { API_BASE } from './lib/api'
 import AmbientBackground from './components/AmbientBackground.vue'
 import NavigationRail from './components/NavigationRail.vue'
 import TopAppBar from './components/TopAppBar.vue'
@@ -462,8 +464,45 @@ async function handleResumeWatch(item: {
   }
 }
 
+async function checkPartyUrlParam() {
+  if (typeof window === 'undefined') return
+  const params = new URLSearchParams(window.location.search)
+  const partyId = params.get('party')
+  if (!partyId) return
+
+  try {
+    const res = await fetch(`${API_BASE}/party/info/${encodeURIComponent(partyId)}`)
+    if (!res.ok) {
+      alert('Phòng xem chung không tồn tại hoặc đã kết thúc.')
+      return
+    }
+    const info = await res.json()
+    const nickname = prompt('Nhập tên hiển thị của bạn để vào phòng xem chung:', 'Khách ' + Math.floor(Math.random() * 900 + 100))
+    if (!nickname) return
+
+    partyClient.connect(partyId, nickname)
+
+    // Late catch-up: If host is already watching an anime
+    if (info.playback?.animeId) {
+      await openAnimeDetail({ id: info.playback.animeId, title: 'Anime Xem Chung', source: currentProvider.value })
+      if (info.playback.episodeId) {
+        const ep = animeEpisodes.value.find((e: any) => e.id === info.playback.episodeId) || animeEpisodes.value[0]
+        if (ep) {
+          await selectEpisode(ep)
+          if (episodeServers.value.length > 0) {
+            await playServer(episodeServers.value[0])
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Lỗi khi tham gia phòng xem chung:', err)
+  }
+}
+
 onMounted(() => {
   loadInitialData()
+  checkPartyUrlParam()
 })
 </script>
 

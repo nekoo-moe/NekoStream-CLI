@@ -12,7 +12,7 @@ import type {
   HistoryResponse,
 } from '../types/anime'
 
-const API_BASE = '/api'
+export const API_BASE = '/api'
 
 export async function fetchProviders(): Promise<ProviderItem[]> {
   const res = await fetch(`${API_BASE}/providers`)

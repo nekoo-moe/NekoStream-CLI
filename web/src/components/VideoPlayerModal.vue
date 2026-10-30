@@ -15,6 +15,13 @@ import {
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import type { Episode, StreamInfo, VideoServer } from '../types/anime'
+import type { PartyMember, ChatMessage, RoomSettings } from '../types/party'
+import { partyClient } from '../lib/party-client'
+import { voiceEngine } from '../lib/webrtc-voice'
+import CreatePartyDialog from './party/CreatePartyDialog.vue'
+import PartySideSheet from './party/PartySideSheet.vue'
+import PartyFloatingReactions from './party/PartyFloatingReactions.vue'
+import VoiceControlBar from './party/VoiceControlBar.vue'
 
 const props = defineProps<{
   stream: StreamInfo | null
@@ -38,6 +45,25 @@ let playerInstance: Artplayer | null = null
 const showServerMenu = ref(false)
 const showEpisodeDrawer = ref(false)
 const episodeListEl = ref<HTMLDivElement | null>(null)
+
+// Watch Party State
+const showCreatePartyModal = ref(false)
+const showPartySideSheet = ref(false)
+const partyMembers = ref<PartyMember[]>([])
+const partyChatMessages = ref<ChatMessage[]>([])
+const partySettings = ref<RoomSettings>({ allowPeerControl: false, locked: false })
+const unreadChatCount = ref(0)
+const voiceConnected = ref(false)
+const floatingReactionsRef = ref<any>(null)
+let isApplyingRemoteSync = false
+const currentVideoTime = ref(0)
+
+const isPartyActive = computed(() => partyClient.isConnected && !!partyClient.room)
+const canControlPlayback = computed(() => {
+  if (!isPartyActive.value) return true
+  if (partyClient.selfMember?.isHost) return true
+  return partySettings.value.allowPeerControl
+})
 
 // Top Controls Auto-hiding Logic
 const isControlsVisible = ref(true)
@@ -281,6 +307,32 @@ function openProviderTab() {
   if (props.stream?.url) window.open(props.stream.url, '_blank', 'noopener')
 }
 
+async function handlePartyJoined() {
+  try {
+    await voiceEngine.init(
+      (targetVol, rampMs) => {
+        if (playerInstance) {
+          playerInstance.volume = targetVol
+        }
+      },
+      (speaking) => {
+        // local speaking state
+      }
+    )
+    voiceConnected.value = true
+  } catch (err) {
+    console.warn('Microphone permission not granted or voice init failed:', err)
+    voiceConnected.value = false
+  }
+}
+
+function leavePartyRoom() {
+  partyClient.disconnect()
+  voiceEngine.destroy()
+  voiceConnected.value = false
+  showPartySideSheet.value = false
+}
+
 function getEmbedUrl(url: string, referer?: string): string {
   if (!url) return ''
   if (url.startsWith('/api/embed')) return url
@@ -404,6 +456,27 @@ onUnmounted(() => {
             </button>
           </div>
 
+          <!-- Watch Party Button & Badge -->
+          <button
+            @click="isPartyActive ? (showPartySideSheet = !showPartySideSheet) : (showCreatePartyModal = true)"
+            :class="[
+              'flex items-center gap-1.5 px-3 py-2 rounded-full transition-all hover:scale-105 active:scale-95 cursor-pointer text-xs font-medium',
+              isPartyActive
+                ? 'bg-md-primary text-md-on-primary shadow-lg shadow-md-primary/20'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            ]"
+            :title="isPartyActive ? 'Xem thông tin phòng xem chung' : 'Tạo phòng xem chung (Watch Party)'"
+          >
+            <span class="material-symbols-rounded text-base">groups</span>
+            <span class="hidden sm:inline">{{ isPartyActive ? 'Xem chung' : 'Tạo phòng' }}</span>
+            <span
+              v-if="isPartyActive"
+              class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold"
+            >
+              {{ partyMembers.length }}
+            </span>
+          </button>
+
           <!-- Episode drawer toggle -->
           <button
             v-if="episodes && episodes.length > 0"
@@ -511,6 +584,47 @@ onUnmounted(() => {
             Đổi sang HDX
           </button>
         </div>
+
+          <!-- Floating Danmaku and Reactions Overlay -->
+        <PartyFloatingReactions
+          ref="floatingReactionsRef"
+          :show-reactions-bar="isPartyActive"
+        />
+
+        <!-- Voice Control Floating Pill (Bottom Left) -->
+        <div
+          v-if="isPartyActive"
+          class="absolute bottom-6 left-6 z-40 transition-all duration-300"
+          :class="isControlsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'"
+        >
+          <VoiceControlBar
+            :members="partyMembers"
+            :voice-connected="voiceConnected"
+            :unread-count="unreadChatCount"
+            @toggle-chat="showPartySideSheet = !showPartySideSheet; unreadChatCount = 0"
+          />
+        </div>
+
+        <!-- Party Side Sheet (Right Drawer) -->
+        <PartySideSheet
+          :is-open="showPartySideSheet"
+          :members="partyMembers"
+          :chat-messages="partyChatMessages"
+          :settings="partySettings"
+          :current-video-time="currentVideoTime"
+          @close="showPartySideSheet = false"
+          @seek-to="(time) => { if (playerInstance) playerInstance.currentTime = time }"
+          @share="showCreatePartyModal = true"
+          @leave="leavePartyRoom"
+        />
+
+        <!-- Create / Share Party Dialog -->
+        <CreatePartyDialog
+          v-model="showCreatePartyModal"
+          :anime-id="props.currentEpisode?.id"
+          :episode-id="props.currentEpisode?.id"
+          @joined="handlePartyJoined"
+        />
 
         <!-- Autoplay Next Episode Countdown (Netflix style) -->
         <Transition name="auto-next">

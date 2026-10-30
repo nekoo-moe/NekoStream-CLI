@@ -3,6 +3,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { exec, execSync } from 'node:child_process'
+import { WebSocketServer, type WebSocket } from 'ws'
+import * as roomManager from './party/room-manager.js'
+import * as tunnelService from './party/tunnel-service.js'
+import type { SignalingMessage } from './party/types.js'
 import chalk from 'chalk'
 import { palette } from './theme'
 import { getVersion } from '../ui'
@@ -887,6 +891,88 @@ export async function handleApiRoute(
       }
     }
 
+    // ── Watch Party REST endpoints ──────────────────────────────────────────
+
+    if (pathname === '/api/system/context') {
+      const isDesktop = Boolean((globalThis as any).__NEKO_DESKTOP__)
+      const { status: cloudflaredStatus } = tunnelService.checkCloudflared()
+      sendJson(res, 200, {
+        isDesktop,
+        platform: process.platform,
+        cloudflaredStatus,
+      })
+      return true
+    }
+
+    if (pathname === '/api/party/create' && req.method === 'POST') {
+      const body = await parseJsonBody<{ nickname?: string; animeId?: string; episodeId?: string }>(req)
+      const peerId = `host-${Date.now()}`
+      const room = roomManager.createRoom(peerId, body.nickname ?? 'Host')
+      if (body.animeId) room.playback.animeId = body.animeId
+      if (body.episodeId) room.playback.episodeId = body.episodeId
+      const localIps = getLocalNetworkIps()
+      const port = (server as any).__partyPort ?? 3000
+      const lanLinks = localIps.map((ip) => `http://${ip}:${port}/?party=${room.id}`)
+      const localLink = `http://localhost:${port}/?party=${room.id}`
+      const tunnelUrl = tunnelService.getTunnelUrl()
+      sendJson(res, 200, {
+        roomId: room.id,
+        hostPeerId: peerId,
+        localLink,
+        lanLinks,
+        tunnelLink: tunnelUrl ? `${tunnelUrl}/?party=${room.id}` : null,
+        tunnelRunning: tunnelService.isTunnelRunning(),
+      })
+      return true
+    }
+
+    if (pathname.startsWith('/api/party/info/') && req.method === 'GET') {
+      const roomId = pathname.slice('/api/party/info/'.length)
+      const info = roomManager.getRoomPublicInfo(roomId)
+      if (!info) { sendError(res, 404, 'Phòng không tồn tại.'); return true }
+      sendJson(res, 200, info)
+      return true
+    }
+
+    if (pathname === '/api/party/tunnel/start' && req.method === 'POST') {
+      const port = (server as any).__partyPort ?? 3000
+      try {
+        const url = await tunnelService.startTunnel(port)
+        sendJson(res, 200, { ok: true, tunnelUrl: url })
+      } catch (err: any) {
+        sendError(res, 500, err?.message ?? 'Không thể khởi động tunnel')
+      }
+      return true
+    }
+
+    if (pathname === '/api/party/tunnel/stop' && req.method === 'POST') {
+      tunnelService.stopTunnel()
+      sendJson(res, 200, { ok: true })
+      return true
+    }
+
+    if (pathname === '/api/party/tunnel/install' && req.method === 'POST') {
+      // SSE progress stream for cloudflared download
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+      })
+      const sendSse = (data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`)
+      try {
+        await tunnelService.downloadCloudflared((pct) => {
+          sendSse({ type: 'progress', percent: pct })
+        })
+        sendSse({ type: 'done' })
+      } catch (err: any) {
+        sendSse({ type: 'error', message: err?.message ?? 'Lỗi khi tải cloudflared' })
+      } finally {
+        res.end()
+      }
+      return true
+    }
+
     sendError(res, 404, 'Endpoint not found')
     return true
   } catch (err: any) {
@@ -895,6 +981,9 @@ export async function handleApiRoute(
     return true
   }
 }
+
+// Declare server at module scope so party endpoints can read port
+let server: http.Server
 
 export interface WebServerInstance {
   port: number
@@ -905,7 +994,7 @@ export interface WebServerInstance {
 export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<WebServerInstance> {
   ensureWebBuilt()
   return new Promise((resolve, reject) => {
-    const server = http.createServer(async (req, res) => {
+    server = http.createServer(async (req, res) => {
       try {
         const hostHeader = req.headers.host || `localhost:${desiredPort}`
         const urlObj = new URL(req.url || '/', `http://${hostHeader}`)
@@ -943,6 +1032,156 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
       }
     })
 
+    // ── WebSocket party signaling ────────────────────────────────────────────
+    const wss = new WebSocketServer({ noServer: true })
+    server.on('upgrade', (request, socket, head) => {
+      const { pathname } = new URL(request.url ?? '/', `http://${request.headers.host}`)
+      if (pathname === '/ws/party') {
+        wss.handleUpgrade(request, socket, head, (ws) => {
+          wss.emit('connection', ws, request)
+        })
+      } else {
+        socket.destroy()
+      }
+    })
+
+    wss.on('connection', (ws: WebSocket) => {
+      let peerId = ''
+      let roomId = ''
+
+      ws.on('message', (raw) => {
+        let msg: SignalingMessage
+        try {
+          msg = JSON.parse(raw.toString()) as SignalingMessage
+        } catch {
+          return
+        }
+
+        if (msg.type === 'party_join') {
+          peerId = msg.peerId
+          roomId = msg.roomId
+          roomManager.registerPeerSocket(peerId, ws)
+          const result = roomManager.joinRoom(roomId, peerId, msg.nickname)
+          if (result.ok) {
+            const sendMsg = (m: SignalingMessage) => {
+              if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m))
+            }
+            sendMsg({ type: 'party_joined', member: result.member, room: result.room })
+          } else {
+            if (ws.readyState === ws.OPEN)
+              ws.send(JSON.stringify({ type: 'party_join_error', reason: result.reason }))
+          }
+          return
+        }
+
+        if (!peerId || !roomId) return // must join first
+
+        switch (msg.type) {
+          case 'party_leave':
+            roomManager.leaveRoom(roomId, peerId)
+            ws.close()
+            break
+          case 'party_kick':
+            roomManager.kickMember(roomId, peerId, msg.targetPeerId)
+            break
+          case 'sync_play':
+            roomManager.updatePlayback(roomId, peerId, 'play', {
+              time: msg.time,
+              playing: true,
+              updatedAt: msg.timestamp,
+            })
+            break
+          case 'sync_pause':
+            roomManager.updatePlayback(roomId, peerId, 'pause', {
+              time: msg.time,
+              playing: false,
+              updatedAt: msg.timestamp,
+            })
+            break
+          case 'sync_seek':
+            roomManager.updatePlayback(roomId, peerId, 'seek', {
+              time: msg.time,
+              updatedAt: msg.timestamp,
+            })
+            break
+          case 'sync_episode':
+            roomManager.updatePlayback(roomId, peerId, 'episode', {
+              animeId: msg.animeId,
+              episodeId: msg.episodeId,
+              time: msg.time,
+            })
+            break
+          case 'chat_message': {
+            const room = roomManager.getRoom(roomId)
+            const member = room?.members.get(peerId)
+            roomManager.broadcastToRoom(room!, {
+              type: 'chat_broadcast',
+              peerId,
+              nickname: member?.nickname ?? peerId,
+              text: msg.text,
+              videoTime: msg.videoTime,
+              ts: Date.now(),
+            })
+            break
+          }
+          case 'danmaku_message': {
+            const room = roomManager.getRoom(roomId)
+            const member = room?.members.get(peerId)
+            roomManager.broadcastToRoom(room!, {
+              type: 'danmaku_broadcast',
+              text: msg.text,
+              color: msg.color ?? '#ffffff',
+              nickname: member?.nickname ?? peerId,
+              peerId,
+            })
+            break
+          }
+          case 'reaction': {
+            const room = roomManager.getRoom(roomId)
+            const member = room?.members.get(peerId)
+            roomManager.broadcastToRoom(room!, {
+              type: 'reaction_broadcast',
+              emoji: msg.emoji,
+              nickname: member?.nickname ?? peerId,
+              peerId,
+            })
+            break
+          }
+          case 'voice_sdp_offer':
+            roomManager.relayVoiceSignal(roomId, peerId, msg.targetPeerId, 'offer', msg.sdp)
+            break
+          case 'voice_sdp_answer':
+            roomManager.relayVoiceSignal(roomId, peerId, msg.targetPeerId, 'answer', msg.sdp)
+            break
+          case 'voice_ice_candidate':
+            roomManager.relayVoiceSignal(roomId, peerId, msg.targetPeerId, 'ice', msg.candidate)
+            break
+          case 'voice_speaking_start':
+            roomManager.setSpeaking(roomId, peerId, true)
+            break
+          case 'voice_speaking_stop':
+            roomManager.setSpeaking(roomId, peerId, false)
+            break
+          case 'room_settings_update':
+            roomManager.updateRoomSettings(roomId, peerId, {
+              allowPeerControl: msg.allowPeerControl,
+              locked: msg.locked,
+              turnServer: msg.turnServer,
+            })
+            break
+          default:
+            break
+        }
+      })
+
+      ws.on('close', () => {
+        if (peerId && roomId) {
+          roomManager.leaveRoom(roomId, peerId)
+          roomManager.unregisterPeerSocket(peerId)
+        }
+      })
+    })
+
     server.on('error', (err: any) => {
       if (err.code === 'EADDRINUSE') {
         debugLog(`Port ${desiredPort} in use, trying ${desiredPort + 1}...`)
@@ -957,6 +1196,7 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
       const actualPort = typeof address === 'object' && address ? address.port : desiredPort
       const hostName = host === '0.0.0.0' ? '127.0.0.1' : host
       const url = `http://${hostName}:${actualPort}`
+      ;(server as any).__partyPort = actualPort
       debugLog(`NekoStream Web server listening at ${url}`)
       resolve({
         port: actualPort,
