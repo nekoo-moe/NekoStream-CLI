@@ -1,0 +1,160 @@
+diff --git a/web/src/components/VideoPlayerModal.vue b/.agents/teamwork/teamwork_explorer_m1_r2_3/proposed_VideoPlayerModal.vue
+index ad5e80f..eb35ff7 100644
+--- a/web/src/components/VideoPlayerModal.vue
++++ b/.agents/teamwork/teamwork_explorer_m1_r2_3/proposed_VideoPlayerModal.vue
+@@ -33,6 +33,7 @@ const emit = defineEmits<{
+ }>()
+ 
+ const artContainer = ref<HTMLDivElement | null>(null)
++const iframeEl = ref<HTMLIFrameElement | null>(null)
+ let playerInstance: Artplayer | null = null
+ const showServerMenu = ref(false)
+ const showEpisodeDrawer = ref(false)
+@@ -55,7 +56,18 @@ function onMouseMove() {
+   showControls()
+ }
+ 
++function attachGlobalListeners() {
++  window.addEventListener('mousemove', handleGlobalMouseMove)
++  window.addEventListener('keydown', handleKeyDown)
++}
++
++function detachGlobalListeners() {
++  window.removeEventListener('mousemove', handleGlobalMouseMove)
++  window.removeEventListener('keydown', handleKeyDown)
++}
++
+ function handleGlobalMouseMove(e: MouseEvent) {
++  if (!props.stream) return
+   if (e.clientY <= 90) {
+     showControls()
+   }
+@@ -150,6 +162,18 @@ function cancelAutoNext() {
+ 
+ // ── Player init ────────────────────────────────────────────────────────────
+ 
++function destroyPlayer() {
++  if (playerInstance) {
++    try {
++      playerInstance.pause()
++      playerInstance.destroy(false)
++    } catch (err) {
++      console.warn('Error destroying Artplayer instance:', err)
++    }
++    playerInstance = null
++  }
++}
++
+ function initPlayer() {
+   if (!props.stream || !artContainer.value) return
+ 
+@@ -157,10 +181,7 @@ function initPlayer() {
+     return
+   }
+ 
+-  if (playerInstance) {
+-    playerInstance.destroy(false)
+-    playerInstance = null
+-  }
++  destroyPlayer()
+ 
+   playerInstance = new Artplayer({
+     container: artContainer.value,
+@@ -206,9 +227,27 @@ function initPlayer() {
+ 
+ watch(
+   () => props.stream,
+-  () => {
+-    cancelAutoNext()
+-    initPlayer()
++  async (newStream) => {
++    if (newStream) {
++      cancelAutoNext()
++      attachGlobalListeners()
++      showControls()
++      await nextTick()
++      initPlayer()
++    } else {
++      cancelAutoNext()
++      detachGlobalListeners()
++      if (hideTimer) {
++        clearTimeout(hideTimer)
++        hideTimer = null
++      }
++      showServerMenu.value = false
++      showEpisodeDrawer.value = false
++      if (iframeEl.value) {
++        iframeEl.value.src = 'about:blank'
++      }
++      destroyPlayer()
++    }
+   }
+ )
+ 
+@@ -222,6 +261,7 @@ watch(showEpisodeDrawer, async (open) => {
+ })
+ 
+ function handleKeyDown(e: KeyboardEvent) {
++  if (!props.stream) return
+   // Only when Artplayer has not already consumed the key.
+   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+   if (e.key.toLowerCase() === 'n') {
+@@ -242,24 +282,21 @@ function openProviderTab() {
+ }
+ 
+ onMounted(() => {
+-  initPlayer()
+-  showControls()
+-  window.addEventListener('mousemove', handleGlobalMouseMove)
+-  window.addEventListener('keydown', handleKeyDown)
++  if (props.stream) {
++    attachGlobalListeners()
++    showControls()
++    initPlayer()
++  }
+ })
+ 
+ onUnmounted(() => {
+-  window.removeEventListener('mousemove', handleGlobalMouseMove)
+-  window.removeEventListener('keydown', handleKeyDown)
++  detachGlobalListeners()
+   cancelAutoNext()
+   if (hideTimer) {
+     clearTimeout(hideTimer)
+     hideTimer = null
+   }
+-  if (playerInstance) {
+-    playerInstance.destroy(false)
+-    playerInstance = null
+-  }
++  destroyPlayer()
+ })
+ </script>
+ 
+@@ -403,7 +440,7 @@ onUnmounted(() => {
+ 
+           <!-- Open raw stream in new tab (escape hatch for stubborn iframe pages) -->
+           <button
+-            v-if="stream.type === 'iframe'"
++            v-if="stream?.type === 'iframe'"
+             @click="openProviderTab"
+             class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+             title="Mở tab gốc của server này"
+@@ -425,14 +462,15 @@ onUnmounted(() => {
+       <div class="relative w-full h-full flex-1 flex items-center justify-center bg-black">
+         <!-- Direct ArtPlayer Container -->
+         <div
+-          v-if="stream.type !== 'iframe'"
++          v-if="stream?.type !== 'iframe'"
+           ref="artContainer"
+           class="w-full h-full"
+         />
+ 
+         <!-- Iframe Player (DU / Abyss Streams) -->
+         <iframe
+-          v-else
++          v-else-if="stream"
++          ref="iframeEl"
+           :key="stream.url"
+           :src="stream.url"
+           class="w-full h-full border-0"
