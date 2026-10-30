@@ -337,6 +337,11 @@ const isDesktopApp = computed(() => {
 
 function getEmbedUrl(url: string, referer?: string): string {
   if (!url) return ''
+  // On desktop Electron app, direct embed URLs run isolated in their own subframe process
+  // with Electron session.webRequest providing Referer/Origin headers natively
+  if (isDesktopApp.value && /^https?:\/\//i.test(url)) {
+    return url
+  }
   if (url.startsWith('/api/embed')) return url
   const params = new URLSearchParams()
   params.set('url', url)

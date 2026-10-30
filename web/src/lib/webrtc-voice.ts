@@ -163,8 +163,16 @@ export class WebRTCVoiceEngine {
     })
 
     partyClient.on('memberJoined', (member) => {
-      // Connect to new member if we are in voice or existing peer
-      void this.connectPeer(member.peerId, true)
+      // Avoid connecting to self
+      if (member.peerId === partyClient.selfMember?.peerId) return
+      // Deterministic tie-breaker: only one peer initiates offer to prevent glare and invalid state
+      const selfId = partyClient.selfMember?.peerId || ''
+      const isInitiator = selfId > member.peerId
+      if (isInitiator) {
+        void this.connectPeer(member.peerId, true)
+      } else {
+        void this.connectPeer(member.peerId, false)
+      }
     })
 
     partyClient.on('memberLeft', (peerId) => {
@@ -256,10 +264,18 @@ export class WebRTCVoiceEngine {
   }
 
   private async handleOffer(fromPeerId: string, sdp: RTCSessionDescriptionInit): Promise<void> {
-    await this.connectPeer(fromPeerId, false)
-    const pc = this.peers.get(fromPeerId)
+    let pc = this.peers.get(fromPeerId)
+    if (!pc || pc.signalingState === 'closed') {
+      await this.connectPeer(fromPeerId, false)
+      pc = this.peers.get(fromPeerId)
+    }
     if (!pc) return
     try {
+      if (pc.signalingState !== 'stable') {
+        try {
+          await pc.setLocalDescription({ type: 'rollback' })
+        } catch {}
+      }
       await pc.setRemoteDescription(new RTCSessionDescription(sdp))
       const answer = await pc.createAnswer()
       await pc.setLocalDescription(answer)
@@ -271,18 +287,22 @@ export class WebRTCVoiceEngine {
 
   private async handleAnswer(fromPeerId: string, sdp: RTCSessionDescriptionInit): Promise<void> {
     const pc = this.peers.get(fromPeerId)
-    if (pc) {
-      try {
-        await pc.setRemoteDescription(new RTCSessionDescription(sdp))
-      } catch (err) {
-        console.warn('Handle answer error:', err)
-      }
+    if (!pc) return
+    // Guard against setting remote answer in invalid state (must be in have-local-offer)
+    if (pc.signalingState !== 'have-local-offer') {
+      console.warn(`[Voice] Ignoring answer from ${fromPeerId}: signalingState is '${pc.signalingState}' (expected 'have-local-offer')`)
+      return
+    }
+    try {
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp))
+    } catch (err) {
+      console.warn('Handle answer error:', err)
     }
   }
 
   private async handleIce(fromPeerId: string, candidate: RTCIceCandidateInit): Promise<void> {
     const pc = this.peers.get(fromPeerId)
-    if (pc?.remoteDescription) {
+    if (pc && pc.signalingState !== 'closed' && pc.remoteDescription) {
       try {
         await pc.addIceCandidate(new RTCIceCandidate(candidate))
       } catch (err) {

@@ -588,6 +588,26 @@ export async function handleApiRoute(
     });
   } catch(e) {}
 
+  // Neutralize ServiceWorker registration in proxy to prevent cross-origin Mojo IPC mismatch crashes (reason 123)
+  try {
+    if (window.navigator) {
+      Object.defineProperty(window.navigator, 'serviceWorker', {
+        get: function() {
+          return {
+            register: function() { return Promise.reject(new Error('ServiceWorker disabled in embed')); },
+            getRegistration: function() { return Promise.resolve(undefined); },
+            getRegistrations: function() { return Promise.resolve([]); },
+            addEventListener: function() {},
+            removeEventListener: function() {},
+            controller: null,
+            ready: new Promise(function() {})
+          };
+        },
+        configurable: true
+      });
+    }
+  } catch(e) {}
+
   // Prevent anti-adblock / anti-sandbox document.write overrides
   const origDocWrite = document.write.bind(document);
   document.write = function(content) {

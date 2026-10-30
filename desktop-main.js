@@ -223,6 +223,26 @@ async function createMainWindow(appUrl) {
           if (window.__neko_cleaner_active__) return;
           window.__neko_cleaner_active__ = true;
 
+          // --- 0. Neutralize ServiceWorker in frames to prevent Mojo cross-origin crash (reason 123) ---
+          try {
+            if (window.navigator) {
+              Object.defineProperty(window.navigator, 'serviceWorker', {
+                get: function() {
+                  return {
+                    register: function() { return Promise.reject(new Error('ServiceWorker disabled')); },
+                    getRegistration: function() { return Promise.resolve(undefined); },
+                    getRegistrations: function() { return Promise.resolve([]); },
+                    addEventListener: function() {},
+                    removeEventListener: function() {},
+                    controller: null,
+                    ready: new Promise(function() {})
+                  };
+                },
+                configurable: true
+              });
+            }
+          } catch(e) {}
+
           // --- 1. Neutralize window.open to prevent popup blockers from throwing on .focus() ---
           // Anti-adblock scripts on Abyss/Hydrax catch .focus() TypeError on blocked windows to trigger
           // "Due to certain reasons (AdBlock/Sandbox), ads are not being displayed..."
@@ -364,6 +384,19 @@ async function createMainWindow(appUrl) {
     setTimeout(() => {
       injectIntoFrame(frame)
     }, 1000)
+  })
+
+  // Recover gracefully if a subframe or renderer process encounters an unexpected termination
+  mainWindow.webContents.on('render-process-gone', (event, details) => {
+    console.error('[Desktop] Renderer process gone:', details)
+    if (details.reason !== 'clean-exit' && details.reason !== 'killed') {
+      console.warn('[Desktop] Attempting automatic window reload after unexpected crash...')
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.reload()
+        }
+      }, 500)
+    }
   })
 
   mainWindow.on('closed', () => {
