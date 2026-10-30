@@ -34,6 +34,7 @@ export interface RoomPublicInfo {
   members: PartyMember[]
   playback: PlaybackState
   settings: RoomSettings
+  tunnelUrl?: string | null
 }
 
 export interface CreateRoomResponse {

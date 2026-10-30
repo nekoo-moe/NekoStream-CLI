@@ -952,6 +952,9 @@ export async function handleApiRoute(
       const lanLinks = localIps.map((ip) => `http://${ip}:${port}/?party=${room.id}`)
       const localLink = `http://localhost:${port}/?party=${room.id}`
       const tunnelUrl = tunnelService.getTunnelUrl()
+      if (tunnelUrl) {
+        roomManager.setRoomTunnelUrl(room.id, tunnelUrl)
+      }
       sendJson(res, 200, {
         roomId: room.id,
         hostPeerId: peerId,
@@ -975,6 +978,7 @@ export async function handleApiRoute(
       const port = (server as any).__partyPort ?? 3000
       try {
         const url = await tunnelService.startTunnel(port)
+        roomManager.setAllRoomsTunnelUrl(url)
         sendJson(res, 200, { ok: true, tunnelUrl: url })
       } catch (err: any) {
         sendError(res, 500, err?.message ?? 'Không thể khởi động tunnel')
@@ -984,6 +988,7 @@ export async function handleApiRoute(
 
     if (pathname === '/api/party/tunnel/stop' && req.method === 'POST') {
       tunnelService.stopTunnel()
+      roomManager.setAllRoomsTunnelUrl(null)
       sendJson(res, 200, { ok: true })
       return true
     }

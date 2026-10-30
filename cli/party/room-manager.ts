@@ -55,6 +55,7 @@ function roomToPublic(room: PartyRoom): RoomPublicInfo {
     members: Array.from(room.members.values()),
     playback: room.playback,
     settings: room.settings,
+    tunnelUrl: room.tunnelUrl ?? null,
   };
 }
 
@@ -273,6 +274,19 @@ function dissolveRoom(roomId: string, reason: string): void {
     peerSockets.delete(peerId);
   }
   rooms.delete(roomId);
+}
+
+export function setRoomTunnelUrl(roomId: string, tunnelUrl: string | null): void {
+  const room = rooms.get(roomId);
+  if (room) {
+    room.tunnelUrl = tunnelUrl;
+  }
+}
+
+export function setAllRoomsTunnelUrl(tunnelUrl: string | null): void {
+  for (const room of rooms.values()) {
+    room.tunnelUrl = tunnelUrl;
+  }
 }
 
 // ── Heartbeat ─────────────────────────────────────────────────────────────────

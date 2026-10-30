@@ -352,7 +352,7 @@
 
                       <!-- Share Tab B: Internet Tunnel -->
                       <div v-else class="space-y-2">
-                        <template v-if="tunnelUrl">
+                        <template v-if="tunnelLink">
                           <div class="flex justify-center py-1">
                             <div class="bg-white p-2.5 rounded-xl shadow">
                               <img :src="tunnelQrUrl" alt="Tunnel QR" width="130" height="130" class="rounded block" />
@@ -380,6 +380,14 @@
                             >
                               {{ isTunnelStarting ? 'Đang kết nối Cloudflare...' : 'Bật Link Internet' }}
                             </button>
+                          </div>
+                        </template>
+                        <template v-else>
+                          <div class="text-center py-4 space-y-2 bg-md-surface-container-highest/40 rounded-2xl p-3 border border-md-outline-variant/30">
+                            <span class="material-symbols-rounded text-2xl text-md-on-surface-variant/60">cloud_off</span>
+                            <p class="text-xs text-md-on-surface-variant font-medium">
+                              Chủ phòng chưa kích hoạt link Internet (4G/5G). Hãy liên hệ chủ phòng nếu bạn muốn mời bạn bè từ xa.
+                            </p>
                           </div>
                         </template>
                       </div>
@@ -665,8 +673,29 @@ const targetRoomId = computed(() => {
 })
 
 const canUseInternetTunnel = computed(() => {
+  // Only host on desktop can spin up a new Cloudflare tunnel
+  if (!isHost.value) return false
   if (!systemCtx.value) return true
   return systemCtx.value.isDesktop !== false
+})
+
+const activeTunnelUrl = computed(() => {
+  // 1. Host local state
+  if (tunnelUrl.value) return tunnelUrl.value
+  // 2. Room tunnelUrl from backend / WebSocket
+  if (currentRoom.value?.tunnelUrl) return currentRoom.value.tunnelUrl
+  // 3. Current active web session if running under Cloudflare / HTTPS domain
+  if (typeof window !== 'undefined') {
+    const loc = window.location
+    if (
+      loc.hostname.includes('trycloudflare.com') ||
+      loc.hostname.includes('cloudflare') ||
+      (loc.protocol === 'https:' && !loc.hostname.includes('localhost') && !loc.hostname.includes('127.0.0.1'))
+    ) {
+      return loc.origin
+    }
+  }
+  return null
 })
 
 const displayLanLinks = computed(() => {
@@ -674,7 +703,7 @@ const displayLanLinks = computed(() => {
     return [roomInfo.value.localLink, ...(roomInfo.value.lanLinks ?? [])]
   }
   if (typeof window !== 'undefined' && currentRoom.value) {
-    return [`http://${window.location.host}/?party=${currentRoom.value.id}`]
+    return [`${window.location.origin}/?party=${currentRoom.value.id}`]
   }
   return []
 })
@@ -691,9 +720,10 @@ const qrUrl = computed(() => {
 
 const tunnelLink = computed(() => {
   const roomId = currentRoom.value?.id || roomInfo.value?.roomId
-  return tunnelUrl.value && roomId
-    ? `${tunnelUrl.value}/?party=${roomId}`
-    : null
+  if (activeTunnelUrl.value && roomId) {
+    return `${activeTunnelUrl.value}/?party=${roomId}`
+  }
+  return null
 })
 
 const tunnelQrUrl = computed(() =>

@@ -34,6 +34,7 @@ export interface PartyRoom {
   playback: PlaybackState;
   settings: RoomSettings;
   createdAt: number;
+  tunnelUrl?: string | null;
 }
 
 // ── Signaling message types ──────────────────────────────────────────────────
@@ -96,6 +97,7 @@ export interface RoomPublicInfo {
   members: PartyMember[];
   playback: PlaybackState;
   settings: RoomSettings;
+  tunnelUrl?: string | null;
 }
 
 export type CloudflaredStatus = 'ready' | 'not_installed' | 'checking';
