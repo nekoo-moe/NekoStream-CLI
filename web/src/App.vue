@@ -622,6 +622,9 @@ onMounted(() => {
         :providers="providers"
         :selected-genre="selectedGenre"
         :auth-status="authStatus"
+        :is-party-active="isPartyActive"
+        :party-member-count="partyMemberCount"
+        @open-party="showCreatePartyModal = true"
         @search="handleSearch"
         @select-provider="handleProviderSwitch"
         @select-genre="handleSelectGenre"
@@ -1064,6 +1067,41 @@ onMounted(() => {
       @close="handlePlayerClose"
       @switch-server="playServer"
       @select-episode="handlePlayerSelectEpisode"
+    />
+
+    <!-- Global Watch Party Persistent Components -->
+    <!-- Floating Voice Control Pill (visible when active in lobby / home) -->
+    <div
+      v-if="isPartyActive && !currentStream"
+      class="fixed bottom-6 left-6 z-40 transition-all duration-300"
+    >
+      <VoiceControlBar
+        :members="partyMembers"
+        :voice-connected="voiceConnected"
+        :unread-count="unreadChatCount"
+        @toggle-chat="showPartySideSheet = !showPartySideSheet; unreadChatCount = 0"
+      />
+    </div>
+
+    <!-- Global Party Side Sheet (Chat & Members) -->
+    <PartySideSheet
+      :is-open="showPartySideSheet"
+      :members="partyMembers"
+      :chat-messages="partyChatMessages"
+      :settings="partySettings"
+      :current-video-time="0"
+      @close="showPartySideSheet = false"
+      @seek-to="() => {}"
+      @share="showCreatePartyModal = true"
+      @leave="leavePartyRoom"
+    />
+
+    <!-- Create / Manage Party Dialog -->
+    <CreatePartyDialog
+      v-model="showCreatePartyModal"
+      :anime-id="selectedAnime?.id"
+      :episode-id="selectedEpisode?.id"
+      @joined="handlePartyJoined"
     />
 
     <!-- Login Modal (AnimeVietsub Auth) -->
