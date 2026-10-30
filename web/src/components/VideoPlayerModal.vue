@@ -333,6 +333,11 @@ function leavePartyRoom() {
   showPartySideSheet.value = false
 }
 
+const isDesktopApp = computed(() => {
+  if (typeof window === 'undefined') return false
+  return Boolean((window as any).desktopApi?.isElectron || /electron/i.test(navigator.userAgent))
+})
+
 function getEmbedUrl(url: string, referer?: string): string {
   if (!url) return ''
   if (url.startsWith('/api/embed')) return url
@@ -558,9 +563,9 @@ onUnmounted(() => {
           v-else-if="stream"
           ref="iframeEl"
           :key="stream.url"
-          :src="getEmbedUrl(stream.url, stream.headers?.Referer)"
+          :src="isDesktopApp ? stream.url : getEmbedUrl(stream.url, stream.headers?.Referer)"
           class="w-full h-full border-0"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+          :sandbox="isDesktopApp ? undefined : 'allow-scripts allow-same-origin allow-forms allow-presentation'"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen
         />

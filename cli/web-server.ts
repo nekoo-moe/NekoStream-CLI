@@ -615,7 +615,7 @@ export async function handleApiRoute(
         // 3. String transformations to neutralize known click-stealing overlays
         html = html.replace(/<div id=["']overlay["']/gi, '<div id="overlay" style="display:none!important;"')
         html = html.replace(/urls\s*=\s*\[[^\]]*\];/g, 'urls = [];')
-        html = html.replace(/window\.abyssConfig\s*=\s*\{[^}]*\};/g, 'window.abyssConfig = { popups: [] };')
+        html = html.replace(/popups\s*:\s*\[[^\]]*\]/gi, 'popups: []')
         html = html.replace(/overlay\.onclick\s*=\s*acD/g, '/* removed */')
         html = html.replace(/overlay\.ontouchend\s*=\s*acD/g, '/* removed */')
         html = html.replace(/top\.location/g, 'self.location')
