@@ -196,7 +196,13 @@ async function createMainWindow(appUrl) {
 
   // Prevent embedded iframes or external scripts from navigating the top-level main window
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
-    if (!targetUrl.startsWith('http://localhost') && !targetUrl.startsWith('http://127.0.0.1')) {
+    const isAllowed =
+      targetUrl.startsWith('http://localhost') ||
+      targetUrl.startsWith('http://127.0.0.1') ||
+      targetUrl.includes('.trycloudflare.com') ||
+      /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|100\.)/.test(targetUrl)
+
+    if (!isAllowed) {
       event.preventDefault()
       console.warn('[Security] Blocked unauthorized top-level window navigation to:', targetUrl)
     }
@@ -428,11 +434,70 @@ ipcMain.on('shell:openExternal', (event, url) => {
   }
 })
 
+ipcMain.on('window:navigate', (_event, targetUrl) => {
+  if (mainWindow && !mainWindow.isDestroyed() && typeof targetUrl === 'string') {
+    const isAllowed =
+      targetUrl.startsWith('http://localhost') ||
+      targetUrl.startsWith('http://127.0.0.1') ||
+      targetUrl.includes('.trycloudflare.com') ||
+      /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|100\.)/.test(targetUrl)
+
+    if (isAllowed) {
+      mainWindow.loadURL(targetUrl)
+    }
+  }
+})
+
+ipcMain.on('window:returnHome', () => {
+  if (mainWindow && !mainWindow.isDestroyed() && serverInstance?.url) {
+    mainWindow.loadURL(serverInstance.url)
+  }
+})
+
+// Protocol Registration
+if (process.defaultApp) {
+  if (process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient('nekostream', process.execPath, [path.resolve(process.argv[1])])
+  }
+} else {
+  app.setAsDefaultProtocolClient('nekostream')
+}
+
+function handleDeepLink(link) {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  try {
+    if (link.startsWith('nekostream://')) {
+      const parsed = new URL(link)
+      const targetUrl = parsed.searchParams.get('url')
+      const code = parsed.searchParams.get('code')
+      if (targetUrl) {
+        mainWindow.loadURL(targetUrl)
+        return
+      }
+      if (code && serverInstance?.port) {
+        mainWindow.loadURL(`http://localhost:${serverInstance.port}/?party=${encodeURIComponent(code)}`)
+        return
+      }
+    } else if (link.includes('.trycloudflare.com') || link.includes('?party=')) {
+      mainWindow.loadURL(link)
+    }
+  } catch (err) {
+    console.warn('[Desktop] Error handling deep link:', err)
+  }
+}
+
 // App Lifecycle
-app.on('second-instance', () => {
+app.on('second-instance', (_event, commandLine) => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.focus()
+
+    const deepLink = commandLine.find(
+      (arg) => typeof arg === 'string' && (arg.startsWith('nekostream://') || arg.includes('trycloudflare.com') || arg.includes('?party='))
+    )
+    if (deepLink) {
+      handleDeepLink(deepLink)
+    }
   }
 })
 

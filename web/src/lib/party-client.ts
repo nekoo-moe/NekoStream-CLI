@@ -46,8 +46,9 @@ export const partyState = reactive<PartyState>({
   isDeafened: false,
   isGuestSession:
     typeof window !== 'undefined'
-      ? Boolean(new URLSearchParams(window.location.search).get('party')) ||
-        sessionStorage.getItem('neko_guest_mode') === 'true'
+      ? (!Boolean((window as any).desktopApi?.isElectron || /electron/i.test(navigator.userAgent)) &&
+          (Boolean(new URLSearchParams(window.location.search).get('party')) ||
+            sessionStorage.getItem('neko_guest_mode') === 'true'))
       : false,
 })
 
@@ -248,6 +249,9 @@ export class PartyClient {
         break
       case 'room_member_joined':
         if (this._room) {
+          if (!Array.isArray(this._room.members)) {
+            this._room.members = []
+          }
           this._room.members.push(msg.member)
           partyState.room = this._room
           partyState.members = [...this._room.members]
@@ -257,6 +261,9 @@ export class PartyClient {
         break
       case 'party_member_left':
         if (this._room) {
+          if (!Array.isArray(this._room.members)) {
+            this._room.members = []
+          }
           this._room.members = this._room.members.filter((m) => m.peerId !== msg.peerId)
           partyState.room = this._room
           partyState.members = [...this._room.members]

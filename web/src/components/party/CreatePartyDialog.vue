@@ -83,13 +83,12 @@
 
               <!-- Room Code Input (if in Join Tab and not invited) -->
               <div v-if="activeEntryTab === 'join' && !inviteRoomId">
-                <label class="text-label-medium text-md-on-surface-variant mb-1.5 block font-medium">Mã phòng 6 chữ số</label>
+                <label class="text-label-medium text-md-on-surface-variant mb-1.5 block font-medium">Mã phòng hoặc Link chia sẻ</label>
                 <input
                   v-model="joinRoomCode"
                   type="text"
-                  maxlength="11"
-                  placeholder="Ví dụ: NEKO-87UBKT"
-                  class="w-full bg-md-surface-container rounded-2xl px-4 py-3 text-body-large font-mono font-bold text-md-on-surface outline-none border border-md-outline-variant focus:border-md-primary uppercase transition-colors"
+                  placeholder="Ví dụ: NEKO-87UBKT hoặc dán link Cloudflare"
+                  class="w-full bg-md-surface-container rounded-2xl px-4 py-3 text-body-medium font-mono text-md-on-surface outline-none border border-md-outline-variant focus:border-md-primary transition-colors"
                 />
               </div>
 
@@ -434,7 +433,15 @@
                           <div class="flex gap-1 p-0.5 bg-md-surface-container-highest rounded-full text-label-small">
                             <button
                               type="button"
-                              class="px-2.5 py-1 rounded-full transition-colors"
+                              class="px-2.5 py-1 rounded-full transition-colors cursor-pointer"
+                              :class="shareTab === 'internet' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
+                              @click="shareTab = 'internet'"
+                            >
+                              Cloudflare (Toàn cầu)
+                            </button>
+                            <button
+                              type="button"
+                              class="px-2.5 py-1 rounded-full transition-colors cursor-pointer"
                               :class="shareTab === 'wifi' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
                               @click="shareTab = 'wifi'"
                             >
@@ -442,7 +449,7 @@
                             </button>
                             <button
                               type="button"
-                              class="px-2.5 py-1 rounded-full transition-colors flex items-center gap-1"
+                              class="px-2.5 py-1 rounded-full transition-colors flex items-center gap-1 cursor-pointer"
                               :class="shareTab === 'tailscale' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
                               @click="shareTab = 'tailscale'"
                             >
@@ -451,14 +458,6 @@
                                 class="w-1.5 h-1.5 rounded-full bg-md-tertiary"
                               />
                               Tailscale
-                            </button>
-                            <button
-                              type="button"
-                              class="px-2.5 py-1 rounded-full transition-colors"
-                              :class="shareTab === 'internet' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
-                              @click="shareTab = 'internet'"
-                            >
-                              Internet (4G/5G)
                             </button>
                           </div>
                         </div>
@@ -900,7 +899,7 @@ const roomInfo = ref<CreateRoomResponse | null>(null)
 const systemCtx = ref<SystemContext | null>(null)
 const copied = ref<string | null>(null)
 const qrError = ref(false)
-const shareTab = ref<'wifi' | 'tailscale' | 'internet'>('wifi')
+const shareTab = ref<'wifi' | 'tailscale' | 'internet'>('internet')
 
 // Left Rail Navigation & Dedicated Party Tabs
 const activePartyTab = ref<'overview' | 'chat' | 'voice'>('overview')
@@ -1123,7 +1122,24 @@ async function handleEntrySubmit() {
       }
     } else {
       // Join existing party room (Guest)
-      const roomId = targetRoomId.value.toUpperCase()
+      let roomId = targetRoomId.value.trim()
+      if (/^https?:\/\//i.test(roomId)) {
+        try {
+          const parsed = new URL(roomId)
+          const p = parsed.searchParams.get('party')
+          if (p) {
+            roomId = p
+            const desktopApi = (window as any).desktopApi
+            if (desktopApi && typeof desktopApi.navigate === 'function') {
+              desktopApi.navigate(targetRoomId.value.trim())
+              return
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      roomId = roomId.toUpperCase()
       partyClient.connect(roomId, nickname.value.trim())
       emit('joined', roomId, '')
     }

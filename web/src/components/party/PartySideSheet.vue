@@ -1,7 +1,7 @@
 <template>
   <aside
-    class="fixed top-0 right-0 z-50 h-full w-full sm:w-96 bg-md-surface-container-high border-l border-md-outline-variant flex flex-col shadow-2xl transition-transform duration-300 ease-in-out"
-    :class="isOpen ? 'translate-x-0' : 'translate-x-full'"
+    class="fixed top-0 left-0 md:left-20 z-50 h-full w-full sm:w-80 md:w-96 bg-md-surface-container-high border-r border-md-outline-variant flex flex-col shadow-2xl transition-transform duration-300 ease-in-out"
+    :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
     aria-label="Thanh bên xem chung"
   >
     <!-- Top Bar -->

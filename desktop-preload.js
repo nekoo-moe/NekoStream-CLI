@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('desktopApi', {
   minimize: () => ipcRenderer.send('window:minimize'),
   maximize: () => ipcRenderer.send('window:maximize'),
   close: () => ipcRenderer.send('window:close'),
-  openExternal: (url) => ipcRenderer.send('shell:openExternal', url)
+  openExternal: (url) => ipcRenderer.send('shell:openExternal', url),
+  navigate: (url) => ipcRenderer.send('window:navigate', url),
+  returnHome: () => ipcRenderer.send('window:returnHome')
 })
 

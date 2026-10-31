@@ -5,6 +5,9 @@ import { API_BASE } from './lib/api'
 import CreatePartyDialog from './components/party/CreatePartyDialog.vue'
 import PartySideSheet from './components/party/PartySideSheet.vue'
 import VoiceControlBar from './components/party/VoiceControlBar.vue'
+import WatchPartyStudio from './components/party/WatchPartyStudio.vue'
+import WebPartyNoticeModal from './components/party/WebPartyNoticeModal.vue'
+import { isDesktopApp } from './lib/platform'
 import { voiceEngine } from './lib/webrtc-voice'
 import type { PartyMember, ChatMessage, RoomSettings, PartyNavigateData } from './types/party'
 import AmbientBackground from './components/AmbientBackground.vue'
@@ -57,18 +60,20 @@ const currentProvider = ref('animevietsub')
 const currentTab = ref('home')
 const selectedGenre = ref('Tất cả')
 
+// Platform Detection
+const isDesktop = computed(() => isDesktopApp())
+const showWebPartyNotice = ref(false)
+const webPartyCode = ref('')
+
 // Auth State (AnimeVietsub)
 const authStatus = ref<AuthStatus | null>(null)
 
 const displayAuthStatus = computed(() => {
+  if (isDesktop.value) {
+    return authStatus.value
+  }
   if (partyState.isGuestSession) {
     return null
-  }
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('party') || sessionStorage.getItem('neko_guest_mode') === 'true') {
-      return null
-    }
   }
   return authStatus.value
 })
@@ -194,6 +199,45 @@ function leavePartyRoom() {
   voiceEngine.destroy()
   voiceConnected.value = false
   showPartySideSheet.value = false
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('party')
+    window.history.replaceState(null, '', url.pathname)
+    sessionStorage.removeItem('neko_guest_mode')
+  }
+  if (currentTab.value === 'party') {
+    currentTab.value = 'home'
+  }
+}
+
+function openPlayerForActiveParty() {
+  const playback = (partyClient.room?.playback as any)
+  if (playback?.mediaContext?.stream) {
+    const mc = playback.mediaContext
+    if (mc.animeDetail) selectedAnime.value = mc.animeDetail
+    if (Array.isArray(mc.episodes)) animeEpisodes.value = mc.episodes
+    if (mc.server) {
+      currentServer.value = mc.server
+      episodeServers.value = [mc.server]
+    }
+    if (mc.episode) selectedEpisode.value = mc.episode
+    currentStream.value = mc.stream
+    currentPlayingAnimeTitle.value = selectedAnime.value?.title || mc.animeDetail?.title || ''
+    currentPlayingEpisodeTitle.value = selectedEpisode.value?.title || mc.episode?.title || 'Tập phim'
+    showCreatePartyModal.value = false
+  }
+}
+
+function handleOpenParty() {
+  if (isDesktop.value) {
+    if (currentTab.value === 'party') {
+      showPartySideSheet.value = !showPartySideSheet.value
+    } else {
+      currentTab.value = 'party'
+    }
+  } else {
+    showWebPartyNotice.value = true
+  }
 }
 const animeDetail = ref<AnimeDetail | null>(null)
 const animeEpisodes = ref<Episode[]>([])
@@ -589,13 +633,15 @@ function checkPartyUrlParam() {
   if (typeof window === 'undefined') return
   const params = new URLSearchParams(window.location.search)
   const partyId = params.get('party')
-  if (partyId) {
-    sessionStorage.setItem('neko_guest_mode', 'true')
-    partyState.isGuestSession = true
-    if (!isPartyActive.value) {
-      showCreatePartyModal.value = true
-    }
+  if (!partyId) return
+
+  if (!isDesktop.value) {
+    webPartyCode.value = partyId
+    showWebPartyNotice.value = true
+    return
   }
+
+  currentTab.value = 'party'
 }
 
 function setupPartyListeners() {
@@ -737,6 +783,9 @@ onMounted(() => {
       :current-tab="currentTab"
       :current-provider="currentProvider"
       :providers="providers"
+      :is-desktop="isDesktop"
+      :is-party-active="isPartyActive"
+      :party-member-count="partyMemberCount"
       @select-tab="handleTabSwitch"
       @select-provider="handleProviderSwitch"
     />
@@ -747,11 +796,12 @@ onMounted(() => {
       <TopAppBar
         :current-provider="currentProvider"
         :providers="providers"
+        :is-desktop="isDesktop"
         :selected-genre="selectedGenre"
         :auth-status="displayAuthStatus"
         :is-party-active="isPartyActive"
         :party-member-count="partyMemberCount"
-        @open-party="showCreatePartyModal = true"
+        @open-party="handleOpenParty"
         @search="handleSearch"
         @select-provider="handleProviderSwitch"
         @select-genre="handleSelectGenre"
@@ -818,6 +868,15 @@ onMounted(() => {
             Không tìm thấy anime phù hợp với từ khóa của bạn.
           </p>
         </section>
+
+        <!-- Watch Party Studio Tab Mode (Desktop Only) -->
+        <WatchPartyStudio
+          v-else-if="currentTab === 'party'"
+          class="view-enter"
+          :current-playing-title="currentPlayingAnimeTitle"
+          @open-player="openPlayerForActiveParty"
+          @party-joined="handlePartyJoined"
+        />
 
         <!-- Favorites Tab Mode (Tủ phim AVS) -->
         <FavoritesView
@@ -1196,39 +1255,48 @@ onMounted(() => {
       @select-episode="handlePlayerSelectEpisode"
     />
 
-    <!-- Global Watch Party Persistent Components -->
-    <!-- Floating Voice Control Pill (visible when active in lobby / home) -->
-    <div
-      v-if="isPartyActive && !currentStream"
-      class="fixed bottom-6 left-6 z-40 transition-all duration-300"
-    >
-      <VoiceControlBar
+    <!-- Global Watch Party Persistent Components (Desktop Only) -->
+    <template v-if="isDesktop">
+      <!-- Floating Voice Control Pill (visible when active in lobby / home) -->
+      <div
+        v-if="isPartyActive && !currentStream"
+        class="fixed bottom-6 left-6 z-40 transition-all duration-300"
+      >
+        <VoiceControlBar
+          :members="partyMembers"
+          :voice-connected="voiceConnected"
+          :unread-count="unreadChatCount"
+          @toggle-chat="showPartySideSheet = !showPartySideSheet; unreadChatCount = 0"
+        />
+      </div>
+
+      <!-- Global Party Side Sheet (Chat & Members) -->
+      <PartySideSheet
+        :is-open="showPartySideSheet"
         :members="partyMembers"
-        :voice-connected="voiceConnected"
-        :unread-count="unreadChatCount"
-        @toggle-chat="showPartySideSheet = !showPartySideSheet; unreadChatCount = 0"
+        :chat-messages="partyChatMessages"
+        :settings="partySettings"
+        :current-video-time="0"
+        @close="showPartySideSheet = false"
+        @seek-to="() => {}"
+        @share="showCreatePartyModal = true"
+        @leave="leavePartyRoom"
       />
-    </div>
 
-    <!-- Global Party Side Sheet (Chat & Members) -->
-    <PartySideSheet
-      :is-open="showPartySideSheet"
-      :members="partyMembers"
-      :chat-messages="partyChatMessages"
-      :settings="partySettings"
-      :current-video-time="0"
-      @close="showPartySideSheet = false"
-      @seek-to="() => {}"
-      @share="showCreatePartyModal = true"
-      @leave="leavePartyRoom"
-    />
+      <!-- Create / Manage Party Dialog -->
+      <CreatePartyDialog
+        v-model="showCreatePartyModal"
+        :anime-id="selectedAnime?.id"
+        :episode-id="selectedEpisode?.id"
+        @joined="handlePartyJoined"
+      />
+    </template>
 
-    <!-- Create / Manage Party Dialog -->
-    <CreatePartyDialog
-      v-model="showCreatePartyModal"
-      :anime-id="selectedAnime?.id"
-      :episode-id="selectedEpisode?.id"
-      @joined="handlePartyJoined"
+    <!-- Web Party Notice Modal (When party URL opened in Web Browser) -->
+    <WebPartyNoticeModal
+      v-model="showWebPartyNotice"
+      :party-code="webPartyCode"
+      @dismiss="showWebPartyNotice = false"
     />
 
     <!-- Login Modal (AnimeVietsub Auth) -->

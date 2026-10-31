@@ -24,6 +24,7 @@ const props = defineProps<{
   providers: ProviderItem[]
   selectedGenre: string
   authStatus?: AuthStatus | null
+  isDesktop?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -103,8 +104,9 @@ function clearSearch() {
 
     <!-- Right: Provider Quick Chip & Brand status -->
     <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 ml-1 sm:ml-4">
-        <!-- Watch Party Quick Button -->
+        <!-- Watch Party Quick Button (Desktop Only) -->
         <button
+          v-if="isDesktop"
           type="button"
           @click="emit('openParty')"
           :class="[

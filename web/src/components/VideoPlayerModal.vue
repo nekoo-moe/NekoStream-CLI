@@ -468,8 +468,9 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <!-- Watch Party Button & Badge -->
+          <!-- Watch Party Button & Badge (Desktop Only) -->
           <button
+            v-if="isDesktopApp"
             @click="isPartyActive ? (showPartySideSheet = !showPartySideSheet) : (showCreatePartyModal = true)"
             :class="[
               'flex items-center gap-1.5 px-3 py-2 rounded-full transition-all hover:scale-105 active:scale-95 cursor-pointer text-xs font-medium',
@@ -597,46 +598,49 @@ onUnmounted(() => {
           </button>
         </div>
 
+        <!-- Watch Party Overlays (Desktop Only) -->
+        <template v-if="isDesktopApp">
           <!-- Floating Danmaku and Reactions Overlay -->
-        <PartyFloatingReactions
-          ref="floatingReactionsRef"
-          :show-reactions-bar="isPartyActive"
-        />
-
-        <!-- Voice Control Floating Pill (Bottom Left) -->
-        <div
-          v-if="isPartyActive"
-          class="absolute bottom-6 left-6 z-40 transition-all duration-300"
-          :class="isControlsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'"
-        >
-          <VoiceControlBar
-            :members="partyMembers"
-            :voice-connected="voiceConnected"
-            :unread-count="unreadChatCount"
-            @toggle-chat="showPartySideSheet = !showPartySideSheet; unreadChatCount = 0"
+          <PartyFloatingReactions
+            ref="floatingReactionsRef"
+            :show-reactions-bar="isPartyActive"
           />
-        </div>
 
-        <!-- Party Side Sheet (Right Drawer) -->
-        <PartySideSheet
-          :is-open="showPartySideSheet"
-          :members="partyMembers"
-          :chat-messages="partyChatMessages"
-          :settings="partySettings"
-          :current-video-time="currentVideoTime"
-          @close="showPartySideSheet = false"
-          @seek-to="(time) => { if (playerInstance) playerInstance.currentTime = time }"
-          @share="showCreatePartyModal = true"
-          @leave="leavePartyRoom"
-        />
+          <!-- Voice Control Floating Pill (Bottom Left) -->
+          <div
+            v-if="isPartyActive"
+            class="absolute bottom-6 left-6 z-40 transition-all duration-300"
+            :class="isControlsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'"
+          >
+            <VoiceControlBar
+              :members="partyMembers"
+              :voice-connected="voiceConnected"
+              :unread-count="unreadChatCount"
+              @toggle-chat="showPartySideSheet = !showPartySideSheet; unreadChatCount = 0"
+            />
+          </div>
 
-        <!-- Create / Share Party Dialog -->
-        <CreatePartyDialog
-          v-model="showCreatePartyModal"
-          :anime-id="props.currentEpisode?.id"
-          :episode-id="props.currentEpisode?.id"
-          @joined="handlePartyJoined"
-        />
+          <!-- Party Side Sheet (Left Docked Drawer) -->
+          <PartySideSheet
+            :is-open="showPartySideSheet"
+            :members="partyMembers"
+            :chat-messages="partyChatMessages"
+            :settings="partySettings"
+            :current-video-time="currentVideoTime"
+            @close="showPartySideSheet = false"
+            @seek-to="(time) => { if (playerInstance) playerInstance.currentTime = time }"
+            @share="showCreatePartyModal = true"
+            @leave="leavePartyRoom"
+          />
+
+          <!-- Create / Share Party Dialog -->
+          <CreatePartyDialog
+            v-model="showCreatePartyModal"
+            :anime-id="props.currentEpisode?.id"
+            :episode-id="props.currentEpisode?.id"
+            @joined="handlePartyJoined"
+          />
+        </template>
 
         <!-- Autoplay Next Episode Countdown (Netflix style) -->
         <Transition name="auto-next">

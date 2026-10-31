@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { Compass, TrendingUp, Sparkles, Clock, Server, Film, CalendarDays, Bookmark } from 'lucide-vue-next'
+import { Compass, TrendingUp, Sparkles, Clock, Server, Film, CalendarDays, Bookmark, Users } from 'lucide-vue-next'
 import type { ProviderItem } from '../types/anime'
 
 defineProps<{
   currentTab: string
   currentProvider: string
   providers: ProviderItem[]
+  isDesktop?: boolean
+  isPartyActive?: boolean
+  partyMemberCount?: number
 }>()
 
 const emit = defineEmits<{
@@ -52,6 +55,39 @@ const emit = defineEmits<{
             ]"
           >
             Khám phá
+          </span>
+        </button>
+
+        <!-- Xem chung (Desktop Exclusive) -->
+        <button
+          v-if="isDesktop"
+          @click="emit('selectTab', 'party')"
+          class="group flex flex-col items-center gap-1 w-16 py-1.5 rounded-2xl transition-all duration-200 relative cursor-pointer"
+          :title="isPartyActive ? `Phòng xem chung (${partyMemberCount} người)` : 'Sảnh xem chung (Watch Party)'"
+        >
+          <div
+            :class="[
+              'w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 relative',
+              currentTab === 'party'
+                ? 'bg-md-primary-container text-md-on-primary-container font-bold'
+                : 'text-md-on-surface-variant group-hover:bg-md-surface-container-high group-hover:text-md-on-surface'
+            ]"
+          >
+            <Users class="w-5 h-5" />
+            <span
+              v-if="isPartyActive && (partyMemberCount || 0) > 0"
+              class="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-md-primary text-md-on-primary shadow-sm animate-pulse"
+            >
+              {{ partyMemberCount }}
+            </span>
+          </div>
+          <span
+            :class="[
+              'text-[11px] font-medium tracking-tight',
+              currentTab === 'party' ? 'text-md-on-surface font-semibold' : 'text-md-on-surface-variant'
+            ]"
+          >
+            Xem chung
           </span>
         </button>
 
