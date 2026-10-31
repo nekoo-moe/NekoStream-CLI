@@ -7,7 +7,6 @@ import { palette } from './theme'
 import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
-import { startWebServer, openBrowser, printWebServerBanner } from './web-server'
 import { launchDesktopApp } from '../player'
 
 function printHelp(version: string): void {
@@ -24,12 +23,11 @@ ${heading('USAGE')}
 ${heading('FLAGS')}
   ${flag('-v, --version')}        show version number and exit
   ${flag('-h, --help')}           show this help message and exit
-  ${flag('--web')}                start headless local web server and open in browser
-  ${flag('--desktop, --app')}     launch standalone native desktop player app
+  ${flag('--desktop, --app')}     launch native desktop player application (recommended)
+  ${flag('--web')}                launch desktop application (web redirected to desktop)
 
 ${heading('EXAMPLES')}
   ${flag('$ nekostream')}                     launch interactive terminal UI
-  ${flag('$ nekostream --web')}               launch local web player interface
   ${flag('$ nekostream --desktop')}           launch native desktop application
   ${flag('$ nekostream --version')}           print installed version
 `)
@@ -65,14 +63,10 @@ export async function runApplication(): Promise<void> {
   }
 
   if (process.argv.includes('--web') || process.argv.includes('web')) {
-    ensureDataDir()
-    // The web UI reports playback through /api/stream, so this process is the
-    // one that owns Discord presence for the whole web session.
-    initDiscord()
-    const instance = await startWebServer()
-    printWebServerBanner({ mode: 'web', port: instance.port })
-    openBrowser(instance.url)
-    return new Promise(() => {})
+    console.log(`\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('NekoStream đã chuyển nền tảng sang Full Desktop app (tránh chặn iframe/CORS từ video providers).')}`)
+    console.log(`${chalk.hex(palette.muted)('  Đang tự động chuyển hướng khởi chạy NekoStream Desktop...')}\n`)
+    await launchDesktopApp()
+    return
   }
 
   if (!process.stdin.isTTY) {

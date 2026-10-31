@@ -24,8 +24,9 @@
     "nekostream": "bin/nekostream.js"
   },
   "scripts": {
-    "start": "tsx index.ts",
-    "web": "tsx index.ts --web",
+    "start": "electron desktop-main.js",
+    "web": "electron desktop-main.js",
+    "cli": "tsx index.ts",
     "web:build": "npm --prefix web run build",
     "desktop": "electron desktop-main.js",
     "desktop:build": "npm run build && npm run web:build",

@@ -7,6 +7,7 @@ import PartySideSheet from './components/party/PartySideSheet.vue'
 import VoiceControlBar from './components/party/VoiceControlBar.vue'
 import WatchPartyStudio from './components/party/WatchPartyStudio.vue'
 import WebPartyNoticeModal from './components/party/WebPartyNoticeModal.vue'
+import DesktopOnlyPortal from './components/DesktopOnlyPortal.vue'
 import { isDesktopApp } from './lib/platform'
 import { voiceEngine } from './lib/webrtc-voice'
 import type { PartyMember, ChatMessage, RoomSettings, PartyNavigateData } from './types/party'
@@ -774,7 +775,17 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-md-surface text-md-on-surface font-sans relative selection:bg-md-primary selection:text-md-on-primary">
+  <!-- Standard Web Browser Landing Portal (Notice to use Desktop App) -->
+  <DesktopOnlyPortal
+    v-if="!isDesktop"
+    :party-code="webPartyCode"
+  />
+
+  <!-- Full NekoStream Desktop Application (Electron) -->
+  <div
+    v-else
+    class="min-h-screen bg-md-surface text-md-on-surface font-sans relative selection:bg-md-primary selection:text-md-on-primary"
+  >
     <!-- Ambient Aurora Background Layer -->
     <AmbientBackground />
 
