@@ -20,7 +20,15 @@ async function runPartyChecks() {
   assert.equal(room.members.size, 2, 'Room now has 2 members')
   assert.equal(joinResult.member.nickname, 'NekoGuest', 'Guest nickname matches')
   assert.equal(joinResult.member.isHost, false, 'Guest is not host')
-  console.log('  ok  guest join room validation')
+
+  // 2b. Duplicate Nickname Check
+  const duplicateGuestId = 'peer-guest-3'
+  const duplicateResult = roomManager.joinRoom(room.id, duplicateGuestId, 'NekoGuest')
+  assert.ok(duplicateResult.ok, 'Duplicate guest join succeeds')
+  assert.equal(duplicateResult.member.nickname, 'NekoGuest (1)', 'Duplicate nickname automatically suffixed with (1)')
+  assert.equal(room.members.size, 3, 'Room now has 3 members')
+  roomManager.leaveRoom(room.id, duplicateGuestId)
+  console.log('  ok  guest join room & duplicate nickname validation')
 
   // 3. Playback control permissions (default: peer control is disabled)
   const nonHostSeek = roomManager.updatePlayback(room.id, guestPeerId, 'seek', { time: 100 })

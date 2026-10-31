@@ -71,9 +71,13 @@ export function unregisterPeerSocket(peerId: string): void {
 
 export function createRoom(hostPeerId: string, nickname: string): PartyRoom {
   const id = generateRoomId();
+  let cleanName = (nickname || 'Host').trim();
+  if (cleanName.length < 2) cleanName = 'Host';
+  if (cleanName.length > 20) cleanName = cleanName.slice(0, 20);
+
   const host: PartyMember = {
     peerId: hostPeerId,
-    nickname,
+    nickname: cleanName,
     isHost: true,
     micMuted: false,
     deafened: false,
@@ -116,9 +120,28 @@ export function joinRoom(
   const isHost = peerId === room.hostPeerId || room.members.get(peerId)?.isHost === true;
   const existing = room.members.get(peerId);
 
+  // Clean and sanitize nickname
+  let cleanName = (nickname || existing?.nickname || (isHost ? 'Host' : 'Thành viên')).trim();
+  if (cleanName.length < 2) cleanName = isHost ? 'Host' : 'Thành viên';
+  if (cleanName.length > 20) cleanName = cleanName.slice(0, 20);
+
+  // Check for duplicate nicknames among other members in the room
+  let uniqueName = cleanName;
+  let counter = 1;
+  const otherNames = new Set(
+    Array.from(room.members.values())
+      .filter((m) => m.peerId !== peerId)
+      .map((m) => m.nickname.toLowerCase().trim())
+  );
+
+  while (otherNames.has(uniqueName.toLowerCase().trim())) {
+    uniqueName = `${cleanName} (${counter})`;
+    counter++;
+  }
+
   const member: PartyMember = {
     peerId,
-    nickname: nickname || existing?.nickname || (isHost ? 'Host' : 'Member'),
+    nickname: uniqueName,
     isHost,
     micMuted: existing?.micMuted ?? false,
     deafened: existing?.deafened ?? false,

@@ -653,6 +653,29 @@ export async function handleApiRoute(
   window.addEventListener('click', trapAdEvent, true);
   window.addEventListener('pointerdown', trapAdEvent, true);
 
+  // Patch JWPlayer to neutralize .remove() calls from anti-adblock / tracker traps
+  try {
+    let rawJwplayer = window.jwplayer;
+    Object.defineProperty(window, 'jwplayer', {
+      get: function() {
+        return function(id) {
+          if (!rawJwplayer) return {};
+          const inst = rawJwplayer(id);
+          if (inst && typeof inst.remove === 'function' && !inst.__neko_protected) {
+            inst.__neko_protected = true;
+            inst.remove = function() {
+              // Neutralize malicious remove call that causes "Player has been destroyed"
+              return inst;
+            };
+          }
+          return inst;
+        };
+      },
+      set: function(fn) { rawJwplayer = fn; },
+      configurable: true
+    });
+  } catch(e) {}
+
   // Remove ad overlays immediately on load
   function purgeOverlays() {
     const overlay = document.getElementById('overlay');
@@ -673,11 +696,17 @@ export async function handleApiRoute(
         const baseTag = `<base href="${targetUrl}">`
 
         // 3. String transformations to neutralize known click-stealing overlays & anti-embed redirects
-        html = html.replace(/<div id=["']overlay["']/gi, '<div id="overlay" style="display:none!important;"')
-        html = html.replace(/urls\s*=\s*\[[^\]]*\];/g, 'urls = [];')
+        html = html.replace(/<div id=["']overlay["'][\s\S]*?<\/div>\s*<\/div>/gi, '<!-- overlay removed -->')
+        html = html.replace(/<div id=["']overlay["']/gi, '<div id="overlay" style="display:none!important;pointer-events:none!important;"')
+        html = html.replace(/var\s+urls\s*=\s*\[[\s\S]*?\]\.map[\s\S]*?;/g, 'var urls = [];')
+        html = html.replace(/urls\s*=\s*\[[^\]]*\];?/g, 'urls = [];')
         html = html.replace(/popups\s*:\s*\[[^\]]*\]/gi, 'popups: []')
-        html = html.replace(/overlay\.onclick\s*=\s*acD/g, '/* removed */')
-        html = html.replace(/overlay\.ontouchend\s*=\s*acD/g, '/* removed */')
+        html = html.replace(/overlay\.(onclick|ontouchend)\s*=\s*[^;]+;/g, '/* removed overlay handler */')
+        html = html.replace(/adBlockDetected\s*=\s*\(\)\s*=>\s*\{[\s\S]*?\};?/g, 'adBlockDetected = () => {};')
+
+        // Neutralize player destroy attempts and adblock detection triggers
+        html = html.replace(/jwplayer\(\)\.remove\(\);?/gi, '/* neutralized jwplayer remove */')
+        html = html.replace(/track\.window\s*>=\s*\d+/gi, 'false')
 
         // Neutralize Abyss / Hydrax anti-embed check that redirects to abyss.to landing page
         html = html.replace(
