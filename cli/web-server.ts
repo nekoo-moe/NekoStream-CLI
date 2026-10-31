@@ -56,6 +56,8 @@ const MIME_TYPES: Record<string, string> = {
   '.ttf': 'font/ttf',
 }
 
+let cachedPlayerCoreJs: string | null = null
+
 function sendJson(res: http.ServerResponse, statusCode: number, data: unknown): void {
   const json = JSON.stringify(data)
   res.writeHead(statusCode, {
@@ -533,6 +535,42 @@ export async function handleApiRoute(
       return true
     }
 
+    // --- Patched Abyss Player Core (Disables ServiceWorker trap so Abyss serves direct MP4 video) ---
+    if (pathname === '/api/player-core.js' && req.method === 'GET') {
+      try {
+        if (!cachedPlayerCoreJs) {
+          const bundleUrl = 'https://iamcdn.net/player-v2/core.bundle.js'
+          const bundleRes = await fetch(bundleUrl, {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              Referer: 'https://abyssplayer.com/',
+            },
+          })
+          if (!bundleRes.ok) {
+            sendError(res, bundleRes.status, 'Failed to fetch upstream player core bundle')
+            return true
+          }
+          let js = await bundleRes.text()
+          // Force ServiceWorker detection to false so Abyss always falls back to native direct MP4 streams
+          js = js.replace(/['"]serviceWor['"]\s*\+\s*[^i]+in\s+navigator/g, 'false')
+          js = js.replace(/console\['clear'\]\(\)/g, '/* clear bypassed */')
+          cachedPlayerCoreJs = js
+        }
+
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400',
+        })
+        res.end(cachedPlayerCoreJs)
+        return true
+      } catch (err) {
+        debugError('Proxy /api/player-core.js failed:', err)
+        sendError(res, 502, 'Could not proxy player core bundle')
+        return true
+      }
+    }
+
     // --- Cleaned Stream Embed Proxy (Neutralizes ads, popups & top-level redirects on mobile/tablet) ---
     if (pathname === '/api/embed') {
       const targetUrl = urlObj.searchParams.get('url')
@@ -651,24 +689,20 @@ export async function handleApiRoute(
     });
   } catch(e) {}
 
-  // Neutralize ServiceWorker registration in proxy to prevent cross-origin Mojo IPC mismatch crashes (reason 123)
+  // Neutralize ServiceWorker registration so player falls back to direct native MP4 streams
   try {
-    if (window.navigator) {
-      Object.defineProperty(window.navigator, 'serviceWorker', {
-        get: function() {
-          return {
-            register: function() { return Promise.reject(new Error('ServiceWorker disabled in embed')); },
-            getRegistration: function() { return Promise.resolve(undefined); },
-            getRegistrations: function() { return Promise.resolve([]); },
-            addEventListener: function() {},
-            removeEventListener: function() {},
-            controller: null,
-            ready: new Promise(function() {})
-          };
-        },
-        configurable: true
-      });
-    }
+    delete (window as any).Navigator?.prototype?.serviceWorker;
+  } catch(e) {}
+  try {
+    delete (window as any).navigator?.serviceWorker;
+  } catch(e) {}
+
+  // Pre-create dummy .notify element so malicious player destruction / anti-adblock modals are suppressed
+  try {
+    const dummyNotify = document.createElement('div');
+    dummyNotify.className = 'notify';
+    dummyNotify.style.display = 'none';
+    (document.head || document.documentElement).appendChild(dummyNotify);
   } catch(e) {}
 
   // Prevent anti-adblock / anti-sandbox document.write overrides
@@ -752,6 +786,9 @@ export async function handleApiRoute(
         // Neutralize player destroy attempts and adblock detection triggers
         html = html.replace(/jwplayer\(\)\.remove\(\);?/gi, '/* neutralized jwplayer remove */')
         html = html.replace(/track\.window\s*>=\s*\d+/gi, 'false')
+
+        // Route Abyss player bundle through patched proxy that forces native direct MP4 streams
+        html = html.replace(/https?:\/\/iamcdn\.net\/player-v2\/core\.bundle\.js/g, '/api/player-core.js')
 
         // Neutralize Abyss / Hydrax anti-embed check that redirects to abyss.to landing page
         html = html.replace(
