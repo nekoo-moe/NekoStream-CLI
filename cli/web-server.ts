@@ -624,19 +624,30 @@ export async function handleApiRoute(
 
   // Prevent top-level redirect attempts without breaking frame detection (top !== self)
   try {
-    const fakeTop = {
-      get location() {
-        return {
-          href: '',
-          replace: function() {},
-          assign: function() {},
-          reload: function() {}
-        };
-      }
+    const fakeTopLocation = {
+      get href() { return window.location.href; },
+      set href(_) {},
+      replace: function() {},
+      assign: function() {},
+      reload: function() {}
     };
+    const fakeTop = new Proxy(window, {
+      get(target, prop) {
+        if (prop === 'location') {
+          return fakeTopLocation;
+        }
+        return Reflect.get(target, prop);
+      },
+      set(target, prop, value) {
+        if (prop === 'location') {
+          return true;
+        }
+        return Reflect.set(target, prop, value);
+      }
+    });
     Object.defineProperty(window, 'top', {
       get: function() { return fakeTop; },
-      set: function() {}
+      configurable: true
     });
   } catch(e) {}
 
@@ -663,11 +674,31 @@ export async function handleApiRoute(
   // Prevent anti-adblock / anti-sandbox document.write overrides
   const origDocWrite = document.write.bind(document);
   document.write = function(content) {
-    if (typeof content === 'string' && (content.includes('AdBlock/Sandbox') || content.includes('Due to certain reasons'))) {
+    if (
+      typeof content === 'string' &&
+      (content.includes('AdBlock/Sandbox') ||
+        content.includes('Due to certain reasons') ||
+        content.includes('interfering with the loading'))
+    ) {
       return;
     }
     return origDocWrite(content);
   };
+
+  // Prevent disable-devtool traps from clearing console or freezing execution
+  try {
+    console.clear = function() {};
+    Object.defineProperty(window, 'devtoolsFormatters', {
+      get: function() { return []; },
+      set: function() {},
+      configurable: false
+    });
+    const origSessionGet = sessionStorage.getItem.bind(sessionStorage);
+    sessionStorage.getItem = function(k) {
+      if (k === 'devtool') return null;
+      return origSessionGet(k);
+    };
+  } catch(e) {}
 
   // Immediate event capturer to kill mobile touch & click hijacking before vendor listeners receive them
   function isAdOverlay(el) {
@@ -689,29 +720,6 @@ export async function handleApiRoute(
   window.addEventListener('touchend', trapAdEvent, true);
   window.addEventListener('click', trapAdEvent, true);
   window.addEventListener('pointerdown', trapAdEvent, true);
-
-  // Patch JWPlayer to neutralize .remove() calls from anti-adblock / tracker traps
-  try {
-    let rawJwplayer = window.jwplayer;
-    Object.defineProperty(window, 'jwplayer', {
-      get: function() {
-        return function(id) {
-          if (!rawJwplayer) return {};
-          const inst = rawJwplayer(id);
-          if (inst && typeof inst.remove === 'function' && !inst.__neko_protected) {
-            inst.__neko_protected = true;
-            inst.remove = function() {
-              // Neutralize malicious remove call that causes "Player has been destroyed"
-              return inst;
-            };
-          }
-          return inst;
-        };
-      },
-      set: function(fn) { rawJwplayer = fn; },
-      configurable: true
-    });
-  } catch(e) {}
 
   // Remove ad overlays immediately on load
   function purgeOverlays() {
