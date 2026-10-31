@@ -178,11 +178,13 @@ async function handlePartyJoined() {
     if (mc.animeDetail) selectedAnime.value = mc.animeDetail
     if (Array.isArray(mc.episodes)) animeEpisodes.value = mc.episodes
     if (mc.server) {
-      selectedServer.value = mc.server
+      currentServer.value = mc.server
       episodeServers.value = [mc.server]
     }
     if (mc.episode) selectedEpisode.value = mc.episode
     currentStream.value = mc.stream
+    currentPlayingAnimeTitle.value = selectedAnime.value?.title || mc.animeDetail?.title || ''
+    currentPlayingEpisodeTitle.value = selectedEpisode.value?.title || mc.episode?.title || 'Tập phim'
     showCreatePartyModal.value = false
   }
 }
@@ -678,7 +680,7 @@ function setupPartyListeners() {
           animeEpisodes.value = nav.payload.episodes
         }
         if (nav.payload.server) {
-          selectedServer.value = nav.payload.server
+          currentServer.value = nav.payload.server
           episodeServers.value = [nav.payload.server]
         }
         const ep =
@@ -687,6 +689,9 @@ function setupPartyListeners() {
         selectedEpisode.value =
           (ep as any) || { id: nav.episode?.id || '', title: nav.episode?.title || 'Tập phim' }
         currentStream.value = nav.payload.stream
+        currentPlayingAnimeTitle.value = selectedAnime.value?.title || nav.anime.title
+        currentPlayingEpisodeTitle.value = selectedEpisode.value?.title || nav.episode?.title || 'Tập phim'
+        showCreatePartyModal.value = false
         return
       }
 
