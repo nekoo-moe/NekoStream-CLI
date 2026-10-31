@@ -6,6 +6,7 @@ import { exec, execSync } from 'node:child_process'
 import { WebSocketServer, type WebSocket } from 'ws'
 import * as roomManager from './party/room-manager.js'
 import * as tunnelService from './party/tunnel-service.js'
+import * as tailscaleService from './party/tailscale-service.js'
 import type { SignalingMessage } from './party/types.js'
 import chalk from 'chalk'
 import { palette } from './theme'
@@ -194,6 +195,15 @@ const DETAIL_CACHE_TTL = 15 * 60 * 1000 // 15 mins
 const scheduleMemoryCache = new Map<string, { schedule: any; timestamp: number }>()
 const SCHEDULE_CACHE_TTL = 30 * 60 * 1000 // 30 mins
 
+const homeMemoryCache = new Map<string, { data: any; timestamp: number }>()
+const HOME_CACHE_TTL = 15 * 60 * 1000 // 15 mins
+
+const serversMemoryCache = new Map<string, { servers: VideoServer[]; timestamp: number }>()
+const SERVERS_CACHE_TTL = 15 * 60 * 1000 // 15 mins
+
+const streamMemoryCache = new Map<string, { stream: any; timestamp: number }>()
+const STREAM_CACHE_TTL = 15 * 60 * 1000 // 15 mins
+
 export async function handleApiRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -240,6 +250,17 @@ export async function handleApiRoute(
     }
 
     if (pathname === '/api/home') {
+      const cacheKey = providerId
+      const cached = homeMemoryCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < HOME_CACHE_TTL) {
+        const history = loadHistory()
+        sendJson(res, 200, {
+          ...cached.data,
+          continueWatching: history.slice(0, 10),
+        })
+        return true
+      }
+
       const provider = getProvider(providerId)
       const [trending, latest, upcoming] = await Promise.all([
         provider.getHomeCards('trending').catch(() => []),
@@ -251,35 +272,16 @@ export async function handleApiRoute(
         if (item.description) item.description = cleanSynopsis(item.description)
       }
 
-      // Enrich top spotlight candidates (top 6 trending items) with AniList HD images and metadata
+      // Enrich top spotlight candidates with AniList HD images and metadata without Playwright
       const spotlightCandidates = trending.slice(0, 6)
       await Promise.allSettled(
         spotlightCandidates.map(async (card) => {
           try {
-            let meta = await anilistApi.getEnhancedMetadata(
+            const meta = await anilistApi.getEnhancedMetadata(
               card.title,
               card.titleAlt || card.originalTitle
             )
-            if (!meta?.banner && card.id) {
-              const detail = await provider.getAnimeDetail(card.id).catch(() => null)
-              if (detail) {
-                if (detail.banner) card.banner = detail.banner
-                if (detail.cover && (!card.cover || card.cover.includes('animevietsub'))) {
-                  card.cover = detail.cover
-                }
-                if (detail.description && !card.description) card.description = detail.description
-                if (detail.genres && detail.genres.length > 0) card.tags = detail.genres
-                if (!card.banner && detail.titleAlt) {
-                  meta = await anilistApi.getEnhancedMetadata(card.title, detail.titleAlt)
-                  if (meta) {
-                    if (meta.banner) card.banner = meta.banner
-                    if (meta.cover) card.cover = meta.cover
-                    if (meta.synopsis && !card.description) card.description = meta.synopsis
-                    if (meta.genres) card.tags = meta.genres
-                  }
-                }
-              }
-            } else if (meta) {
+            if (meta) {
               if (meta.banner) card.banner = meta.banner
               if (meta.cover) card.cover = meta.cover
               if (meta.synopsis) card.description = meta.synopsis
@@ -294,11 +296,15 @@ export async function handleApiRoute(
 
       const history = loadHistory()
       const billboard = trending.length > 0 ? trending[0] : latest.length > 0 ? latest[0] : null
-      sendJson(res, 200, {
+      const homeData = {
         billboard,
         trending,
         latest,
         upcoming,
+      }
+      homeMemoryCache.set(cacheKey, { data: homeData, timestamp: Date.now() })
+      sendJson(res, 200, {
+        ...homeData,
         continueWatching: history.slice(0, 10),
       })
       return true
@@ -443,6 +449,13 @@ export async function handleApiRoute(
         sendError(res, 400, 'Missing episodeId')
         return true
       }
+      const cacheKey = `${providerId}:${episodeId}`
+      const cached = serversMemoryCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < SERVERS_CACHE_TTL) {
+        sendJson(res, 200, { servers: cached.servers })
+        return true
+      }
+
       const provider = getProvider(providerId)
       let servers = await provider.getVideoServers(episodeId)
       servers = servers.sort((a, b) => {
@@ -457,6 +470,7 @@ export async function handleApiRoute(
         }
         return score(b) - score(a)
       })
+      serversMemoryCache.set(cacheKey, { servers, timestamp: Date.now() })
       sendJson(res, 200, { servers })
       return true
     }
@@ -474,6 +488,16 @@ export async function handleApiRoute(
         return true
       }
 
+      const cacheKey = `${providerId}:${embedUrl}`
+      const cached = streamMemoryCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < STREAM_CACHE_TTL) {
+        if (cached.stream?.url && animeTitle) {
+          setWatchingPresence(animeTitle, episodeTitle || 'Đang xem', providerId).catch(() => {})
+        }
+        sendJson(res, 200, { stream: cached.stream })
+        return true
+      }
+
       const server: VideoServer = {
         name,
         embedUrl,
@@ -488,8 +512,11 @@ export async function handleApiRoute(
       // Playback started through the web UI or desktop app: flip Discord
       // presence to "watching" from this process, the same way the
       // interactive CLI does when it launches its own player.
-      if (stream?.url && animeTitle) {
-        setWatchingPresence(animeTitle, episodeTitle || 'Đang xem', providerId).catch(() => {})
+      if (stream?.url) {
+        streamMemoryCache.set(cacheKey, { stream, timestamp: Date.now() })
+        if (animeTitle) {
+          setWatchingPresence(animeTitle, episodeTitle || 'Đang xem', providerId).catch(() => {})
+        }
       }
 
       sendJson(res, 200, { stream })
@@ -1028,11 +1055,13 @@ export async function handleApiRoute(
         Boolean(process.versions?.['electron'])
       )
       const { status: cloudflaredStatus } = tunnelService.checkCloudflared()
+      const tailscale = tailscaleService.getTailscaleInfo()
       sendJson(res, 200, {
         isDesktop: true, // Backend chạy trên máy host luôn hỗ trợ cloudflared tunnel
         isElectron: isDesktop,
         platform: process.platform,
         cloudflaredStatus,
+        tailscale,
       })
       return true
     }
@@ -1051,11 +1080,17 @@ export async function handleApiRoute(
       if (tunnelUrl) {
         roomManager.setRoomTunnelUrl(room.id, tunnelUrl)
       }
+      const tailscaleInfo = tailscaleService.getTailscaleInfo()
+      let tailscaleLink: string | null = null
+      if (tailscaleInfo.active && tailscaleInfo.ip) {
+        tailscaleLink = `http://${tailscaleInfo.ip}:${port}/?party=${room.id}`
+      }
       sendJson(res, 200, {
         roomId: room.id,
         hostPeerId: peerId,
         localLink,
         lanLinks,
+        tailscaleLink,
         tunnelLink: tunnelUrl ? `${tunnelUrl}/?party=${room.id}` : null,
         tunnelRunning: tunnelService.isTunnelRunning(),
       })
@@ -1250,6 +1285,12 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
               room.playback.time = 0
               room.playback.playing = true
               room.playback.updatedAt = Date.now()
+              if (msg.payload) {
+                room.playback.mediaContext = {
+                  ...msg.payload,
+                  episode: msg.episode,
+                }
+              }
               roomManager.broadcastToRoom(
                 room,
                 {
@@ -1257,6 +1298,7 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
                   anime: msg.anime,
                   episode: msg.episode,
                   serverName: msg.serverName,
+                  payload: msg.payload,
                 },
                 peerId
               )
@@ -1448,6 +1490,20 @@ export function printWebServerBanner(options: WebServerBannerOptions): void {
     console.log(
       `  ${chalk.hex(palette.muted)('➜')}  ${chalk.hex(palette.subtle)('Network:  (không tìm thấy IPv4 cục bộ)')}`
     )
+  }
+
+  const tailscaleInfo = tailscaleService.getTailscaleInfo()
+  if (tailscaleInfo.active && tailscaleInfo.ip) {
+    const tsUrl = `http://${tailscaleInfo.ip}:${port}`
+    console.log(
+      `  ${chalk.hex(palette.muted)('➜')}  ${chalk.hex(palette.soft).bold('Tailscale:')} ${chalk.hex(palette.accent).bold.underline(tsUrl)}`
+    )
+    if (tailscaleInfo.magicDns) {
+      const dnsUrl = `http://${tailscaleInfo.magicDns}:${port}`
+      console.log(
+        `  ${chalk.hex(palette.muted)('➜')}  ${chalk.hex(palette.soft).bold('MagicDNS: ')} ${chalk.hex(palette.cyan).bold.underline(dnsUrl)}`
+      )
+    }
   }
 
   const hint = isMenu

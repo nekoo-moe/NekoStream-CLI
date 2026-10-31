@@ -154,6 +154,21 @@ async function handlePartyJoined() {
     console.warn('Voice init failed or mic denied:', err)
     voiceConnected.value = false
   }
+
+  // If room already has active playback with mediaContext, sync immediately (0-fetch mirror)
+  const playback = (partyClient.room?.playback as any)
+  if (playback?.mediaContext?.stream) {
+    const mc = playback.mediaContext
+    if (mc.animeDetail) selectedAnime.value = mc.animeDetail
+    if (Array.isArray(mc.episodes)) animeEpisodes.value = mc.episodes
+    if (mc.server) {
+      selectedServer.value = mc.server
+      episodeServers.value = [mc.server]
+    }
+    if (mc.episode) selectedEpisode.value = mc.episode
+    currentStream.value = mc.stream
+    showCreatePartyModal.value = false
+  }
 }
 
 function leavePartyRoom() {
@@ -458,7 +473,13 @@ async function playServer(server: VideoServer) {
             id: selectedEpisode.value.id,
             title: episodeTitle,
           },
-          server.name
+          server.name,
+          {
+            animeDetail: selectedAnime.value,
+            episodes: animeEpisodes.value,
+            server,
+            stream,
+          }
         )
       }
     }
@@ -585,6 +606,32 @@ function setupPartyListeners() {
       if (nav.anime.source && nav.anime.source !== currentProvider.value) {
         currentProvider.value = nav.anime.source
       }
+
+      // ZERO-FETCH MIRROR PATH:
+      // If host provided pre-resolved media payload (stream, server, episodes, animeDetail)
+      // Mirror it directly without triggering heavy provider scraping or Playwright calls!
+      if (nav.payload?.stream) {
+        if (nav.payload.animeDetail) {
+          selectedAnime.value = nav.payload.animeDetail
+        } else {
+          selectedAnime.value = nav.anime as any
+        }
+        if (Array.isArray(nav.payload.episodes) && nav.payload.episodes.length > 0) {
+          animeEpisodes.value = nav.payload.episodes
+        }
+        if (nav.payload.server) {
+          selectedServer.value = nav.payload.server
+          episodeServers.value = [nav.payload.server]
+        }
+        const ep =
+          animeEpisodes.value.find((e: any) => e.id === nav.episode?.id) ||
+          nav.episode
+        selectedEpisode.value =
+          (ep as any) || { id: nav.episode?.id || '', title: nav.episode?.title || 'Tập phim' }
+        currentStream.value = nav.payload.stream
+        return
+      }
+
       await openAnimeDetail(nav.anime)
       if (nav.episode) {
         const ep =
@@ -608,7 +655,19 @@ function setupPartyListeners() {
 
 onMounted(() => {
   setupPartyListeners()
-  loadInitialData()
+  const urlParams = new URLSearchParams(window.location.search)
+  const isGuestPartyJoin = Boolean(urlParams.get('party'))
+  if (!isGuestPartyJoin) {
+    loadInitialData()
+  } else {
+    // Light initial data fetch (only providers list and auth, skip heavy home cards scraping)
+    fetchProviders()
+      .then((provs) => {
+        providers.value = provs
+      })
+      .catch(() => {})
+    refreshAuthStatus()
+  }
   checkPartyUrlParam()
 })
 </script>

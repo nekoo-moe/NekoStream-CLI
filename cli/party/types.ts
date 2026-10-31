@@ -19,6 +19,13 @@ export interface PlaybackState {
   playing: boolean;
   rate: number;
   updatedAt: number; // Date.now() on Host when this state was set
+  mediaContext?: {
+    animeDetail?: any;
+    episodes?: any[];
+    episode?: any;
+    server?: any;
+    stream?: any;
+  };
 }
 
 export interface RoomSettings {
@@ -56,12 +63,24 @@ export type SignalingMessage =
       anime: { id: string; title: string; source?: string };
       episode?: { id: string; title?: string };
       serverName?: string;
+      payload?: {
+        animeDetail?: any;
+        episodes?: any[];
+        server?: any;
+        stream?: any;
+      };
     }
   | {
       type: 'party_navigate_broadcast';
       anime: { id: string; title: string; source?: string };
       episode?: { id: string; title?: string };
       serverName?: string;
+      payload?: {
+        animeDetail?: any;
+        episodes?: any[];
+        server?: any;
+        stream?: any;
+      };
     }
   // Sync
   | { type: 'sync_play'; time: number; timestamp: number }
@@ -102,9 +121,23 @@ export interface RoomPublicInfo {
 
 export type CloudflaredStatus = 'ready' | 'not_installed' | 'checking';
 
+export interface TailscaleContext {
+  installed: boolean;
+  active: boolean;
+  ip: string | null;
+  ipv6: string | null;
+  magicDns: string | null;
+  nodeName: string | null;
+  backendState: string;
+  funnelAvailable: boolean;
+  funnelRunning: boolean;
+  funnelUrl: string | null;
+}
+
 export interface SystemContext {
   isDesktop: boolean;
   platform: NodeJS.Platform;
   cloudflaredStatus: CloudflaredStatus;
+  tailscale?: TailscaleContext;
 }
 

@@ -290,6 +290,7 @@ export class PartyClient {
           anime: msg.anime,
           episode: msg.episode,
           serverName: msg.serverName,
+          payload: msg.payload,
         })
         break
       case 'sync_heartbeat':
@@ -385,9 +386,15 @@ export class PartyClient {
   sendNavigate(
     anime: { id: string; title: string; source?: string },
     episode?: { id: string; title?: string },
-    serverName?: string
+    serverName?: string,
+    payload?: {
+      animeDetail?: any
+      episodes?: any[]
+      server?: any
+      stream?: any
+    }
   ): void {
-    this.send({ type: 'party_navigate', anime, episode, serverName })
+    this.send({ type: 'party_navigate', anime, episode, serverName, payload })
   }
 
   sendChat(text: string, videoTime: number): void {

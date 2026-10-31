@@ -442,6 +442,18 @@
                             </button>
                             <button
                               type="button"
+                              class="px-2.5 py-1 rounded-full transition-colors flex items-center gap-1"
+                              :class="shareTab === 'tailscale' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
+                              @click="shareTab = 'tailscale'"
+                            >
+                              <span
+                                v-if="tailscaleInfo?.active"
+                                class="w-1.5 h-1.5 rounded-full bg-md-tertiary"
+                              />
+                              Tailscale
+                            </button>
+                            <button
+                              type="button"
                               class="px-2.5 py-1 rounded-full transition-colors"
                               :class="shareTab === 'internet' ? 'bg-md-primary text-md-on-primary font-bold' : 'text-md-on-surface-variant hover:bg-md-on-surface/10'"
                               @click="shareTab = 'internet'"
@@ -474,7 +486,92 @@
                           </div>
                         </div>
 
-                        <!-- Share Tab B: Internet Tunnel -->
+                        <!-- Share Tab B: Tailscale Inter-connectivity -->
+                        <div v-else-if="shareTab === 'tailscale'" class="space-y-2">
+                          <template v-if="tailscaleLink">
+                            <div class="flex justify-center py-1">
+                              <div class="bg-white p-2.5 rounded-xl shadow">
+                                <img :src="tailscaleQrUrl" alt="Tailscale QR" width="130" height="130" class="rounded block" />
+                              </div>
+                            </div>
+                            <div class="space-y-1.5">
+                              <div
+                                class="flex items-center justify-between bg-md-surface-container-highest/70 rounded-xl px-3 py-1.5 text-[11px] font-mono border border-md-outline-variant/30"
+                              >
+                                <div class="flex items-center gap-1.5 min-w-0 mr-2">
+                                  <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-md-primary/20 text-md-primary font-bold">IP</span>
+                                  <span class="truncate">{{ tailscaleLink }}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  class="shrink-0 text-md-primary font-bold hover:underline"
+                                  @click="copyText(tailscaleLink!, 'tailscale_ip')"
+                                >
+                                  {{ copied === 'tailscale_ip' ? 'Đã chép' : 'Chép' }}
+                                </button>
+                              </div>
+
+                              <div
+                                v-if="tailscaleMagicDnsLink"
+                                class="flex items-center justify-between bg-md-surface-container-highest/70 rounded-xl px-3 py-1.5 text-[11px] font-mono border border-md-outline-variant/30"
+                              >
+                                <div class="flex items-center gap-1.5 min-w-0 mr-2">
+                                  <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-md-tertiary/20 text-md-tertiary font-bold">DNS</span>
+                                  <span class="truncate">{{ tailscaleMagicDnsLink }}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  class="shrink-0 text-md-primary font-bold hover:underline"
+                                  @click="copyText(tailscaleMagicDnsLink!, 'tailscale_dns')"
+                                >
+                                  {{ copied === 'tailscale_dns' ? 'Đã chép' : 'Chép' }}
+                                </button>
+                              </div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] text-md-on-surface-variant pt-1 px-1">
+                              <span class="flex items-center gap-1 text-md-tertiary font-medium">
+                                <span class="w-1.5 h-1.5 rounded-full bg-md-tertiary inline-block" />
+                                Tailnet: {{ tailscaleInfo?.nodeName || 'Đang hoạt động' }}
+                              </span>
+                              <span>P2P nội bộ Tailscale</span>
+                            </div>
+                          </template>
+
+                          <template v-else>
+                            <div class="text-center py-4 px-2 space-y-3 bg-md-surface-container-highest/40 rounded-2xl border border-md-outline-variant/30">
+                              <div class="w-10 h-10 mx-auto rounded-full bg-md-primary/10 text-md-primary flex items-center justify-center">
+                                <span class="material-symbols-rounded text-2xl">hub</span>
+                              </div>
+                              <div class="space-y-1">
+                                <p class="text-xs font-bold text-md-on-surface">Kết nối liên thông P2P với Tailscale</p>
+                                <p class="text-[11px] text-md-on-surface-variant leading-relaxed">
+                                  Cho phép bạn bè cùng mạng Tailnet xem chung siêu mượt từ xa, độ trễ cực thấp, không cần mở port hay Cloudflare.
+                                </p>
+                              </div>
+                              <div class="pt-1 flex items-center justify-center gap-2">
+                                <a
+                                  href="https://tailscale.com/download"
+                                  target="_blank"
+                                  rel="noopener"
+                                  class="px-3 py-1.5 rounded-xl bg-md-primary text-md-on-primary text-xs font-bold hover:bg-md-primary/90 transition-all inline-flex items-center gap-1"
+                                >
+                                  <span class="material-symbols-rounded text-sm">download</span>
+                                  Tải Tailscale
+                                </a>
+                                <button
+                                  type="button"
+                                  class="px-3 py-1.5 rounded-xl bg-md-surface-container-highest text-md-on-surface text-xs font-bold hover:bg-md-primary/10 hover:text-md-primary transition-all inline-flex items-center gap-1"
+                                  @click="fetchSystemContext"
+                                >
+                                  <span class="material-symbols-rounded text-sm">refresh</span>
+                                  Kiểm tra lại
+                                </button>
+                              </div>
+                            </div>
+                          </template>
+                        </div>
+
+                        <!-- Share Tab C: Internet Tunnel -->
                         <div v-else class="space-y-2">
                           <template v-if="tunnelLink">
                             <div class="flex justify-center py-1">
@@ -803,7 +900,7 @@ const roomInfo = ref<CreateRoomResponse | null>(null)
 const systemCtx = ref<SystemContext | null>(null)
 const copied = ref<string | null>(null)
 const qrError = ref(false)
-const shareTab = ref<'wifi' | 'internet'>('wifi')
+const shareTab = ref<'wifi' | 'tailscale' | 'internet'>('wifi')
 
 // Left Rail Navigation & Dedicated Party Tabs
 const activePartyTab = ref<'overview' | 'chat' | 'voice'>('overview')
@@ -884,8 +981,43 @@ const displayLanLinks = computed(() => {
   return []
 })
 
+const tailscaleInfo = computed(() => systemCtx.value?.tailscale)
+
+const tailscaleLink = computed(() => {
+  const roomId = currentRoom.value?.id || roomInfo.value?.roomId
+  if (!roomId) return null
+  if (roomInfo.value?.tailscaleLink) return roomInfo.value.tailscaleLink
+  if (tailscaleInfo.value?.active && tailscaleInfo.value.ip) {
+    const port = typeof window !== 'undefined' ? window.location.port || '3000' : '3000'
+    return `http://${tailscaleInfo.value.ip}:${port}/?party=${roomId}`
+  }
+  return null
+})
+
+const tailscaleMagicDnsLink = computed(() => {
+  const roomId = currentRoom.value?.id || roomInfo.value?.roomId
+  if (!roomId) return null
+  if (tailscaleInfo.value?.active && tailscaleInfo.value.magicDns) {
+    const port = typeof window !== 'undefined' ? window.location.port || '3000' : '3000'
+    return `http://${tailscaleInfo.value.magicDns}:${port}/?party=${roomId}`
+  }
+  return null
+})
+
+const tailscaleQrUrl = computed(() => {
+  const link = tailscaleMagicDnsLink.value || tailscaleLink.value
+  return link
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`
+    : ''
+})
+
 const primaryShareLink = computed(() =>
-  tunnelLink.value || displayLanLinks.value[1] || displayLanLinks.value[0] || ''
+  tunnelLink.value ||
+  tailscaleMagicDnsLink.value ||
+  tailscaleLink.value ||
+  displayLanLinks.value[1] ||
+  displayLanLinks.value[0] ||
+  ''
 )
 
 const qrUrl = computed(() => {
