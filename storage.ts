@@ -13,6 +13,7 @@ const DATA_DIR = path.join(os.homedir(), '.nekostream-cli')
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json')
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 const AUTH_SESSIONS_FILE = path.join(DATA_DIR, 'auth-sessions.json')
+const HOME_CACHE_FILE = path.join(DATA_DIR, 'home-cache.json')
 
 export function ensureDataDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
@@ -382,4 +383,36 @@ export function getProviderCookieHeader(provider: ProviderId): string | null {
 export function getProviderToken(provider: ProviderId): string | null {
   const session = loadAuthSession(provider)
   return session?.accessToken ?? null
+}
+
+export function saveHomeCache(providerId: string, data: unknown): void {
+  try {
+    ensureDataDir()
+    let cache: Record<string, { data: unknown; timestamp: number }> = {}
+    if (fs.existsSync(HOME_CACHE_FILE)) {
+      try {
+        cache = JSON.parse(fs.readFileSync(HOME_CACHE_FILE, 'utf-8'))
+      } catch {
+        cache = {}
+      }
+    }
+    cache[providerId] = { data, timestamp: Date.now() }
+    fs.writeFileSync(HOME_CACHE_FILE, JSON.stringify(cache, null, 2), 'utf-8')
+  } catch (err) {
+    console.warn('[Storage] Failed to save home cache:', err)
+  }
+}
+
+export function loadHomeCache<T = unknown>(providerId: string, maxAgeMs = 60 * 60 * 1000): T | null {
+  try {
+    if (!fs.existsSync(HOME_CACHE_FILE)) return null
+    const cache = JSON.parse(fs.readFileSync(HOME_CACHE_FILE, 'utf-8'))
+    const entry = cache[providerId]
+    if (entry && Date.now() - entry.timestamp < maxAgeMs) {
+      return entry.data as T
+    }
+  } catch {
+    // ignore
+  }
+  return null
 }

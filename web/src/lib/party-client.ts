@@ -222,6 +222,9 @@ export class PartyClient {
         partyState.members = [...msg.room.members]
         this.emit('connected')
         this.emit('membersUpdate', msg.room.members)
+        if (msg.room.homeFeed) {
+          this.emit('homeFeed', msg.room.homeFeed)
+        }
         break
       case 'party_join_error':
         partyState.isConnected = false
@@ -348,6 +351,13 @@ export class PartyClient {
         }
         this.emit('settingsUpdate', msg.settings)
         break
+      case 'party_home_broadcast':
+        if (this._room) {
+          this._room.homeFeed = msg.feed
+          partyState.room = this._room
+        }
+        this.emit('homeFeed', msg.feed)
+        break
     }
   }
 
@@ -395,6 +405,10 @@ export class PartyClient {
     }
   ): void {
     this.send({ type: 'party_navigate', anime, episode, serverName, payload })
+  }
+
+  sendHomeSync(feed: any): void {
+    this.send({ type: 'party_home_sync', feed })
   }
 
   sendChat(text: string, videoTime: number): void {

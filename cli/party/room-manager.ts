@@ -56,6 +56,7 @@ function roomToPublic(room: PartyRoom): RoomPublicInfo {
     playback: room.playback,
     settings: room.settings,
     tunnelUrl: room.tunnelUrl ?? null,
+    homeFeed: room.homeFeed,
   };
 }
 

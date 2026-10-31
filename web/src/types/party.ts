@@ -28,6 +28,14 @@ export interface RoomSettings {
   turnServer?: { urls: string; username?: string; credential?: string }
 }
 
+export interface HomeFeedData {
+  billboard?: any
+  trending?: any[]
+  latest?: any[]
+  upcoming?: any[]
+  continueWatching?: any[]
+}
+
 export interface RoomPublicInfo {
   id: string
   hostPeerId: string
@@ -35,6 +43,7 @@ export interface RoomPublicInfo {
   playback: PlaybackState
   settings: RoomSettings
   tunnelUrl?: string | null
+  homeFeed?: HomeFeedData
 }
 
 export interface TailscaleContext {
@@ -107,6 +116,7 @@ export type SignalingMessage =
   | { type: 'voice_relay'; fromPeerId: string; kind: 'offer' | 'answer' | 'ice'; payload: unknown }
   | { type: 'voice_speaking_broadcast'; peerId: string; speaking: boolean }
   | { type: 'room_settings_broadcast'; settings: RoomSettings }
+  | { type: 'party_home_broadcast'; feed: HomeFeedData }
 
 export interface ChatMessage {
   peerId: string

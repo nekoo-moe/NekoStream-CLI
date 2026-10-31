@@ -34,6 +34,14 @@ export interface RoomSettings {
   turnServer?: { urls: string; username?: string; credential?: string };
 }
 
+export interface HomeFeedData {
+  billboard?: any;
+  trending?: any[];
+  latest?: any[];
+  upcoming?: any[];
+  continueWatching?: any[];
+}
+
 export interface PartyRoom {
   id: string; // format: NEKO-XXXXXX
   hostPeerId: string;
@@ -42,6 +50,7 @@ export interface PartyRoom {
   settings: RoomSettings;
   createdAt: number;
   tunnelUrl?: string | null;
+  homeFeed?: HomeFeedData;
 }
 
 // ── Signaling message types ──────────────────────────────────────────────────
@@ -107,7 +116,10 @@ export type SignalingMessage =
   // Room settings
   | { type: 'room_settings_update'; allowPeerControl?: boolean; locked?: boolean; turnServer?: RoomSettings['turnServer'] }
   | { type: 'room_settings_broadcast'; settings: RoomSettings }
-  | { type: 'room_host_transfer'; newHostPeerId: string };
+  | { type: 'room_host_transfer'; newHostPeerId: string }
+  // Host Home Feed Mirror
+  | { type: 'party_home_sync'; feed: HomeFeedData }
+  | { type: 'party_home_broadcast'; feed: HomeFeedData };
 
 /** Public (safe-to-broadcast) room info sent to joining clients */
 export interface RoomPublicInfo {
@@ -117,6 +129,7 @@ export interface RoomPublicInfo {
   playback: PlaybackState;
   settings: RoomSettings;
   tunnelUrl?: string | null;
+  homeFeed?: HomeFeedData;
 }
 
 export type CloudflaredStatus = 'ready' | 'not_installed' | 'checking';

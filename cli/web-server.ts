@@ -21,6 +21,8 @@ import {
   loadAuthSession,
   saveAuthSession,
   clearAuthSession,
+  saveHomeCache,
+  loadHomeCache,
   type AuthSession,
   type StoredCookie,
 } from '../storage'
@@ -251,11 +253,18 @@ export async function handleApiRoute(
 
     if (pathname === '/api/home') {
       const cacheKey = providerId
-      const cached = homeMemoryCache.get(cacheKey)
-      if (cached && Date.now() - cached.timestamp < HOME_CACHE_TTL) {
+      const memEntry = homeMemoryCache.get(cacheKey)
+      let cachedData = memEntry && Date.now() - memEntry.timestamp < HOME_CACHE_TTL ? memEntry.data : null
+      if (!cachedData) {
+        cachedData = loadHomeCache(providerId, HOME_CACHE_TTL)
+        if (cachedData) {
+          homeMemoryCache.set(cacheKey, { data: cachedData, timestamp: Date.now() })
+        }
+      }
+      if (cachedData) {
         const history = loadHistory()
         sendJson(res, 200, {
-          ...cached.data,
+          ...cachedData,
           continueWatching: history.slice(0, 10),
         })
         return true
@@ -303,6 +312,7 @@ export async function handleApiRoute(
         upcoming,
       }
       homeMemoryCache.set(cacheKey, { data: homeData, timestamp: Date.now() })
+      saveHomeCache(cacheKey, homeData)
       sendJson(res, 200, {
         ...homeData,
         continueWatching: history.slice(0, 10),
@@ -1299,6 +1309,21 @@ export function startWebServer(desiredPort = 3000, host = '0.0.0.0'): Promise<We
                   episode: msg.episode,
                   serverName: msg.serverName,
                   payload: msg.payload,
+                },
+                peerId
+              )
+            }
+            break
+          }
+          case 'party_home_sync': {
+            const room = roomManager.getRoom(roomId)
+            if (room && (peerId === room.hostPeerId || room.settings.allowPeerControl)) {
+              room.homeFeed = msg.feed
+              roomManager.broadcastToRoom(
+                room,
+                {
+                  type: 'party_home_broadcast',
+                  feed: msg.feed,
                 },
                 peerId
               )

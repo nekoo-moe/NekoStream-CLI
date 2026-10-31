@@ -155,6 +155,22 @@ async function handlePartyJoined() {
     voiceConnected.value = false
   }
 
+  // If room has homeFeed, mirror it immediately (0ms instant sync)
+  const publicRoom = partyClient.room as any
+  if (publicRoom?.homeFeed) {
+    const feed = publicRoom.homeFeed
+    if (Array.isArray(feed.trending) && feed.trending.length > 0) {
+      trendingAnimes.value = feed.trending
+    }
+    if (Array.isArray(feed.latest)) {
+      latestAnimes.value = feed.latest
+    }
+    if (Array.isArray(feed.upcoming)) {
+      upcomingAnimes.value = feed.upcoming
+    }
+    isLoadingHome.value = false
+  }
+
   // If room already has active playback with mediaContext, sync immediately (0-fetch mirror)
   const playback = (partyClient.room?.playback as any)
   if (playback?.mediaContext?.stream) {
@@ -234,6 +250,17 @@ async function loadHomeData() {
     latestAnimes.value = home.latest || []
     upcomingAnimes.value = home.upcoming || []
     continueWatching.value = home.continueWatching || []
+    if (
+      partyState.isConnected &&
+      (partyState.selfMember?.isHost || !partyState.room || partyState.selfMember == null)
+    ) {
+      partyClient.sendHomeSync({
+        billboard: home.billboard || trendingAnimes.value[0] || null,
+        trending: trendingAnimes.value,
+        latest: latestAnimes.value,
+        upcoming: upcomingAnimes.value,
+      })
+    }
   } catch (e) {
     console.error('Lỗi tải dữ liệu trang chủ:', e)
   } finally {
@@ -599,6 +626,37 @@ function setupPartyListeners() {
     voiceConnected.value = false
   })
 
+  partyClient.on('connected', () => {
+    // If host has already loaded home data, sync it immediately to room guests
+    if (
+      (partyState.selfMember?.isHost || !partyState.room) &&
+      trendingAnimes.value.length > 0
+    ) {
+      partyClient.sendHomeSync({
+        billboard: trendingAnimes.value[0] || null,
+        trending: trendingAnimes.value,
+        latest: latestAnimes.value,
+        upcoming: upcomingAnimes.value,
+      })
+    }
+  })
+
+  // Mirror host home feed in real-time
+  partyClient.on('homeFeed', (feed: any) => {
+    if (feed) {
+      if (Array.isArray(feed.trending) && feed.trending.length > 0) {
+        trendingAnimes.value = feed.trending
+      }
+      if (Array.isArray(feed.latest)) {
+        latestAnimes.value = feed.latest
+      }
+      if (Array.isArray(feed.upcoming)) {
+        upcomingAnimes.value = feed.upcoming
+      }
+      isLoadingHome.value = false
+    }
+  })
+
   // Automatic redirect all room members when Host selects a movie
   partyClient.on('navigate', async (nav: PartyNavigateData) => {
     try {
@@ -655,19 +713,7 @@ function setupPartyListeners() {
 
 onMounted(() => {
   setupPartyListeners()
-  const urlParams = new URLSearchParams(window.location.search)
-  const isGuestPartyJoin = Boolean(urlParams.get('party'))
-  if (!isGuestPartyJoin) {
-    loadInitialData()
-  } else {
-    // Light initial data fetch (only providers list and auth, skip heavy home cards scraping)
-    fetchProviders()
-      .then((provs) => {
-        providers.value = provs
-      })
-      .catch(() => {})
-    refreshAuthStatus()
-  }
+  loadInitialData()
   checkPartyUrlParam()
 })
 </script>
