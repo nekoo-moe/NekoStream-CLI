@@ -712,7 +712,11 @@ function setupPartyListeners() {
 }
 
 onMounted(() => {
-  setupPartyListeners()
+  try {
+    setupPartyListeners()
+  } catch (err) {
+    console.error('Lỗi khởi tạo Watch Party listeners:', err)
+  }
   loadInitialData()
   checkPartyUrlParam()
 })

@@ -16,6 +16,7 @@ import type {
   SignalingMessage,
   RoomSettings,
   PartyNavigateData,
+  HomeFeedData,
 } from '@/types/party'
 
 export interface PartyState {
@@ -80,6 +81,7 @@ export type PartyEventMap = {
   speakingUpdate: (peerId: string, speaking: boolean) => void
   voiceRelay: (fromPeerId: string, kind: 'offer' | 'answer' | 'ice', payload: unknown) => void
   navigate: (data: PartyNavigateData) => void
+  homeFeed: (feed: HomeFeedData) => void
   connected: () => void
   disconnected: () => void
   error: (reason: string) => void
@@ -111,6 +113,7 @@ export class PartyClient {
     speakingUpdate: [],
     voiceRelay: [],
     navigate: [],
+    homeFeed: [],
     connected: [],
     disconnected: [],
     error: [],
@@ -126,14 +129,19 @@ export class PartyClient {
   get isConnected() { return this.ws?.readyState === WebSocket.OPEN }
 
   on<K extends keyof PartyEventMap>(event: K, listener: PartyEventMap[K]): this {
+    if (!this.listeners[event]) {
+      this.listeners[event] = [] as any
+    }
     ;(this.listeners[event] as PartyEventMap[K][]).push(listener)
     return this
   }
 
   off<K extends keyof PartyEventMap>(event: K, listener: PartyEventMap[K]): this {
-    const arr = this.listeners[event] as PartyEventMap[K][]
-    const idx = arr.indexOf(listener)
-    if (idx !== -1) arr.splice(idx, 1)
+    const arr = this.listeners[event] as PartyEventMap[K][] | undefined
+    if (arr) {
+      const idx = arr.indexOf(listener)
+      if (idx !== -1) arr.splice(idx, 1)
+    }
     return this
   }
 
@@ -141,8 +149,15 @@ export class PartyClient {
     event: K,
     ...args: Parameters<PartyEventMap[K]>
   ): void {
-    for (const fn of this.listeners[event] as ((...a: Parameters<PartyEventMap[K]>) => void)[]) {
-      fn(...args)
+    const list = this.listeners[event] as ((...a: Parameters<PartyEventMap[K]>) => void)[] | undefined
+    if (list) {
+      for (const fn of list) {
+        try {
+          fn(...args)
+        } catch (err) {
+          console.error(`Error in event listener for ${event}:`, err)
+        }
+      }
     }
   }
 
