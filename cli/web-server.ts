@@ -554,7 +554,6 @@ export async function handleApiRoute(
           let js = await bundleRes.text()
           // Force ServiceWorker detection to false so Abyss always falls back to native direct MP4 streams
           js = js.replace(/['"]serviceWor['"]\s*\+\s*[^i]+in\s+navigator/g, 'false')
-          js = js.replace(/console\['clear'\]\(\)/g, '/* clear bypassed */')
           cachedPlayerCoreJs = js
         }
 
@@ -691,10 +690,14 @@ export async function handleApiRoute(
 
   // Neutralize ServiceWorker registration so player falls back to direct native MP4 streams
   try {
-    delete (window as any).Navigator?.prototype?.serviceWorker;
+    if (window.Navigator && window.Navigator.prototype) {
+      delete window.Navigator.prototype.serviceWorker;
+    }
   } catch(e) {}
   try {
-    delete (window as any).navigator?.serviceWorker;
+    if (window.navigator) {
+      delete window.navigator.serviceWorker;
+    }
   } catch(e) {}
 
   // Pre-create dummy .notify element so malicious player destruction / anti-adblock modals are suppressed
@@ -788,7 +791,12 @@ export async function handleApiRoute(
         html = html.replace(/track\.window\s*>=\s*\d+/gi, 'false')
 
         // Route Abyss player bundle through patched proxy that forces native direct MP4 streams
-        html = html.replace(/https?:\/\/iamcdn\.net\/player-v2\/core\.bundle\.js/g, '/api/player-core.js')
+        // Use absolute origin URL so the browser does not resolve it against the target host's <base> tag
+        const reqHost = req.headers.host || 'localhost:3000'
+        const reqProto = req.headers['x-forwarded-proto'] || 'http'
+        const playerCoreUrl = `${reqProto}://${reqHost}/api/player-core.js`
+        html = html.replace(/https?:\/\/iamcdn\.net\/player-v2\/core\.bundle\.js/g, playerCoreUrl)
+        html = html.replace(/https?:\/\/iamcdn\.net\/player-v2\/lite\.bundle\.js/g, playerCoreUrl)
 
         // Neutralize Abyss / Hydrax anti-embed check that redirects to abyss.to landing page
         html = html.replace(
