@@ -110,17 +110,20 @@ export function joinRoom(
   const room = rooms.get(roomId);
   if (!room) return { ok: false, reason: 'Phòng không tồn tại hoặc đã kết thúc.' };
   if (room.settings.locked) return { ok: false, reason: 'Phòng đã bị khóa.' };
-  if (room.members.size >= MAX_MEMBERS)
+  if (!room.members.has(peerId) && room.members.size >= MAX_MEMBERS)
     return { ok: false, reason: `Phòng đã đầy (tối đa ${MAX_MEMBERS} người).` };
+
+  const isHost = peerId === room.hostPeerId || room.members.get(peerId)?.isHost === true;
+  const existing = room.members.get(peerId);
 
   const member: PartyMember = {
     peerId,
-    nickname,
-    isHost: false,
-    micMuted: false,
-    deafened: false,
-    speaking: false,
-    connectedAt: Date.now(),
+    nickname: nickname || existing?.nickname || (isHost ? 'Host' : 'Member'),
+    isHost,
+    micMuted: existing?.micMuted ?? false,
+    deafened: existing?.deafened ?? false,
+    speaking: existing?.speaking ?? false,
+    connectedAt: existing?.connectedAt ?? Date.now(),
   };
   room.members.set(peerId, member);
 

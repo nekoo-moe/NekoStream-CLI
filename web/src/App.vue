@@ -452,7 +452,7 @@ async function playServer(server: VideoServer) {
           {
             id: selectedAnime.value.id,
             title: selectedAnime.value.title,
-            source: selectedAnime.value.source,
+            source: selectedAnime.value.source || currentProvider.value,
           },
           {
             id: selectedEpisode.value.id,
@@ -582,6 +582,9 @@ function setupPartyListeners() {
   partyClient.on('navigate', async (nav: PartyNavigateData) => {
     try {
       showCreatePartyModal.value = false
+      if (nav.anime.source && nav.anime.source !== currentProvider.value) {
+        currentProvider.value = nav.anime.source
+      }
       await openAnimeDetail(nav.anime)
       if (nav.episode) {
         const ep =

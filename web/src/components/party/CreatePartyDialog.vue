@@ -664,7 +664,6 @@ const inviteRoomId = computed(() => {
 })
 
 const isHostMode = computed(() => {
-  if (inviteRoomId.value) return false
   return activeEntryTab.value === 'create'
 })
 
