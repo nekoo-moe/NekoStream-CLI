@@ -1,7 +1,11 @@
 <template>
   <aside
-    class="fixed top-0 left-0 md:left-20 z-50 h-full w-full sm:w-80 md:w-96 bg-md-surface-container-high border-r border-md-outline-variant flex flex-col shadow-2xl transition-transform duration-300 ease-in-out"
-    :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
+    class="fixed top-0 left-0 z-50 h-full w-full sm:w-80 md:w-96 bg-md-surface-container-high border-r border-md-outline-variant flex flex-col shadow-2xl transition-[transform,visibility,opacity] duration-300 ease-in-out select-none"
+    :class="[
+      isOpen
+        ? ['opacity-100 visible pointer-events-auto', dockOffset ? 'translate-x-0 md:translate-x-20' : 'translate-x-0']
+        : '-translate-x-full opacity-0 invisible pointer-events-none'
+    ]"
     aria-label="Thanh bên xem chung"
   >
     <!-- Top Bar -->
@@ -238,13 +242,19 @@ import { ref, computed, watch, nextTick } from 'vue'
 import type { PartyMember, ChatMessage, RoomSettings } from '@/types/party'
 import { partyClient } from '@/lib/party-client'
 
-const props = defineProps<{
-  isOpen: boolean
-  members: PartyMember[]
-  chatMessages: ChatMessage[]
-  settings: RoomSettings
-  currentVideoTime: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    isOpen: boolean
+    members: PartyMember[]
+    chatMessages: ChatMessage[]
+    settings: RoomSettings
+    currentVideoTime: number
+    dockOffset?: boolean
+  }>(),
+  {
+    dockOffset: false,
+  }
+)
 
 const emit = defineEmits<{
   (e: 'close'): void

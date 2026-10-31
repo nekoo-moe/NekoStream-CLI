@@ -1284,6 +1284,7 @@ onMounted(() => {
       <!-- Global Party Side Sheet (Chat & Members) -->
       <PartySideSheet
         :is-open="showPartySideSheet"
+        :dock-offset="true"
         :members="partyMembers"
         :chat-messages="partyChatMessages"
         :settings="partySettings"
