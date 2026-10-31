@@ -506,6 +506,9 @@ export async function handleApiRoute(
         return true
       }
 
+      const slugMatch = targetUrl.match(/\/([a-zA-Z0-9_-]{7,17})(?:[?#]|$)/)
+      const slug = urlObj.searchParams.get('v') || (slugMatch ? slugMatch[1] : '')
+
       const isAbyssOrHydrax =
         targetUrl.includes('abyss') ||
         targetUrl.includes('hydrax') ||
@@ -542,6 +545,18 @@ export async function handleApiRoute(
         const shieldScript = `
 <script>
 (function() {
+  // Ensure video player scripts (Abyss / Hydrax) can access the video slug via URL query parameters
+  try {
+    const slugVal = ${JSON.stringify(slug)};
+    if (slugVal) {
+      const u = new URL(window.location.href);
+      if (!u.searchParams.get('v')) {
+        u.searchParams.set('v', slugVal);
+        window.history.replaceState(null, '', u.toString());
+      }
+    }
+  } catch(e) {}
+
   // Neutralize window.open popups
   window.open = function() {
     return {
@@ -691,6 +706,38 @@ export async function handleApiRoute(
         debugError('Proxy embed failed:', err)
         sendError(res, 502, 'Could not proxy stream embed')
         return true
+      }
+    }
+
+    // --- Fallback proxy for Abyss/Hydrax video chunk info ---
+    if (pathname.startsWith('/info/') && req.method === 'GET') {
+      const slug = pathname.slice('/info/'.length)
+      if (slug && /^[a-zA-Z0-9_-]{7,17}$/.test(slug)) {
+        try {
+          const avs = getProviderBaseUrl('animevietsub') || 'https://animevietsub.news/'
+          const referer = avs.endsWith('/') ? avs : `${avs}/`
+          const infoUrl = `https://abyssplayer.com/info/${slug}`
+          const infoRes = await fetch(infoUrl, {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              Referer: referer,
+              Origin: new URL(referer).origin,
+              ...(req.headers['x-client-screen'] ? { 'x-client-screen': String(req.headers['x-client-screen']) } : {}),
+            },
+          })
+          const body = await infoRes.text()
+          res.writeHead(infoRes.status, {
+            'Content-Type': infoRes.headers.get('content-type') || 'application/json',
+            'Access-Control-Allow-Origin': '*',
+          })
+          res.end(body)
+          return true
+        } catch (err) {
+          debugError('Proxy /info failed:', err)
+          sendError(res, 502, 'Could not proxy /info')
+          return true
+        }
       }
     }
 

@@ -345,6 +345,11 @@ function getEmbedUrl(url: string, referer?: string): string {
   if (url.startsWith('/api/embed')) return url
   const params = new URLSearchParams()
   params.set('url', url)
+  // Extract slug from embed URL so Abyss / Hydrax players can retrieve it via window.location.search (?v=...)
+  const slugMatch = url.match(/\/([a-zA-Z0-9_-]{7,17})(?:[?#]|$)/)
+  if (slugMatch && slugMatch[1]) {
+    params.set('v', slugMatch[1])
+  }
   if (referer) {
     params.set('referer', referer)
   }
