@@ -1,6 +1,6 @@
 {
   "name": "nekostream",
-  "version": "2026.11.0",
+  "version": "2026.11.1",
   "description": "A polished CLI for discovering and streaming anime from Vietnamese providers",
   "author": "NekoStream Community",
   "keywords": [
@@ -68,6 +68,7 @@
     "cheerio": "^1.2.0",
     "cross-fetch": "^4.1.0",
     "discord-rpc": "^4.0.1",
+    "electron": "^45.0.0",
     "eruda": "^3.4.3",
     "hls.js": "^1.6.0",
     "ora": "^5.4.1",
@@ -81,7 +82,6 @@
     "@types/discord-rpc": "^4.0.11",
     "@types/node": "^26.1.0",
     "@types/prompts": "^2.4.9",
-    "electron": "^45.0.0",
     "electron-builder": "^26.15.3",
     "eslint": "^10.8.0",
     "prettier": "^3.9.6",
