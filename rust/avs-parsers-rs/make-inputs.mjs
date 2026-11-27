@@ -1,0 +1,24 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+const base = 'https://animevietsub.news'
+const kinds = ['cards','detail','episodes','schedule','servers','backup','hls','account','pagination','profile']
+const samples = [
+  '', '<p>No results &amp; empty</p>',
+  '<h1 class="Title">Đấu La Đại Lục &amp;amp; 😀</h1><div class="SubTitle">Douluo Dalu</div><div class="TPost"><div class="Image"><figure><img data-src="//img.test/1.jpg"></figure></div><div class="Description">Một người đi tìm gia tộc của mình trong thế giới hoàn toàn khác.</div><ul class="InfoList"><li>Thể loại: <a href="/the-loai/a" title="Phim Hành động">Hành động</a>, Phiêu lưu</li><li>Trạng thái: Đang chiếu / Cập Nhật ngày mai</li><li>Đạo diễn: Director Studio: <a>Studio</a></li><li>Quốc gia: <a>Nhật Bản</a></li><li>Thời lượng: 12/24</li><li>Chất lượng: <span class="Qlty">FHD</span></li><li>Ngôn ngữ: Vietsub</li><li>Lượt Xem 1,234</li><li>Số người theo dõi: 56</li><li>Season: <a title="List anime Spring 2026 Vietsub | Full">Spring</a></li></ul></div><script type="application/ld+json">{"description":"Câu chuyện về một người sống trong thế giới khác.","aggregateRating":{"ratingValue":"8.7"}}</script>',
+  '<ul><li class="TPostMv"><a href="/phim/dao-hai-tac-a123/"><img data-src="//img.test/a.jpg" alt="Đảo Hải Tặc"></a><h2>Đảo Hải Tặc</h2><small>Tên tiếng Việt</small><span class="mli-eps">TẬP_12</span><div class="Vote">IMDb: 9,2</div><a href="/the-loai/a">Hành Động</a><i style="background-image:url(\'//img.test/bg.jpg\')"></i><span>2026</span></li><li class="TPostMv"><a href="/phim/dao-hai-tac-a123/"><h2>duplicate</h2></a></li><li class="TPostMv"><a href="/phim/x/tap-01.html"><h2>episode</h2></a></li></ul>',
+  '<div class="list-episode"><li class="episode"><a data-id="10" data-hash="abc" href="/phim/test/tap-001-10.html" title="Tập 1">1</a><a data-id="11" href="/phim/test/tap-001-11.html">1</a><a href="/foo" title="Special">Full</a><a href="/foo">0</a></li></div>',
+  '<section class="Homeschedule"><div class="Top"><h1><b>Thứ Ba,</b></h1></div><ul class="MovieList"><li><article><a href="/phim/a-a1/"><h2>Anime A</h2></a><div class="Image"><span class="b">20:00</span><span class="mli-timeschedule" data-timer_second="-12">Sắp chiếu</span></div></article></li></ul></section>',
+  '<script>window.PLAYER_DATA = {"link":"https://storage.example/embed/xyz","playTech":"iframe"};</script><div class="list-episode"><a class="episode-link active" data-source="hdx" data-hash="hash" data-play="api">1</a></div><div id="links-backup"><a href="//abyss.to/a">HDX</a><a href="https://other.test/player">FB</a></div>',
+  '<div class="backup-server"><h3 class="server-title">DU</h3><a class="episode-link" data-hash="a&amp;b" data-play="api"></a></div><a data-href="hash&foo" data-id="99" data-play="api">HDX</a><iframe src="//playhydrax.example/123"></iframe>',
+  '<iframe src="//playhydrax.example/1"></iframe><iframe src="https://drive.google.com/foo"></iframe>',
+  '<script>file: "https://cdn.example/vid.m3u8?key=x";</script>',
+  '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1280x720\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080\nhttps://cdn.test/high.m3u8\n',
+  '<h1 class="cat-heading">Đã lưu 12 anime</h1><span class="current">2</span><a href="trang-9.html"></a><article class="TPost"><a href="/phim/anime-a1/" title="Title"><h2>Title</h2></a><img src="//img.test/a.png"><span class="Year">2026</span><span class="MovieFav">2 tuần trước</span><span class="MovieUpdate-recent">Mới update 1 giờ trước</span><span class="AAIco-history">đã xem 7 phút trước</span><a class="hc-resume" href="/phim/a/tap-01.html">Xem tiếp Tập 01</a><button class="movie-close-button" data-id="42"></button></article>',
+  '<h1 class="upe-name">Heiznerd Nguyễn</h1><span class="upe-handle">user.test</span><img id="upe-avatar-img" src="/data/avatar/user-42.jpg"><span class="upe-joined">Tham gia 10/2024</span>',
+]
+for(const file of ['home-latest','detail','episodes']) samples.push(readFileSync(resolve('checks/fixtures/animevietsub',file+'.html'),'utf8'))
+const inputs=[]
+for(const [index,html] of samples.entries()) for(const kind of kinds) inputs.push({fn:'parseAvs',args:[kind,html,index%2?'tap-01-123':'https://animevietsub.news/phim/test/tap-01-123.html',base,1700000000000]})
+for(const embedUrl of ['https://abyss.to/embed','//playhydrax.test/x','https://storage.example/embed','https://storage.googleapis.com/file.mp4','https://cdn.test/v.m3u8','https://cdn.test/playlist/token','https://other.test/player','https://cdn.test/UPPER.M3U8']) for(const fromApi of [false,true]) for(const name of ['HDX','DU','Generic']) inputs.push({fn:'parseAvs',args:['stream',JSON.stringify({embedUrl,name,type:'iframe',fromApi}), 'UA Test',base,0]})
+writeFileSync('rust/avs-parsers-rs/reference-inputs.jsonl' ,inputs.map(x=>JSON.stringify(x)).join('\n')+'\n')
+console.log(`${inputs.length} structured parser inputs`)

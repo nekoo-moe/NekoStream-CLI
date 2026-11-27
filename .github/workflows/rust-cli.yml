@@ -1,0 +1,37 @@
+name: Rust CLI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run check:rust
+      - run: cargo build --release --locked --manifest-path rust/app/Cargo.toml
+      - run: npm run package:rust
+      - if: runner.os == 'Linux'
+        run: node scripts/test-native-package.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nekostream-${{ matrix.os }}
+          path: |
+            release/*.tar.gz
+            release/*.zip
+            release/*.sha256

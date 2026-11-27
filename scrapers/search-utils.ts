@@ -1,3 +1,12 @@
+// >>> rust-anything: rank-search-results-rs is on. Keep this CommonJS-compatible adapter.
+import { loadNativeRanking } from './search-native'
+const __rustAnything_rank_search_results_rs = loadNativeRanking()
+if (__rustAnything_rank_search_results_rs) {
+  const originalRankSearchResults = rankSearchResults
+  // @ts-expect-error Intentional rebinding of a function declaration, as in rust-anything enable.
+  rankSearchResults = __rustAnything_rank_search_results_rs(originalRankSearchResults)
+}
+// <<< rust-anything: rank-search-results-rs
 export type SearchableResult = {
   id: string
   title: string

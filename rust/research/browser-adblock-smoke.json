@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "native_browser_policy_acceptance",
+  "date": "2026-11-27",
+  "results": [
+    {
+      "test": "native-headed-login",
+      "elapsed_ms": 1062,
+      "launch_ms": 1097,
+      "unneeded_image_delay_ms": 4000,
+      "provider": "anime47",
+      "synthetic_auth_captured": true,
+      "requests": [
+        "/auth/login",
+        "/captcha.png",
+        "/dashboard",
+        "/slow-image"
+      ]
+    },
+    {
+      "test": "live-native-login-preview",
+      "elapsed_ms": 2842,
+      "state": {
+        "url": "https://anime47.best/auth/login",
+        "title": "Anime47 - Xem Anime Vietsub Online Chất Lượng Cao Miễn Phí",
+        "ready": "complete",
+        "inputs": 2,
+        "forms": 1,
+        "passwordFields": 1,
+        "catfish": 0,
+        "bodyCharacters": 1313
+      },
+      "screenshot": "/tmp/nekostream-native-browser-a47-login-final.png",
+      "credentials_used": false
+    }
+  ],
+  "evidenceScreenshot": "rust/research/browser-ui/avs-login-adblock.png",
+  "credentialUse": "none; synthetic login tokens only",
+  "limits": [
+    "Fixture timing measures a deliberately slow advertising dependency, not an internet-wide speedup.",
+    "No real account credentials or OAuth sign-in were used."
+  ],
+  "finalAcceptance": {
+    "passed": 4,
+    "failed": 0,
+    "log": "/tmp/nekostream-browser-final-acceptance.log",
+    "timingScope": "Individual local fixture and live login preview runs; no general speedup claim."
+  }
+}

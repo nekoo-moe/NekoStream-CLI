@@ -1,0 +1,30 @@
+/* global localStorage, sessionStorage, location, document */
+(() => {
+  const local = Object.fromEntries(Object.entries(localStorage));
+  const session = Object.fromEntries(Object.entries(sessionStorage));
+  const storage = {...local, ...session};
+  let accessToken = '';
+  let user = null;
+  const tokenKeys = ['access_token', 'token', 'auth_token', 'authToken', 'jwt', 'bearer'];
+  for (const [key, raw] of Object.entries(storage)) {
+    let value = raw;
+    try { value = JSON.parse(raw); } catch {}
+    if (typeof value === 'string' && tokenKeys.includes(key) && /^ey[A-Za-z0-9_-]+\./.test(value)) {
+      accessToken = value;
+    }
+    if (value && typeof value === 'object') {
+      const candidate = value.access_token || value.accessToken || value.token;
+      if (typeof candidate === 'string' && /^ey[A-Za-z0-9_-]+\./.test(candidate)) accessToken = candidate;
+      const candidateUser = value.user || value;
+      if (candidateUser.id || candidateUser.user_id) user = candidateUser;
+    }
+  }
+  const userId = user?.id || user?.user_id || null;
+  const userDisplayName = user?.username || user?.name || user?.display_name || null;
+  return {
+    url: location.href, ready: document.readyState, storage: local, sessionStorage: session,
+    accessToken: accessToken || null, userId, userDisplayName,
+    authenticated: !!accessToken || !!(userId && userDisplayName) ||
+      !!document.querySelector('a[href*=logout],a[href*=dang-xuat],.upe-handle,.UserInfo,.user-name,.LoggedUser')
+  };
+})();

@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-27T16:37:01.582348+00:00",
+  "scope": "Actual provider watch API discovery with logged-in CLI session; credential values and signed media URLs omitted",
+  "api": "https://animevui.com/api/anime/watch/episode/{episodeId}",
+  "officialSource": "Anime47 WatchPage bundle /assets/WatchPage-*.js uses /anime/watch/episode/{id} and player_type",
+  "samples": [
+    {
+      "anime": "One Piece",
+      "episodeId": 83053,
+      "servers": [
+        {
+          "name": "FE",
+          "type": "hls",
+          "quality": "1080p",
+          "subtitles": 5
+        }
+      ]
+    },
+    {
+      "anime": "Tongari Boushi no Atelier",
+      "episodeId": 120755,
+      "servers": [
+        {
+          "name": "NF",
+          "type": "hls",
+          "quality": "1080p",
+          "subtitles": 10
+        },
+        {
+          "name": "Omamori",
+          "type": "hls",
+          "quality": "1080p",
+          "subtitles": 0
+        }
+      ]
+    },
+    {
+      "anime": "Steel Ball Run: JoJo no Kimyou na Bouken",
+      "episodeId": 120146,
+      "servers": [
+        {
+          "name": "FE",
+          "type": "hls",
+          "quality": "1080p",
+          "subtitles": 27
+        }
+      ]
+    }
+  ],
+  "hlsProbe": {
+    "server": "FE",
+    "masterHttpStatus": 200,
+    "masterHost": "pl.vlogphim.net",
+    "masterPrefix": "#EXTM3U",
+    "variantHttpStatus": 200,
+    "variantHost": "pl.vlogphim.net",
+    "segmentHostFamily": "cdn1..7.nonprofitimgs.asia",
+    "segmentHttpStatus": 206,
+    "segmentContentType": "image/png",
+    "note": "FE segments contain a PNG prefix before aligned MPEG-TS packets. The player proxy removes only a validated PNG + TS wrapper on the exact known FE CDN hosts; ordinary media and Range requests stay intact."
+  },
+  "subtitleProbe": {
+    "defaultLabel": "Tiếng Việt",
+    "httpStatus": 200,
+    "contentType": "text/vtt; charset=utf-8",
+    "format": "WEBVTT"
+  },
+  "oldFailure": "Rust returned only the entire Anime47 watch page; it never fetched streams from the episode API. The SPA was hidden by isolation/anti-adblock UI and no usable stream was passed to the direct player.",
+  "fix": "Resolve authenticated episode streams; proxy direct HLS with explicit Chromium referrer policy; normalize verified FE PNG-wrapped MPEG-TS; preserve actual iframe streams and HDX/DU. Account tokens/storage are not copied to CDN media.",
+  "playbackAccepted": true,
+  "playbackEvidence": [
+    "anime47-live-one-piece.json",
+    "anime47-live-tongari.json",
+    "anime47-live-steel-ball-run.json"
+  ],
+  "acceptanceScope": "Three real Rust-watch samples with saved account: 1080p video/audio, Vietnamese subtitle cues, pause/seek/resume, close and isolated history. Not a full-catalog availability guarantee or long playback soak."
+}

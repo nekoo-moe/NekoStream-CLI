@@ -1,3 +1,4 @@
+/* global sessionStorage */
 /**
  * Preload script for the player <webview>.
  *
@@ -31,24 +32,41 @@ function nekoIsProviderHost(host, label) {
   return NEKO_PROVIDER_LABELS.indexOf(found) !== -1;
 }
 
-// Inject localStorage state immediately before any page scripts run
-;(function injectLocalStorage() {
+// Explicit loopback provider overrides are used for offline operation/testing.
+// Never replay a session into an unrelated player/CDN frame.
+function nekoMayRestoreAnime47Storage() {
+  if (nekoIsProviderHost(nekoHost, 'anime47')) return true;
   try {
-    if (typeof __streamInfo !== 'undefined' && __streamInfo && __streamInfo.localStorageState && typeof __streamInfo.localStorageState === 'object') {
-      if (nekoIsProviderHost(nekoHost, 'anime47')) {
-        console.log('[Preload] Synchronously injecting Anime47 localStorage keys...');
-        for (const [k, v] of Object.entries(__streamInfo.localStorageState)) {
-          try {
-            localStorage.setItem(k, v);
-          } catch (e) {
-            console.error('[Preload] localStorage set failed:', e);
-          }
-        }
-        console.log('[Preload] Injection done. LocalStorage keys:', Object.keys(__streamInfo.localStorageState));
+    if (typeof __streamInfo === 'undefined' || __streamInfo.provider !== 'anime47') return false;
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(nekoHost)) return false;
+    const origin = window.location.origin;
+    return origin === new URL(__streamInfo.url).origin &&
+      origin === new URL(__streamInfo.headers.Origin).origin &&
+      origin === new URL(__streamInfo.headers.Referer).origin;
+  } catch { return false; }
+}
+
+// Restore both namespaces before the provider SPA executes. Current Anime47
+// keeps its access token in sessionStorage and refresh identity in localStorage.
+;(function injectProviderStorage() {
+  try {
+    if (typeof __streamInfo === 'undefined' || !__streamInfo || !nekoMayRestoreAnime47Storage()) return;
+    const local = __streamInfo.localStorageState || {};
+    const session = __streamInfo.sessionStorageState || {};
+    for (const [k, v] of Object.entries(local)) {
+      if (typeof v === 'string') { try { localStorage.setItem(k, v); } catch {} }
+    }
+    for (const [k, v] of Object.entries(session)) {
+      if (typeof v === 'string') { try { sessionStorage.setItem(k, v); } catch {} }
+    }
+    // Sessions recorded by older versions merged these values into localStorage.
+    for (const key of ['access_token', 'user', 'token_expires_at']) {
+      if (typeof session[key] !== 'string' && typeof local[key] === 'string') {
+        try { sessionStorage.setItem(key, local[key]); } catch {}
       }
     }
   } catch (err) {
-    console.error('[Preload] injectLocalStorage error:', err);
+    console.error('[Preload] Provider session restoration failed:', err.name);
   }
 })();
 

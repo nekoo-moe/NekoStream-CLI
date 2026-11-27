@@ -1,0 +1,17 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "nekostream",
+  "commands": [],
+  "units": [
+    {
+      "name": "cli-contract",
+      "crate": "cli-contract-rs",
+      "path": "../cli-contract-rs",
+      "commands": [
+        "nekostream"
+      ],
+      "switch": "RUST_ANYTHING_UNIT_CLI_CONTRACT"
+    }
+  ],
+  "lifted": true
+}

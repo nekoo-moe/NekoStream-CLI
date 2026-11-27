@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-27T17:29:18.682Z",
+  "provider": "anime47",
+  "synthetic": false,
+  "liveProvider": true,
+  "rustWatch": true,
+  "isolatedData": true,
+  "originalSessionModified": false,
+  "caveat": "One playback sample using an existing account login; not a long playback soak. Tokens, cookies and signed media URLs are excluded.",
+  "title": "Tongari Boushi no Atelier",
+  "episode": 2,
+  "lastVideo": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 30,
+    "audioBytes": 32176,
+    "time": 1.133486,
+    "duration": 1420.0035889999963,
+    "readyState": 4,
+    "error": null,
+    "paused": false,
+    "nested": false
+  },
+  "networkResponses": {
+    "proxy:200:Other": 1,
+    "proxy:200:XHR": 6
+  },
+  "playing": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 30,
+    "audioBytes": 32176,
+    "time": 1.133486,
+    "duration": 1420.0035889999963,
+    "readyState": 4,
+    "error": null,
+    "paused": false,
+    "nested": false
+  },
+  "continuousPlayback": {
+    "timeAdvanced": 0.594068,
+    "framesAdvanced": 17,
+    "audioBytesAdvanced": 29186
+  },
+  "elapsedMs": 1143,
+  "subtitles": {
+    "available": 10,
+    "selected": "Tiếng Việt",
+    "cues": 308,
+    "enabled": true
+  },
+  "pause": {
+    "paused": true,
+    "delta": 0
+  },
+  "seek": {
+    "target": 37.131422,
+    "time": 37.131422
+  },
+  "resume": {
+    "paused": false,
+    "delta": 0.6088389999999961
+  },
+  "networkFailures": [
+    {
+      "type": "XHR",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "exitCode": 0,
+  "historySaved": true,
+  "passed": true
+}

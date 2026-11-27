@@ -1,0 +1,101 @@
+{
+  "kind": "Material3 player shell visual acceptance",
+  "synthetic": true,
+  "realProviderPlayback": false,
+  "passed": true,
+  "sizes": [
+    {
+      "viewport": {
+        "width": 560,
+        "height": 360
+      },
+      "appBar": 48,
+      "buttons": [
+        {
+          "name": "Thu nhỏ",
+          "width": 48,
+          "height": 48
+        },
+        {
+          "name": "Phóng to / khôi phục",
+          "width": 48,
+          "height": 48
+        },
+        {
+          "name": "Đóng",
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "viewport": {
+        "width": 660,
+        "height": 400
+      },
+      "appBar": 48,
+      "buttons": [
+        {
+          "name": "Thu nhỏ",
+          "width": 48,
+          "height": 48
+        },
+        {
+          "name": "Phóng to / khôi phục",
+          "width": 48,
+          "height": 48
+        },
+        {
+          "name": "Đóng",
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "appBar": 48,
+      "buttons": [
+        {
+          "name": "Thu nhỏ",
+          "width": 48,
+          "height": 48
+        },
+        {
+          "name": "Phóng to / khôi phục",
+          "width": 48,
+          "height": 48
+        },
+        {
+          "name": "Đóng",
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "contrastRatios": {
+    "body": 14.35,
+    "supporting": 10.88,
+    "appBar": 13.3,
+    "button": 7.99
+  },
+  "keyboardFocus": {
+    "outline": "rgb(159, 213, 198)",
+    "outlineWidth": "2px"
+  },
+  "reducedMotionAnimation": "none",
+  "screenshots": [
+    "loading-wide.png",
+    "loading-compact.png",
+    "error-wide.png",
+    "error-compact.png"
+  ],
+  "note": "Visual error state invoked through existing player:state event. Empty local iframe used only for shell QA."
+}

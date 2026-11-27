@@ -30,10 +30,6 @@ import { openProviderList, type ProviderListRequest } from '../flows/provider-li
 import { loginToProvider } from '../flows/auth-flow'
 import { showHistoryMenu } from './history-menu'
 import { showSettingsMenu } from './settings-menu'
-import { startWebServer, openBrowser, printWebServerBanner, type WebServerInstance } from '../web-server'
-import { launchDesktopApp } from '../../player'
-
-let activeWebServer: WebServerInstance | null = null
 
 const HOME_LIST_TITLES: Record<HomeListAction, string> = {
   favorites: 'Hộp phim',
@@ -101,8 +97,6 @@ function homeChoices(provider: ProviderId, status: ProviderAuthStatus): PromptCh
     { separator: `tài khoản · ${username}` },
     ...accountChoices(provider, status),
     { separator: 'hệ thống' },
-    { title: 'mở ứng dụng desktop', value: 'open_desktop', description: 'cửa sổ xem phim native app' },
-    { title: 'mở giao diện web', value: 'open_web', description: 'xem phim trên trình duyệt' },
     { title: 'tiếp tục xem', value: 'history', description: 'lịch sử xem phim local' },
     { title: 'cài đặt hệ thống', value: 'settings', description: 'tùy chỉnh hệ thống & domain' },
     { title: 'đổi provider', value: 'change_provider', description: 'chuyển nguồn phim khác' },
@@ -260,24 +254,6 @@ export async function showHomeMenu(): Promise<void> {
 
       case 'change_provider':
         currentProvider = await changeProvider(currentProvider)
-        break
-
-      case 'open_desktop':
-        console.log(
-          `\n${chalk.hex(palette.accent)(glyphs.star)} ${chalk.hex(palette.soft)('desktop — đang mở ứng dụng native...')}`
-        )
-        await launchDesktopApp().catch((err) => {
-          console.error(`\n${chalk.hex(palette.red)('không thể mở ứng dụng desktop:')}`, err.message)
-        })
-        break
-
-      case 'open_web':
-        if (!activeWebServer) {
-          activeWebServer = await startWebServer()
-        }
-        openBrowser(activeWebServer.url)
-        printWebServerBanner({ mode: 'web', port: activeWebServer.port, isMenu: true })
-        await prompts({ type: 'text', name: 'pressEnter', message: 'nhấn enter để tiếp tục' })
         break
     }
   }

@@ -1,0 +1,21 @@
+{
+  "purpose": "Frozen pure-source reference for AVS whole-page migration",
+  "sourceSha256": {
+    "scrapers/html-utils.ts": "9c1c4e914eacd9d1a6b258eaa22e3c5e869b1ad22505341d9352a51c9bb30fd4",
+    "scrapers/vietnamese-titles.ts": "201e1a65f7f1ad4df9ba8c202c957a2a589071f4c98f199998ed904f987e6577",
+    "scrapers/providers/animevietsub/parsers/cards.ts": "c8386a8d429cb92b26abcd20a8596a5c8aa10bece1c1d687a75286959b8c71d9",
+    "scrapers/providers/animevietsub/parsers/detail.ts": "67d0bb9e865ca2428e98cb42806ff3ccb67d93dd57399bed4e674b081832a726",
+    "scrapers/providers/animevietsub/parsers/episodes.ts": "eb7ca366e5b5ec94ad52979075e93d2ac5d3144b9fb307ad282e5717cd5dfcad",
+    "scrapers/providers/animevietsub/parsers/schedule.ts": "431c6fd40def51b5d40fb548b307eda508bd483a82b5a0f1d61f701231ae0843",
+    "scrapers/providers/animevietsub/streams/server-parser.ts": "320a66e817215e382d7ffb75dd7b4af1245a216bf79bd0594917bb38f52f8e6b",
+    "scrapers/interceptor.ts": "619f0ea19b8b39870f527569340c6429d0f1d3d3114a44c7d0a5152acfbfcbcd",
+    "scrapers/auth/animevietsub/parsers.ts": "24cf5760b9660dfe7edafe0a36b8b5e4756250f874ae80f3229f26c749538858",
+    "scrapers/providers/animevietsub/streams/extractors.ts": "9bbfcaa56fdb376749f1ab748a2d02826e6c9694373969b849e683292e4231d0"
+  },
+  "boundaryNormalizations": [
+    "Object key order sorted recursively before returning JSON text; array order and missing fields unchanged",
+    "Schedule fetchedAt explicitly supplied by caller, not captured wall time",
+    "Account URL base supplied by caller instead of mutable global domain resolver"
+  ],
+  "streamPolicy": "Pure supported branches extracted from coordinator. Unknown embeds return null meaning browser required. AJAX effects stay outside this unit."
+}

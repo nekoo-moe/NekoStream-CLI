@@ -1,0 +1,4 @@
+# Keep Rust build caches out, while allowing a locally built native runtime addon.
+target/
+.rust-anything/
+pkg/

@@ -1,0 +1,48 @@
+{
+  "boundary": "HTML string -> canonical JSON string; native bridge included",
+  "network": false,
+  "rows": [
+    {
+      "kind": "cards",
+      "bytes": 137986,
+      "iterations": 50,
+      "typescript": {
+        "p50Ms": 771.4672480000008,
+        "p95Ms": 1324.935381999996
+      },
+      "rust": {
+        "p50Ms": 58.50300500000594,
+        "p95Ms": 381.9055809999991
+      },
+      "p50Speedup": 13.186796951710814
+    },
+    {
+      "kind": "detail",
+      "bytes": 133307,
+      "iterations": 50,
+      "typescript": {
+        "p50Ms": 234.4832630000019,
+        "p95Ms": 1051.932772
+      },
+      "rust": {
+        "p50Ms": 35.92785100000037,
+        "p95Ms": 79.98369300000195
+      },
+      "p50Speedup": 6.52650399268243
+    },
+    {
+      "kind": "episodes",
+      "bytes": 163829,
+      "iterations": 50,
+      "typescript": {
+        "p50Ms": 61.718533999999636,
+        "p95Ms": 137.0101100000029
+      },
+      "rust": {
+        "p50Ms": 17.52046299999347,
+        "p95Ms": 42.716314000004786
+      },
+      "p50Speedup": 3.5226542814549275
+    }
+  ]
+}

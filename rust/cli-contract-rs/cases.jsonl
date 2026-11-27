@@ -1,0 +1,250 @@
+{"fn":"legacy_cli_contract","args":["straße"],"ok":""}
+{"fn":"legacy_cli_contract","args":["HELLO  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["😀a..b"],"ok":""}
+{"fn":"legacy_cli_contract","args":["HELLO"],"ok":""}
+{"fn":"legacy_cli_contract","args":[":"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"legacy_cli_contract","args":["helloünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["line1\nline2"],"ok":""}
+{"fn":"legacy_cli_contract","args":["trailing."],"ok":""}
+{"fn":"legacy_cli_contract","args":["abünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["İstanbul"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello world"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["helloabc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキスト"],"ok":""}
+{"fn":"legacy_cli_contract","args":["./x/**/*.jsona..b"],"ok":""}
+{"fn":"legacy_cli_contract","args":[""],"ok":""}
+{"fn":"legacy_cli_contract","args":["abns:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣabc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["emoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀c.leading"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀cünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀c"],"ok":""}
+{"fn":"legacy_cli_contract","args":[".leading"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ab"],"ok":""}
+{"fn":"legacy_cli_contract","args":["src/a/b.tsa:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["é:"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedhello"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a"],"ok":""}
+{"fn":"legacy_cli_contract","args":["😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..b"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["é"],"ok":""}
+{"fn":"legacy_cli_contract","args":["HELLOΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..bkey_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":[":straße"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキスト日本語のテキスト"],"ok":""}
+{"fn":"legacy_cli_contract","args":["./x/**/*.json"],"ok":""}
+{"fn":"legacy_cli_contract","args":["src/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abca😀b😀c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:c{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.csrc/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aa"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1.leading"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello Worldtab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1trailing."],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.patha"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a日本語のテキスト"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀ctrailing."],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.pathé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["﻿bomé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["straßeHello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["😀日本語のテキスト"],"ok":""}
+{"fn":"legacy_cli_contract","args":["absrc/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["akey_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:chello world"],"ok":""}
+{"fn":"legacy_cli_contract","args":["İstanbulsrc/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:"],"ok":""}
+{"fn":"legacy_cli_contract","args":["helloa.b.c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキストemoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:cünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello Worldstraße"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.pathHELLO"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  a.b.c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.path  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣ  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["trailing.key_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキスト:"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["./x/**/*.jsona:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキスト😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:cHello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ab:"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ünïcödé😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["İstanbulab"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀ckey_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello Worldhello world"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedemoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.pathtab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["﻿bom  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキストa"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣa"],"ok":""}
+{"fn":"legacy_cli_contract","args":["İstanbulkey_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:cline1\nline2"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  é"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキスト  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["src/a/b.tstab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..bhello"],"ok":""}
+{"fn":"legacy_cli_contract","args":["İstanbula:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedstraße"],"ok":""}
+{"fn":"legacy_cli_contract","args":["😀a😀b😀c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aHello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀cns:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.c😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abİstanbul"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedabc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello world:"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1ns:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["emoji 👍🏽 mixsrc/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["line1\nline2.leading"],"ok":""}
+{"fn":"legacy_cli_contract","args":["éünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["trailing.ns:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["﻿bomstraße"],"ok":""}
+{"fn":"legacy_cli_contract","args":[":a.b.c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["straßeHELLO"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキスト﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello Worldkey_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abc  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":[".leadingHello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.chello"],"ok":""}
+{"fn":"legacy_cli_contract","args":[".leadingline1\nline2"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..bline1\nline2"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  trailing."],"ok":""}
+{"fn":"legacy_cli_contract","args":["src/a/b.tsa.b.c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["line1\nline2ab"],"ok":""}
+{"fn":"legacy_cli_contract","args":["HELLOHello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:chello"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abemoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aİstanbul"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello world  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":[":tab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..babc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparateda..b"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["{name} has {count} itemsé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["{name} has {count} items﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣsrc/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello Worldabc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ns:key.pathİstanbul"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  a:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣtab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":[":HELLO"],"ok":""}
+{"fn":"legacy_cli_contract","args":["straße{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1a:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aa:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..b﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ünïcödéab"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello World{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.chello world"],"ok":""}
+{"fn":"legacy_cli_contract","args":["straßeΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ΣΊΣΥΦΟΣHELLO"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello.leading"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aba"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ünïcödéabc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀ca"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語のテキストa..b"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedİstanbul"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abctab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ünïcödéa:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello WorldΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"legacy_cli_contract","args":["{name} has {count} itemsns:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["tab\tseparatedünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["straßens:key.path"],"ok":""}
+{"fn":"legacy_cli_contract","args":["hello worldsrc/a/b.ts"],"ok":""}
+{"fn":"legacy_cli_contract","args":["😀  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["./x/**/*.json﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["﻿bomhello world"],"ok":""}
+{"fn":"legacy_cli_contract","args":["helloa:b:c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["straßeemoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["trailing.hello world"],"ok":""}
+{"fn":"legacy_cli_contract","args":["./x/**/*.jsonline1\nline2"],"ok":""}
+{"fn":"legacy_cli_contract","args":["😀😀"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.cé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["emoji 👍🏽 mixline1\nline2"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀c{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["trailing.abc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["line1\nline2emoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["emoji 👍🏽 mixstraße"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ünïcödé{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.ckey_name-1"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello Worldünïcödé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a..b{name} has {count} items"],"ok":""}
+{"fn":"legacy_cli_contract","args":["HELLOa.b.c"],"ok":""}
+{"fn":"legacy_cli_contract","args":["abab"],"ok":""}
+{"fn":"legacy_cli_contract","args":["Hello WorldHello World"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b😀c  padded  "],"ok":""}
+{"fn":"legacy_cli_contract","args":["straßestraße"],"ok":""}
+{"fn":"legacy_cli_contract","args":["key_name-1tab\tseparated"],"ok":""}
+{"fn":"legacy_cli_contract","args":["  padded  emoji 👍🏽 mix"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a.b.c﻿bom"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a:b:cé"],"ok":""}
+{"fn":"legacy_cli_contract","args":["İstanbulHELLO"],"ok":""}
+{"fn":"legacy_cli_contract","args":["héllo wörld"],"ok":""}
+{"fn":"legacy_cli_contract","args":["👍🏽 thumbs"],"ok":""}
+{"fn":"legacy_cli_contract","args":["日本語"],"ok":""}
+{"fn":"legacy_cli_contract","args":["ılık ırmak"],"ok":""}
+{"fn":"legacy_cli_contract","args":["👨‍👩‍👧 family"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a b"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a😀b"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a²b x½ y①"],"ok":""}
+{"fn":"legacy_cli_contract","args":["aⅠb Ⅻ"],"ok":""}
+{"fn":"legacy_cli_contract","args":["a𐐀b 𝐀bc"],"ok":""}
+{"fn":"legacy_cli_contract","args":["कि ٣٤"],"ok":""}
+{"fn":"legacy_cli_contract","args":["[]"],"ok":"{\"stdout\":\"\",\"stderr\":\"nekostream requires an interactive TTY terminal to run the interactive UI.\\nrun 'nekostream --help' for available flags and options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--help\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"-h\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"help\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"--version\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"-v\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"unknown\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: unknown. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--desktop\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: --desktop. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--web\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: --web. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--app\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: --app. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"desktop\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: desktop. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"web\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: web. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"😺\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: 😺. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"Tiếng Việt\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: Tiếng Việt. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: . Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"one\\ntwo\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: one\\ntwo. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--help\",\"--version\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"unknown\",\"-v\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"unknown\",\"--help\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"--version\",\"--help\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"--help\",\"unknown\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"--\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: --. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--\",\"--version\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"--help\",\"--help\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"-h\",\"-v\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"--VERSION\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: --VERSION. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"-V\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: -V. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"--help=true\"]"],"ok":"{\"stdout\":\"\",\"stderr\":\"Unknown argument: --help=true. Run 'nekostream --help' for available options.\\n\",\"status\":2}"}
+{"fn":"legacy_cli_contract","args":["[\"help\",\"other\"]"],"ok":"{\"stdout\":\"\\nnekostream v2026.11.1\\nstream anime from vietnamese providers, right in your terminal.\\n\\nUSAGE\\n  $ nekostream [command|flags]\\n\\nFLAGS\\n  -v, --version        show version number and exit\\n  -h, --help           show this help message and exit\\n\\nEXAMPLES\\n  $ nekostream                     launch interactive terminal UI\\n  $ nekostream --version           print installed version\\n\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"help\",\"--version\"]"],"ok":"{\"stdout\":\"nekostream v2026.11.1\\n\",\"stderr\":\"\",\"status\":0}"}
+{"fn":"legacy_cli_contract","args":["[\"a\\u0000b\"]"],"ok":""}
+{"fn":"legacy_cli_contract","args":["[\"--help\",\"a\\u0000b\"]"],"ok":""}
+{"fn":"legacy_cli_contract","args":["bad-json"],"ok":""}
+{"fn":"legacy_cli_contract","args":["null"],"ok":""}
+{"fn":"legacy_cli_contract","args":["{}"],"ok":""}
+{"fn":"legacy_cli_contract","args":["[1]"],"ok":""}
+{"fn":"legacy_cli_contract","args":["[null]"],"ok":""}
+{"fn":"legacy_cli_contract","args":["[true]"],"ok":""}
+{"fn":"legacy_cli_contract","args":["[\"--help\",4]"],"ok":""}

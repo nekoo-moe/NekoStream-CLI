@@ -1,0 +1,5 @@
+bin.name = "nekostream"
+args = []
+env.add.NEKOSTREAM_DEBUG = "1"
+status.code = 2
+fs.sandbox = true

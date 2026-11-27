@@ -47,8 +47,6 @@ export type HomeAction =
   | 'history'
   | 'settings'
   | 'change_provider'
-  | 'open_web'
-  | 'open_desktop'
   | 'exit'
 
 export type HomeListAction = Extract<

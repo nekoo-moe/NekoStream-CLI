@@ -7,7 +7,6 @@ import { palette } from './theme'
 import { resolveProviderDomains } from './domain-startup'
 import { showHomeMenu } from './menus/home-menu'
 import { checkUpdate } from './update-check'
-import { launchDesktopApp } from '../player'
 
 function printHelp(version: string): void {
   const heading = (text: string) => chalk.hex(palette.muted).bold(text)
@@ -23,12 +22,9 @@ ${heading('USAGE')}
 ${heading('FLAGS')}
   ${flag('-v, --version')}        show version number and exit
   ${flag('-h, --help')}           show this help message and exit
-  ${flag('--desktop, --app')}     launch native desktop player application (recommended)
-  ${flag('--web')}                launch desktop application (web redirected to desktop)
 
 ${heading('EXAMPLES')}
   ${flag('$ nekostream')}                     launch interactive terminal UI
-  ${flag('$ nekostream --desktop')}           launch native desktop application
   ${flag('$ nekostream --version')}           print installed version
 `)
 }
@@ -51,21 +47,10 @@ export async function runApplication(): Promise<void> {
     return
   }
 
-  if (
-    process.argv.includes('--desktop') ||
-    process.argv.includes('desktop') ||
-    process.argv.includes('--app') ||
-    process.argv.includes('app')
-  ) {
-    console.log(`\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('desktop — đang khởi chạy ứng dụng native...')}`)
-    await launchDesktopApp()
-    return
-  }
-
-  if (process.argv.includes('--web') || process.argv.includes('web')) {
-    console.log(`\n${chalk.hex(palette.accent)('✶')} ${chalk.hex(palette.soft)('NekoStream đã chuyển nền tảng sang Full Desktop app (tránh chặn iframe/CORS từ video providers).')}`)
-    console.log(`${chalk.hex(palette.muted)('  Đang tự động chuyển hướng khởi chạy NekoStream Desktop...')}\n`)
-    await launchDesktopApp()
+  const args = process.argv.slice(2)
+  if (args.length > 0) {
+    console.error(`Unknown argument: ${args[0]}. Run 'nekostream --help' for available options.`)
+    process.exitCode = 2
     return
   }
 

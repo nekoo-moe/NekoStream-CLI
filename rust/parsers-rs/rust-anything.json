@@ -1,0 +1,288 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/heiznerd/Documents/NekoStream-CLI",
+  "unit": "scrapers/providers/anime47/parsers/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "parsers-rs",
+  "exports": [
+    {
+      "name": "extractInitialState",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "InitialState | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseIdFromUrl",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 53,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeAnimeIdFromLink",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 63,
+      "params": [
+        {
+          "name": "link",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractListsFromState",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InitialState | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "any[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapStateAnime",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 88,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "any",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AnimeSearchResult | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseAnimeCardsFromHtml",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AnimeSearchResult[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseEpisodeLinksFromHtml",
+      "file": "scrapers/providers/anime47/parsers/cards.ts",
+      "line": 161,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "animeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Episode[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getDetailData",
+      "file": "scrapers/providers/anime47/parsers/detail.ts",
+      "line": 10,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InitialState | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "any | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseDetailFromHtml",
+      "file": "scrapers/providers/anime47/parsers/detail.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallbackId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "detailUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AnimeDetail",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseEpisodesFromApi",
+      "file": "scrapers/providers/anime47/parsers/episodes.ts",
+      "line": 7,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "any",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "animeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Episode[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseEpisodesFromHtml",
+      "file": "scrapers/providers/anime47/parsers/episodes.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "detailHtml",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "animeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "watchHtml",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Episode[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

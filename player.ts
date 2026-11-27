@@ -4,7 +4,7 @@ import fs from 'fs'
 import os from 'os'
 import https from 'https'
 import type { StreamInfo } from './scrapers/base'
-import { loadSettings } from './storage'
+import { loadSettings, loadAuthSession } from './storage'
 
 const FALLBACK_ELECTRON_VERSION = '45.0.0'
 
@@ -279,11 +279,6 @@ export async function launchPlayer(streamInfo: StreamInfo) {
   // than inherited so that a stray environment variable cannot enable it.
   const debugEnabled = loadSettings().debugMode === true
 
-  const env = {
-    ...process.env,
-    NEKOSTREAM_CLI_STREAM: Buffer.from(JSON.stringify(streamInfo)).toString('base64'),
-    NEKOSTREAM_CLI_DEBUG: debugEnabled ? '1' : '0',
-  }
 
   let electronBinary: string
   try {
@@ -300,6 +295,20 @@ export async function launchPlayer(streamInfo: StreamInfo) {
     }
   }
 
+  const contextDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nekostream-player-'))
+  const contextFile = path.join(contextDir, 'context.json')
+  fs.writeFileSync(contextFile, JSON.stringify({
+    version: 1,
+    sessions: ['animevietsub', 'anime47'].map((provider) => loadAuthSession(provider as 'animevietsub' | 'anime47')).filter(Boolean),
+  }), { mode: 0o600 })
+  const env = {
+    ...process.env,
+    NEKOSTREAM_CLI_CONTEXT_FILE: contextFile,
+    NEKOSTREAM_CLI_STREAM: Buffer.from(JSON.stringify(streamInfo)).toString('base64'),
+    NEKOSTREAM_CLI_DEBUG: debugEnabled ? '1' : '0',
+  }
+
+
   return new Promise<void>((resolve, reject) => {
     const electronProcess = spawn(electronBinary, [mainScript], {
       env,
@@ -308,6 +317,7 @@ export async function launchPlayer(streamInfo: StreamInfo) {
     })
 
     electronProcess.on('close', (code) => {
+      fs.rmSync(contextDir, { recursive: true, force: true })
       if (code === 0) {
         resolve()
       } else {
@@ -316,46 +326,7 @@ export async function launchPlayer(streamInfo: StreamInfo) {
     })
 
     electronProcess.on('error', (err) => {
-      reject(err)
-    })
-  })
-}
-
-export async function launchDesktopApp(): Promise<void> {
-  const isCompiled = __dirname.endsWith('dist') || __dirname.endsWith('dist\\') || __dirname.endsWith('dist/')
-  const basePath = isCompiled ? path.join(__dirname, '..') : __dirname
-  const desktopScript = path.join(basePath, 'desktop-main.js')
-
-  let electronBinary: string
-  try {
-    electronBinary = resolveInstalledElectron(basePath)
-  } catch (_e) {
-    console.log('[warn] Electron binary is missing. Resolving cached desktop runtime...')
-    try {
-      electronBinary = await resolveCachedElectron(basePath)
-      console.log('[ok] Electron runtime ready.')
-    } catch (repairErr: any) {
-      throw new Error(
-        `Failed to resolve Electron runtime automatically. Please run "npm install electron" or reinstall NekoStream.\nDetails: ${repairErr.message}`
-      )
-    }
-  }
-
-  return new Promise<void>((resolve, reject) => {
-    const electronProcess = spawn(electronBinary, [desktopScript], {
-      stdio: 'inherit',
-      shell: false,
-    })
-
-    electronProcess.on('close', (code) => {
-      if (code === 0) {
-        resolve()
-      } else {
-        reject(new Error(`Desktop app exited with code ${code}`))
-      }
-    })
-
-    electronProcess.on('error', (err) => {
+      fs.rmSync(contextDir, { recursive: true, force: true })
       reject(err)
     })
   })

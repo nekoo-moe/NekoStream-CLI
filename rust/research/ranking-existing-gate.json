@@ -1,0 +1,80 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "fmt",
+      "passed": true,
+      "detail": "formatted"
+    },
+    {
+      "name": "clippy",
+      "passed": true,
+      "detail": "no warnings"
+    },
+    {
+      "name": "cargo test",
+      "passed": true,
+      "detail": "passed"
+    },
+    {
+      "name": "unsafe",
+      "passed": true,
+      "detail": "3 unsafe uses, each with a `// SAFETY:` comment"
+    },
+    {
+      "name": "lockfile",
+      "passed": true,
+      "detail": "Cargo.lock matches Cargo.toml"
+    },
+    {
+      "name": "ported",
+      "passed": true,
+      "detail": "nothing in port.rs is `unimplemented!`, `todo!` or only a `panic!`"
+    },
+    {
+      "name": "size",
+      "passed": true,
+      "detail": "340 lines of Rust for 169 lines of TypeScript/JavaScript (2.0x)"
+    },
+    {
+      "name": "literals",
+      "passed": true,
+      "detail": "no recorded values written into the port"
+    },
+    {
+      "name": "tests",
+      "passed": true,
+      "detail": "5 tests, 23 assertions, none removed since the last passing gate"
+    },
+    {
+      "name": "error cases",
+      "passed": true,
+      "detail": "the original fails on purpose nowhere"
+    },
+    {
+      "name": "panics",
+      "passed": true,
+      "detail": "no unwrap, expect or panic where the original returns an error"
+    },
+    {
+      "name": "build",
+      "passed": true,
+      "detail": "built /home/heiznerd/Documents/NekoStream-CLI/rust/rank-search-results-rs/rank_search_results_rs.node"
+    },
+    {
+      "name": "coverage",
+      "passed": true,
+      "detail": "the recorded cases ran 123 of the original's 176 lines (69%); never ran: scrapers/search-native.ts: 14, 19, 23-69; scrapers/search-utils.ts: 5-8 (add inputs that reach them, e.g. `record --from-tests`)"
+    },
+    {
+      "name": "api",
+      "passed": true,
+      "detail": "exports rankSearchResults"
+    },
+    {
+      "name": "behavior",
+      "passed": true,
+      "detail": "319/319 recorded cases match"
+    }
+  ]
+}

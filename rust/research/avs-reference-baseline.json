@@ -1,0 +1,28 @@
+{
+  "kind": "offline-parser-only",
+  "node": "v22.23.4",
+  "platform": "linux-x64",
+  "results": {
+    "cards": {
+      "samples": 100,
+      "p50Ms": 68.17113400000017,
+      "p95Ms": 137.19656000000032,
+      "meanMs": 79.95990062999995,
+      "outputItems": 30
+    },
+    "detail": {
+      "samples": 100,
+      "p50Ms": 138.1387330000034,
+      "p95Ms": 228.11437999999907,
+      "meanMs": 147.2523866999999,
+      "outputItems": 1
+    },
+    "episodes": {
+      "samples": 100,
+      "p50Ms": 36.25312499999927,
+      "p95Ms": 48.91820100000041,
+      "meanMs": 35.21388056999993,
+      "outputItems": 46
+    }
+  }
+}

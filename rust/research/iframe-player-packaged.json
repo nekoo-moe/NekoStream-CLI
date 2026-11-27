@@ -1,0 +1,363 @@
+{
+  "synthetic": true,
+  "liveProvider": false,
+  "scope": "Retained Electron player, HDX/DU iframe and direct Artplayer branches, locally generated VP8/Opus",
+  "caveat": "Local synthetic playback proves player/runtime mechanics only; it does not prove live provider availability, challenge clearance, credentials or remote media compatibility.",
+  "results": [
+    {
+      "server": "HDX",
+      "streamType": "iframe",
+      "rustWatch": false,
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:38603/abyss/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 9,
+        "decodedFrames": 32,
+        "audioBytes": 23975,
+        "videoBytes": 18253,
+        "currentTime": 1.184959
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.283132
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "webview": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "windowControls": [
+          {
+            "id": "window-minimize",
+            "x": 1136,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1184,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-maximize",
+            "x": 1184,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1232,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-close",
+            "x": 1232,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1280,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          }
+        ],
+        "video": {
+          "viewport": 728,
+          "height": 728,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 728
+        }
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "DU",
+      "streamType": "iframe",
+      "rustWatch": false,
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:38603/googleapiscdn.com/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 8,
+        "decodedFrames": 18,
+        "audioBytes": 14385,
+        "videoBytes": 10051,
+        "currentTime": 0.556736
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.267145
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "webview": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "windowControls": [
+          {
+            "id": "window-minimize",
+            "x": 1136,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1184,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-maximize",
+            "x": 1184,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1232,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-close",
+            "x": 1232,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1280,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          }
+        ],
+        "video": {
+          "viewport": 728,
+          "height": 728,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 728
+        }
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "Direct",
+      "streamType": "mp4",
+      "rustWatch": false,
+      "playing": {
+        "iframe": false,
+        "documentUrl": "file:///tmp/nekostream-iframe-fEv2ob/player/player.html",
+        "width": 320,
+        "height": 180,
+        "decodedFrames": 15,
+        "audioBytes": 11508,
+        "videoBytes": 8448,
+        "currentTime": 0.440058,
+        "hlsSupported": true
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.26340199999999997
+      },
+      "errorRecovery": {
+        "failure": {
+          "spinner": "none",
+          "actions": "flex",
+          "heading": "Chưa tải được video"
+        },
+        "recovered": {
+          "width": 320,
+          "frames": 16,
+          "audioBytes": 12467,
+          "advanced": 0.299501
+        }
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "webview": null,
+        "windowControls": [
+          {
+            "id": "window-minimize",
+            "x": 1136,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1184,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-maximize",
+            "x": 1184,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1232,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-close",
+            "x": 1232,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1280,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          }
+        ],
+        "video": {
+          "viewport": 776,
+          "height": 720,
+          "width": 1280,
+          "y": 48,
+          "scrollHeight": 776
+        }
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "Anime47",
+      "streamType": "iframe",
+      "rustWatch": true,
+      "authenticatedMedia": [
+        true
+      ],
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:38603/a47/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 8,
+        "decodedFrames": 16,
+        "audioBytes": 12467,
+        "videoBytes": 9096,
+        "currentTime": 0.457362
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.268998
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "webview": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "windowControls": [
+          {
+            "id": "window-minimize",
+            "x": 1136,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1184,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-maximize",
+            "x": 1184,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1232,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          },
+          {
+            "id": "window-close",
+            "x": 1232,
+            "y": 0,
+            "width": 48,
+            "height": 48,
+            "right": 1280,
+            "bottom": 48,
+            "viewportWidth": 1280,
+            "viewportHeight": 776
+          }
+        ],
+        "video": {
+          "viewport": 728,
+          "height": 728,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 728
+        }
+      },
+      "exitCode": 0
+    }
+  ],
+  "media": {
+    "bytes": 98641,
+    "video": "VP8 320x180 25fps",
+    "audio": "Opus oscillator tone",
+    "durationSeconds": 3.2
+  },
+  "electronVersion": "45.4.1",
+  "anime47WatchApi": true,
+  "documentRequests": 3,
+  "mediaRequests": 5,
+  "passed": true
+}

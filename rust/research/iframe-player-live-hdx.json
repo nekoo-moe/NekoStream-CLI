@@ -1,0 +1,18 @@
+{
+  "liveProvider": true,
+  "synthetic": false,
+  "date": "2026-11-27T15:02:12.034Z",
+  "provider": "animevietsub",
+  "results": [
+    {
+      "server": "HDX",
+      "offered": false,
+      "decoded": false
+    }
+  ],
+  "caveat": "A single anonymous live run; provider availability and signed media can change. No cookies, payloads or signed URLs are retained.",
+  "availableServers": [
+    "DU (Dự phòng • Tốc độ trung bình)"
+  ],
+  "passed": false
+}

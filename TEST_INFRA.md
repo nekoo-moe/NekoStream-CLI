@@ -1,135 +1,75 @@
-# NekoStream-CLI MD3 Motion & Animation Test Infrastructure (`TEST_INFRA.md`)
+# Kiểm thử CLI và trình phát iframe
 
-## 1. Overview & Dual-Track Philosophy
+Hai quality gates bổ sung nhau: `npm run check` kiểm reference TypeScript và player; `npm run check:rust` kiểm app Rust. Test web/standalone desktop/watch party đã xóa cùng những tính năng đó.
 
-This test infrastructure implements the **Requirement-Driven Opaque-Box E2E Testing Framework** for Material Design 3 (MD3) motion, physics, and animation optimization across NekoStream-CLI (Web app and Desktop frameless player).
+| Lệnh/suite | Nội dung |
+|---|---|
+| npm run check | ESLint0warning, strict typecheck, reference offline suites, standalone policy build, npm package allowlist |
+| checks/search-check.mts, parser-check.mts | Search và HTML parser reference fixtures |
+| checks/domain-check.mts, storage-check.mts, scraping-check.mts | Domain identity, crypto/settings/history, HTTP errors/pacing/policy |
+| checks/player-check.mts | Payload/host/header/localStorage policy |
+| checks/player-context-check.mjs | Private session snapshot, legacy crypto independence |
+| checks/player-proxy-check.mjs | Range206, forwarded headers, HLS rewriting, redirect rejection |
+| npm run check:rust | Gated-source snapshot equality, fmt, clippy-Dwarnings, Rust unit/integration tests |
+| rust/app/tests/cli_contract.rs | Actual binary + local provider, JSON/error contracts, isolated storage/auth, fake child context/privacy/history |
+| rust/app/tests/transport_contract.rs | Local HTTP coalescing/cache/atomic pacing/body deadlines/cancel, provider AJAX, iframe DTO, pagination |
+| npm run test:search-native | Existing optional TypeScript→Rust ranking adapter |
+| Rust Anything app replay | Original process recordings: stdout/stderr/exit, business fallback count |
 
-In adherence to the **Dual-Track Milestone Pattern** (`PROJECT.md`):
-- **Implementation Track**: Progresses sequentially through M1 (Web Tokens & Modals) -> M2 (Desktop Player Tokens & Overrides) -> M3 (60fps Reflow Elimination & Reduced Motion).
-- **Testing Track (M-E2E)**: Operates independently, verifying source code, build artifacts (`web/dist/`, `dist/`), and runtime contracts directly against authoritative requirements (`ORIGINAL_REQUEST.md` R1-R3, `PROJECT.md` Interface Contracts 1-4).
-- Tests do not assume implementation internals; they validate observable CSS custom properties, Tailwind utility extensions, Vue `<Transition>` component contracts, compositor-only rendering pipelines, and accessibility query behavior.
+Rust Anything harnesses under `rust/*-rs` retain original recordings, differential results and gate evidence. App uses exact gated Rust source snapshots in `rust/app/src/compat`; `node scripts/sync-rust-ports.mjs --check` rejects drift. After an intentional unit change, record/diff/gate that unit, sync snapshots, and test app again.
 
----
+## Browser và playback opt-in
 
-## 2. Architecture & File Layout
+```sh
+NEKOSTREAM_TEST_BROWSER=1 NEKOSTREAM_CHROMIUM=/path/to/chrome \
+cargo test --locked --manifest-path rust/app/Cargo.toml --test transport_contract
 
-```
-tests/e2e/
-├── helpers.mjs               # Shared test framework, assertion library, AST/CSS extractors
-├── test-runner.mjs           # Master CLI runner aggregating all tiers (exits 0 on pass, 1 on fail)
-├── tier1-tokens.test.mjs     # Tier 1: Feature Coverage (MD3 tokens, curves, durations, modals, player)
-├── tier2-boundaries.test.mjs # Tier 2: Boundary & Corner Cases (0ms, extreme durations, unmount/ESC)
-├── tier3-combinations.test.mjs # Tier 3: Cross-Feature Interactions (Pairwise combinations)
-└── tier4-workloads.test.mjs  # Tier 4: Real-World Scenarios (End-to-end flows, 60fps compositor audit)
-```
+node scripts/test-iframe-player.mjs
 
-### Key Architectural Characteristics
-- **Zero External Dependencies**: Implemented in native Node.js ESM (`.mjs`) using built-in file system and assertion capabilities. Runs instantaneously in any environment.
-- **Microsecond Execution Speed**: Full 82-test suite across all 4 tiers executes in under 50ms.
-- **Granular Invocation**: Supports full suite execution or single-tier isolation via CLI flags.
-- **Actionable Diagnostics**: When assertions fail, outputs the exact failing feature, file location, and specification remediation guidance.
+NEKOSTREAM_TEST_LIVE=1 NEKOSTREAM_CHROMIUM=/path/to/chrome \
+cargo test --locked --manifest-path rust/app/Cargo.toml --test transport_contract live_animevietsub_smoke -- --nocapture
 
----
-
-## 3. Test Runner Invocation
-
-### Run Full Test Suite (Tiers 1-4)
-```bash
-node tests/e2e/test-runner.mjs
+NEKOSTREAM_TEST_LIVE_PLAYER=1 NEKOSTREAM_CHROMIUM=/path/to/chrome \
+node scripts/test-live-iframe-player.mjs
 ```
 
-### Run Individual Tiers
-```bash
-node tests/e2e/test-runner.mjs --tier=1
-node tests/e2e/test-runner.mjs --tier=2
-node tests/e2e/test-runner.mjs --tier=3
-node tests/e2e/test-runner.mjs --tier=4
+Synthetic Electron test generates VP8/Opus locally and checks HDX/DU iframe and direct Artplayer paths, video/audio decoding, pause, seek, resume and exit. The direct branch also verifies no-subtitle startup, visible media errors and successful Retry; all branches check window controls remain inside the viewport. Requires Electron and DISPLAY or xvfb-run, plus Playwright Chromium to generate media. The AVS live test uses temporary data without account credentials; reports omit signed media URLs/cookies. The separate Anime47 live test below explicitly uses a saved login. A passing synthetic test does not establish remote video availability.
+
+## Hiệu năng
+
+```sh
+NEKOSTREAM_BENCH_BROWSER=1 NEKOSTREAM_BENCH_SAMPLES=31 \
+NEKOSTREAM_CHROMIUM=/path/to/chrome \
+cargo test --locked --manifest-path rust/app/Cargo.toml --test transport_contract browser_reference_benchmark -- --nocapture
 ```
 
-### Run Standalone Tier Files Directly
-```bash
-node tests/e2e/tier1-tokens.test.mjs
-node tests/e2e/tier2-boundaries.test.mjs
-node tests/e2e/tier3-combinations.test.mjs
-node tests/e2e/tier4-workloads.test.mjs
+Compare original Playwright lifecycle and reused native CDP on identical local HTML/browser, isolate data directories, verify document/ancillary requests and output hash. Separate cold from warm samples. This measures browser transport lifecycle, not real network, full catalog or media decoding. See [methodology](rust/research/transport-performance.md) and persisted JSON. Parser baseline/profile and bridge-inclusive parser benchmark are separate measurements.
+
+## Packaging
+
+Build release binary/policy, run `package:rust`, unpack outside checkout and smoke doctor + provider commands/player discovery. Native archive must contain no `dist/`/Node CLI and no local website/desktop artifacts. Electron and Chromium are explicit external runtimes. Local Linux evidence and CI configuration are distinct from actual Windows acceptance.
+
+
+## Kiểm tra mở rộng Anime47 và UI
+
+- `cargo test --manifest-path rust/app/Cargo.toml --test anime47`: phiên synthetic, metadata đầy đủ, episode URLs, iframe/localStorage/sessionStorage, private-mode exit path và refresh-token persistence.
+- `rust-anything gate rust/parsers-rs`: corpus Anime472357cases; không sửa recordings để ép parity. `sync-rust-ports.mjs --check` kiểm snapshot production.
+- `xvfb-run -a env NEKOSTREAM_TEST_BROWSER=1 NEKOSTREAM_TEST_BROWSER_HEADED=1 cargo test --manifest-path rust/app/Cargo.toml browser:: -- --nocapture` bật Chrome thật và synthetic headed login. Live preview opt-in riêng bằng `NEKOSTREAM_TEST_BROWSER_LIVE_LOGIN=https://animevietsub.zone/account/login/`; không nhập credentials. Tests mặc định không thực hiện remote login hay đọc phiên người dùng.
+- `NEKOSTREAM_TEST_ANIME47_PLAYER=1 node scripts/test-iframe-player.mjs` bật authenticated local Anime47 Rust-watch → Electron decode; đây là local fixture, không chứng minh tài khoản remote Anime47.
+- Evidence PTY theme/resize/filter/NO_COLOR: `rust/research/terminal-ui/smoke.json`; ảnh render từ frame ANSI đã capture. Native login screenshot dùng profile cô lập, không nhập credentials.
+- API Anime47 hiện private cho detail/episodes khi anonymous; cần `nekostream --provider anime47 auth login` để thử remote playback. Không biến lỗi authentication thành metadata/video giả.
+
+### Anime47 remote playback với phiên đã đăng nhập
+
+```sh
+NEKOSTREAM_TEST_ANIME47_LIVE=1 node scripts/test-anime47-live-player.mjs
+# Lặp lại với phim/tập cụ thể:
+NEKOSTREAM_TEST_ANIME47_LIVE=1 NEKOSTREAM_TEST_QUERY='Tongari Boushi no Atelier' \
+NEKOSTREAM_TEST_EPISODE=2 node scripts/test-anime47-live-player.mjs
 ```
 
-### Verbose Mode (Print every passing/failing test case)
-```bash
-node tests/e2e/test-runner.mjs --verbose
-```
+Chỉ chạy opt-in khi được phép dùng tài khoản đã lưu. Script sao chép riêng entry Anime47 còn mã hóa vào data-dir tạm; không sửa phiên, settings hay history gốc. Nó chạy Rust `watch` thật, quan sát frame/audio/time tăng, phụ đề có cue, rồi pause/seek/resume/close và history trong data-dir tạm. Không xuất JWT, cookie hoặc URL media ký số. `NEKOSTREAM_TEST_AUTH_DATA_DIR` chọn thư mục chứa phiên nguồn, `NEKOSTREAM_RUST_BINARY` chọn binary, `NEKOSTREAM_TEST_PLAYER_DIR` chọn assets và `NEKOSTREAM_LIVE_REPORT` chọn report. Cần Electron và xvfb-run trên Linux.
 
-### Bail on First Failure
-```bash
-node tests/e2e/test-runner.mjs --bail
-```
+Material 3 player QA: `rust/research/player-material3-ui.json` ghi kiểm tra nhiều kích thước, contrast, target, keyboard focus và reduced motion; screenshot trong `rust/research/player-material3/`.
 
----
-
-## 4. Test Methodology
-
-The test suite applies four rigorous quality assurance methodologies:
-
-### A. Category-Partitioning
-Partitions the application surfaces into discrete motion domains:
-1. **MD3 Physics & Curves**: Emphasized, Emphasized Decelerate, Emphasized Accelerate, Standard, Standard Decelerate, Standard Accelerate, Linear.
-2. **Duration Hierarchy**: Short (50ms-200ms), Medium (250ms-400ms), Long (450ms-600ms), Extra-Long (700ms-1000ms).
-3. **Modal & Containment Transitions**: Dialog surfaces, Backdrops, Drawers/Side sheets, Popover menus.
-4. **Compositor Pipeline**: GPU-promoted properties (`transform`, `opacity`) vs Reflow-inducing geometry (`width`, `height`, `margin`, `top`, `left`).
-5. **Accessibility**: Reduced-motion media query overrides, infinite animation suppression.
-
-### B. Boundary Value Analysis (BVA)
-Tests extreme limits of timing and lifecycle:
-- **Zero-duration boundaries**: Verifies `0.01ms` (or `0ms`) transitions under reduced motion prevent divide-by-zero errors in `calc()` or GSAP timelines.
-- **Duration ladder boundaries**: Lower bound (50ms micro-interactions) and Upper bound (1000ms maximum transition budget).
-- **Interactive ceiling**: Ensures interactive cards and buttons do not exceed 700ms, preventing sluggish or frozen feel.
-- **Rapid unmount boundaries**: Ensures ESC key presses and fast component dismissal do not leak listeners or orphan DOM nodes.
-
-### C. Pairwise (All-Pairs) Combinatorial Testing
-Tests concurrent cross-feature interactions:
-- **Video Playback + Episode Drawer**: Verifies drawer transitions (`translateX(100%) -> 0`) do not interrupt video streaming or trigger Artplayer re-instantiation.
-- **Card Hover Preview + Modal Dialog**: Verifies modal backdrop (`z-50`) isolates hover popovers and clicking cards cleanly dismisses active hover timers.
-- **Reduced-Motion + Dark Theme + View Transitions**: Verifies view transitions degrade to pure opacity crossfades (150ms) while strictly preserving dark theme contrast.
-
-### D. Workload & Real-World Flow Validation
-Models continuous user sessions:
-- **E2E Navigation Journey**: Catalog browse -> Hover preview -> DetailModal open -> Episode selection -> VideoPlayer launch -> Back navigation.
-- **Video Player Lifecycle**: Overlay loading -> spinner -> stream start -> overlay exit -> controls auto-hide -> auto-next countdown.
-- **Compositor Audit**: Scans production build output and source stylesheets for layout thrashing, ensuring 60fps compliance.
-
----
-
-## 5. Feature Coverage Matrix
-
-| Milestone | Feature # | Description | Test Tier | Test Case ID | Status |
-|:---:|:---:|:---|:---:|:---|:---:|
-| **M1** | 1 | MD3 Motion Tokens in `style.css` | Tier 1 | F1.1 - F1.6, F2.1 - F2.5 | 🔒 Verified |
-| **M1** | 2 | Tailwind MD3 Motion Extensions | Tier 1 | F3.1 - F3.5 | 🔒 Verified |
-| **M1** | 3 | Modal Enter & Exit Transitions | Tier 1 & 4 | F4.1 - F4.5, W1.2 | 🔒 Verified |
-| **M1** | 4 | Fix Broken Animation Class (`animate-scale-in`) | Tier 1 & 2 | F4.2, B5.1 | 🔒 Verified |
-| **M1** | 5 | Menu & Dropdown MD3 Transitions | Tier 2 & 4 | B5.4, W1.4 | 🔒 Verified |
-| **M1** | 6 | Card Preview Popover Standardization | Tier 1 & 3 | F6.3, C2.2, C2.3 | 🔒 Verified |
-| **M1** | 7 | Hero & Video Player Overlay Tokens | Tier 1 & 3 | F4.4, C1.4 | 🔒 Verified |
-| **M1** | 8 | GSAP MD3 Easing Harmonization | Tier 1 & 2 | F7.6, B1.3 | 🔒 Verified |
-| **M2** | 9 | Desktop Player Motion Tokens (`player.html`) | Tier 1 | F5.1, F5.2 | 🔒 Verified |
-| **M2** | 10 | Frameless Window Controls Refactoring | Tier 1, 2, 4 | F5.3, W2.3 | 🔒 Verified |
-| **M2** | 11 | Player Loading Overlay & Spinner | Tier 1 & 4 | F5.4, W2.1 | 🔒 Verified |
-| **M2** | 12 | Artplayer MD3 Motion & Visual Overrides | Tier 1 | F5.5, F5.6 | 🔒 Verified |
-| **M2** | 13 | Player Progress Bar ScaleY Refactor | Tier 1 | F5.6 | 🔒 Verified |
-| **M3** | 14 | Web App Reflow Elimination (Hero & Countdown) | Tier 1, 2, 4 | F6.1, F6.2, B2.4, W3.1 | 🔒 Verified |
-| **M3** | 15 | Hover Shadow Repaint Optimization | Tier 1 | F6.5, W3.2 | 🔒 Verified |
-| **M3** | 16 | Ambient Background Damping | Tier 1 & 3 | F6.4, C3.3 | 🔒 Verified |
-| **M3** | 17 | Global Web Reduced Motion Rules | Tier 1, 2, 3 | F7.1 - F7.4, B1.1, C3.1, C3.4 | 🔒 Verified |
-| **M3** | 18 | Desktop Player Reduced Motion | Tier 1 | F7.5 | 🔒 Verified |
-| **E2E** | 19-20 | E2E Testing Infrastructure & Tiers 1-4 | Tiers 1-4 | All 82 test cases | 🔒 Completed |
-
----
-
-## 6. Exit Code & CI/CD Integration
-
-- The test runner returns exit code `0` when **all** executed tests pass.
-- Returns exit code `1` when one or more assertions fail.
-- Can be added directly to `package.json` scripts:
-  ```json
-  "test:e2e": "node tests/e2e/test-runner.mjs"
-  ```
+`node --import tsx checks/player-proxy-check.mjs` kiểm referrer policy của Electron và fixture FE có PNG dài trước MPEG-TS. Chỉ bỏ PNG khi chunk/IEND hợp lệ và tất cả packet TS thẳng hàng; kiểm cả dữ liệu hỏng, ảnh thường, CDN ngoài phạm vi, Range/HEAD, redirect và headers sau biến đổi. Phát thật bằng bản đóng gói đã kiểm trên FE và NF; bằng chứng nằm trong `rust/research/anime47-live-packaged-fe.json` và `anime47-live-packaged-nf.json`.

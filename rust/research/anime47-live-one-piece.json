@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-27T17:26:23.409Z",
+  "provider": "anime47",
+  "synthetic": false,
+  "liveProvider": true,
+  "rustWatch": true,
+  "isolatedData": true,
+  "originalSessionModified": false,
+  "caveat": "One playback sample using an existing account login; not a long playback soak. Tokens, cookies and signed media URLs are excluded.",
+  "title": "One Piece",
+  "episode": 1,
+  "networkResponses": {
+    "proxy:200:XHR": 11,
+    "proxy:200:Fetch": 1
+  },
+  "lastVideo": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 11,
+    "audioBytes": 17194,
+    "time": 0.421075,
+    "duration": 1500.0419549999954,
+    "readyState": 4,
+    "error": null,
+    "paused": false,
+    "nested": false
+  },
+  "playing": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 11,
+    "audioBytes": 17194,
+    "time": 0.421075,
+    "duration": 1500.0419549999954,
+    "readyState": 4,
+    "error": null,
+    "paused": false,
+    "nested": false
+  },
+  "continuousPlayback": {
+    "timeAdvanced": 0.421075,
+    "framesAdvanced": 11,
+    "audioBytesAdvanced": 17194
+  },
+  "elapsedMs": 3063,
+  "subtitles": {
+    "available": 5,
+    "selected": "Tiếng Việt",
+    "cues": 286,
+    "enabled": true
+  },
+  "pause": {
+    "paused": true,
+    "delta": 0
+  },
+  "seek": {
+    "target": 36.237574,
+    "time": 36.237574
+  },
+  "resume": {
+    "paused": false,
+    "delta": 0.6386289999999946
+  },
+  "networkFailures": [
+    {
+      "type": "XHR",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "exitCode": 0,
+  "historySaved": true,
+  "passed": true
+}

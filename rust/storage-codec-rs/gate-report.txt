@@ -1,0 +1,15 @@
+pass  fmt        formatted
+pass  clippy     no warnings
+pass  cargo test passed
+pass  unsafe     3 unsafe uses, each with a `// SAFETY:` comment
+pass  lockfile   Cargo.lock matches Cargo.toml
+pass  ported     nothing in port.rs is `unimplemented!`, `todo!` or only a `panic!`
+pass  size       144 lines of Rust for 891 lines of TypeScript/JavaScript (0.2x)
+pass  literals   no recorded values written into the port
+pass  tests      2 tests, 6 assertions; saved as the baseline once gate passes
+pass  error cases the original fails on purpose nowhere
+pass  panics     no unwrap, expect or panic where the original returns an error
+pass  build      built /home/heiznerd/Documents/NekoStream-CLI/rust/storage-codec-rs/storage_codec_rs.node
+pass  api        exports storageCodec
+pass  behavior   313/313 recorded cases match
+Gate passed.

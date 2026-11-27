@@ -1,0 +1,4 @@
+{"name": "help", "args": ["--help"]}
+{"name": "version", "args": ["--version"]}
+{"name": "invalid-option", "args": ["--unknown"]}
+{"name": "non-tty", "args": []}

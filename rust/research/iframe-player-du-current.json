@@ -1,0 +1,33 @@
+{
+  "liveProvider": true,
+  "synthetic": false,
+  "date": "2026-11-27T15:35:48.511Z",
+  "provider": "animevietsub",
+  "results": [
+    {
+      "server": "DU",
+      "offered": true,
+      "streamType": "iframe",
+      "embedHost": "storage.googleapiscdn.com",
+      "decoded": true,
+      "playing": {
+        "width": 1920,
+        "height": 1080,
+        "frames": 4,
+        "audioBytes": 114,
+        "videoBytes": 23770,
+        "time": 0.1,
+        "readyState": 1,
+        "error": null,
+        "paused": false
+      },
+      "elapsedMs": 3956
+    }
+  ],
+  "caveat": "A single anonymous live run; provider availability and signed media can change. No cookies, payloads or signed URLs are retained.",
+  "availableServers": [
+    "HDX (Khuyên dùng • Tốc độ cao • Không quảng cáo)",
+    "DU (Dự phòng • Tốc độ trung bình)"
+  ],
+  "passed": true
+}

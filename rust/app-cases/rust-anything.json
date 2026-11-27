@@ -1,0 +1,16 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "nekostream",
+  "run": [
+    "node",
+    "/home/heiznerd/Documents/NekoStream-CLI/dist/index.js"
+  ],
+  "timeout_secs": 10,
+  "recorded": [
+    "example-001",
+    "example-002",
+    "help",
+    "version",
+    "invalid-option"
+  ]
+}

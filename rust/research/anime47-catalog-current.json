@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-27T16:33:54.549989+00:00",
+  "provider": "anime47",
+  "officialPages": [
+    "https://anime47.best/filter",
+    "https://anime47.best/filter?status=upcoming"
+  ],
+  "officialBundle": "https://anime47.best/assets/SiteAnimeFilter-Bt76BrPy.js",
+  "api": "https://animevui.com/api/anime/filter",
+  "catalog": {
+    "page1": {
+      "currentPage": 1,
+      "totalPages": 326,
+      "perPage": 24,
+      "totalItems": 7809,
+      "from": 1,
+      "to": 24,
+      "hasNextPage": true,
+      "nextPage": 2
+    },
+    "page2": {
+      "currentPage": 2,
+      "totalPages": 326,
+      "perPage": 24,
+      "totalItems": 7809,
+      "from": 25,
+      "to": 48,
+      "hasNextPage": true,
+      "nextPage": 3
+    },
+    "differentIds": true,
+    "cardsPerPage": 24
+  },
+  "upcoming": {
+    "pagination": {
+      "currentPage": 1,
+      "totalPages": 1,
+      "perPage": 24,
+      "totalItems": 21,
+      "from": 1,
+      "to": 21,
+      "hasNextPage": false,
+      "nextPage": null
+    },
+    "count": 21,
+    "allUpcoming": true
+  },
+  "fieldsVerified": [
+    "id",
+    "providerId",
+    "url",
+    "title",
+    "thumbnail",
+    "description",
+    "genres",
+    "themes",
+    "type",
+    "status",
+    "duration",
+    "views",
+    "subtitleLanguages",
+    "totalEpisodes",
+    "currentEpisode",
+    "contentRating"
+  ],
+  "normalization": [
+    "Current /phim/slug-number route normalized to stable slug-mNumber CLI ID, exact provider url retained",
+    "Age-classification rating is not emitted as review score",
+    "Full metadata preserves raw providerMetadata; readable studio names use titles.en"
+  ],
+  "credentialDisclosure": "No cookies, bearer tokens or session storage included in report",
+  "passed": true
+}

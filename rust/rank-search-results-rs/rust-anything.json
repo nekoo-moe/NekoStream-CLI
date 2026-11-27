@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/heiznerd/Documents/NekoStream-CLI",
+  "unit": "scrapers/search-utils.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "rank-search-results-rs",
+  "exports": [
+    {
+      "name": "rankSearchResults",
+      "file": "scrapers/search-utils.ts",
+      "line": 97,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "({\n  id: string\n  title: string\n  titleAlt?: string\n})[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "query",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limit",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({\n  id: string\n  title: string\n  titleAlt?: string\n})[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "cleanSearchQuery",
+      "file": "scrapers/search-utils.ts",
+      "line": 23,
+      "reason": "not hot in the profiled run; `go` ports one function"
+    }
+  ]
+}

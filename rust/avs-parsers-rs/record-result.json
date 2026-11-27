@@ -1,0 +1,3 @@
+Recorded 372 cases (0 threw) in /home/heiznerd/Documents/NekoStream-CLI/rust/avs-parsers-rs/cases.jsonl
+  parseAvs: 372
+Regex traps (non-ASCII \w, \b and case folding) added for: parseAvs

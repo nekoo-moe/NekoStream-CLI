@@ -6,6 +6,12 @@ Cảm ơn bạn đã quan tâm đóng góp cho NekoStream CLI! Dự án luôn ho
 
 ---
 
+## Phạm vi hiện tại
+
+CLI và AnimeVietsub là mục tiêu Rust; xem [kế hoạch](rust/CLI_MIGRATION_PLAN.md)
+và [quy tắc iframe](rust/RULES.md). Không khôi phục app desktop/local website/watch party.
+Trình phát CLI iframe là runtime được giữ, tách biệt với shell desktop đã xóa.
+
 ## 1. Nguyên tắc phát triển (Development Principles)
 
 - **Một scope cho mỗi PR**: Giữ PR nhỏ gọn và tập trung vào một nhiệm vụ cụ thể.
@@ -94,15 +100,15 @@ Trước khi tag release mới hoặc publish lên npm:
    - TypeScript: 0 error.
    - 6 test suites pass hoàn toàn.
    - Build TypeScript vào `dist/` sạch sẽ.
-   - `pack:check` xác nhận 70 runtime files đầy đủ trong tarball.
+   - `pack:check` xác nhận đủ CLI/iframe-player assets và loại trừ desktop/web artifacts.
 
 3. **Smoke Test trải nghiệm người dùng**:
    - Chạy CLI ở môi trường local:
      ```bash
      npm start
      ```
-   - Thử tìm kiếm 1 bộ anime trên từng provider hoạt động (AnimeVietsub, Anime47).
-   - Chọn 1 tập phim để khởi động Electron player và xác nhận video phát bình thường, không dính popup/quảng cáo.
+   - Ưu tiên tìm kiếm và xem thử AnimeVietsub; Anime47/AnimeHay đang hoãn cho migration Rust.
+   - Chọn tập phim, thử cả HDX và DU bằng iframe trong CLI player, xác nhận frame/audio và quay lại terminal khi đóng player.
    - Kiểm tra menu Lịch sử và Cài đặt.
 
 4. **Cập nhật phiên bản**:

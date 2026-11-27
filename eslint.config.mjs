@@ -13,6 +13,11 @@ const nodeGlobals = {
   clearInterval: 'readonly',
   clearTimeout: 'readonly',
   URL: 'readonly',
+  URLSearchParams: 'readonly',
+  Headers: 'readonly',
+  Response: 'readonly',
+  Request: 'readonly',
+  ReadableStream: 'readonly',
 }
 
 /** Globals available inside the player window and the webview preload. */
@@ -45,21 +50,27 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'release/**',
+      'native/**',
+      'player-runtime/**',
       'node_modules/**',
       '.data/**',
       '.claude/**',
       'DESIGN.md',
       'webview-preload-temp.js',
-      'web/**',
       '.agents/**',
       'tests/**',
+      'rust/reference/**',
+      'rust/**/index.cjs',
+      'rust/**/.rust-anything/**',
+      'rust/**/target/**',
       '.kiro/**',
     ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.{js,mjs,ts,mts}'],
+    files: ['**/*.{js,cjs,mjs,ts,mts}'],
     languageOptions: {
       globals: nodeGlobals,
     },
@@ -82,7 +93,7 @@ export default tseslint.config(
     // until the security pass; they are in scope now, and unused-variable
     // reporting is switched back on for them specifically because that is what
     // catches the dead injection code this pass had to hunt down by hand.
-    files: ['player-main.js', 'webview-preload.js', 'isolate.js', 'desktop-main.js', 'desktop-preload.js'],
+    files: ['player-main.js', 'webview-preload.js', 'isolate.js'],
     languageOptions: {
       globals: { ...nodeGlobals, ...browserGlobals },
     },

@@ -1,0 +1,30 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/heiznerd/Documents/NekoStream-CLI",
+  "unit": "rust/reference/cli-contract/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "cli-contract-rs",
+  "exports": [
+    {
+      "name": "legacy_cli_contract",
+      "file": "rust/reference/cli-contract/index.ts",
+      "line": 5,
+      "params": [
+        {
+          "name": "args_json",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

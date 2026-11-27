@@ -1,0 +1,203 @@
+{
+  "schema": "rust-anything/analyze@1",
+  "language": "ts",
+  "summary": {
+    "packages": 1,
+    "source_files": 2,
+    "test_files": 0,
+    "ui_files": 0,
+    "loc": 1241,
+    "units": 2,
+    "ready": 1,
+    "caution": 1,
+    "blocked": 0,
+    "keep": 0,
+    "parse_errors": 0
+  },
+  "packages": [
+    {
+      "name": "reference",
+      "dir": "",
+      "order": 1,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 0,
+      "units": [
+        "avs-parsers.ts",
+        "storage-codec/"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "avs-parsers.ts",
+      "package": "reference",
+      "files": [
+        "avs-parsers.ts"
+      ],
+      "loc": 1205,
+      "wave": 0,
+      "readiness": 28,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 14,
+          "samples": [
+            "avs-parsers.ts:297",
+            "avs-parsers.ts:430",
+            "avs-parsers.ts:464"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "avs-parsers.ts:275",
+            "avs-parsers.ts:491",
+            "avs-parsers.ts:493"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "avs-parsers.ts:156",
+            "avs-parsers.ts:359",
+            "avs-parsers.ts:701"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "avs-parsers.ts:206",
+            "avs-parsers.ts:249"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 23,
+          "samples": [
+            "avs-parsers.ts:32",
+            "avs-parsers.ts:182",
+            "avs-parsers.ts:190"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "avs-parsers.ts:229",
+            "avs-parsers.ts:564",
+            "avs-parsers.ts:973"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "avs-parsers.ts:565",
+            "avs-parsers.ts:974",
+            "avs-parsers.ts:1497"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "avs-parsers.ts:825"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.1,
+      "priority": 21,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "storage-codec/",
+      "package": "reference",
+      "files": [
+        "storage-codec/index.ts"
+      ],
+      "loc": 36,
+      "wave": 0,
+      "readiness": 96,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "storage-codec/index.ts:9",
+            "storage-codec/index.ts:10",
+            "storage-codec/index.ts:13"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "storage-codec/index.ts:8",
+            "storage-codec/index.ts:23"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 52,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "1 imports use aliases or virtual modules and were not followed.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    }
+  ],
+  "start_here": [
+    "storage-codec/",
+    "avs-parsers.ts"
+  ],
+  "dependencies": [
+    {
+      "name": "cheerio",
+      "used_by": 1,
+      "crates": "scraper",
+      "fit": "partial",
+      "note": ""
+    }
+  ]
+}

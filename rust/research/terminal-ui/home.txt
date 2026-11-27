@@ -1,0 +1,31 @@
+
+                            █▄  █ █▀▀▀ █  █ █▀▀█   ▄▀▀▀ ▀▀█▀▀ █▀▀█ █▀▀▀ █▀▀█ █▀▄▀█
+                            █ ▀▄█ █▀▀  █▄▀  █  █   ▀▀▀▄   █   █▀▀▄ █▀▀  █▄▄█ █ █ █
+                            ▀   ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀   ▀▀▀▀   ▀   ▀  ▀ ▀▀▀▀ ▀  ▀ ▀   ▀
+                                     ✶ stream anime, right in your terminal
+                            ──────────────────────────────────────────────────────
+                                 ○ animevietsub · chưa đăng nhập · v2026.11.1
+
+   ╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+   │  trang chủ                                                                                      esc  │
+   ├──────────────────────────────────────────────────────────────────────────────────────────────────────┤
+   │  ── KHÁM PHÁ                                                                                         │
+   │ › 1 Tìm anime                                                                     tìm theo tên phim  │
+   │   2 Đang thịnh hành                                                             nổi bật từ provider  │
+   │   3 Mới cập nhật                                                               các tập vừa cập nhật  │
+   │   4 Lịch chiếu                                                                 lịch phát hành anime  │
+   │   5 Theo thể loại                                                            khám phá theo sở thích  │
+   │  ── TÀI KHOẢN                                                                                        │
+   │   6 Tài khoản                                                           đăng nhập và danh sách phim  │
+   │  ── HỆ THỐNG                                                                                         │
+   │   7 Tiếp tục xem                                                               lịch sử xem trên máy  │
+   │   8 Cài đặt                                                             chất lượng, domain, Discord  │
+   │   9 Đổi provider                                                             AnimeVietsub · Anime47  │
+   │  ── KHÁM PHÁ                                                                                         │
+   │   · Toàn bộ anime                                                    danh mục đầy đủ, có phân trang  │
+   │   · Sắp ra mắt                                                                   các phim sắp chiếu  │
+   │  ── HỆ THỐNG                                                                                         │
+   │   · Thoát                                                                        hẹn gặp lại ~ meow  │
+   ├──────────────────────────────────────────────────────────────────────────────────────────────────────┤
+   │  ↑↓ · 1–9 nhanh · enter chọn · gõ lọc · esc về                                                  1/1  │
+   ╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,165 @@
+{
+  "synthetic": true,
+  "liveProvider": false,
+  "scope": "Retained Electron player, HDX/DU iframe bootstrap branches, locally generated VP8/Opus",
+  "caveat": "Local synthetic playback proves iframe/runtime mechanics only; it does not prove live HDX/DU provider availability, challenge clearance, credentials or remote media compatibility.",
+  "results": [
+    {
+      "server": "HDX",
+      "streamType": "iframe",
+      "rustWatch": false,
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:40951/abyss/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 20,
+        "decodedFrames": 68,
+        "audioBytes": 45073,
+        "videoBytes": 37726,
+        "currentTime": 2.544002
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.279125
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 720,
+          "y": 56
+        },
+        "webview": {
+          "width": 1280,
+          "height": 720,
+          "y": 56
+        },
+        "video": {
+          "viewport": 720,
+          "height": 720,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 720
+        }
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "DU",
+      "streamType": "iframe",
+      "rustWatch": false,
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:40951/googleapiscdn.com/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 23,
+        "decodedFrames": 79,
+        "audioBytes": 48909,
+        "videoBytes": 44111,
+        "currentTime": 3.010939
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.28861
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 720,
+          "y": 56
+        },
+        "webview": {
+          "width": 1280,
+          "height": 720,
+          "y": 56
+        },
+        "video": {
+          "viewport": 720,
+          "height": 720,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 720
+        }
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "Anime47",
+      "streamType": "iframe",
+      "rustWatch": true,
+      "authenticatedMedia": [
+        true
+      ],
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:40951/a47/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 15,
+        "decodedFrames": 65,
+        "audioBytes": 42196,
+        "videoBytes": 36079,
+        "currentTime": 2.402347
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.327888
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 720,
+          "y": 56
+        },
+        "webview": {
+          "width": 1280,
+          "height": 720,
+          "y": 56
+        },
+        "video": {
+          "viewport": 720,
+          "height": 720,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 720
+        }
+      },
+      "exitCode": 0
+    }
+  ],
+  "media": {
+    "bytes": 98059,
+    "video": "VP8 320x180 25fps",
+    "audio": "Opus oscillator tone",
+    "durationSeconds": 3.2
+  },
+  "electronVersion": "45.4.1",
+  "documentRequests": 3,
+  "mediaRequests": 3,
+  "passed": true
+}

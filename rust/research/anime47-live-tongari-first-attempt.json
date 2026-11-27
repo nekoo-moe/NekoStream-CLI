@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-27T16:34:15.064Z",
+  "provider": "anime47",
+  "synthetic": false,
+  "liveProvider": true,
+  "rustWatch": true,
+  "isolatedData": true,
+  "originalSessionModified": false,
+  "caveat": "One playback sample using an existing account login; not a long playback soak. Tokens, cookies and signed media URLs are excluded.",
+  "title": "Tongari Boushi no Atelier",
+  "episode": 2,
+  "passed": false,
+  "error": "No continuously advancing video and audio observed within 90 seconds"
+}

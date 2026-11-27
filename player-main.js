@@ -15,13 +15,16 @@
  *    and would have inherited the provider's cookies and Bearer token.
  */
 
-const { app, BrowserWindow, session, ipcMain, webFrameMain, webContents } = require('electron')
+const { app, BrowserWindow, session, ipcMain, webFrameMain, webContents, protocol } = require('electron')
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'nekostream-media', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
+])
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled')
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
 
-const DATA_DIR = path.join(os.homedir(), '.nekostream-cli')
+const DATA_DIR = process.env.NEKOSTREAM_DATA_DIR || path.join(os.homedir(), '.nekostream-cli')
 
 /** Debug artifacts (DOM dumps) are opt-in; the CLI passes this through. */
 const DEBUG_ENABLED = process.env.NEKOSTREAM_CLI_DEBUG === '1'
@@ -46,7 +49,7 @@ let mainWindow = null
 
 function getPlayerPolicy() {
   try {
-    return require('./dist/player-policy')
+    return require('./player-runtime/player-policy.cjs')
   } catch {
     return null
   }
@@ -186,7 +189,13 @@ const parseStreamPayload =
       }
     }
 
-    return { ...parsed, url: parsed.url, headers, localStorageState }
+    const sessionStorageState = {}
+    if (parsed.sessionStorageState && typeof parsed.sessionStorageState === 'object') {
+      for (const [k, v] of Object.entries(parsed.sessionStorageState)) {
+        if (typeof v === 'string') sessionStorageState[k] = v
+      }
+    }
+    return { ...parsed, url: parsed.url, headers, localStorageState, sessionStorageState }
   }
 
 // ── Ad blocking ──────────────────────────────────────────────────────────────
@@ -251,7 +260,7 @@ const isIntrusiveAdHost =
 
 // ── Window ───────────────────────────────────────────────────────────────────
 
-function createWindow() {
+async function createWindow() {
   const streamData = process.env.NEKOSTREAM_CLI_STREAM
   if (!streamData) {
     console.error('No stream data provided.')
@@ -281,10 +290,12 @@ function createWindow() {
 
   mainWindow = new BrowserWindow({
     width: 1280,
-    height: 720,
+    height: 776,
+    minWidth: 560,
+    minHeight: 360,
     frame: false,
     autoHideMenuBar: true,
-    backgroundColor: '#000000',
+    backgroundColor: '#121116',
     webPreferences: {
       // player.html only ever loads from disk; remote content is confined to
       // the <webview>, which runs with nodeIntegration=no.
@@ -296,11 +307,26 @@ function createWindow() {
     }
   })
 
+  const notifyWindowState = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    mainWindow.webContents.send('player:window-state', {
+      maximized: mainWindow.isMaximized(), fullscreen: mainWindow.isFullScreen()
+    })
+  }
+  for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) {
+    mainWindow.on(event, notifyWindowState)
+  }
+
   const playerSession = session.fromPartition('persist:player-session')
   const sessions = [session.defaultSession, playerSession]
 
+  if (playerPolicy?.parseMediaProxyUrl) {
+    const { installMediaProxy } = require('./player-proxy.cjs')
+    for (const target of sessions) installMediaProxy(target, playerPolicy.parseMediaProxyUrl, streamInfo.headers)
+  }
+
   // Inject decrypted stored cookies into sessions
-  injectStoredCookies(sessions)
+  await injectStoredCookies(sessions)
 
   sessions.forEach((sess) => {
     // Network-level ad-blocking (like browser extensions)
@@ -311,6 +337,7 @@ function createWindow() {
       // These are never whitelisted, even inside a provider tab context.
       const lowerUrl = details.url.toLowerCase()
       const isIntrusiveAd =
+        (playerPolicy?.isAnime47ApiUrl?.(details.url) && /^\/api\/advertising(?:\/|$)/.test(new URL(details.url).pathname)) ||
         isIntrusiveAdHost(hostname) ||
         (lowerUrl.includes('banner') &&
           (lowerUrl.includes('casino') ||
@@ -387,8 +414,11 @@ function createWindow() {
       // Bearer token goes to Anime47 and nowhere else. A substring test used to
       // decide this, so any URL containing "anime47" — on any host — received
       // the user's access token.
-      if (isProviderHost(hostname) && providerLabel === 'anime47') {
-        const token = streamInfo.localStorageState?.access_token
+      if ((isProviderHost(hostname) && providerLabel === 'anime47') ||
+          (streamInfo.provider === 'anime47' && playerPolicy?.isAnime47ApiUrl?.(details.url))) {
+        const local = streamInfo.localStorageState || {}
+        const stored = streamInfo.sessionStorageState || {}
+        const token = stored.access_token || local.access_token || local.token || local.auth_token || local.authToken
         if (token) headers['Authorization'] = `Bearer ${token}`
       }
 
@@ -427,6 +457,35 @@ function createWindow() {
   // frame-created fires for EVERY frame (including dynamically injected iframes),
   // and WebFrameMain.executeJavaScript() bypasses all cross-origin restrictions.
   mainWindow.webContents.on('did-attach-webview', (event, guestWebContents) => {
+    // Observe the real media frame. A fixed sleep previously hid video for 5.5s
+    // even when it had already decoded, then disappeared during failed loads.
+    let checkingMedia = false
+    let mediaReady = false
+    const checkMedia = async () => {
+      if (checkingMedia || mediaReady || guestWebContents.isDestroyed()) return
+      checkingMedia = true
+      try {
+        const frames = guestWebContents.mainFrame.framesInSubtree
+        for (const frame of frames) {
+          if (!isPlaybackHost(hostnameOf(frame.url))) continue
+          const state = await Promise.race([
+            frame.executeJavaScript(`(() => {
+              const video = document.querySelector('video');
+              return video ? {ready: video.readyState >= 2 && video.videoWidth > 0, error: video.error ? video.error.code : null} : null;
+            })()`),
+            new Promise(resolve => setTimeout(() => resolve(null), 600))
+          ]).catch(() => null)
+          if (!state || (!state.ready && !state.error)) continue
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('player:state', state)
+          if (state.ready) { mediaReady = true; clearInterval(mediaTimer); break }
+        }
+      } catch { /* The webview may be navigating or tearing down. */ }
+      finally { checkingMedia = false }
+    }
+    const mediaTimer = setInterval(checkMedia, 500)
+    guestWebContents.on('did-frame-finish-load', checkMedia)
+    guestWebContents.once('destroyed', () => clearInterval(mediaTimer))
+
     // Block all popups from the player webview
     guestWebContents.setWindowOpenHandler((details) => {
       console.log('[Webview Blocked popup]:', details.url)
@@ -635,76 +694,33 @@ function createWindow() {
 
 // ── Stored session cookies ───────────────────────────────────────────────────
 
-/**
- * Read the CLI's encrypted auth sessions and seed the player's cookie jars.
- *
- * This duplicates the crypto in storage.ts because the player runs in a
- * separate Electron process that does not load the compiled CLI. The two must
- * stay in sync — the format is documented there. Unifying them behind one
- * shared module is Phase 6 work.
- */
-function getDecryptPayload() {
+/** Cookies arrive in a short-lived, private context file owned by the CLI.
+ * The Rust and reference launchers share this protocol; no dist/storage import. */
+async function injectStoredCookies(sessions) {
   try {
-    const { decryptPayload } = require('./dist/storage')
-    return decryptPayload
-  } catch {
-    return null
-  }
-}
-
-function injectStoredCookies(sessions) {
-  const authSessionsFile = path.join(DATA_DIR, 'auth-sessions.json')
-
-  if (!fs.existsSync(authSessionsFile)) return
-
-  try {
-    const parsed = JSON.parse(fs.readFileSync(authSessionsFile, 'utf-8'))
-    const decrypt = getDecryptPayload()
-    if (!decrypt) return
-
-    for (const encoded of Object.values(parsed)) {
-      const decrypted = decrypt(encoded)
-      if (!decrypted) continue
-
-      let sessionData
-      try {
-        sessionData = JSON.parse(decrypted)
-      } catch {
-        continue
-      }
-      if (!sessionData || !Array.isArray(sessionData.cookies)) continue
-
-      for (const cookie of sessionData.cookies) {
-        // Cookies come from a file on disk, so shape-check before handing them
-        // to Electron — and only accept ones belonging to a known provider.
+    const { readPlayerSessions } = require('./player-context.cjs')
+    const snapshots = readPlayerSessions(process.env.NEKOSTREAM_CLI_CONTEXT_FILE)
+    const pending = []
+    for (const snapshot of snapshots) {
+      for (const cookie of snapshot.cookies) {
         if (!cookie || typeof cookie.name !== 'string' || typeof cookie.value !== 'string') continue
         if (typeof cookie.domain !== 'string' || !cookie.domain) continue
-
-        const domainNoDot = cookie.domain.startsWith('.') ? cookie.domain.slice(1) : cookie.domain
-        if (!isProviderHost(domainNoDot.toLowerCase())) continue
-
+        const domain = cookie.domain.replace(/^\./, '').toLowerCase()
+        if (!isProviderHost(domain)) continue
+        if (typeof cookie.expirationDate === 'number' && cookie.expirationDate <= Date.now() / 1000) continue
         const cookiePath = typeof cookie.path === 'string' ? cookie.path : '/'
-        const url = (cookie.secure ? 'https://' : 'http://') + domainNoDot + cookiePath
-        const cookieDetails = {
-          url,
-          name: cookie.name,
-          value: cookie.value,
-          domain: cookie.domain,
-          path: cookiePath,
-          secure: !!cookie.secure,
-          httpOnly: !!cookie.httpOnly,
-          expirationDate: cookie.expirationDate
+        const details = {
+          url: `${cookie.secure ? 'https' : 'http'}://${domain}${cookiePath}`,
+          name: cookie.name, value: cookie.value, domain: cookie.domain, path: cookiePath,
+          secure: !!cookie.secure, httpOnly: !!cookie.httpOnly,
         }
-        for (const sess of sessions) {
-          sess.cookies.set(cookieDetails).catch(() => {
-            // Invalid cookie fields must not crash player startup.
-          })
-        }
+        if (typeof cookie.expirationDate === 'number' && cookie.expirationDate > 0) details.expirationDate = cookie.expirationDate
+        for (const target of sessions) pending.push(target.cookies.set(details).catch(() => {}))
       }
     }
-    console.log('[Main] Decrypted and injected saved session cookies.')
-  } catch (err) {
-    console.error('[Main] Failed to inject stored cookies:', err)
+    await Promise.all(pending)
+  } catch (error) {
+    console.error('[Player] Session context rejected:', error.message)
   }
 }
 

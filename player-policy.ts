@@ -23,6 +23,9 @@ export const STREAM_HOSTS = [
   'googleapiscdn.com',
   'googleapis.com',
   'gstatic.com',
+  'pl.vlogphim.net',
+  'nonprofitimgs.asia',
+  'animevui.com',
   'localhost',
   '127.0.0.1'
 ] as const
@@ -31,6 +34,7 @@ export interface StreamPayload {
   url: string
   headers: Record<string, string>
   localStorageState: Record<string, string>
+  sessionStorageState: Record<string, string>
   [key: string]: any
 }
 
@@ -40,6 +44,18 @@ export function hostnameOf(url?: string | null): string {
     return new URL(url).hostname.toLowerCase()
   } catch {
     return ''
+  }
+}
+
+/** Anime47's current SPA API. JWTs must never follow a query-string hostname
+ * or be copied to arbitrary CDNs/subdomains. */
+export function isAnime47ApiUrl(urlText: string): boolean {
+  try {
+    const url = new URL(urlText)
+    return url.protocol === 'https:' && url.hostname === 'animevui.com' &&
+      url.pathname.startsWith('/api/') && !url.username && !url.password && !url.port
+  } catch {
+    return false
   }
 }
 
@@ -74,6 +90,49 @@ export function isPlaybackHost(
   )
 }
 
+export interface MediaProxyTarget {
+  url: string
+  referer: string
+}
+
+/** Validate the custom transport envelope, never a nested/local/file URL. */
+export function parseMediaProxyUrl(input: string): MediaProxyTarget | null {
+  try {
+    const proxy = new URL(input)
+    if (
+      proxy.protocol !== 'nekostream-media:' || proxy.hostname !== 'proxy' ||
+      proxy.username || proxy.password || proxy.port || proxy.hash ||
+      (proxy.pathname !== '' && proxy.pathname !== '/') ||
+      proxy.searchParams.getAll('url').length !== 1 ||
+      proxy.searchParams.getAll('referer').length > 1 ||
+      [...proxy.searchParams.keys()].some((key) => key !== 'url' && key !== 'referer')
+    ) return null
+
+    const source = proxy.searchParams.get('url') || ''
+    if (/[\r\n\0]/.test(source)) return null
+    const target = new URL(source)
+    const hostname = target.hostname.toLowerCase()
+    if (
+      !['http:', 'https:'].includes(target.protocol) || target.username || target.password ||
+      !isPlaybackHost(hostname) || isIntrusiveAdHost(hostname) ||
+      ['localhost', '127.0.0.1', '[::1]'].includes(hostname)
+    ) return null
+
+    const referer = proxy.searchParams.get('referer') || ''
+    if (referer) {
+      if (/[\r\n\0]/.test(referer)) return null
+      const parsedReferer = new URL(referer)
+      if (
+        !['http:', 'https:'].includes(parsedReferer.protocol) ||
+        parsedReferer.username || parsedReferer.password
+      ) return null
+    }
+    return { url: target.href, referer }
+  } catch {
+    return null
+  }
+}
+
 /**
  * Validate and parse the base64-encoded stream payload from the environment.
  */
@@ -87,14 +146,20 @@ export function parseStreamPayload(encoded: string): StreamPayload {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Stream payload must be a JSON object')
   }
-  if (typeof parsed.url !== 'string' || !/^https?:\/\//i.test(parsed.url)) {
+  if (
+    typeof parsed.url !== 'string' ||
+    (!/^https?:\/\//i.test(parsed.url) && !parseMediaProxyUrl(parsed.url))
+  ) {
     throw new Error('Stream payload is missing an http(s) url')
+  }
+  if (parsed.type === 'iframe' && !/^https?:\/\//i.test(parsed.url)) {
+    throw new Error('Iframe stream payload must use an http(s) url')
   }
 
   const headers: Record<string, string> = {}
   const source = parsed.headers && typeof parsed.headers === 'object' ? parsed.headers : {}
   for (const name of ['Referer', 'Origin', 'User-Agent']) {
-    if (typeof source[name] === 'string' && source[name]) {
+    if (typeof source[name] === 'string' && source[name] && !/[\r\n\0]/.test(source[name])) {
       headers[name] = source[name]
     }
   }
@@ -108,7 +173,13 @@ export function parseStreamPayload(encoded: string): StreamPayload {
     }
   }
 
-  return { ...parsed, url: parsed.url, headers, localStorageState }
+  const sessionStorageState: Record<string, string> = {}
+  if (parsed.sessionStorageState && typeof parsed.sessionStorageState === 'object') {
+    for (const [k, v] of Object.entries(parsed.sessionStorageState)) {
+      if (typeof v === 'string') sessionStorageState[k] = v
+    }
+  }
+  return { ...parsed, url: parsed.url, headers, localStorageState, sessionStorageState }
 }
 
 export { AD_HOST_FRAGMENTS, AD_PROBE_HOSTS, isIntrusiveAdHost }

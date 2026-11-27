@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-27T15:45:42.502980+00:00",
+  "apiSource": "Official https://anime47.best/assets/api-instance-DyEsSmgN.js selects https://animevui.com/api; previous anime47.love no longer resolved during run.",
+  "public": {
+    "search": {
+      "status": "ok",
+      "count": 20,
+      "sampleTitles": [
+        "One Piece",
+        "One Piece Special 6",
+        "One Piece Special 2",
+        "One Piece Special 3"
+      ]
+    },
+    "homeLatest": {
+      "status": "ok",
+      "count": 24
+    }
+  },
+  "anonymous": {
+    "detail": {
+      "exitCode": 3,
+      "error": {
+        "code": "auth_required",
+        "message": "auth_required: Anime47: HTTP 401; chạy nekostream --provider anime47 auth login",
+        "fix": "nekostream doctor --json",
+        "transient": false
+      }
+    },
+    "episodes": {
+      "exitCode": 3,
+      "error": {
+        "code": "auth_required",
+        "message": "auth_required: Anime47: HTTP 401; chạy nekostream --provider anime47 auth login",
+        "fix": "nekostream doctor --json",
+        "transient": false
+      }
+    }
+  },
+  "remotePlaybackAccepted": false,
+  "remotePlaybackLimitation": "Provider PRIVATE_MODE requires interactive human login; no real user sessions read by this verification.",
+  "parserGate": {
+    "passed": 2357,
+    "total": 2357,
+    "realInputs": 13,
+    "crate": "rust/parsers-rs"
+  },
+  "nativeAuthenticatedFixture": [
+    "Full metadata including titleAlt, year, description, genres, studio and episode count",
+    "Sorted real episode URLs across teams/groups",
+    "iframe URL and distinct localStorage/sessionStorage authentication",
+    "Expired access token refresh plus encrypted persistent session",
+    "Private mode returns auth_required without browser retry"
+  ]
+}

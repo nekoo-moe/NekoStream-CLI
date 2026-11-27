@@ -1,0 +1,282 @@
+use super::*;
+use base64::Engine;
+use std::sync::Arc;
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpListener,
+};
+
+struct Fixture {
+    base: String,
+    requests: Arc<Mutex<Vec<String>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn fixture() -> Fixture {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let requests = Arc::new(Mutex::new(Vec::new()));
+    let saved = requests.clone();
+    let task = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let saved = saved.clone();
+            tokio::spawn(async move {
+                let mut buffer = [0; 8192];
+                let count = socket.read(&mut buffer).await.unwrap_or_default();
+                let request = String::from_utf8_lossy(&buffer[..count]);
+                let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                saved.lock().await.push(path.clone());
+                let (mime, body): (&str, Vec<u8>) = if path.starts_with("/ads/") {
+                    sleep(Duration::from_secs(4)).await;
+                    ("application/javascript", b"window.adExecuted=true".to_vec())
+                } else if path == "/slow-image" {
+                    sleep(Duration::from_secs(4)).await;
+                    saved.lock().await.push("/slow-image:completed".into());
+                    ("image/png", Vec::new())
+                } else if path == "/captcha.png" || path == "/poster.jpg" {
+                    ("image/png", base64::engine::general_purpose::STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aMrsAAAAASUVORK5CYII=").unwrap())
+                } else if path == "/assets/site.js" {
+                    (
+                        "application/javascript",
+                        b"window.legitimateScript=true".to_vec(),
+                    )
+                } else if path == "/media.mp4" {
+                    ("video/mp4", b"fixture-media-request".to_vec())
+                } else if path == "/frame" {
+                    ("text/html", b"<html><body><video></video><script>fetch('/media.mp4').then(r=>document.body.dataset.media=String(r.status))</script><script src='/ads/slow.js'></script></body></html>".to_vec())
+                } else if path.contains("/login") {
+                    ("text/html", br#"<html><body><form id='login'><input name='username'><img src='/captcha.png'></form>
+                    <script>setTimeout(()=>{document.cookie='session=synthetic;path=/';localStorage.setItem('token','eySynthetic.test.signature');sessionStorage.setItem('user',JSON.stringify({id:42,username:'fixture-user'}));location.href='/dashboard';},100)</script>
+                    <script async src='/ads/slow.js'></script></body></html>"#.to_vec())
+                } else if path == "/dashboard" {
+                    ("text/html", b"<html><body><a href='/logout'>Logout</a><h1>Fixture profile</h1><img src='/slow-image'></body></html>".to_vec())
+                } else {
+                    ("text/html", br#"<html><head><title>Provider login fixture</title><link rel='icon' href='data:,'></head><body>
+                    <form id='login'><label>Login</label><input name='username'><img id='captcha' src='/captcha.png'><img id='poster' src='/poster.jpg'></form>
+                    <div id='pc-catfixx'><a href='https://rikvip.example'><img alt='game-bai' src='/ads/banner.png'></a></div>
+                    <iframe id='hdx' src='/frame'></iframe><script src='/assets/site.js'></script><script src='/ads/slow.js'></script>
+                    <script>const crossFrame=document.createElement('iframe');crossFrame.id='du';crossFrame.src=location.href.replace('127.0.0.1','localhost')+'frame';document.body.appendChild(crossFrame);setTimeout(()=>{const ad=document.createElement('a');ad.id='dynamic-ad';ad.href='https://win79.example';ad.textContent='gambling';document.body.appendChild(ad)},20)</script>
+                    </body></html>"#.to_vec())
+                };
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = socket.write_all(header.as_bytes()).await;
+                let _ = socket.write_all(&body).await;
+            });
+        }
+    });
+    Fixture {
+        base,
+        requests,
+        task,
+    }
+}
+
+#[tokio::test]
+async fn chromium_policy_hides_ads_keeps_login_captcha_iframe_media_and_auth_links() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER").is_none() {
+        return;
+    }
+    let fixture = fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let token = CancellationToken::new();
+    let mut browser = Browser::launch(temp.path(), true, &token).await.unwrap();
+    let start = Instant::now();
+    let session = json!({"localStorageState":{"refresh_token":"synthetic-refresh","access_token":"legacy-local-token"},"sessionStorageState":{"access_token":"eySynthetic.session.signature","token_expires_at":"4102444800000","user":"{\"id\":42}"}});
+    let (_, id) = browser
+        .page(&fixture.base, Some(&session), false, &token)
+        .await
+        .unwrap();
+    browser
+        .ready(&id, Duration::from_secs(10), &token)
+        .await
+        .unwrap();
+    let state = browser.evaluate(&id, r#"(async()=>{await new Promise(r=>setTimeout(r,250));return {
+      form:!!document.querySelector('#login input'),catfish:!!document.querySelector('#pc-catfixx'),dynamicAd:!!document.querySelector('#dynamic-ad'),
+      captcha:document.querySelector('#captcha').naturalWidth,poster:document.querySelector('#poster').naturalWidth,
+      crossSiteIframe:document.querySelector('#du').src.includes('localhost'),iframe:!!document.querySelector('#hdx').contentDocument.querySelector('video'),media:document.querySelector('#hdx').contentDocument.body.dataset.media,
+      allowedScript:window.legitimateScript===true,adExecuted:window.adExecuted===true,popunderBlocked:window.open('https://unknown-ad.example')===null,
+      iframeUrl:document.querySelector('#hdx').src,sessionToken:sessionStorage.getItem('access_token'),refreshToken:localStorage.getItem('refresh_token')
+    }})()"#, &token).await.unwrap();
+    let elapsed = start.elapsed().as_millis();
+    assert_eq!(state["form"], true);
+    assert_eq!(state["sessionToken"], "eySynthetic.session.signature");
+    assert_eq!(state["refreshToken"], "synthetic-refresh");
+    assert_eq!(state["catfish"], false);
+    assert_eq!(state["dynamicAd"], false);
+    assert_eq!(state["captcha"], 1);
+    assert_eq!(state["poster"], 1);
+    assert_eq!(state["iframe"], true);
+    assert_eq!(state["crossSiteIframe"], true);
+    assert_eq!(state["media"], "200");
+    assert_eq!(state["allowedScript"], true);
+    assert_eq!(state["adExecuted"], false);
+    assert_eq!(state["popunderBlocked"], true);
+    let requests = fixture.requests.lock().await.clone();
+    assert!(
+        !requests.iter().any(|p| p.starts_with("/ads/")),
+        "{requests:?}"
+    );
+    assert!(
+        requests.iter().filter(|p| p.as_str() == "/frame").count() >= 2,
+        "same-site and cross-site iframe documents both load"
+    );
+    assert!(
+        requests
+            .iter()
+            .filter(|p| p.as_str() == "/media.mp4")
+            .count()
+            >= 2,
+        "media in both iframe targets remains allowed"
+    );
+    // All requests remain on the local fixture; no real OAuth service is opened.
+    let popup = browser.command("Runtime.evaluate",json!({"expression":"!!window.open('/auth/login','fixture-auth')","returnByValue":true,"userGesture":true}),Some(&id),&token).await.unwrap();
+    assert_eq!(
+        popup["result"]["value"], true,
+        "same-provider auth popups remain usable"
+    );
+    browser
+        .command("Target.getTargets", json!({}), None, &token)
+        .await
+        .unwrap();
+    browser
+        .evaluate(
+            &id,
+            "new Promise(resolve=>setTimeout(()=>resolve(true),400))",
+            &token,
+        )
+        .await
+        .unwrap();
+    assert!(
+        !fixture
+            .requests
+            .lock()
+            .await
+            .iter()
+            .any(|p| p.starts_with("/ads/")),
+        "trusted auth popup must inherit the network policy"
+    );
+    println!(
+        "{}",
+        json!({"test":"native-browser-adblock","elapsed_ms":elapsed,"slow_ad_delay_ms":4000,"state":state,"requests":requests,"same_provider_popup_allowed":true})
+    );
+    browser.child.kill().await.unwrap();
+    browser.child.wait().await.unwrap();
+}
+
+#[tokio::test]
+async fn headed_login_captures_synthetic_jwt_without_waiting_for_slow_images() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER_HEADED").is_none() {
+        return;
+    }
+    let fixture = fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let browser = BrowserPool::new(temp.path().into(), CancellationToken::new());
+    let launched = Instant::now();
+    *browser.inner.lock().await = Some(
+        Browser::launch(temp.path(), false, &browser.cancel)
+            .await
+            .unwrap(),
+    );
+    let launch_ms = launched.elapsed().as_millis();
+    let start = Instant::now();
+    let session = browser
+        .login_provider(&fixture.base, "anime47")
+        .await
+        .unwrap();
+    let elapsed = start.elapsed().as_millis();
+    assert_eq!(session["provider"], "anime47");
+    assert_eq!(session["accessToken"], "eySynthetic.test.signature");
+    assert_eq!(session["userId"], 42);
+    assert_eq!(session["userDisplayName"], "fixture-user");
+    assert_eq!(session["authConfirmed"], true);
+    assert_eq!(
+        session["localStorageState"]["token"],
+        "eySynthetic.test.signature"
+    );
+    assert!(session["localStorageState"]["user"].is_null());
+    assert!(session["sessionStorageState"]["user"].as_str().is_some());
+    assert!(
+        session["cookies"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["name"] == "session")
+    );
+    println!("launch_ms={launch_ms} login_ms={elapsed}");
+    let requests = fixture.requests.lock().await.clone();
+    assert!(requests.iter().any(|p| p == "/slow-image"));
+    assert!(
+        !requests.iter().any(|p| p == "/slow-image:completed"),
+        "login unnecessarily awaited an irrelevant image"
+    );
+    assert!(!requests.iter().any(|p| p.starts_with("/ads/")));
+    println!(
+        "{}",
+        json!({"test":"native-headed-login","elapsed_ms":elapsed,"launch_ms":launch_ms,"unneeded_image_delay_ms":4000,"provider":"anime47","synthetic_auth_captured":true,"requests":requests})
+    );
+    browser.shutdown().await;
+}
+
+#[tokio::test]
+async fn live_login_preview_has_native_adblocking_without_credentials() {
+    let Ok(url) = std::env::var("NEKOSTREAM_TEST_BROWSER_LIVE_LOGIN") else {
+        return;
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let cancel = CancellationToken::new();
+    let start = Instant::now();
+    let mut browser = Browser::launch(temp.path(), false, &cancel).await.unwrap();
+    let (_, id) = browser.page(&url, None, false, &cancel).await.unwrap();
+    browser
+        .command(
+            "Emulation.setDeviceMetricsOverride",
+            json!({"width":1000,"height":900,"deviceScaleFactor":1,"mobile":false}),
+            Some(&id),
+            &cancel,
+        )
+        .await
+        .unwrap();
+    browser
+        .ready(&id, Duration::from_secs(40), &cancel)
+        .await
+        .unwrap();
+    let state=browser.evaluate(&id,r#"(async()=>{const until=Date.now()+10000;while(!document.querySelector('input[type=password]')&&Date.now()<until)await new Promise(r=>setTimeout(r,200));return {url:location.href,title:document.title,ready:document.readyState,inputs:document.querySelectorAll('input:not([type=hidden])').length,forms:document.forms.length,passwordFields:document.querySelectorAll('input[type=password]').length,catfish:document.querySelectorAll('#pc-catfixx,.pc-catfixx,.pc_catfix_adv,.notif-300,[class*=catfix],[id*=catfix]').length,bodyCharacters:document.body.textContent.length,bodyText:document.body.textContent.trim().slice(0,1600)}})()"#,&cancel).await.unwrap();
+    let elapsed = start.elapsed().as_millis();
+    let capture = browser
+        .command(
+            "Page.captureScreenshot",
+            json!({"format":"png","captureBeyondViewport":false}),
+            Some(&id),
+            &cancel,
+        )
+        .await
+        .unwrap();
+    let png = base64::engine::general_purpose::STANDARD
+        .decode(capture["data"].as_str().unwrap())
+        .unwrap();
+    let path = std::env::var("NEKOSTREAM_TEST_BROWSER_SCREENSHOT")
+        .unwrap_or_else(|_| "/tmp/nekostream-native-browser-login.png".into());
+    std::fs::write(&path, png).unwrap();
+    println!(
+        "{}",
+        json!({"test":"live-native-login-preview","elapsed_ms":elapsed,"state":state,"screenshot":path,"credentials_used":false})
+    );
+    assert!(
+        state["inputs"].as_u64().unwrap_or_default() > 0,
+        "login form not usable: {state}"
+    );
+    assert!(
+        state["passwordFields"].as_u64().unwrap_or_default() > 0,
+        "password form not rendered: {state}"
+    );
+    browser.child.kill().await.unwrap();
+    browser.child.wait().await.unwrap();
+}

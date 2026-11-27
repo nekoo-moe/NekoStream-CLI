@@ -1,0 +1,2952 @@
+{
+  "schema": "rust-anything/analyze@1",
+  "language": "ts",
+  "summary": {
+    "packages": 1,
+    "source_files": 79,
+    "test_files": 4,
+    "ui_files": 0,
+    "loc": 13455,
+    "units": 28,
+    "ready": 22,
+    "caution": 5,
+    "blocked": 1,
+    "keep": 0,
+    "parse_errors": 0
+  },
+  "packages": [
+    {
+      "name": "nekostream",
+      "dir": "",
+      "order": 1,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 4,
+      "units": [
+        "bin/",
+        "checks/",
+        "cli/",
+        "cli/flows/",
+        "cli/menus/",
+        "discord.ts",
+        "index.ts",
+        "isolate.js",
+        "logger.ts",
+        "player-main.js",
+        "player-policy.ts",
+        "player.ts",
+        "prompts-wrapper.ts",
+        "provider-types.ts",
+        "providers.ts",
+        "scrapers/",
+        "scrapers/auth/",
+        "scrapers/auth/anime47/",
+        "scrapers/auth/animevietsub/",
+        "scrapers/providers/",
+        "scrapers/providers/anime47/parsers/",
+        "scrapers/providers/anime47/streams/",
+        "scrapers/providers/animevietsub/parsers/",
+        "scrapers/providers/animevietsub/streams/",
+        "scripts/",
+        "storage.ts",
+        "ui.ts",
+        "webview-preload.js"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "bin/",
+      "package": "nekostream",
+      "files": [
+        "bin/nekostream.js"
+      ],
+      "loc": 2,
+      "wave": 0,
+      "readiness": 100,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0,
+      "priority": 58,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 imports use aliases or virtual modules and were not followed.",
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "checks/",
+      "package": "nekostream",
+      "files": [
+        "checks/capture-fixtures.mts",
+        "checks/domain-check.mts",
+        "checks/package-check.mjs",
+        "checks/parser-check.mts",
+        "checks/player-check.mts",
+        "checks/scraping-check.mts",
+        "checks/search-check.mts",
+        "checks/search-native-check.mts",
+        "checks/storage-check.mts"
+      ],
+      "loc": 1191,
+      "wave": 6,
+      "readiness": 24,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "checks/search-check.mts:24",
+            "checks/storage-check.mts:55",
+            "checks/storage-check.mts:56"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 79,
+          "samples": [
+            "checks/capture-fixtures.mts:70",
+            "checks/capture-fixtures.mts:71",
+            "checks/capture-fixtures.mts:90"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "checks/player-check.mts:71",
+            "checks/player-check.mts:81",
+            "checks/player-check.mts:83"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "checks/domain-check.mts:172",
+            "checks/package-check.mjs:13",
+            "checks/parser-check.mts:57"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "checks/capture-fixtures.mts:33",
+            "checks/capture-fixtures.mts:66",
+            "checks/domain-check.mts:410"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "checks/search-native-check.mts:15"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "checks/domain-check.mts:65",
+            "checks/domain-check.mts:272",
+            "checks/domain-check.mts:279"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "checks/capture-fixtures.mts:68",
+            "checks/capture-fixtures.mts:145",
+            "checks/domain-check.mts:59"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "checks/domain-check.mts:393",
+            "checks/scraping-check.mts:108",
+            "checks/scraping-check.mts:110"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/",
+        "player-policy.ts",
+        "scrapers/",
+        "scrapers/providers/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.7,
+      "priority": 28,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `cli/`, `player-policy.ts`, `scrapers/`, `scrapers/providers/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "cli/",
+      "package": "nekostream",
+      "files": [
+        "cli/application.ts",
+        "cli/domain-startup.ts",
+        "cli/feedback.ts",
+        "cli/text.ts",
+        "cli/theme.ts",
+        "cli/update-check.ts"
+      ],
+      "loc": 497,
+      "wave": 5,
+      "readiness": 51,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "cli/application.ts:50",
+            "cli/text.ts:36",
+            "cli/text.ts:85"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 28,
+          "samples": [
+            "cli/application.ts:39",
+            "cli/application.ts:69",
+            "cli/application.ts:70"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "cli/domain-startup.ts:30",
+            "cli/feedback.ts:60",
+            "cli/feedback.ts:80"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "cli/update-check.ts:24"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 8,
+          "samples": [
+            "cli/domain-startup.ts:59",
+            "cli/feedback.ts:63",
+            "cli/feedback.ts:83"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "cli/update-check.ts:23",
+            "cli/update-check.ts:38",
+            "cli/update-check.ts:50"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "cli/update-check.ts:94"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "cli/update-check.ts:121"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/menus/",
+        "discord.ts",
+        "logger.ts",
+        "prompts-wrapper.ts",
+        "scrapers/",
+        "storage.ts",
+        "ui.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk",
+        "ora"
+      ],
+      "direct_tests": 0,
+      "fan_in": 7,
+      "density": 1.8,
+      "priority": 46,
+      "exports": 26,
+      "bridgeable": 23,
+      "notes": [
+        "Import cycle with ui.ts, prompts-wrapper.ts, cli/flows/, cli/menus/: port them together.",
+        "Imports `cli/menus/`, `discord.ts`, `logger.ts`, `prompts-wrapper.ts`, `scrapers/`, `storage.ts`, `ui.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "cli/flows/",
+      "package": "nekostream",
+      "files": [
+        "cli/flows/anime-flow.ts",
+        "cli/flows/auth-flow.ts",
+        "cli/flows/provider-lists.ts"
+      ],
+      "loc": 404,
+      "wave": 5,
+      "readiness": 71,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "cli/flows/anime-flow.ts:76",
+            "cli/flows/anime-flow.ts:265",
+            "cli/flows/anime-flow.ts:304"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 40,
+          "samples": [
+            "cli/flows/anime-flow.ts:60",
+            "cli/flows/anime-flow.ts:80",
+            "cli/flows/anime-flow.ts:90"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "cli/flows/anime-flow.ts:132",
+            "cli/flows/auth-flow.ts:16"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/",
+        "discord.ts",
+        "player.ts",
+        "prompts-wrapper.ts",
+        "provider-types.ts",
+        "providers.ts",
+        "scrapers/",
+        "storage.ts",
+        "ui.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 2,
+      "priority": 57,
+      "exports": 6,
+      "bridgeable": 5,
+      "notes": [
+        "Import cycle with ui.ts, prompts-wrapper.ts, cli/menus/, cli/: port them together.",
+        "Imports `cli/`, `discord.ts`, `player.ts`, `prompts-wrapper.ts`, `provider-types.ts`, `providers.ts`, `scrapers/`, `storage.ts`, `ui.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "cli/menus/",
+      "package": "nekostream",
+      "files": [
+        "cli/menus/history-menu.ts",
+        "cli/menus/home-menu.ts",
+        "cli/menus/settings-menu.ts"
+      ],
+      "loc": 484,
+      "wave": 5,
+      "readiness": 78,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 53,
+          "samples": [
+            "cli/menus/history-menu.ts:12",
+            "cli/menus/history-menu.ts:13",
+            "cli/menus/history-menu.ts:23"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/",
+        "cli/flows/",
+        "discord.ts",
+        "logger.ts",
+        "prompts-wrapper.ts",
+        "provider-types.ts",
+        "providers.ts",
+        "scrapers/",
+        "storage.ts",
+        "ui.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk",
+        "ora"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 1.2,
+      "priority": 59,
+      "exports": 3,
+      "bridgeable": 3,
+      "notes": [
+        "Import cycle with ui.ts, prompts-wrapper.ts, cli/flows/, cli/: port them together.",
+        "Imports `cli/`, `cli/flows/`, `discord.ts`, `logger.ts`, `prompts-wrapper.ts`, `provider-types.ts`, `providers.ts`, `scrapers/`, `storage.ts`, `ui.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "discord.ts",
+      "package": "nekostream",
+      "files": [
+        "discord.ts"
+      ],
+      "loc": 179,
+      "wave": 2,
+      "readiness": 72,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "discord.ts:42"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 16,
+          "samples": [
+            "discord.ts:56",
+            "discord.ts:58",
+            "discord.ts:65"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "discord.ts:25"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "discord.ts:57",
+            "discord.ts:125",
+            "discord.ts:152"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "discord.ts:168",
+            "discord.ts:188"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "discord-rpc"
+      ],
+      "direct_tests": 0,
+      "fan_in": 4,
+      "density": 0.6,
+      "priority": 55,
+      "exports": 5,
+      "bridgeable": 5,
+      "notes": [
+        "1 npm dependencies not in the crate table: check them by hand.",
+        "Imports `scrapers/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "index.ts",
+      "package": "nekostream",
+      "files": [
+        "index.ts"
+      ],
+      "loc": 18,
+      "wave": 6,
+      "readiness": 100,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [],
+      "internal_deps": [
+        "cli/",
+        "discord.ts",
+        "ui.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0,
+      "priority": 60,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `cli/`, `discord.ts`, `ui.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "isolate.js",
+      "package": "nekostream",
+      "files": [
+        "isolate.js"
+      ],
+      "loc": 155,
+      "wave": 0,
+      "readiness": 100,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 4.5,
+      "priority": 77,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "logger.ts",
+      "package": "nekostream",
+      "files": [
+        "logger.ts"
+      ],
+      "loc": 26,
+      "wave": 1,
+      "readiness": 91,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "logger.ts:7"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 8,
+      "density": 0,
+      "priority": 56,
+      "exports": 6,
+      "bridgeable": 6,
+      "notes": [
+        "Import cycle with scrapers/auth/animevietsub/, scrapers/auth/, scrapers/auth/anime47/, storage.ts, scrapers/: port them together.",
+        "Imports `storage.ts`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "player-main.js",
+      "package": "nekostream",
+      "files": [
+        "player-main.js"
+      ],
+      "loc": 522,
+      "wave": 0,
+      "readiness": 65,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "player-main.js:385",
+            "player-main.js:683"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "player-main.js:171",
+            "player-main.js:411"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "player-main.js:184",
+            "player-main.js:368",
+            "player-main.js:665"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "player-main.js:36",
+            "player-main.js:48",
+            "player-main.js:85"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "player-main.js:164",
+            "player-main.js:422",
+            "player-main.js:661"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "electron"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.5,
+      "priority": 53,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependencies not in the crate table: check them by hand.",
+        "2 imports use aliases or virtual modules and were not followed.",
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "player-policy.ts",
+      "package": "nekostream",
+      "files": [
+        "player-policy.ts"
+      ],
+      "loc": 92,
+      "wave": 2,
+      "readiness": 87,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "player-policy.ts:90"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "player-policy.ts:34",
+            "player-policy.ts:81",
+            "player-policy.ts:84"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "player-policy.ts:104"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "player-policy.ts:39",
+            "player-policy.ts:82",
+            "player-policy.ts:85"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "player-policy.ts:83"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 2.2,
+      "priority": 66,
+      "exports": 6,
+      "bridgeable": 6,
+      "notes": [
+        "Imports `scrapers/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "player.ts",
+      "package": "nekostream",
+      "files": [
+        "player.ts"
+      ],
+      "loc": 270,
+      "wave": 2,
+      "readiness": 73,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "player.ts:151",
+            "player.ts:155",
+            "player.ts:211"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "player.ts:233",
+            "player.ts:296"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 19,
+          "samples": [
+            "player.ts:18",
+            "player.ts:26",
+            "player.ts:59"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "player.ts:62",
+            "player.ts:74",
+            "player.ts:284"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "@electron/get",
+        "electron"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 1.1,
+      "priority": 56,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "2 npm dependencies not in the crate table: check them by hand.",
+        "Imports `scrapers/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "prompts-wrapper.ts",
+      "package": "nekostream",
+      "files": [
+        "prompts-wrapper.ts"
+      ],
+      "loc": 1102,
+      "wave": 5,
+      "readiness": 19,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "prompts-wrapper.ts:372",
+            "prompts-wrapper.ts:522",
+            "prompts-wrapper.ts:669"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "prompts-wrapper.ts:89",
+            "prompts-wrapper.ts:94",
+            "prompts-wrapper.ts:95"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "prompts-wrapper.ts:1078"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 21,
+          "samples": [
+            "prompts-wrapper.ts:291",
+            "prompts-wrapper.ts:321",
+            "prompts-wrapper.ts:591"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 17,
+          "samples": [
+            "prompts-wrapper.ts:150",
+            "prompts-wrapper.ts:292",
+            "prompts-wrapper.ts:332"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "prompts-wrapper.ts:247"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "prompts-wrapper.ts:1267",
+            "prompts-wrapper.ts:1296"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/",
+        "logger.ts",
+        "ui.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk"
+      ],
+      "direct_tests": 0,
+      "fan_in": 4,
+      "density": 1.4,
+      "priority": 25,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Import cycle with ui.ts, cli/flows/, cli/menus/, cli/: port them together.",
+        "Imports `cli/`, `logger.ts`, `ui.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "provider-types.ts",
+      "package": "nekostream",
+      "files": [
+        "provider-types.ts"
+      ],
+      "loc": 65,
+      "wave": 0,
+      "readiness": 93,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 6,
+      "density": 0,
+      "priority": 62,
+      "exports": 4,
+      "bridgeable": 4,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "providers.ts",
+      "package": "nekostream",
+      "files": [
+        "providers.ts"
+      ],
+      "loc": 54,
+      "wave": 4,
+      "readiness": 97,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "providers.ts:21"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "providers.ts:65"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "provider-types.ts",
+        "scrapers/",
+        "scrapers/providers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 2,
+      "density": 0,
+      "priority": 63,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `provider-types.ts`, `scrapers/`, `scrapers/providers/`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/adblock-policy.ts",
+        "scrapers/anilist-api.ts",
+        "scrapers/anilist.ts",
+        "scrapers/auth-service.ts",
+        "scrapers/base.ts",
+        "scrapers/crawler.ts",
+        "scrapers/domain-registry.ts",
+        "scrapers/domain-resolver.ts",
+        "scrapers/errors.ts",
+        "scrapers/external-api.ts",
+        "scrapers/fingerprint.ts",
+        "scrapers/html-utils.ts",
+        "scrapers/http-client.ts",
+        "scrapers/interceptor.ts",
+        "scrapers/jikan-api.ts",
+        "scrapers/search-native.ts",
+        "scrapers/search-utils.ts",
+        "scrapers/vietnamese-titles.ts"
+      ],
+      "loc": 2457,
+      "wave": 1,
+      "readiness": 0,
+      "status": "blocked",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "scrapers/anilist-api.ts:527",
+            "scrapers/anilist-api.ts:529",
+            "scrapers/crawler.ts:152"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "scrapers/anilist-api.ts:448",
+            "scrapers/external-api.ts:17",
+            "scrapers/interceptor.ts:100"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "scrapers/search-utils.ts:29",
+            "scrapers/search-utils.ts:30"
+          ]
+        },
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "scrapers/search-native.ts:28"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 125,
+          "samples": [
+            "scrapers/anilist-api.ts:196",
+            "scrapers/anilist-api.ts:199",
+            "scrapers/anilist-api.ts:203"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 21,
+          "samples": [
+            "scrapers/anilist-api.ts:262",
+            "scrapers/crawler.ts:94",
+            "scrapers/crawler.ts:100"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 17,
+          "samples": [
+            "scrapers/anilist-api.ts:72",
+            "scrapers/anilist-api.ts:90",
+            "scrapers/anilist-api.ts:391"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 9,
+          "samples": [
+            "scrapers/crawler.ts:79",
+            "scrapers/crawler.ts:84",
+            "scrapers/crawler.ts:89"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "scrapers/crawler.ts:30",
+            "scrapers/errors.ts:8",
+            "scrapers/errors.ts:36"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "scrapers/domain-registry.ts:46",
+            "scrapers/domain-resolver.ts:324",
+            "scrapers/http-client.ts:40"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 42,
+          "samples": [
+            "scrapers/anilist-api.ts:205",
+            "scrapers/anilist-api.ts:259",
+            "scrapers/anilist-api.ts:272"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 24,
+          "samples": [
+            "scrapers/anilist-api.ts:77",
+            "scrapers/anilist-api.ts:84",
+            "scrapers/anilist-api.ts:206"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "scrapers/anilist-api.ts:236",
+            "scrapers/anilist-api.ts:238",
+            "scrapers/anilist-api.ts:247"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "scrapers/anilist-api.ts:229",
+            "scrapers/domain-resolver.ts:86",
+            "scrapers/domain-resolver.ts:121"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "logger.ts",
+        "provider-types.ts",
+        "scrapers/auth/anime47/",
+        "scrapers/auth/animevietsub/",
+        "scrapers/auth/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright",
+        "undici"
+      ],
+      "direct_tests": 0,
+      "fan_in": 19,
+      "density": 0.9,
+      "priority": 14,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "Import cycle with scrapers/auth/animevietsub/, scrapers/auth/, scrapers/auth/anime47/, storage.ts, logger.ts: port them together.",
+        "Imports `logger.ts`, `provider-types.ts`, `scrapers/auth/anime47/`, `scrapers/auth/animevietsub/`, `scrapers/auth/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/auth/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/auth/auth-session-service.ts",
+        "scrapers/auth/auth-types.ts",
+        "scrapers/auth/browser-login.ts"
+      ],
+      "loc": 231,
+      "wave": 1,
+      "readiness": 60,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "scrapers/auth/browser-login.ts:6",
+            "scrapers/auth/browser-login.ts:101"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "scrapers/auth/browser-login.ts:129"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "scrapers/auth/browser-login.ts:31",
+            "scrapers/auth/browser-login.ts:32",
+            "scrapers/auth/browser-login.ts:34"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "scrapers/auth/browser-login.ts:18",
+            "scrapers/auth/browser-login.ts:51",
+            "scrapers/auth/browser-login.ts:52"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "scrapers/auth/browser-login.ts:33",
+            "scrapers/auth/browser-login.ts:42",
+            "scrapers/auth/browser-login.ts:46"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/auth/auth-session-service.ts:10"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "provider-types.ts",
+        "scrapers/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "@ghostery/adblocker-playwright",
+        "cross-fetch",
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 3,
+      "density": 1.3,
+      "priority": 50,
+      "exports": 9,
+      "bridgeable": 8,
+      "notes": [
+        "2 npm dependencies not in the crate table: check them by hand.",
+        "Import cycle with scrapers/auth/animevietsub/, scrapers/auth/anime47/, storage.ts, logger.ts, scrapers/: port them together.",
+        "Imports `provider-types.ts`, `scrapers/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/auth/anime47/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/auth/anime47/client.ts",
+        "scrapers/auth/anime47/lists.ts",
+        "scrapers/auth/anime47/login.ts",
+        "scrapers/auth/anime47/stream-interceptor.ts"
+      ],
+      "loc": 687,
+      "wave": 1,
+      "readiness": 46,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "scrapers/auth/anime47/client.ts:166"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 71,
+          "samples": [
+            "scrapers/auth/anime47/client.ts:56",
+            "scrapers/auth/anime47/client.ts:65",
+            "scrapers/auth/anime47/client.ts:67"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 19,
+          "samples": [
+            "scrapers/auth/anime47/client.ts:28",
+            "scrapers/auth/anime47/client.ts:67",
+            "scrapers/auth/anime47/client.ts:175"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "scrapers/auth/anime47/client.ts:117",
+            "scrapers/auth/anime47/client.ts:120",
+            "scrapers/auth/anime47/login.ts:237"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "scrapers/auth/anime47/login.ts:32"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 22,
+          "samples": [
+            "scrapers/auth/anime47/client.ts:63",
+            "scrapers/auth/anime47/client.ts:93",
+            "scrapers/auth/anime47/client.ts:119"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "scrapers/auth/anime47/login.ts:99",
+            "scrapers/auth/anime47/login.ts:143",
+            "scrapers/auth/anime47/login.ts:191"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "scrapers/auth/anime47/login.ts:226",
+            "scrapers/auth/anime47/stream-interceptor.ts:94",
+            "scrapers/auth/anime47/stream-interceptor.ts:95"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/",
+        "scrapers/auth/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 1.5,
+      "priority": 38,
+      "exports": 11,
+      "bridgeable": 11,
+      "notes": [
+        "Import cycle with scrapers/auth/animevietsub/, scrapers/auth/, storage.ts, logger.ts, scrapers/: port them together.",
+        "Imports `scrapers/`, `scrapers/auth/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/auth/animevietsub/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/auth/animevietsub/lists.ts",
+        "scrapers/auth/animevietsub/login.ts",
+        "scrapers/auth/animevietsub/parsers.ts"
+      ],
+      "loc": 538,
+      "wave": 1,
+      "readiness": 56,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "scrapers/auth/animevietsub/parsers.ts:7",
+            "scrapers/auth/animevietsub/parsers.ts:29",
+            "scrapers/auth/animevietsub/parsers.ts:194"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 40,
+          "samples": [
+            "scrapers/auth/animevietsub/lists.ts:15",
+            "scrapers/auth/animevietsub/lists.ts:19",
+            "scrapers/auth/animevietsub/lists.ts:22"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "scrapers/auth/animevietsub/lists.ts:88",
+            "scrapers/auth/animevietsub/login.ts:37"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "scrapers/auth/animevietsub/lists.ts:48",
+            "scrapers/auth/animevietsub/parsers.ts:60"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "scrapers/auth/animevietsub/login.ts:36"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "scrapers/auth/animevietsub/lists.ts:21",
+            "scrapers/auth/animevietsub/lists.ts:85",
+            "scrapers/auth/animevietsub/lists.ts:90"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "scrapers/auth/animevietsub/parsers.ts:30",
+            "scrapers/auth/animevietsub/parsers.ts:33",
+            "scrapers/auth/animevietsub/parsers.ts:44"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/auth/animevietsub/login.ts:118"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "logger.ts",
+        "scrapers/",
+        "scrapers/auth/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio",
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 1.7,
+      "priority": 49,
+      "exports": 10,
+      "bridgeable": 10,
+      "notes": [
+        "Import cycle with scrapers/auth/, scrapers/auth/anime47/, storage.ts, logger.ts, scrapers/: port them together.",
+        "Imports `logger.ts`, `scrapers/`, `scrapers/auth/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/providers/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/providers/anime47.ts",
+        "scrapers/providers/animehay.ts",
+        "scrapers/providers/animevietsub.ts"
+      ],
+      "loc": 1605,
+      "wave": 3,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 8,
+          "samples": [
+            "scrapers/providers/anime47.ts:260",
+            "scrapers/providers/anime47.ts:262",
+            "scrapers/providers/animehay.ts:217"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "scrapers/providers/anime47.ts:259",
+            "scrapers/providers/animehay.ts:333"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 119,
+          "samples": [
+            "scrapers/providers/anime47.ts:132",
+            "scrapers/providers/anime47.ts:135",
+            "scrapers/providers/anime47.ts:146"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 14,
+          "samples": [
+            "scrapers/providers/anime47.ts:215",
+            "scrapers/providers/anime47.ts:219",
+            "scrapers/providers/anime47.ts:227"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "scrapers/providers/anime47.ts:240",
+            "scrapers/providers/animehay.ts:143",
+            "scrapers/providers/animehay.ts:210"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "scrapers/providers/animehay.ts:548",
+            "scrapers/providers/animevietsub.ts:436",
+            "scrapers/providers/animevietsub.ts:438"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "scrapers/providers/anime47.ts:53",
+            "scrapers/providers/anime47.ts:54",
+            "scrapers/providers/animehay.ts:31"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "scrapers/providers/anime47.ts:67",
+            "scrapers/providers/animehay.ts:50",
+            "scrapers/providers/animevietsub.ts:70"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 78,
+          "samples": [
+            "scrapers/providers/anime47.ts:145",
+            "scrapers/providers/anime47.ts:150",
+            "scrapers/providers/anime47.ts:162"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "scrapers/providers/animehay.ts:106",
+            "scrapers/providers/animehay.ts:177",
+            "scrapers/providers/animehay.ts:330"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "scrapers/providers/animevietsub.ts:372",
+            "scrapers/providers/animevietsub.ts:373",
+            "scrapers/providers/animevietsub.ts:453"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/anime47.ts:384"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "logger.ts",
+        "scrapers/",
+        "scrapers/providers/anime47/parsers/",
+        "scrapers/providers/anime47/streams/",
+        "scrapers/providers/animevietsub/parsers/",
+        "scrapers/providers/animevietsub/streams/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio",
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 2,
+      "density": 1.6,
+      "priority": 16,
+      "exports": 5,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Imports `logger.ts`, `scrapers/`, `scrapers/providers/anime47/parsers/`, `scrapers/providers/anime47/streams/`, `scrapers/providers/animevietsub/parsers/`, `scrapers/providers/animevietsub/streams/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/providers/anime47/parsers/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/providers/anime47/parsers/cards.ts",
+        "scrapers/providers/anime47/parsers/detail.ts",
+        "scrapers/providers/anime47/parsers/episodes.ts"
+      ],
+      "loc": 466,
+      "wave": 2,
+      "readiness": 63,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "scrapers/providers/anime47/parsers/cards.ts:17",
+            "scrapers/providers/anime47/parsers/cards.ts:43"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "scrapers/providers/anime47/parsers/cards.ts:136",
+            "scrapers/providers/anime47/parsers/detail.ts:106"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "scrapers/providers/anime47/parsers/cards.ts:9",
+            "scrapers/providers/anime47/parsers/cards.ts:71",
+            "scrapers/providers/anime47/parsers/cards.ts:72"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "scrapers/providers/anime47/parsers/cards.ts:119",
+            "scrapers/providers/anime47/parsers/episodes.ts:75",
+            "scrapers/providers/anime47/parsers/episodes.ts:134"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "scrapers/providers/anime47/parsers/cards.ts:42",
+            "scrapers/providers/anime47/parsers/detail.ts:32",
+            "scrapers/providers/anime47/parsers/detail.ts:113"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "scrapers/providers/anime47/parsers/cards.ts:43",
+            "scrapers/providers/anime47/parsers/detail.ts:33",
+            "scrapers/providers/anime47/parsers/episodes.ts:97"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 2.6,
+      "priority": 54,
+      "exports": 11,
+      "bridgeable": 11,
+      "notes": [
+        "Imports `scrapers/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/providers/anime47/streams/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/providers/anime47/streams/extractors.ts"
+      ],
+      "loc": 108,
+      "wave": 2,
+      "readiness": 91,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "scrapers/providers/anime47/streams/extractors.ts:27",
+            "scrapers/providers/anime47/streams/extractors.ts:63",
+            "scrapers/providers/anime47/streams/extractors.ts:76"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/anime47/streams/extractors.ts:39"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/anime47/streams/extractors.ts:31"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/anime47/streams/extractors.ts:44"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/anime47/streams/extractors.ts:46"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/",
+        "storage.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 0,
+      "priority": 63,
+      "exports": 2,
+      "bridgeable": 2,
+      "notes": [
+        "Imports `scrapers/`, `storage.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/providers/animevietsub/parsers/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/providers/animevietsub/parsers/cards.ts",
+        "scrapers/providers/animevietsub/parsers/detail.ts",
+        "scrapers/providers/animevietsub/parsers/episodes.ts",
+        "scrapers/providers/animevietsub/parsers/schedule.ts"
+      ],
+      "loc": 629,
+      "wave": 2,
+      "readiness": 49,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 10,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/cards.ts:136",
+            "scrapers/providers/animevietsub/parsers/detail.ts:63",
+            "scrapers/providers/animevietsub/parsers/detail.ts:97"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/cards.ts:114",
+            "scrapers/providers/animevietsub/parsers/detail.ts:124",
+            "scrapers/providers/animevietsub/parsers/detail.ts:126"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/cards.ts:198",
+            "scrapers/providers/animevietsub/parsers/detail.ts:334",
+            "scrapers/providers/animevietsub/parsers/episodes.ts:9"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/cards.ts:45",
+            "scrapers/providers/animevietsub/parsers/cards.ts:88"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/cards.ts:21",
+            "scrapers/providers/animevietsub/parsers/cards.ts:29",
+            "scrapers/providers/animevietsub/parsers/cards.ts:163"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/cards.ts:68",
+            "scrapers/providers/animevietsub/parsers/detail.ts:197"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/detail.ts:198"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/animevietsub/parsers/schedule.ts:8"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "logger.ts",
+        "scrapers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 1.6,
+      "priority": 40,
+      "exports": 8,
+      "bridgeable": 8,
+      "notes": [
+        "Imports `logger.ts`, `scrapers/`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "scrapers/providers/animevietsub/streams/",
+      "package": "nekostream",
+      "files": [
+        "scrapers/providers/animevietsub/streams/extractors.ts",
+        "scrapers/providers/animevietsub/streams/server-parser.ts"
+      ],
+      "loc": 455,
+      "wave": 2,
+      "readiness": 73,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/animevietsub/streams/server-parser.ts:204"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 18,
+          "samples": [
+            "scrapers/providers/animevietsub/streams/extractors.ts:93",
+            "scrapers/providers/animevietsub/streams/extractors.ts:97",
+            "scrapers/providers/animevietsub/streams/extractors.ts:98"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/animevietsub/streams/extractors.ts:8"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 8,
+          "samples": [
+            "scrapers/providers/animevietsub/streams/extractors.ts:28",
+            "scrapers/providers/animevietsub/streams/extractors.ts:60",
+            "scrapers/providers/animevietsub/streams/extractors.ts:63"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scrapers/providers/animevietsub/streams/server-parser.ts:90"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "scrapers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio"
+      ],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 0,
+      "priority": 54,
+      "exports": 10,
+      "bridgeable": 8,
+      "notes": [
+        "Imports `scrapers/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "scripts/",
+      "package": "nekostream",
+      "files": [
+        "scripts/bench-search.mts",
+        "scripts/clean.mjs",
+        "scripts/ui-preview.mts"
+      ],
+      "loc": 257,
+      "wave": 6,
+      "readiness": 71,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "scripts/ui-preview.mts:107",
+            "scripts/ui-preview.mts:193",
+            "scripts/ui-preview.mts:194"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "scripts/ui-preview.mts:16",
+            "scripts/ui-preview.mts:17",
+            "scripts/ui-preview.mts:19"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "scripts/bench-search.mts:35",
+            "scripts/ui-preview.mts:157"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "scripts/ui-preview.mts:29",
+            "scripts/ui-preview.mts:41"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "scripts/bench-search.mts:52",
+            "scripts/bench-search.mts:56"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scripts/bench-search.mts:61"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "scripts/bench-search.mts:60"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/",
+        "prompts-wrapper.ts",
+        "scrapers/",
+        "ui.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk",
+        "cheerio"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 3.5,
+      "priority": 60,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `cli/`, `prompts-wrapper.ts`, `scrapers/`, `ui.ts`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "storage.ts",
+      "package": "nekostream",
+      "files": [
+        "storage.ts"
+      ],
+      "loc": 315,
+      "wave": 1,
+      "readiness": 67,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "storage.ts:246"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "storage.ts:301",
+            "storage.ts:322"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 12,
+          "samples": [
+            "storage.ts:23",
+            "storage.ts:80",
+            "storage.ts:108"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "storage.ts:91",
+            "storage.ts:107",
+            "storage.ts:141"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "storage.ts:152",
+            "storage.ts:370",
+            "storage.ts:399"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "provider-types.ts",
+        "scrapers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 13,
+      "density": 1,
+      "priority": 53,
+      "exports": 17,
+      "bridgeable": 16,
+      "notes": [
+        "Import cycle with scrapers/auth/animevietsub/, scrapers/auth/, scrapers/auth/anime47/, logger.ts, scrapers/: port them together.",
+        "Imports `provider-types.ts`, `scrapers/`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "ui.ts",
+      "package": "nekostream",
+      "files": [
+        "ui.ts"
+      ],
+      "loc": 201,
+      "wave": 5,
+      "readiness": 81,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "ui.ts:208"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "ui.ts:32",
+            "ui.ts:34"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "ui.ts:47",
+            "ui.ts:57"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "ui.ts:60"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "cli/",
+        "logger.ts",
+        "scrapers/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "chalk"
+      ],
+      "direct_tests": 0,
+      "fan_in": 6,
+      "density": 3,
+      "priority": 64,
+      "exports": 16,
+      "bridgeable": 15,
+      "notes": [
+        "Import cycle with prompts-wrapper.ts, cli/flows/, cli/menus/, cli/: port them together.",
+        "Imports `cli/`, `logger.ts`, `scrapers/`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "webview-preload.js",
+      "package": "nekostream",
+      "files": [
+        "webview-preload.js"
+      ],
+      "loc": 445,
+      "wave": 0,
+      "readiness": 69,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "webview-preload.js:31"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "webview-preload.js:242"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "webview-preload.js:163",
+            "webview-preload.js:319",
+            "webview-preload.js:320"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "webview-preload.js:40",
+            "webview-preload.js:47"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "webview-preload.js:301"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 21,
+          "samples": [
+            "webview-preload.js:36",
+            "webview-preload.js:41",
+            "webview-preload.js:60"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "webview-preload.js:445"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.3,
+      "priority": 55,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    }
+  ],
+  "start_here": [
+    "player-policy.ts",
+    "ui.ts",
+    "providers.ts",
+    "scrapers/providers/anime47/streams/",
+    "provider-types.ts",
+    "cli/menus/",
+    "cli/flows/",
+    "logger.ts",
+    "player.ts",
+    "discord.ts"
+  ],
+  "dependencies": [
+    {
+      "name": "electron",
+      "used_by": 2,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "@electron/get",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "@ghostery/adblocker-playwright",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "cross-fetch",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "discord-rpc",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "cheerio",
+      "used_by": 6,
+      "crates": "scraper",
+      "fit": "partial",
+      "note": ""
+    },
+    {
+      "name": "playwright",
+      "used_by": 5,
+      "crates": "chromiumoxide",
+      "fit": "partial",
+      "note": "drives Chrome over CDP; the page API differs"
+    },
+    {
+      "name": "chalk",
+      "used_by": 7,
+      "crates": "owo-colors, anstream",
+      "fit": "good",
+      "note": ""
+    },
+    {
+      "name": "ora",
+      "used_by": 2,
+      "crates": "indicatif",
+      "fit": "good",
+      "note": ""
+    },
+    {
+      "name": "undici",
+      "used_by": 1,
+      "crates": "reqwest",
+      "fit": "good",
+      "note": ""
+    }
+  ],
+  "whole_app": {
+    "shape": "cli",
+    "entry_points": [
+      {
+        "kind": "cli",
+        "path": "bin/nekostream.js",
+        "name": "nekostream",
+        "evidence": "package.json `bin`"
+      }
+    ],
+    "dependencies": [
+      {
+        "name": "tsx",
+        "names": [
+          "tsx"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": "-",
+        "fit": "none",
+        "note": "Loads TS/JS config or plugins at runtime. Keep loading in JS and pass data to Rust."
+      },
+      {
+        "name": "electron",
+        "names": [
+          "electron"
+        ],
+        "declared": true,
+        "used_by": 2,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "@electron/get",
+        "names": [
+          "@electron/get"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "@ghostery/adblocker-playwright",
+        "names": [
+          "@ghostery/adblocker-playwright"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "cross-fetch",
+        "names": [
+          "cross-fetch"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "discord-rpc",
+        "names": [
+          "discord-rpc"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "@inquirer/prompts",
+        "names": [
+          "@inquirer/prompts"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "artplayer",
+        "names": [
+          "artplayer"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "eruda",
+        "names": [
+          "eruda"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "hls.js",
+        "names": [
+          "hls.js"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "cheerio",
+        "names": [
+          "cheerio"
+        ],
+        "declared": true,
+        "used_by": 6,
+        "crates": "scraper",
+        "fit": "partial",
+        "note": ""
+      },
+      {
+        "name": "playwright",
+        "names": [
+          "playwright"
+        ],
+        "declared": true,
+        "used_by": 5,
+        "crates": "chromiumoxide",
+        "fit": "partial",
+        "note": "drives Chrome over CDP; the page API differs"
+      },
+      {
+        "name": "chalk",
+        "names": [
+          "chalk"
+        ],
+        "declared": true,
+        "used_by": 7,
+        "crates": "owo-colors, anstream",
+        "fit": "good",
+        "note": ""
+      },
+      {
+        "name": "ora",
+        "names": [
+          "ora"
+        ],
+        "declared": true,
+        "used_by": 2,
+        "crates": "indicatif",
+        "fit": "good",
+        "note": ""
+      },
+      {
+        "name": "undici",
+        "names": [
+          "undici"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": "reqwest",
+        "fit": "good",
+        "note": ""
+      }
+    ],
+    "pieces": [
+      {
+        "wave": 0,
+        "units": [
+          "bin/"
+        ],
+        "loc": 2,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "isolate.js"
+        ],
+        "loc": 155,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "player-main.js"
+        ],
+        "loc": 522,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "provider-types.ts"
+        ],
+        "loc": 65,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "webview-preload.js"
+        ],
+        "loc": 445,
+        "tangled": false
+      },
+      {
+        "wave": 1,
+        "units": [
+          "logger.ts",
+          "scrapers/",
+          "scrapers/auth/",
+          "scrapers/auth/anime47/",
+          "scrapers/auth/animevietsub/",
+          "storage.ts"
+        ],
+        "loc": 4254,
+        "tangled": true
+      },
+      {
+        "wave": 2,
+        "units": [
+          "discord.ts"
+        ],
+        "loc": 179,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "player-policy.ts"
+        ],
+        "loc": 92,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "player.ts"
+        ],
+        "loc": 270,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "scrapers/providers/anime47/parsers/"
+        ],
+        "loc": 466,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "scrapers/providers/anime47/streams/"
+        ],
+        "loc": 108,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "scrapers/providers/animevietsub/parsers/"
+        ],
+        "loc": 629,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "scrapers/providers/animevietsub/streams/"
+        ],
+        "loc": 455,
+        "tangled": false
+      },
+      {
+        "wave": 3,
+        "units": [
+          "scrapers/providers/"
+        ],
+        "loc": 1605,
+        "tangled": false
+      },
+      {
+        "wave": 4,
+        "units": [
+          "providers.ts"
+        ],
+        "loc": 54,
+        "tangled": false
+      },
+      {
+        "wave": 5,
+        "units": [
+          "cli/",
+          "cli/flows/",
+          "cli/menus/",
+          "prompts-wrapper.ts",
+          "ui.ts"
+        ],
+        "loc": 2688,
+        "tangled": true
+      },
+      {
+        "wave": 6,
+        "units": [
+          "checks/"
+        ],
+        "loc": 1191,
+        "tangled": false
+      },
+      {
+        "wave": 6,
+        "units": [
+          "index.ts"
+        ],
+        "loc": 18,
+        "tangled": false
+      },
+      {
+        "wave": 6,
+        "units": [
+          "scripts/"
+        ],
+        "loc": 257,
+        "tangled": false
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D1",
+        "topic": "shape",
+        "question": "The app is a cli, entered through nekostream (bin/nekostream.js). Port every entry point, in that shape?",
+        "recommendation": "Yes: a clap front door (`app front-door`) takes every command over first"
+      },
+      {
+        "id": "D2",
+        "topic": "desktop shell",
+        "question": "This is an Electron app. Its main process is Node code that can move to Rust; its windows are web pages. Port the main-process logic and keep the web UI?",
+        "recommendation": "Yes: port the main process piece by piece and keep the renderer as it is. Whether the UI later moves to Tauri (the same web UI on a Rust backend) is a separate choice, made once the logic is Rust"
+      },
+      {
+        "id": "D3",
+        "topic": "blocked scrapers/",
+        "question": "scrapers/ is blocked: Uses dynamic code (eval, new Function or computed imports). Rework that part in Rust, or keep the unit outside?",
+        "recommendation": "Research the blocker first; then port it with the piece that uses it"
+      },
+      {
+        "id": "D4",
+        "topic": "dependency tsx",
+        "question": "No crate does what tsx does (declared, no unit imports it; Loads TS/JS config or plugins at runtime. Keep loading in JS and pass data to Rust). Reimplement what the app uses, or drop the feature?",
+        "recommendation": "Reimplement only the part the app uses, proved by its recorded cases"
+      },
+      {
+        "id": "D5",
+        "topic": "dependency electron",
+        "question": "Which crate replaces electron (used by 2 units)?",
+        "recommendation": "Research it against primary sources into rust/research/electron.md before porting what uses it"
+      },
+      {
+        "id": "D6",
+        "topic": "dependency @electron/get",
+        "question": "Which crate replaces @electron/get (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/@electron-get.md before porting what uses it"
+      },
+      {
+        "id": "D7",
+        "topic": "dependency @ghostery/adblocker-playwright",
+        "question": "Which crate replaces @ghostery/adblocker-playwright (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/@ghostery-adblocker-playwright.md before porting what uses it"
+      },
+      {
+        "id": "D8",
+        "topic": "dependency cross-fetch",
+        "question": "Which crate replaces cross-fetch (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/cross-fetch.md before porting what uses it"
+      },
+      {
+        "id": "D9",
+        "topic": "dependency discord-rpc",
+        "question": "Which crate replaces discord-rpc (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/discord-rpc.md before porting what uses it"
+      },
+      {
+        "id": "D10",
+        "topic": "dependency @inquirer/prompts",
+        "question": "Which crate replaces @inquirer/prompts (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/@inquirer-prompts.md before porting what uses it"
+      },
+      {
+        "id": "D11",
+        "topic": "dependency artplayer",
+        "question": "Which crate replaces artplayer (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/artplayer.md before porting what uses it"
+      },
+      {
+        "id": "D12",
+        "topic": "dependency eruda",
+        "question": "Which crate replaces eruda (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/eruda.md before porting what uses it"
+      },
+      {
+        "id": "D13",
+        "topic": "dependency hls.js",
+        "question": "Which crate replaces hls.js (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/hls.js.md before porting what uses it"
+      },
+      {
+        "id": "D14",
+        "topic": "dependency cheerio",
+        "question": "cheerio maps to scraper only in part (used by 6 units). Use it?",
+        "recommendation": "Use scraper, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D15",
+        "topic": "dependency playwright",
+        "question": "playwright maps to chromiumoxide only in part (used by 5 units; drives Chrome over CDP; the page API differs). Use it?",
+        "recommendation": "Use chromiumoxide, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D16",
+        "topic": "tangled units",
+        "question": "logger.ts, scrapers/, scrapers/auth/, scrapers/auth/anime47/, scrapers/auth/animevietsub/, storage.ts import each other (4254 lines). Port them as one piece?",
+        "recommendation": "Yes: one piece in wave 1, no glue between its parts"
+      },
+      {
+        "id": "D17",
+        "topic": "tangled units",
+        "question": "cli/, cli/flows/, cli/menus/, prompts-wrapper.ts, ui.ts import each other (2688 lines). Port them as one piece?",
+        "recommendation": "Yes: one piece in wave 5, no glue between its parts"
+      }
+    ]
+  }
+}

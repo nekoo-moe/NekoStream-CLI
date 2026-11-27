@@ -1,0 +1,35 @@
+{
+  "before": {
+    "summary": {
+      "packages": 2,
+      "source_files": 100,
+      "test_files": 11,
+      "ui_files": 24,
+      "loc": 20717,
+      "units": 37,
+      "ready": 24,
+      "caution": 7,
+      "blocked": 1,
+      "keep": 5,
+      "parse_errors": 0
+    },
+    "shape": "server"
+  },
+  "after": {
+    "summary": {
+      "packages": 1,
+      "source_files": 79,
+      "test_files": 4,
+      "ui_files": 0,
+      "loc": 13455,
+      "units": 28,
+      "ready": 22,
+      "caution": 5,
+      "blocked": 1,
+      "keep": 0,
+      "parse_errors": 0
+    },
+    "shape": "cli"
+  },
+  "note": "Analyzer counts its own source subset, not all repository files. Zero ui_files means no recognized frontend UI, not absence of the transitional Electron CLI video player."
+}

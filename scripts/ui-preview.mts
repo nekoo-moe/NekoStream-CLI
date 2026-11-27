@@ -70,8 +70,6 @@ const homeChoices = [
   { title: 'hộp phim', value: 'favorites' },
   { title: 'lịch sử', value: 'history' },
   { separator: 'hệ thống' },
-  { title: 'mở ứng dụng desktop', value: 'open_desktop', description: 'cửa sổ xem phim native app' },
-  { title: 'mở giao diện web', value: 'open_web', description: 'xem phim trên trình duyệt' },
   { title: 'tiếp tục xem', value: 'history', description: 'lịch sử xem phim local' },
   { title: 'cài đặt hệ thống', value: 'settings', description: 'tùy chỉnh hệ thống & domain' },
   { title: 'thoát', value: 'exit' },

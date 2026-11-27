@@ -1,0 +1,22 @@
+{
+  "binary": "native/linux-x64/nekostream",
+  "isolatedEncryptedSessionCopy": true,
+  "passed": true,
+  "catalog": {
+    "totalPages": 326,
+    "totalItems": 7809
+  },
+  "upcoming": {
+    "totalPages": 1,
+    "totalItems": 21
+  },
+  "checks": [
+    "catalog total shown",
+    "next page loads",
+    "upcoming list shown",
+    "upcoming detail avoids empty playback",
+    "full metadata viewer opens and scrolls",
+    "Esc navigation returns without losing app",
+    "Ctrl+C exits cleanly"
+  ]
+}

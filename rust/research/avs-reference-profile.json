@@ -1,0 +1,190 @@
+{
+  "schema": "rust-anything/profile@1",
+  "language": "ts",
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "rust/research/bench-avs-reference.mts"
+  ],
+  "total_ms": 30555.188,
+  "repo_pct": 3.7770674830054474,
+  "hot": [
+    {
+      "name": "(anonymous):1",
+      "file": "rust/research/bench-avs-reference.mts",
+      "line": 1,
+      "unit": "rust/research/",
+      "exported": false,
+      "self_ms": 16.5066517804889,
+      "total_ms": 26044.745400981396,
+      "total_pct": 85.23837392517892,
+      "callers": [],
+      "advice": "The file's top level: nothing calls it and there is nothing to port. See the functions it calls.",
+      "portable": true,
+      "params": []
+    },
+    {
+      "name": "parseDetailFromHtml",
+      "file": "scrapers/providers/animevietsub/parsers/detail.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": true,
+      "self_ms": 42.642183766262995,
+      "total_ms": 11884.789281952004,
+      "total_pct": 38.89614189888802,
+      "callers": [],
+      "advice": "Hot and exported by `scrapers/providers/animevietsub/parsers/`: port it (`rust-anything bridge /home/heiznerd/Documents/NekoStream-CLI scrapers/providers/animevietsub/parsers/`), then check `rust-anything bench`.",
+      "portable": true,
+      "params": [
+        "html",
+        "id",
+        "baseUrl"
+      ]
+    },
+    {
+      "name": "parseHomeCards",
+      "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": true,
+      "self_ms": 5.5022172601629675,
+      "total_ms": 11356.576424976358,
+      "total_pct": 37.16742448115966,
+      "callers": [],
+      "advice": "Hot and exported by `scrapers/providers/animevietsub/parsers/`: port it (`rust-anything bridge /home/heiznerd/Documents/NekoStream-CLI scrapers/providers/animevietsub/parsers/`), then check `rust-anything bench`.",
+      "portable": true,
+      "params": [
+        "html",
+        "baseUrl"
+      ]
+    },
+    {
+      "name": "(anonymous):2",
+      "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": false,
+      "self_ms": 158.1887462296853,
+      "total_ms": 6770.478338630528,
+      "total_pct": 22.158195651195236,
+      "callers": [
+        {
+          "name": "parseHomeCards",
+          "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+          "line": 2,
+          "ms": 6727.836154864265
+        },
+        {
+          "name": "selectCardElements",
+          "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+          "line": 2,
+          "ms": 42.64218376626301
+        }
+      ],
+      "advice": "Hot inside `scrapers/providers/animevietsub/parsers/`: port the exported function that calls it, with it.",
+      "portable": true,
+      "params": []
+    },
+    {
+      "name": "extractCardData",
+      "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": true,
+      "self_ms": 326.0063726646558,
+      "total_ms": 6573.774071579703,
+      "total_pct": 21.51442848782244,
+      "callers": [
+        {
+          "name": "parseHomeCards",
+          "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+          "line": 2,
+          "ms": 6573.774071579703
+        }
+      ],
+      "advice": "Mostly called by `parseHomeCards` (scrapers/providers/animevietsub/parsers/cards.ts:2): port `parseHomeCards` together with `extractCardData`, so one call into Rust does the whole loop.",
+      "portable": true,
+      "params": [
+        "$root",
+        "$",
+        "baseUrl"
+      ]
+    },
+    {
+      "name": "parseEpisodes",
+      "file": "scrapers/providers/animevietsub/parsers/episodes.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": true,
+      "self_ms": 1.3755543150407419,
+      "total_ms": 2770.366390492054,
+      "total_pct": 9.066762706523207,
+      "callers": [],
+      "advice": "Hot and exported by `scrapers/providers/animevietsub/parsers/`: port it (`rust-anything bridge /home/heiznerd/Documents/NekoStream-CLI scrapers/providers/animevietsub/parsers/`), then check `rust-anything bench`.",
+      "portable": true,
+      "params": [
+        "html",
+        "animeId"
+      ]
+    },
+    {
+      "name": "(anonymous):1",
+      "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+      "line": 1,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": false,
+      "self_ms": 1.3755543150407419,
+      "total_ms": 972.5169007338048,
+      "total_pct": 3.1828208706613257,
+      "callers": [],
+      "advice": "The file's top level: nothing calls it and there is nothing to port. See the functions it calls.",
+      "portable": true,
+      "params": []
+    },
+    {
+      "name": "selectCardElements",
+      "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": true,
+      "self_ms": 2.7511086300814838,
+      "total_ms": 522.710639715482,
+      "total_pct": 1.7107099446270204,
+      "callers": [
+        {
+          "name": "parseHomeCards",
+          "file": "scrapers/providers/animevietsub/parsers/cards.ts",
+          "line": 2,
+          "ms": 522.710639715482
+        }
+      ],
+      "advice": "Mostly called by `parseHomeCards` (scrapers/providers/animevietsub/parsers/cards.ts:2): port `parseHomeCards` together with `selectCardElements`, so one call into Rust does the whole loop.",
+      "portable": true,
+      "params": [
+        "$"
+      ]
+    },
+    {
+      "name": "(anonymous):2",
+      "file": "scrapers/providers/animevietsub/parsers/detail.ts",
+      "line": 2,
+      "unit": "scrapers/providers/animevietsub/parsers/",
+      "exported": false,
+      "self_ms": 90.78658479268897,
+      "total_ms": 330.13303560977806,
+      "total_pct": 1.0804483860802234,
+      "callers": [
+        {
+          "name": "parseDetailFromHtml",
+          "file": "scrapers/providers/animevietsub/parsers/detail.ts",
+          "line": 2,
+          "ms": 330.13303560977806
+        }
+      ],
+      "advice": "Hot inside `scrapers/providers/animevietsub/parsers/`: port the exported function that calls it, with it.",
+      "portable": true,
+      "params": []
+    }
+  ]
+}

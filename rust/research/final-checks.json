@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-27T17:30:39.954907+00:00",
+  "platform": "linux-x64",
+  "binary": "native/linux-x64/nekostream",
+  "binarySha256": "cd7886c25519d3b88256fc1ac5a141220aab13c294cf98783ddda7dbd0c22a66",
+  "checks": [
+    {
+      "command": "npm run check",
+      "passed": true,
+      "scope": "ESLint, TypeScript, reference tests, player policy/context/proxy, player build, package allowlist"
+    },
+    {
+      "command": "npm run check:rust",
+      "passed": true,
+      "scope": "Source snapshot equality, fmt, clippy -D warnings, default unit/integration/recorded CLI tests; browser/live tests opt in separately"
+    },
+    {
+      "command": "explicit real Chromium browser acceptance",
+      "passed": true,
+      "tests": 4,
+      "evidence": "browser-adblock-smoke.json"
+    },
+    {
+      "command": "npm run build:rust",
+      "passed": true,
+      "scope": "Locked release build and atomic native staging"
+    },
+    {
+      "command": "npm run package:rust",
+      "passed": true
+    },
+    {
+      "command": "node scripts/test-native-package.mjs",
+      "passed": true,
+      "evidence": "native-package-smoke.json"
+    },
+    {
+      "command": "native binary PTY smoke",
+      "passed": true,
+      "tests": 7,
+      "evidence": "terminal-ui/smoke.json"
+    },
+    {
+      "command": "packaged player synthetic acceptance",
+      "passed": true,
+      "branches": [
+        "HDX iframe",
+        "DU iframe",
+        "direct Artplayer",
+        "Anime47 authenticated Rust watch iframe fixture"
+      ],
+      "evidence": "iframe-player-packaged.json",
+      "scope": "Local video/audio, pause/seek/resume/close, visible404 and Retry on direct media, window control viewport bounds; not remote playback"
+    },
+    {
+      "command": "live AVS HDX and DU acceptance",
+      "passed": true,
+      "evidence": "iframe-player-avs-current.json",
+      "scope": "Single real-provider sample; not a long playback soak"
+    },
+    {
+      "command": "native catalog PTY acceptance",
+      "passed": true,
+      "tests": 7,
+      "evidence": "terminal-ui/catalog-smoke.json",
+      "scope": "Full catalog7809titles/326pages, upcoming21titles, pagination, metadata viewer and terminal navigation"
+    },
+    {
+      "command": "Material Design3 player QA",
+      "passed": true,
+      "evidence": "player-material3-ui.json",
+      "scope": "560x360,660x400,1280x720, focus, contrast, reduced motion and48px window controls"
+    },
+    {
+      "command": "real Anime47 Rust watch acceptance",
+      "passed": true,
+      "samples": [
+        "One Piece episode1 FE",
+        "Tongari Boushi no Atelier episode2 NF",
+        "Steel Ball Run episode1 FE"
+      ],
+      "evidence": [
+        "anime47-live-one-piece.json",
+        "anime47-live-tongari.json",
+        "anime47-live-steel-ball-run.json"
+      ],
+      "scope": "1080p continuous video/audio, Vietnamese subtitle cues, pause/seek/resume/close and isolated history; FE samples seek beyond35seconds"
+    },
+    {
+      "command": "packaged real Anime47 Rust watch acceptance",
+      "passed": true,
+      "samples": [
+        "One Piece episode1 FE",
+        "Tongari Boushi no Atelier episode2 NF"
+      ],
+      "evidence": [
+        "anime47-live-packaged-fe.json",
+        "anime47-live-packaged-nf.json"
+      ],
+      "scope": "Final release binary and packaged player assets;1080p video/audio, Vietnamese cues, pause/seek+35seconds/resume/close/history"
+    },
+    {
+      "command": "node --import tsx checks/player-proxy-check.mjs and focused ESLint",
+      "passed": true,
+      "scope": "Explicit Chromium referrer policy; FE PNG chunk/IEND plus complete TS packet validation; all7exact CDN hosts; malformed/truncated/ordinary media; preserved Range/HEAD/redirect behavior"
+    }
+  ],
+  "anime47": {
+    "parserDifferentialCases": 2357,
+    "publicSearchAndHome": true,
+    "fullCatalog": true,
+    "upcomingCatalog": true,
+    "authenticatedLocalWatch": true,
+    "savedLoginApiAccepted": true,
+    "remoteWatchAccepted": true,
+    "remoteWatchSamples": 3,
+    "packagedRemoteWatchSamples": 2,
+    "caveat": "Sample acceptance only; not a long playback soak or full-catalog/server availability guarantee. No tokens, cookies or signed media URLs recorded."
+  },
+  "published": false,
+  "playerAssetsSha256": {
+    "player.html": "40da979a0251d865088afdbe1a173a8d8d765816a64eb9ebd0e359de77d75054",
+    "player-proxy.cjs": "3b3ad982ed3e80f15b38c7f91f631d54546749a5cff52ea7744d76ac5e14d170"
+  },
+  "passed": true
+}

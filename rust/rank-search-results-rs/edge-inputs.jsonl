@@ -1,0 +1,16 @@
+{"fn": "rankSearchResults", "args": [[{"id": "overlap", "title": "ax x x"}, {"id": "prefix", "title": "x x word"}], "x x", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "ＦＲＩＥＲＥＮ - TẬP １２", "extra": {"keep": true}}], "frieren", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "Có Dấu [Vietsub] - HD", "extra": {"keep": true}}], "có dấu", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "ΣΊΣΥΦΟΣ", "extra": {"keep": true}}], "σίσυφος", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "İstanbul", "extra": {"keep": true}}], "i stanbul", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "𐐀a", "extra": {"keep": true}}], "𐐨a", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "Kelvin", "extra": {"keep": true}}], "kelvin", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "ſolo", "extra": {"keep": true}}], "solo", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "onepiece", "extra": {"keep": true}}], "one piece", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "u", "title": "  One﻿　Piece  ", "extra": {"keep": true}}], "one piece", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "same", "title": "One Piece Special"}, {"id": " SAME ", "title": "One Piece"}], "one piece", 1.9]}
+{"fn": "rankSearchResults", "args": [[{"id": "a", "title": "One Piece"}], "one piece", {"$num": "NaN"}]}
+{"fn": "rankSearchResults", "args": [[null], "one piece", 10]}
+{"fn": "rankSearchResults", "args": [{"$undefined": true}, "one piece", 10]}
+{"fn": "rankSearchResults", "args": [[{"id": 42, "title": 123}], 123, 10]}
+{"fn": "rankSearchResults", "args": [[{"id": "zero", "title": [false, 0]}], [false, 0], 10]}

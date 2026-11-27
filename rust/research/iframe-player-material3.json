@@ -1,0 +1,114 @@
+{
+  "synthetic": true,
+  "liveProvider": false,
+  "scope": "Retained Electron player, HDX/DU iframe bootstrap branches, locally generated VP8/Opus",
+  "caveat": "Local synthetic playback proves iframe/runtime mechanics only; it does not prove live HDX/DU provider availability, challenge clearance, credentials or remote media compatibility.",
+  "results": [
+    {
+      "server": "HDX",
+      "streamType": "iframe",
+      "rustWatch": false,
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:38825/abyss/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 12,
+        "decodedFrames": 19,
+        "audioBytes": 15344,
+        "videoBytes": 10665,
+        "currentTime": 0.595539
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.26544300000000004
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "webview": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "video": {
+          "viewport": 728,
+          "height": 728,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 728
+        }
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "DU",
+      "streamType": "iframe",
+      "rustWatch": false,
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:38825/googleapiscdn.com/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 14,
+        "decodedFrames": 22,
+        "audioBytes": 18221,
+        "videoBytes": 12222,
+        "currentTime": 0.770299
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.273338
+      },
+      "layout": {
+        "viewport": 776,
+        "container": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "webview": {
+          "width": 1280,
+          "height": 728,
+          "y": 48
+        },
+        "video": {
+          "viewport": 728,
+          "height": 728,
+          "width": 1280,
+          "y": 0,
+          "scrollHeight": 728
+        }
+      },
+      "exitCode": 0
+    }
+  ],
+  "media": {
+    "bytes": 98219,
+    "video": "VP8 320x180 25fps",
+    "audio": "Opus oscillator tone",
+    "durationSeconds": 3.2
+  },
+  "electronVersion": "45.4.1",
+  "documentRequests": 2,
+  "mediaRequests": 2,
+  "passed": true
+}

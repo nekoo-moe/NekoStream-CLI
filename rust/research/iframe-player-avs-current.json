@@ -1,0 +1,64 @@
+{
+  "liveProvider": true,
+  "synthetic": false,
+  "date": "2026-11-27T15:50:08.892Z",
+  "provider": "animevietsub",
+  "results": [
+    {
+      "server": "HDX",
+      "offered": true,
+      "streamType": "iframe",
+      "embedHost": "abyssplayer.com",
+      "decoded": true,
+      "playing": {
+        "width": 640,
+        "height": 360,
+        "frames": 78,
+        "audioBytes": 55812,
+        "videoBytes": 360001,
+        "time": 3.100242,
+        "duration": 1437.082993,
+        "readyState": 4,
+        "error": null,
+        "paused": false
+      },
+      "elapsedMs": 19114,
+      "continuousPlayback": {
+        "timeAdvanced": 3.100242,
+        "framesAdvanced": 78,
+        "audioBytesAdvanced": 55812
+      }
+    },
+    {
+      "server": "DU",
+      "offered": true,
+      "streamType": "iframe",
+      "embedHost": "storage.googleapiscdn.com",
+      "decoded": true,
+      "playing": {
+        "width": 1920,
+        "height": 1080,
+        "frames": 32,
+        "audioBytes": 17193,
+        "videoBytes": 1464122,
+        "time": 1.205482,
+        "duration": 1437.0188530000014,
+        "readyState": 4,
+        "error": null,
+        "paused": false
+      },
+      "elapsedMs": 13030,
+      "continuousPlayback": {
+        "timeAdvanced": 1.1054819999999999,
+        "framesAdvanced": 32,
+        "audioBytesAdvanced": 17112
+      }
+    }
+  ],
+  "caveat": "A single anonymous live run; provider availability and signed media can change. No cookies, payloads or signed URLs are retained.",
+  "availableServers": [
+    "HDX (Khuyên dùng • Tốc độ cao)",
+    "DU (Dự phòng • Tốc độ trung bình)"
+  ],
+  "passed": true
+}

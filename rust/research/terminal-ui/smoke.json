@@ -1,0 +1,20 @@
+{
+  "binary": "native/linux-x64/nekostream",
+  "isolatedData": true,
+  "passed": true,
+  "checks": [
+    "published npm palette and centered card",
+    "accent-insensitive Vietnamese filter",
+    "provider switching to Anime47 hides unavailable schedule",
+    "Vietnamese bracketed paste",
+    "42x18 resize bounds",
+    "NO_COLOR focus stays visible",
+    "Ctrl+C restores cursor and exits"
+  ],
+  "screenshots": [
+    "home.png",
+    "filter.png",
+    "anime47.png",
+    "narrow.png"
+  ]
+}

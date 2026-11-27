@@ -1,0 +1,72 @@
+{
+  "synthetic": true,
+  "liveProvider": false,
+  "scope": "Retained Electron player, HDX/DU iframe bootstrap branches, locally generated VP8/Opus",
+  "caveat": "Local synthetic playback proves iframe/runtime mechanics only; it does not prove live HDX/DU provider availability, challenge clearance, credentials or remote media compatibility.",
+  "results": [
+    {
+      "server": "HDX",
+      "streamType": "iframe",
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:33535/abyss/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 3,
+        "decodedFrames": 30,
+        "audioBytes": 22057,
+        "videoBytes": 17049,
+        "currentTime": 1.018222
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.27576799999999996
+      },
+      "exitCode": 0
+    },
+    {
+      "server": "DU",
+      "streamType": "iframe",
+      "playing": {
+        "iframe": true,
+        "documentUrl": "http://127.0.0.1:33535/googleapiscdn.com/embed",
+        "width": 320,
+        "height": 180,
+        "framesPresented": 4,
+        "decodedFrames": 30,
+        "audioBytes": 22057,
+        "videoBytes": 17049,
+        "currentTime": 1.004808
+      },
+      "pause": {
+        "paused": true,
+        "delta": 0
+      },
+      "seek": {
+        "seeked": 0.3
+      },
+      "resumed": {
+        "paused": false,
+        "delta": 0.27193799999999996
+      },
+      "exitCode": 0
+    }
+  ],
+  "media": {
+    "bytes": 99034,
+    "video": "VP8 320x180 25fps",
+    "audio": "Opus oscillator tone",
+    "durationSeconds": 3.2
+  },
+  "electronVersion": "45.4.1",
+  "documentRequests": 2,
+  "mediaRequests": 2,
+  "passed": true
+}

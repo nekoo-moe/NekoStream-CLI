@@ -1,0 +1,13 @@
+{
+  "platform": "linux",
+  "arch": "x64",
+  "outsideCheckout": true,
+  "tests": [
+    "native doctor discovers packaged player",
+    "no dist/Node CLI packaged",
+    "native search parses loopback provider without Node",
+    "native resolve retains iframe",
+    "packaged assets validate; private snapshot cleaned; successful external child records history"
+  ],
+  "passed": true
+}

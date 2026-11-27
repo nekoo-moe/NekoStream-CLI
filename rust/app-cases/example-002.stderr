@@ -1,0 +1,2 @@
+nekostream requires an interactive TTY terminal to run the interactive UI.
+run 'nekostream --help' for available flags and options.

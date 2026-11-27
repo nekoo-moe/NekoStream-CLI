@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử:** trạng thái trước cleanup desktop/web ngày 2026-11-27. Phạm vi hiện tại và kế hoạch triển khai nằm ở [CLI Rust plan](rust/CLI_MIGRATION_PLAN.md); không dùng backlog web/desktop cũ làm yêu cầu mới.
+
 # NekoStream CLI Cleanup Plan
 
 ## Mục tiêu

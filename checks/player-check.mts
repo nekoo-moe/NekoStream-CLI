@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import {
   hostnameOf,
+  isAnime47ApiUrl,
   hostMatches,
   isProviderHost,
   isStreamHost,
   isPlaybackHost,
+  parseMediaProxyUrl,
   parseStreamPayload,
   isIntrusiveAdHost
 } from '../player-policy.ts'
@@ -66,6 +68,7 @@ const validPayload = {
     'User-Agent': 'Mozilla/5.0 TestUA',
     'X-Malicious-Header': 'steal-token'
   },
+  sessionStorageState: { access_token: 'session-jwt', user: '{"id":1}', bad: 1 as any },
   localStorageState: {
     access_token: 'valid-jwt-token',
     invalid_number: 12345 as any
@@ -80,6 +83,7 @@ assert.equal(parsed.headers.Origin, 'https://animevietsub.site')
 assert.equal(parsed.headers['User-Agent'], 'Mozilla/5.0 TestUA')
 assert.equal((parsed.headers as any)['X-Malicious-Header'], undefined)
 assert.equal(parsed.localStorageState.access_token, 'valid-jwt-token')
+assert.deepEqual(parsed.sessionStorageState, { access_token: 'session-jwt', user: '{"id":1}' })
 assert.equal((parsed.localStorageState as any).invalid_number, undefined)
 
 // Rejected payloads
@@ -94,6 +98,46 @@ assert.throws(
 )
 console.log('  ok  stream payload validation and sanitization')
 
+// Direct/proxy media stays distinct from the required HDX/DU iframe path.
+const proxyQuery = new URLSearchParams({
+  url: 'https://storage.googleapiscdn.com/playlist/master.m3u8?signature=a%2Fb',
+  referer: 'https://animevietsub.site/phim/synthetic/'
+})
+const proxyUrl = `nekostream-media://proxy?${proxyQuery}`
+assert.deepEqual(parseMediaProxyUrl(proxyUrl), {
+  url: 'https://storage.googleapiscdn.com/playlist/master.m3u8?signature=a%2Fb',
+  referer: 'https://animevietsub.site/phim/synthetic/'
+})
+assert.equal(parseStreamPayload(Buffer.from(JSON.stringify({ url: proxyUrl, type: 'hls' })).toString('base64')).url, proxyUrl)
+for (const invalid of [
+  'nekostream-media://other?url=https://storage.googleapiscdn.com/v.m3u8',
+  'nekostream-media://proxy/private?url=https://storage.googleapiscdn.com/v.m3u8',
+  'nekostream-media://user:secret@proxy?url=https://storage.googleapiscdn.com/v.m3u8',
+  'nekostream-media://proxy?url=file:///etc/passwd',
+  'nekostream-media://proxy?url=nekostream-media://proxy',
+  'nekostream-media://proxy?url=https://attacker.example/playlist.m3u8',
+  'nekostream-media://proxy?url=http://127.0.0.1/private',
+  'nekostream-media://proxy?url=https://storage.googleapiscdn.com.attacker.example/v',
+  'nekostream-media://proxy?url=https://storage.googleapiscdn.com/v&url=https://attacker.example/v',
+  'nekostream-media://proxy?url=https://user:secret@storage.googleapiscdn.com/v',
+  'nekostream-media://proxy?url=https://storage.googleapiscdn.com/v&referer=javascript:alert(1)',
+  'nekostream-media://proxy?url=https://storage.googleapiscdn.com/v&referer=https://animevietsub.site/%0d%0aX-Injected:1',
+]) {
+  assert.equal(parseMediaProxyUrl(invalid), null, invalid)
+  assert.throws(() => parseStreamPayload(Buffer.from(JSON.stringify({ url: invalid, type: 'hls' })).toString('base64')), /Stream payload/)
+}
+assert.throws(() => parseStreamPayload(Buffer.from(JSON.stringify({ url: proxyUrl, type: 'iframe' })).toString('base64')), /Iframe stream payload/)
+for (const iframeUrl of ['https://abyss.to/synthetic', 'https://storage.googleapiscdn.com/player/synthetic']) {
+  assert.equal(parseStreamPayload(Buffer.from(JSON.stringify({ url: iframeUrl, type: 'iframe' })).toString('base64')).url, iframeUrl)
+}
+for (const target of ['https://pl.vlogphim.net/file/fixture?token=synthetic', 'https://cdn2.nonprofitimgs.asia/segment.png', 'https://animevui.com/subtitles/fixture.vtt']) {
+  assert.equal(parseMediaProxyUrl(`nekostream-media://proxy?${new URLSearchParams({url:target})}`)?.url, target)
+}
+for (const target of ['https://pl.vlogphim.net.attacker.example/file/fixture', 'https://nonprofitimgs.asia.attacker.example/segment.png']) {
+  assert.equal(parseMediaProxyUrl(`nekostream-media://proxy?${new URLSearchParams({url:target})}`), null)
+}
+console.log('  ok  restricted custom media proxy and unchanged iframe URLs')
+
 // 7. isIntrusiveAdHost
 assert.equal(isIntrusiveAdHost('sin88.club'), true)
 assert.equal(isIntrusiveAdHost('popads.net'), true)
@@ -104,3 +148,55 @@ console.log('  ok  ad host identification')
 
 console.log('\nplayer-check: all checks passed\n')
 
+
+assert.equal(isAnime47ApiUrl('https://animevui.com/api/episodes/123'), true)
+for (const url of [
+  'https://animevui.com.attacker.example/api/user/me',
+  'https://cdn.animevui.com/api/user/me',
+  'https://animevui.com:8443/api/user/me',
+  'https://attacker.example/?u=https://animevui.com/api/user/me',
+  'http://animevui.com/api/user/me',
+  'https://animevui.com/advertising',
+  'https://user:password@animevui.com/api/user/me',
+]) assert.equal(isAnime47ApiUrl(url), false)
+console.log('  ok  Anime47 exact API host and path isolation')
+
+// Execute the real preload in a minimal DOM: private namespaces may be restored
+// only at a provider origin, including an explicit exact-origin loopback fixture.
+const { readFileSync } = await import('node:fs')
+const { runInNewContext } = await import('node:vm')
+const preloadSource = readFileSync(new URL('../webview-preload.js', import.meta.url), 'utf8')
+function replayPreload(url: string, payload: any) {
+  const local: Record<string, string> = {}, session: Record<string, string> = {}
+  const location = new URL(url)
+  const noop = () => {}
+  const document = {
+    readyState: 'loading', head: { appendChild: noop }, documentElement: { appendChild: noop },
+    createElement: () => ({ style: {}, setAttribute: noop }),
+    write: noop, addEventListener: noop, querySelectorAll: () => []
+  }
+  const window = { location, console: { log: noop, warn: noop, error: noop }, history: {}, addEventListener: noop, setInterval: noop }
+  runInNewContext(preloadSource, {
+    window, document, URL, console: window.console, __streamInfo: payload,
+    localStorage: { setItem: (k: string, v: string) => { local[k] = v } },
+    sessionStorage: { setItem: (k: string, v: string) => { session[k] = v } },
+    setInterval: noop, setTimeout: noop,
+  })
+  return { local, session }
+}
+const namespacePayload = {
+  provider: 'anime47', url: 'https://anime47.best/xem/fixture',
+  headers: { Origin: 'https://anime47.best', Referer: 'https://anime47.best/' },
+  localStorageState: { refresh_token: 'synthetic-refresh' },
+  sessionStorageState: { access_token: 'synthetic-access', user: '{"id":1}' }
+}
+assert.deepEqual(replayPreload(namespacePayload.url, namespacePayload), {
+  local: { refresh_token: 'synthetic-refresh' }, session: { access_token: 'synthetic-access', user: '{"id":1}' }
+})
+assert.deepEqual(replayPreload('https://anime47.attacker.example/xem/', namespacePayload), { local: {}, session: {} })
+assert.deepEqual(replayPreload('https://abyss.to/embed/', namespacePayload), { local: {}, session: {} })
+const loopbackPayload = { ...namespacePayload, url: 'http://127.0.0.1:1234/xem/fixture', headers: { Origin: 'http://127.0.0.1:1234', Referer: 'http://127.0.0.1:1234/' } }
+assert.equal(replayPreload(loopbackPayload.url, loopbackPayload).session.access_token, 'synthetic-access')
+assert.deepEqual(replayPreload('http://127.0.0.1:5678/xem/fixture', loopbackPayload), { local: {}, session: {} })
+assert.equal(replayPreload(namespacePayload.url, { ...namespacePayload, sessionStorageState: {}, localStorageState: { access_token: 'legacy' } }).session.access_token, 'legacy')
+console.log('  ok  separate Anime47 namespaces, legacy replay and unrelated-origin isolation')

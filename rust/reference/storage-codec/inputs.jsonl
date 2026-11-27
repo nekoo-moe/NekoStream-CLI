@@ -1,0 +1,90 @@
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:cc365414c6b6908e696717a99a86f2b3:\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:cc365414c6b6908e696717a99a86f2b3:\",\"hostname\":\"synthetic-host-wrong\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:cc365414c6b6908e696717a99a86f2b3:\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:pBH1JkR+HotmIO+b0FctnA==\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"session\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:c9d6237fcdf458c9e93c368a8e40c765:3Inml2lTgQ==\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:c9d6237fcdf458c9e93c368a8e40c765:3Inml2lTgQ==\",\"hostname\":\"synthetic-host-wrong\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:c9d6237fcdf458c9e93c368a8e40c765:3Inml2lTgQ==\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:1S8C7A2eewCaDZXzbLPQNw==\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"{\\\"provider\\\":\\\"animevietsub\\\",\\\"cookies\\\":[]}\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:027d1c7296b018ee8c699f71da45315a:1M7llm9KhnWqfH0vimT4ypesse7zmRhnY6dyGEyOTazcKUAg622yEg==\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:027d1c7296b018ee8c699f71da45315a:1M7llm9KhnWqfH0vimT4ypesse7zmRhnY6dyGEyOTazcKUAg622yEg==\",\"hostname\":\"synthetic-host-wrong\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:027d1c7296b018ee8c699f71da45315a:1M7llm9KhnWqfH0vimT4ypesse7zmRhnY6dyGEyOTazcKUAg622yEg==\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:ZclF/GUzBda07MArQfCHK/HYc00Pq68rLpKwoGJkWFxyCWX++E+Koiyh+7xF8TM8\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"Tiếng Việt 日本語 😺\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:d42044beeb1c4f2365504482b829a82c:+4V0Xr9SiDGZZ76uL3G2RW1sIRs6BcGMIXXBopU=\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:d42044beeb1c4f2365504482b829a82c:+4V0Xr9SiDGZZ76uL3G2RW1sIRs6BcGMIXXBopU=\",\"hostname\":\"synthetic-host-wrong\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:d42044beeb1c4f2365504482b829a82c:+4V0Xr9SiDGZZ76uL3G2RW1sIRs6BcGMIXXBopU=\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:t37gRsnbibD5UgYmdU6t6QlF9LU0+C1V6gSGbbSdPu8=\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"line\\nnewline\\ttab\\u0000zero\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:d953ffc1f2c73f23a933482256154f16:w4X7gQpSimajZzFwoXH3wfqzovX5\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:d953ffc1f2c73f23a933482256154f16:w4X7gQpSimajZzFwoXH3wfqzovX5\",\"hostname\":\"synthetic-host-wrong\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:d953ffc1f2c73f23a933482256154f16:w4X7gQpSimajZzFwoXH3wfqzovX5\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:INqJXueZ/C8gMo1jYqhg6eu08cDCk7WTn3TCWblAh+M=\",\"hostname\":\"synthetic-host\",\"username\":\"synthetic-user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:3ae757b74b5ba0b7a6797d55b6913282:\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:3ae757b74b5ba0b7a6797d55b6913282:\",\"hostname\":\"máy-tính-wrong\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:3ae757b74b5ba0b7a6797d55b6913282:\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:vJBXfHWS8C7eVnh3APfLpw==\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"session\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:59c6a0f460b85b0a06070f2ba9724c61:Y5g3UOPmyA==\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:59c6a0f460b85b0a06070f2ba9724c61:Y5g3UOPmyA==\",\"hostname\":\"máy-tính-wrong\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:59c6a0f460b85b0a06070f2ba9724c61:Y5g3UOPmyA==\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:EDoYH3tHdCNnRDV47gwQ8A==\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"{\\\"provider\\\":\\\"animevietsub\\\",\\\"cookies\\\":[]}\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:1449c601675633af9425f656b6573152:a980UeX/z16ZJjPOn2HhxvrwBvlFa+znV9F2pJeUDaFkYuNki2lG5w==\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:1449c601675633af9425f656b6573152:a980UeX/z16ZJjPOn2HhxvrwBvlFa+znV9F2pJeUDaFkYuNki2lG5w==\",\"hostname\":\"máy-tính-wrong\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:1449c601675633af9425f656b6573152:a980UeX/z16ZJjPOn2HhxvrwBvlFa+znV9F2pJeUDaFkYuNki2lG5w==\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:V0ZGBqROC/Zl2phQ8EIuzz7Y/PITljPNu8ul5z/oXimlYbW1jb2cFUSJHfsbky31\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"Tiếng Việt 日本語 😺\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:7c68de453acb17d8b664d859e20f0f42:RJSlmTXnwRqqPfBPOnSvSQAwlgyM9zUMFQPFHk4=\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:7c68de453acb17d8b664d859e20f0f42:RJSlmTXnwRqqPfBPOnSvSQAwlgyM9zUMFQPFHk4=\",\"hostname\":\"máy-tính-wrong\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:7c68de453acb17d8b664d859e20f0f42:RJSlmTXnwRqqPfBPOnSvSQAwlgyM9zUMFQPFHk4=\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:6xP9fSqpVmuAFlNeYaSrOdV/S9hnZRTm2yLWlDhUTfM=\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"line\\nnewline\\ttab\\u0000zero\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:f9ac3ee4b15937fe043a63fa333a23da:fJQqRoDnw02QPX+RtHTuzZfvFeJP\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:f9ac3ee4b15937fe043a63fa333a23da:fJQqRoDnw02QPX+RtHTuzZfvFeJP\",\"hostname\":\"máy-tính-wrong\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:f9ac3ee4b15937fe043a63fa333a23da:fJQqRoDnw02QPX+RtHTuzZfvFeJP\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:nx8/c7gJtH6TEV2Q4LONsWquiLyQKk6u5TwzT5MHQgQ=\",\"hostname\":\"máy-tính\",\"username\":\"người-dùng\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"\",\"hostname\":\"HOST\",\"username\":\"user name\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:f1fe3eabed4c74e2cb41fa442257e321:\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:f1fe3eabed4c74e2cb41fa442257e321:\",\"hostname\":\"HOST-wrong\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:f1fe3eabed4c74e2cb41fa442257e321:\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:U0T1aXEnW93k5/KXVj5Yuw==\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"session\",\"hostname\":\"HOST\",\"username\":\"user name\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:4c48fd6865ec13fb313af34157aef583:s+ebxGPGSA==\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:4c48fd6865ec13fb313af34157aef583:s+ebxGPGSA==\",\"hostname\":\"HOST-wrong\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:4c48fd6865ec13fb313af34157aef583:s+ebxGPGSA==\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:FNQeiHMzHg89iOz8GMqhYQ==\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"{\\\"provider\\\":\\\"animevietsub\\\",\\\"cookies\\\":[]}\",\"hostname\":\"HOST\",\"username\":\"user name\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:2e71f592e275ca7ac3ea301ca92a2808:u6CYxWXfT747Gp0plgemGIm5wmqZwWM72Cm5r6TsJ/jSj4ebuMPdEw==\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:2e71f592e275ca7ac3ea301ca92a2808:u6CYxWXfT747Gp0plgemGIm5wmqZwWM72Cm5r6TsJ/jSj4ebuMPdEw==\",\"hostname\":\"HOST-wrong\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:2e71f592e275ca7ac3ea301ca92a2808:u6CYxWXfT747Gp0plgemGIm5wmqZwWM72Cm5r6TsJ/jSj4ebuMPdEw==\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:T91fivIrBF/p2l6vVcpmI7ryUoeTuJGorMBldyH3Pbl1tu07e4scU7lUyRMSg3po\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"Tiếng Việt 日本語 😺\",\"hostname\":\"HOST\",\"username\":\"user name\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:344bab7026b1536b457de99225802082:lOsJDbXHQfoIAV6oMxLol3N5Up9QXbrQmvsKFX0=\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:344bab7026b1536b457de99225802082:lOsJDbXHQfoIAV6oMxLol3N5Up9QXbrQmvsKFX0=\",\"hostname\":\"HOST-wrong\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:344bab7026b1536b457de99225802082:lOsJDbXHQfoIAV6oMxLol3N5Up9QXbrQmvsKFX0=\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:aaf0Ea+uCGtS9ECfeeDBMtoowZog0tP9OHPOfdoIfUU=\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"encrypt\",\"value\":\"line\\nnewline\\ttab\\u0000zero\",\"hostname\":\"HOST\",\"username\":\"user name\",\"iv\":\"000102030405060708090a0b\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:97760613eb0ba27fd244b26dea40039f:rOuG0gDHQ60yAdF2vRKpE+Sm0XGT\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:97760613eb0ba27fd244b26dea40039f:rOuG0gDHQ60yAdF2vRKpE+Sm0XGT\",\"hostname\":\"HOST-wrong\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:97760613eb0ba27fd244b26dea40039f:rOuG0gDHQ60yAdF2vRKpE+Sm0XGT\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"000102030405060708090a0b0c0d0e0f:d9cIewKbs3vBmEQfaLnqjnYkyTEsAMdUUkxrTuspMeg=\",\"hostname\":\"HOST\",\"username\":\"user name\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"plain:aGVsbG8=\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"bad\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:00:00:AA==\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"00000000000000000000000000000000:AA==\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:000102030405060708090a0b:00000000000000000000000000000000:AAAA\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["{\"operation\":\"decrypt\",\"value\":\"gcm1:gggggggggggggggggggggggg:gggggggggggggggggggggggggggggggg:AAAA\",\"hostname\":\"host\",\"username\":\"user\"}"]}
+{"fn":"storageCodec","args":["not-json"]}
+{"fn":"storageCodec","args":["[]"]}
+{"fn":"storageCodec","args":["null"]}
+{"fn":"storageCodec","args":["{}"]}
+{"fn":"storageCodec","args":["{\"hostname\":\"h\"}"]}
+{"fn":"storageCodec","args":["{\"hostname\":\"h\",\"username\":\"u\",\"operation\":\"other\"}"]}
+{"fn":"storageCodec","args":["{\"hostname\":\"h\",\"username\":\"u\",\"operation\":\"encrypt\",\"value\":\"v\",\"iv\":\"bad\"}"]}
