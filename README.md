@@ -2,24 +2,38 @@
 
 CLI Rust để tìm, scrape và xem AnimeVietsub và Anime47. HDX và DU tiếp tục phát **iframe** qua runtime Electron riêng. App desktop, website/API local và watch party đã bị xóa. Anime47 đã tích hợp API hiện tại và đăng nhập native; AnimeHay vẫn tạm hoãn (`provider_deferred`).
 
+## Cài bản phát hành Rust
+
+Linux x64:
+
+```sh
+curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh | sh
+```
+
+Windows x64 (PowerShell):
+
+```powershell
+irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
+```
+
+Installer tải archive theo hệ điều hành, xác minh SHA-256, cài lệnh `nekostream` toàn cục cho tài khoản hiện tại và giữ assets của iframe player cạnh binary. Linux đặt lệnh tại `~/.local/bin`; nếu thư mục này chưa có trong `PATH`, thêm nó rồi mở terminal mới. Windows cập nhật `PATH` của tài khoản; terminal hiện tại cũng dùng được ngay.
+
+Muốn ghim phiên bản cụ thể, đặt `NEKOSTREAM_VERSION=v2026.11.1` trước khi chạy installer. Rust CLI không cần Node/npm để chạy. Chromium và Electron vẫn là runtime ngoài; cài Electron bằng `nekostream runtime install` sau khi cài CLI.
+
+GitHub Release chứa archive Linux x64 và Windows x64 cùng file SHA-256. Mỗi tag `v*` sẽ build, kiểm thử và phát hành tự động khi version tag khớp với `rust/app/Cargo.toml`.
+
 ## Chạy từ source
 
-Cần Rust >=1.97 và Node >=22.12 để build policy/assets của player và chạy bộ kiểm chứng TypeScript. Chromium/Chrome cần cho provider chặn HTTP; Electron cần cho playback.
+Cần Rust >=1.97. Node >=22.12/npm chỉ dùng để build assets iframe và chạy kiểm thử player; bản CLI đã phát hành là binary Rust. Chromium/Chrome cần cho provider chặn HTTP; Electron cần cho playback.
 
 ```bash
 npm ci --ignore-scripts
 npm run build
-npm run build:rust
-npm start -- help
-npm start -- doctor --json
-
-# Chạy Rust trực tiếp, không qua npm
-./native/linux-x64/nekostream
-# Hoặc build/chạy bằng Cargo
-cargo run --release --manifest-path rust/app/Cargo.toml --
+cargo run --release --manifest-path rust/app/Cargo.toml -- help
+cargo run --release --manifest-path rust/app/Cargo.toml -- doctor --json
 ```
 
-`npm start`, `npm run cli` và npm bin chỉ launch binary Rust; không fallback sang nghiệp vụ Node. `npm run cli:rust -- ...` chạy Rust bằng Cargo. TypeScript giữ làm reference và kiểm thử qua `npm run cli:reference`.
+`npm run build` chỉ tạo policy/assets cho iframe player. Mã nghiệp vụ CLI nằm trong Rust; TypeScript CLI/npm launcher đã được gỡ khỏi `main`. Dùng `cargo run --release --manifest-path rust/app/Cargo.toml -- ...` khi chạy từ source, hoặc cài binary phát hành bằng lệnh ở trên.
 
 ## Sử dụng
 
@@ -48,7 +62,7 @@ nekostream settings set autoPlayNext true
 nekostream domains --refresh --json
 ```
 
-Chạy không có command trong TTY mở menu với theme từ npm2026.11.1: logo xám, điểm nhấn tím, thanh chọn cam, card căn giữa và tự căn khi resize. Hỗ trợ lọc không dấu, phím ↑↓/1–9/Enter/Esc và đổi provider ngay trong menu; `NO_COLOR`/`TERM=dumb` bỏ màu. Menu Anime47 có **Toàn bộ anime** và **Sắp ra mắt**, cùng trang tiếp/trước/đến trang. Danh mục lấy từ API filter có tổng số phim/trang thật; lần kiểm ngày 2026-11-27 trả 7.809 phim trên 326 trang và 21 phim sắp chiếu. Card giữ loại phim, số tập hiện tại/tổng, ngôn ngữ phụ đề và trạng thái. Chọn **Thông tin đầy đủ** để cuộn mô tả, studio, thể loại, lịch phát và các metadata provider cung cấp; phim sắp chiếu không tự chuyển vào player.
+Chạy không có command trong TTY mở menu với theme đã chuyển từ giao diện CLI cũ: logo xám, điểm nhấn tím, thanh chọn cam, card căn giữa và tự căn khi resize. Hỗ trợ lọc không dấu, phím ↑↓/1–9/Enter/Esc và đổi provider ngay trong menu; `NO_COLOR`/`TERM=dumb` bỏ màu. Menu Anime47 có **Toàn bộ anime** và **Sắp ra mắt**, cùng trang tiếp/trước/đến trang. Danh mục lấy từ API filter có tổng số phim/trang thật; lần kiểm ngày 2026-11-27 trả 7.809 phim trên 326 trang và 21 phim sắp chiếu. Card giữ loại phim, số tập hiện tại/tổng, ngôn ngữ phụ đề và trạng thái. Chọn **Thông tin đầy đủ** để cuộn mô tả, studio, thể loại, lịch phát và các metadata provider cung cấp; phim sắp chiếu không tự chuyển vào player.
 
 Anime47 yêu cầu phiên đăng nhập cho metadata/tập và API stream. Phiên CLI đã lưu được dùng thành công để lấy metadata và danh sách server thật; không cần đăng nhập lại khi phiên còn hợp lệ. Nếu chưa có phiên hoặc refresh hết hạn, dùng **Tài khoản** trong menu hoặc `nekostream --provider anime47 auth login`. Server được lấy từ API từng tập: `jwplayer`/HLS chuyển qua media proxy của player, iframe thật tiếp tục dùng iframe. Không còn đưa toàn bộ trang watch vào một iframe giả định.
 
@@ -81,11 +95,10 @@ Tạo archive và SHA256 trong `release/`, chứa binary Rust cùng `player/` v�
 ```bash
 npm run check
 npm run check:rust
-npm run test:search-native
 node scripts/test-iframe-player.mjs
 ```
 
-`npm run check` kiểm reference TypeScript, player policy/context/proxy và package. `check:rust` chạy fmt, clippy với warnings là lỗi, unit tests và local HTTP/CLI integration tests. Browser/live/benchmark tests opt-in; xem [TEST_INFRA.md](TEST_INFRA.md). Parser/storage/legacy CLI contract được record/diff/gate bằng Rust Anything; ranking Rust cũ được giữ nguyên.
+`npm run check` kiểm player policy/context/proxy; `npm run check:rust` kiểm mã CLI Rust. `check:rust` chạy fmt, clippy với warnings là lỗi, unit tests và local HTTP/CLI integration tests. Browser/live/benchmark tests opt-in; xem [TEST_INFRA.md](TEST_INFRA.md). Parser/storage/legacy CLI contract được record/diff/gate bằng Rust Anything; ranking Rust cũ được giữ nguyên.
 
 Số đo và giới hạn nằm trong [rust/research](rust/research), [parser benchmark](rust/avs-parsers-rs/parser-benchmark.json) và [migration status](rust/HANDOFF.md). Benchmark31lượt cùng HTML/Chromium có p50warm2.572→469ms (5,49×), browser launches31→1, nội dung và request counts bằng nhau. Đây là browser lifecycle local, không phải tốc độ mạng live. Parser benchmark riêng cũng không đại diện cho mạng/provider. DU từ provider thật đã decode video1920×1080 và audio trong iframe; HDX đã được sửa nhận diện API `success: 1` và kiểm tra phát iframe từ nguồn thật (Dandadan); contract/synthetic playback cảHDX/DU cũng pass. Anime47 catalog/metadata/API stream thật đã được kiểm với phiên CLI đã đăng nhập. Lỗi Electron referrer gây502 đã sửa; media proxy chỉ gỡ PNG bọc MPEG-TS khi xác minh đúng cấu trúc trên CDN FE được cho phép. Playback thật pass3/3mẫu: [One Piece](rust/research/anime47-live-one-piece.json), [Tongari](rust/research/anime47-live-tongari.json), [Steel Ball Run](rust/research/anime47-live-steel-ball-run.json), gồm video/audio tăng liên tục, phụ đề Việt, pause/seek/resume và history. Xem thêm [catalog](rust/research/anime47-catalog-current.json) và [stream discovery](rust/research/anime47-stream-discovery.json).
 

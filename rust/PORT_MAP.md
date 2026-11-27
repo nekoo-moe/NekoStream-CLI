@@ -27,7 +27,7 @@ In the order `analyze` suggests.
 | `providers.ts` | ready | 54 | 1 | 97 |
 | `scrapers/providers/anime47/streams/` | ready | 108 | 2 | 91 |
 | `provider-types.ts` | ready | 65 | 4 | 93 |
-| `player-policy.ts` | ready | 136 | 7 | 83 |
+| `player/policy.ts` | ready | 136 | 7 | 83 |
 | `cli/menus/` | ready | 484 | 3 | 78 |
 | `cli/flows/` | ready | 404 | 6 | 71 |
 | `bin/` | ready | 31 | 0 | 97 |

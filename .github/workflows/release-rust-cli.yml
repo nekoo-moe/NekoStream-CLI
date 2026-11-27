@@ -1,0 +1,87 @@
+name: Publish Rust CLI release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+concurrency:
+  group: rust-cli-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify release tag matches the CLI version
+        run: |
+          node -e "const fs = require('node:fs'); const text = fs.readFileSync('rust/app/Cargo.toml', 'utf8'); const version = text.match(/^version = \"([^\"]+)\"/m)?.[1]; const tag = process.env.GITHUB_REF_NAME.replace(/^v/, ''); if (!version || version !== tag) { console.error('Release tag must match rust/app/Cargo.toml version:', version); process.exit(1); }"
+        shell: bash
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run check:rust
+      - name: Validate Linux installer syntax
+        if: runner.os == 'Linux'
+        run: sh -n install.sh
+      - name: Validate Windows installer syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+      - run: npm run build:rust
+      - name: Package native release archive
+        run: npm run package:rust
+        env:
+          NEKOSTREAM_PACKAGE_TARGET: ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            release/nekostream-${{ matrix.target }}.tar.gz
+            release/nekostream-${{ matrix.target }}.tar.gz.sha256
+            release/nekostream-${{ matrix.target }}.zip
+            release/nekostream-${{ matrix.target }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v6
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Check installer assets and create checksums
+        run: |
+          test -f install.sh
+          test -f install.ps1
+          sha256sum install.sh install.ps1 > release-assets/installers.sha256
+          cp install.sh install.ps1 release-assets/
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "NekoStream $GITHUB_REF_NAME" --generate-notes

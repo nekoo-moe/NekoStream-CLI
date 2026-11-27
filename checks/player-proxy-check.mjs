@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { parseMediaProxyUrl } from '../player-policy.ts'
+import { parseMediaProxyUrl } from '../player/policy.ts'
 const {installMediaProxy,proxyUrl,unwrapPngTransportStream}=createRequire(import.meta.url)('../player-proxy.cjs')
 // A long PNG prefix reproduces FE's layout without retaining provider media.
 const imageChunk=Buffer.alloc(1212)

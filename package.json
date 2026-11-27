@@ -1,60 +1,23 @@
 {
   "name": "nekostream",
   "version": "2026.11.1",
-  "description": "Rust CLI for discovering, scraping and watching AnimeVietsub and Anime47 with iframe playback",
-  "author": "NekoStream Community",
-  "keywords": [
-    "anime",
-    "scraper",
-    "animevietsub",
-    "nekostream",
-    "cli",
-    "video-player",
-    "streaming",
-    "vietsub",
-    "anime-cli"
-  ],
-  "engines": {
-    "node": ">=22.12.0"
-  },
-  "bin": {
-    "nekostream": "bin/nekostream.js"
-  },
+  "private": true,
+  "description": "Build and test tooling for the Rust CLI's retained iframe player",
   "scripts": {
-    "start": "node bin/nekostream.js",
-    "cli": "node bin/nekostream.js",
     "clean": "node scripts/clean.mjs",
-    "build": "npm run clean && tsc && node scripts/build-player-policy.mjs",
+    "build": "npm run clean && tsc --project tsconfig.json && node scripts/build-player-policy.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx checks/search-check.mts && tsx checks/parser-check.mts && tsx checks/domain-check.mts && tsx checks/storage-check.mts && tsx checks/scraping-check.mts && tsx checks/player-check.mts && node --import tsx checks/player-context-check.mjs && node --import tsx checks/player-proxy-check.mjs",
-    "lint": "eslint . --max-warnings 0",
+    "test": "tsx checks/player-check.mts && node --import tsx checks/player-context-check.mjs && node --import tsx checks/player-proxy-check.mjs",
+    "lint": "eslint player player-main.js player-context.cjs player-proxy.cjs webview-preload.js isolate.js checks/player-check.mts checks/player-context-check.mjs checks/player-proxy-check.mjs --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pack:check": "node checks/package-check.mjs",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run pack:check",
-    "prepublishOnly": "npm run build:rust && npm run check",
-    "bench:search": "node --import tsx scripts/bench-search.mts",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "rust:build": "rust-anything build rust/rank-search-results-rs",
     "rust:gate": "rust-anything gate rust/rank-search-results-rs",
-    "test:search-native": "node --import tsx checks/search-native-check.mts",
-    "cli:rust": "cargo run --manifest-path rust/app/Cargo.toml --",
-    "build:rust": "cargo build --release --locked --manifest-path rust/app/Cargo.toml && node scripts/stage-native.mjs",
+    "build:rust": "cargo build --release --locked --manifest-path rust/app/Cargo.toml",
     "check:rust": "node scripts/sync-rust-ports.mjs --check && cargo fmt --manifest-path rust/app/Cargo.toml --check && cargo clippy --manifest-path rust/app/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/app/Cargo.toml",
-    "package:rust": "node scripts/package-rust.mjs",
-    "cli:reference": "tsx index.ts"
+    "package:rust": "node scripts/package-rust.mjs"
   },
-  "files": [
-    "bin",
-    "player-main.js",
-    "player.html",
-    "webview-preload.js",
-    "isolate.js",
-    "isolate.css",
-    "player-context.cjs",
-    "player-runtime",
-    "player-proxy.cjs",
-    "native"
-  ],
   "dependencies": {
     "artplayer": "^5.3.0",
     "eruda": "^3.4.3",
@@ -62,28 +25,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/discord-rpc": "^4.0.11",
     "@types/node": "^26.6.7",
-    "@types/prompts": "^2.4.9",
     "eslint": "^10.8.0",
     "prettier": "^3.9.6",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.74.0",
-    "@electron/get": "^5.1.0",
-    "@ghostery/adblocker-playwright": "^2.18.1",
-    "@inquirer/prompts": "^8.5.2",
-    "chalk": "^4.1.2",
-    "cheerio": "^1.2.0",
-    "cross-fetch": "^4.1.0",
-    "discord-rpc": "^4.0.1",
     "electron": "^45.5.0",
-    "ora": "^5.4.1",
     "playwright": "^1.61.1",
-    "tsx": "^4.23.0",
-    "undici": "^7.30.1"
-  },
-  "overrides": {
-    "brace-expansion": "^5.0.12",
-    "undici": "^7.30.1"
+    "tsx": "^4.23.0"
   }
 }

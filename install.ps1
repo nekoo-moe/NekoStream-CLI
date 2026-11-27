@@ -1,0 +1,99 @@
+$ErrorActionPreference = 'Stop'
+
+$repository = if ($env:NEKOSTREAM_REPOSITORY) { $env:NEKOSTREAM_REPOSITORY } else { 'nekoo-moe/NekoStream-CLI' }
+$version = if ($env:NEKOSTREAM_VERSION) { $env:NEKOSTREAM_VERSION } else { 'latest' }
+$architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+if ($architecture -eq 'X64') {
+    $target = 'win32-x64'
+} else {
+    throw "NekoStream does not publish a Rust CLI for Windows $architecture yet."
+}
+$asset = "nekostream-$target.zip"
+$releaseBase = if ($env:NEKOSTREAM_RELEASE_BASE_URL) { $env:NEKOSTREAM_RELEASE_BASE_URL } else { "https://github.com/$repository/releases" }
+$apiBase = if ($env:NEKOSTREAM_API_BASE_URL) { $env:NEKOSTREAM_API_BASE_URL } else { 'https://api.github.com' }
+
+if ($version -eq 'latest') {
+    $release = Invoke-RestMethod -Uri "$apiBase/repos/$repository/releases/latest" -Headers @{ 'User-Agent' = 'NekoStream-CLI-Installer' }
+    $version = $release.tag_name
+} elseif (-not $version.StartsWith('v')) {
+    $version = "v$version"
+}
+if ($version -notmatch '^v[A-Za-z0-9._-]+$') {
+    throw 'NEKOSTREAM_VERSION must be a release tag such as v2026.11.1.'
+}
+
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tempRoot | Out-Null
+try {
+    $downloadBase = "$releaseBase/download/$version"
+    $archivePath = Join-Path $tempRoot $asset
+    $checksumPath = "$archivePath.sha256"
+    Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/$asset" -OutFile $archivePath
+    Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/$asset.sha256" -OutFile $checksumPath
+
+    $expected = ((Get-Content -LiteralPath $checksumPath -TotalCount 1) -split '\s+')[0].ToLowerInvariant()
+    $actual = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if (-not $expected -or $expected -ne $actual) {
+        throw 'SHA-256 verification failed; the downloaded archive may be incomplete or altered.'
+    }
+
+    Expand-Archive -LiteralPath $archivePath -DestinationPath $tempRoot
+    $packageDir = Join-Path $tempRoot "nekostream-$target"
+    $executable = Join-Path $packageDir 'nekostream.exe'
+    $player = Join-Path $packageDir 'player\player-main.js'
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+        throw 'The release archive does not contain the expected Rust executable.'
+    }
+    if (-not (Test-Path -LiteralPath $player -PathType Leaf)) {
+        throw 'The release archive is missing the iframe player files.'
+    }
+
+    $installRoot = if ($env:NEKOSTREAM_INSTALL_DIR) { $env:NEKOSTREAM_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\NekoStream' }
+    $releasesRoot = Join-Path $installRoot 'releases'
+    $releaseDir = Join-Path $releasesRoot $version
+    $stageDir = Join-Path $releasesRoot ".$version.staging.$PID"
+    $backupDir = Join-Path $releasesRoot ".$version.backup.$PID"
+    $binDir = Join-Path $installRoot 'bin'
+    New-Item -ItemType Directory -Path $releasesRoot, $binDir -Force | Out-Null
+    if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+    if (Test-Path -LiteralPath $backupDir) { Remove-Item -LiteralPath $backupDir -Recurse -Force }
+    Move-Item -LiteralPath $packageDir -Destination $stageDir
+    if (Test-Path -LiteralPath $releaseDir) {
+        Move-Item -LiteralPath $releaseDir -Destination $backupDir
+    }
+    try {
+        Move-Item -LiteralPath $stageDir -Destination $releaseDir
+    } catch {
+        if (Test-Path -LiteralPath $backupDir) { Move-Item -LiteralPath $backupDir -Destination $releaseDir }
+        throw
+    }
+    if (Test-Path -LiteralPath $backupDir) { Remove-Item -LiteralPath $backupDir -Recurse -Force }
+
+    $launcher = Join-Path $binDir 'nekostream.cmd'
+    if ((Test-Path -LiteralPath $launcher) -and -not ((Get-Content -LiteralPath $launcher -Raw) -match 'Managed by the NekoStream installer')) {
+        throw "A different command already exists at $launcher. Remove it or change the install directory first."
+    }
+    $launcherTemp = Join-Path $binDir ".nekostream.$PID.cmd"
+    $relativeRelease = "..\releases\$version"
+    $launcherContent = "@echo off`r`nrem Managed by the NekoStream installer.`r`nset `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n`"%~dp0$relativeRelease\nekostream.exe`" %*`r`n"
+    [System.IO.File]::WriteAllText($launcherTemp, $launcherContent, [System.Text.Encoding]::ASCII)
+    Move-Item -LiteralPath $launcherTemp -Destination $launcher -Force
+
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $pathEntries = @($userPath -split ';' | Where-Object { $_ })
+    if (-not ($pathEntries | Where-Object { $_.TrimEnd('\') -ieq $binDir.TrimEnd('\') })) {
+        $newUserPath = if ($userPath) { "$userPath;$binDir" } else { $binDir }
+        [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
+    }
+    if (-not (($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $binDir.TrimEnd('\') })) {
+        $env:Path = "$binDir;$env:Path"
+    }
+
+    Write-Host "Installed NekoStream $version for $target."
+    Write-Host "Global command: $launcher"
+    Write-Host 'Try: nekostream --help'
+    Write-Host 'Playback needs Chromium and the Electron runtime; install it with: nekostream runtime install'
+    Write-Host 'The PATH update applies to new terminals too; this session is ready now.'
+} finally {
+    Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+}

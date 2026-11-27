@@ -1,9 +1,9 @@
 # Kiến trúc NekoStream CLI
 
-Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại `rust/app`. TypeScript giữ làm reference. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe trong CLI player Electron.
+Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại `rust/app`. TypeScript CLI đã được gỡ khỏi `main`; chỉ policy của player iframe còn TypeScript để build. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe trong CLI player Electron.
 
 ```text
-npm bin (launcher tùy chọn) → Rust nekostream
+Rust `nekostream` executable → Rust provider, scraping và CLI logic
                               ├─ clap commands / interactive menu
                               ├─ ProviderClient → AvsClient / Anime47Client → pooled HTTP / Chromium CDP
                               ├─ gated HTML parsers / search ranking
@@ -42,6 +42,6 @@ Rust encodes StreamInfo in `NEKOSTREAM_CLI_STREAM`; version1session snapshot is 
 
 ## Distribution and references
 
-`npm run build:rust` stages a platform binary for npm launcher. `package:rust` creates a native archive with player assets, no Node CLI or local server. Browser and Electron remain external runtime requirements. Reference `dist` and Rust Anything NAPI harnesses are development/verification artifacts and excluded from the npm package; production Rust app calls pure Rust code. Npm runtime dependencies are player libraries only; scraper/TS/Electron build-test tools are development dependencies.
+The app binary is built directly with Cargo. Node/npm remain build and test tooling for the player policy and bundled ArtPlayer/HLS.js/Eruda assets; they do not provide a CLI package or launch path. `package:rust` creates a native archive with the Rust binary and iframe player assets, without a Node CLI or local server. Browser and Electron remain external runtime requirements. Rust Anything harnesses and migration references are verification materials; production CLI behavior runs in Rust.
 
 See [TEST_INFRA.md](TEST_INFRA.md), [MAP](rust/MAP.md) and [HANDOFF](rust/HANDOFF.md) for evidence and remaining acceptance gaps. A successful compilation, fixture test or configured CI target alone does not prove remote playback or platform support.

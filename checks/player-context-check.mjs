@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const require=createRequire(import.meta.url)
 const {readPlayerSessions}=require('../player-context.cjs')
 const {rewritePlaylist}=require('../player-proxy.cjs')
-const policy=await import('../player-policy.ts')
+const policy=await import('../player/policy.ts')
 const dir=mkdtempSync(join(tmpdir(),'nekostream-context-test-'))
 try{
  const path=join(dir,'context.json')

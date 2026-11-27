@@ -339,6 +339,16 @@ async fn browser_reference_benchmark() {
     if std::env::var_os("NEKOSTREAM_BENCH_BROWSER").is_none() {
         return;
     }
+    // The old TypeScript provider implementation now lives only on the
+    // `npm-version` branch. Keep this historical comparison opt-in without
+    // making it a dependency of the Rust-only main branch.
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../scrapers/providers/animevietsub.ts")
+        .exists()
+    {
+        eprintln!("Skipping legacy TypeScript browser benchmark: source is on npm-version.");
+        return;
+    }
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/", listener.local_addr().unwrap());
     let body="<html><head><title>AVS fixture</title><link rel='icon' href='data:,'></head><body><article class='TPost'><a href='/phim/fixture/'><h2>Fixture Anime</h2></a></article>".to_owned()+&"<p>Static deterministic page.</p>".repeat(100)+"</body></html>";

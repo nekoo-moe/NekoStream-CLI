@@ -1,4 +1,4 @@
-// Versioned Rust/TypeScript CLI -> iframe player session handoff. No storage or
+// Versioned Rust CLI -> iframe player session handoff. No storage or
 // crypto dependency: the CLI owns decryption, the player owns host validation.
 const fs = require('node:fs')
 

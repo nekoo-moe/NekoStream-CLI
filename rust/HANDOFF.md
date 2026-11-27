@@ -4,7 +4,7 @@
 
 ## Implementation
 
-- Native app `rust/app` có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. Default npm start/cli/bin launch Rust, không fallback nghiệp vụ Node. TypeScript source/reference còn để đối chiếu; npm runtime package loại `dist` và NAPI harnesses.
+- Native app `rust/app` có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint hoặc TypeScript nghiệp vụ; npm-version giữ phiên bản cũ. Node/npm chỉ còn build/test tooling cho policy và iframe player assets. Rust Anything recordings và pure reference units tiếp tục lưu dưới `rust/`.
 - HTTP pool, atomic350ms/host pacing, cache/singleflight, deadlines/body bounds/cancel; native Rust CDP reuse external Chromium. Fresh-default domain fallback xác minh chuyển `.fan`→`.zone`, không cần override.
 - AVS parser/iframe classification và ranking gọi Rust trực tiếp. Exact source snapshots dưới app/src/compat, sync script kiểm byte equality với gated harnesses. Production scraper0.27 khớp parser harness.
 - Storage JSON/schema, GCM encryption/CBC legacy read, key derivation giữ tương thích qua synthetic TS↔Rust vectors. Atomic writes/private permissions; giữ dữ liệu provider hoãn. History100dedup, chỉ lưu sau player exit0. Metadata deadline/cache/confidence và Discord bounded best-effort worker.
@@ -25,7 +25,7 @@
 | CLI legacy contract | gatePASS250/250 trước lift; pure Rust library sau lift; recordings giữ nguyên |
 | App lift | lifted:true, blocker0; fmt/clippy/tests/replay pass; removed original.rs/NAPI fallback của CLI-contract |
 | Original process replay | 5/5, businessfallback0; trycmd chạy recordings trong cargo test |
-| npm run check | PASS: lint/typecheck/reference offline/player/context/proxy/build/pack |
+| npm run check | PASS before source cleanup; after cleanup lint/typecheck/player/context/proxy/policy-build pass |
 | npm run check:rust | PASS: source equality, fmt, clippy-Dwarnings,37unit tests,4Anime47 integrations, trycmd5cases,6CLI contracts,10transport tests (browser/live opt-in riêng) |
 | Actual Chromium integration | Reuse1launch cho3fetches; local HTTP/cancel/deadline/auth pagination passed |
 | Fresh-default live AVS | Coldhome33cards14.284s; search24cards820ms; detail+1204episodes2752ms; DUiframe resolve; full21.03s |

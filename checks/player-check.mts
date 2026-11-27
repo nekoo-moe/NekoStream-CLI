@@ -9,7 +9,7 @@ import {
   parseMediaProxyUrl,
   parseStreamPayload,
   isIntrusiveAdHost
-} from '../player-policy.ts'
+} from '../player/policy.ts'
 
 console.log('--- Player Policy Checks ---')
 

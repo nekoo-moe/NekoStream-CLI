@@ -155,5 +155,5 @@ scripts/ui-preview.html
 # Compiled iframe player policy modules (sources are TypeScript)
 player-runtime/
 
-# Staged native npm binaries
+# Locally staged Rust executables
 native/

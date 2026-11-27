@@ -10,9 +10,7 @@
     "allowSyntheticDefaultImports": true,
     "strict": true
   },
-  "include": [
-    "**/*.ts"
-  ],
+  "include": ["player/**/*.ts"],
   "exclude": [
     "node_modules",
     "dist",

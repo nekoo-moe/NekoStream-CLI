@@ -1,7 +1,7 @@
 /**
  * Centralized Ad Blocking Policies and Host Allow/Block Lists
  *
- * Consolidates ad-blocking rules across scrapers, crawlers, and the Electron player runtime.
+ * Ad-blocking rules retained by the Electron iframe player runtime.
  */
 
 /**

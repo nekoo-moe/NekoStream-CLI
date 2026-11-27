@@ -6,7 +6,7 @@ import {
   AD_HOST_FRAGMENTS,
   AD_PROBE_HOSTS,
   isIntrusiveAdHost
-} from './scrapers/adblock-policy'
+} from './adblock-policy'
 
 export const PROVIDER_LABELS = ['animevietsub', 'anime47', 'animehay'] as const
 

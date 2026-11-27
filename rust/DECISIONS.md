@@ -15,7 +15,7 @@ hoãn, trả lỗi rõ nếu gọi chúng từ CLI Rust, không fallback Node ng
 Status: yêu cầu người dùng, cleanup đã thực hiện.
 Decision: xóa shell Electron desktop, Vue/web server/watch party và build/release
 riêng của chúng. CLI video player là runtime playback riêng được giữ.
-Consequences: npm start vào terminal; không còn endpoint web hoặc menu mở desktop.
+Consequences: Rust CLI mở terminal; không còn endpoint web hoặc menu mở desktop.
 
 ## ADR-003: Giữ iframe HDX/DU
 Status: yêu cầu bổ sung trực tiếp của người dùng.
@@ -54,10 +54,13 @@ Consequences: browser/runtime/assets là yêu cầu cài đặt được công b
 smoke ngoài checkout và không cần Node CLI/npm runtime cho terminal nghiệp vụ.
 
 
-## ADR-008: Native entry và reference rõ ràng
-Status: triển khai theo yêu cầu tiếp tục toàn bộ plan (2026-11-27).
-Decision: npm start/cli/bin launch Rust; binary thiếu trả lỗi hướng dẫn build, không fallback Node. cli:reference giữ reference tường minh. Native archive chứa business binary và player assets, không dist/Node CLI.
-Consequences: chưa publish; Linux host được kiểm trực tiếp, Windows x64 phải qua CI/acceptance riêng. Chromium/Electron vẫn là external runtimes có chủ ý.
+## ADR-008: Native Rust CLI và phiên bản npm riêng
+Status: triển khai sau yêu cầu tách hai phiên bản (2026-11-28).
+Decision: `main` cung cấp Rust CLI được build bằng Cargo; npm CLI và nghiệp vụ
+TypeScript nằm trên `npm-version`. Node/npm trong `main` chỉ hỗ trợ kiểm tra và
+đóng gói player assets. Native archive chứa Rust binary cùng assets iframe.
+Consequences: Chromium/Electron vẫn external runtimes có chủ ý; Rust Anything
+reference/gate materials giữ lịch sử migration mà không tạo CLI Node fallback.
 
 ## ADR-009: Input tự chứa cho app lift
 Status: implemented (2026-11-27).
