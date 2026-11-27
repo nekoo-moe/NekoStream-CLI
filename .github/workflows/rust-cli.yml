@@ -28,7 +28,7 @@ jobs:
       - run: npm run package:rust
       - if: runner.os == 'Linux'
         run: node scripts/test-native-package.mjs
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: nekostream-${{ matrix.os }}
           path: |
