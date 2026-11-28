@@ -195,6 +195,7 @@ struct Checks {
     forward_seek_preserved_pause: bool,
     resume_after_forward_seek: bool,
     seek_backward: bool,
+    backward_seek_at_least_10_seconds: bool,
     backward_seek_preserved_pause: bool,
     resume_after_backward_seek: bool,
     subtitles_required: bool,
@@ -239,6 +240,11 @@ struct Report {
     forward_seek: Option<Media>,
     forward_resumed: Option<Media>,
     backward_seek: Option<Media>,
+    /// Observed wall-clock media-time delta from the resumed forward position
+    /// to the completed backward seek. This is the release assertion's
+    /// auditable rewind distance; HTMLMediaElement does not expose HLS segment
+    /// boundaries, so the >=10s window is the portable cross-segment proxy.
+    backward_seek_seconds: Option<f64>,
     backward_resumed: Option<Media>,
     subtitle_observation: Option<Media>,
     evidence_limits: [&'static str; 5],
@@ -247,7 +253,7 @@ struct Report {
 impl Report {
     fn new(case: Case, diagnostic: bool) -> Self {
         Self {
-            schema_version: 1,
+            schema_version: 2,
             case: case.name(),
             runtime: "rust-cef",
             platform: std::env::consts::OS,
@@ -277,6 +283,7 @@ impl Report {
             forward_seek: None,
             forward_resumed: None,
             backward_seek: None,
+            backward_seek_seconds: None,
             backward_resumed: None,
             subtitle_observation: None,
             evidence_limits: [
@@ -1008,10 +1015,16 @@ async fn observe(
         return Err("source_too_short_for_backward_seek_window");
     }
     let backward = seek(cdp, &selected, backward_target).await?;
+    let backward_seek_seconds = forward_resumed_time - backward.time;
+    report.backward_seek_seconds = Some(backward_seek_seconds);
     report.checks.seek_backward = (backward.time - backward_target).abs() <= 1.;
     report.backward_seek = Some(backward.clone());
     if !report.checks.seek_backward {
         return Err("backward_seek_failed");
+    }
+    report.checks.backward_seek_at_least_10_seconds = backward_seek_seconds >= 10.;
+    if !report.checks.backward_seek_at_least_10_seconds {
+        return Err("backward_seek_less_than_10_seconds");
     }
     report.checks.backward_seek_preserved_pause = backward.paused;
     if !report.checks.backward_seek_preserved_pause {
