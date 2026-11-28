@@ -32,17 +32,10 @@ Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được gi
 
 Bản phát hành cung cấp **Linux x64** và **Windows x64**. Installer xác minh SHA-256, giữ assets cạnh binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản CLI phát hành chạy mà không cần Node/npm.
 
-Repository hiện là private. Dùng [GitHub CLI](https://cli.github.com/) và tài khoản có quyền truy cập để tải bản phát hành; installer tiếp tục dùng phiên GitHub CLI đã xác thực khi tải archive.
-
 ### Linux
 
 ```sh
-gh auth login
-setup_dir="$(mktemp -d)"
-gh release download --repo nekoo-moe/NekoStream-CLI --pattern install.sh --dir "$setup_dir"
-sh "$setup_dir/install.sh"
-rm -rf "$setup_dir"
-export PATH="$HOME/.local/bin:$PATH"
+curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh | sh
 ```
 
 Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này chưa có trong `PATH`, thêm nó vào cấu hình shell để dùng trong các terminal sau.
@@ -50,11 +43,7 @@ Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này ch
 ### Windows · PowerShell
 
 ```powershell
-gh auth login
-$setupDir = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-gh release download --repo nekoo-moe/NekoStream-CLI --pattern install.ps1 --dir $setupDir
-& (Join-Path $setupDir 'install.ps1')
-Remove-Item -LiteralPath $setupDir -Recurse -Force
+irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
 ```
 
 Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.2`, trước khi chạy installer.
@@ -76,7 +65,7 @@ Electron hiện là runtime trình phát riêng, được tải bởi `runtime i
 Cần **Rust 1.97+**. **Node 22.12+ và npm** chỉ cần để build/kiểm tra assets của player. Crate Rust nằm ngay tại root repository.
 
 ```sh
-gh repo clone nekoo-moe/NekoStream-CLI
+git clone https://github.com/nekoo-moe/NekoStream-CLI.git
 cd NekoStream-CLI
 npm ci --prefix player --ignore-scripts --include=optional
 npm run build --prefix player
@@ -163,7 +152,7 @@ Mặc định dữ liệu nằm tại `~/.nekostream-cli/`; session được mã
 Cargo.toml / Cargo.lock   Crate Rust production
 src/                     CLI, provider, browser, storage và playback handoff
 tests/                   Rust unit/integration fixtures và command contracts
-player/                  Giao diện iframe, media proxy và private npm tooling
+player/                  Giao diện iframe, media proxy và frontend tooling
 scripts/                 Đồng bộ port và đóng gói bản native
 rust/                    Rust Anything harnesses, recordings và migration evidence
 ```
