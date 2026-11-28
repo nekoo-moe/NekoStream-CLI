@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::RwLock;
 use url::Url;
-const TLDS: [&str; 9] = [
-    "site", "news", "tv", "fan", "love", "bz", "pro", "net", "cc",
+const TLDS: [&str; 10] = [
+    "zone", "site", "news", "tv", "fan", "love", "bz", "pro", "net", "cc",
 ];
 pub struct Domains {
     provider: &'static str,
@@ -286,5 +286,27 @@ mod tests {
         let valid = format!("TPost /phim/ {}", "x".repeat(2100));
         assert!(verify_html(&valid));
         assert!(!verify_html(&format!("{valid} domain for sale")));
+    }
+    #[tokio::test]
+    async fn fresh_discovery_can_verify_current_zone_without_trusting_it_as_an_override() {
+        let data = tempfile::tempdir().unwrap();
+        let domains = Domains::new(&json!({}), data.path().to_owned()).unwrap();
+        let candidates = domains.candidates().await;
+        assert!(
+            candidates
+                .iter()
+                .any(|origin| origin == "https://animevietsub.zone")
+        );
+        assert!(!domains.is_manual());
+        assert!(
+            !domains
+                .remember("https://animevietsub.zone/", "TPost /phim/")
+                .await
+        );
+        assert!(!data.path().join("domain-cache.json").exists());
+        let valid = format!("TPost /phim/ {}", "x".repeat(2100));
+        assert!(domains.remember("https://animevietsub.zone/", &valid).await);
+        let restored = Domains::new(&json!({}), data.path().to_owned()).unwrap();
+        assert_eq!(restored.base_url().await, "https://animevietsub.zone");
     }
 }

@@ -25,7 +25,7 @@
 //! Evidence covers decoded/presented frames, decoded audio bytes, advancing time,
 //! stable pause, +35-second seek/resume, backward seek/resume, showing active VTT
 //! cues and trusted shell close. Counters do not prove speaker output, subtitle
-//! pixels, codec bundle provenance, process-tree leak freedom or the release
+//! pixels, codec bundle provenance, processes missed between snapshots or the release
 //! platform matrix. Historical Electron reports are not inputs to this harness.
 
 use futures_util::{SinkExt, StreamExt};
@@ -131,37 +131,28 @@ fn finish(result: SafeResult<()>) {
     }
 }
 
-fn inspect_process_tree(root_pid: Option<u32>) -> ProcessProbe {
+fn inspect_process_tree(root_pid: Option<u32>, renderer_pids: &HashSet<u32>) -> ProcessProbe {
     let Some(root_pid) = root_pid else {
         return ProcessProbe::default();
     };
     #[cfg(target_os = "linux")]
     {
-        inspect_linux_process_tree(root_pid)
+        inspect_linux_process_tree(root_pid, renderer_pids)
     }
     #[cfg(target_os = "windows")]
     {
-        inspect_windows_process_tree(root_pid)
+        inspect_windows_process_tree(root_pid, renderer_pids)
     }
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
-        let _ = root_pid;
+        let _ = (root_pid, renderer_pids);
         ProcessProbe::default()
     }
 }
 
 #[cfg(target_os = "linux")]
-fn inspect_linux_process_tree(root_pid: u32) -> ProcessProbe {
-    use std::collections::HashMap;
-
-    struct RawProcess {
-        pid: u32,
-        parent_pid: u32,
-        name: String,
-        no_new_privs: Option<bool>,
-    }
-
-    let mut processes = HashMap::<u32, RawProcess>::new();
+fn inspect_linux_process_tree(root_pid: u32, renderer_pids: &HashSet<u32>) -> ProcessProbe {
+    let mut processes = HashMap::<u32, ProcessEntry>::new();
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return ProcessProbe {
             root_pid: Some(root_pid),
@@ -169,89 +160,117 @@ fn inspect_linux_process_tree(root_pid: u32) -> ProcessProbe {
         };
     };
     for entry in entries.flatten() {
-        let name = entry.file_name();
-        let Some(pid) = name.to_str().and_then(|value| value.parse::<u32>().ok()) else {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|value| value.parse::<u32>().ok())
+        else {
             continue;
         };
-        let stat = entry.path().join("stat");
-        let Ok(stat) = std::fs::read_to_string(stat) else {
+        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
             continue;
         };
-        // `/proc/<pid>/stat` puts the comm field in parentheses and it may
-        // contain spaces. The fields after the final ')' are stable here:
-        // state, then ppid.
+        // comm may contain spaces; ppid is the second field after its final ')'.
         let Some(close) = stat.rfind(')') else {
             continue;
         };
-        let mut fields = stat[close + 1..].split_whitespace();
-        let _state = fields.next();
-        let Some(parent_pid) = fields.next().and_then(|value| value.parse().ok()) else {
+        let Some(parent_pid) = stat[close + 1..]
+            .split_whitespace()
+            .nth(1)
+            .and_then(|value| value.parse().ok())
+        else {
             continue;
         };
-        let process_name = stat[..close]
-            .split_once('(')
-            .map_or_else(|| "unknown".to_owned(), |(_, value)| value.to_owned());
-        let no_new_privs = std::fs::read_to_string(entry.path().join("status"))
-            .ok()
-            .and_then(|status| {
-                status.lines().find_map(|line| {
-                    line.strip_prefix("NoNewPrivs:")
-                        .and_then(|value| value.trim().parse::<u8>().ok())
-                        .map(|value| value == 1)
-                })
-            });
+        let status = std::fs::read_to_string(entry.path().join("status")).unwrap_or_default();
+        let field = |name: &str| {
+            status
+                .lines()
+                .find_map(|line| line.strip_prefix(name).map(str::trim))
+        };
+        // Linux zygote children can retain --type=zygote in argv. Browser
+        // SystemInfo.getProcessInfo supplies their actual role without exposing
+        // any private handoff paths or provider command-line arguments.
+        let renderer = renderer_pids.contains(&pid);
+        let namespace = |name: &str| {
+            std::fs::read_link(entry.path().join("ns").join(name))
+                .ok()
+                .map(|value| value.to_string_lossy().into_owned())
+        };
         processes.insert(
             pid,
-            RawProcess {
+            ProcessEntry {
                 pid,
                 parent_pid,
-                name: process_name,
-                no_new_privs,
+                name: stat[..close]
+                    .split_once('(')
+                    .map_or_else(|| "unknown".to_owned(), |(_, name)| name.to_owned()),
+                renderer,
+                start_identity: stat[close + 1..]
+                    .split_whitespace()
+                    .nth(19)
+                    .map(str::to_owned),
+                no_new_privs: field("NoNewPrivs:")
+                    .and_then(|value| value.parse::<u8>().ok())
+                    .map(|value| value == 1),
+                seccomp_mode: field("Seccomp:").and_then(|value| value.parse().ok()),
+                seccomp_filters: field("Seccomp_filters:").and_then(|value| value.parse().ok()),
+                effective_capabilities: field("CapEff:")
+                    .and_then(|value| u64::from_str_radix(value, 16).ok()),
+                pid_namespace: namespace("pid"),
+                network_namespace: namespace("net"),
+                user_namespace: namespace("user"),
+                ..ProcessEntry::default()
             },
         );
     }
-    let root_observed = processes.contains_key(&root_pid);
+    let root = processes.get(&root_pid).cloned();
+    let root_observed = root.is_some();
     let mut descendants = Vec::new();
+    let mut visited = HashSet::from([root_pid]);
     let mut frontier = vec![root_pid];
     while let Some(parent_pid) = frontier.pop() {
         for process in processes
             .values()
             .filter(|process| process.parent_pid == parent_pid)
         {
-            frontier.push(process.pid);
-            descendants.push(ProcessEntry {
-                pid: process.pid,
-                parent_pid: process.parent_pid,
-                name: process.name.clone(),
-                no_new_privs: process.no_new_privs,
-                token_restricted: None,
-                in_job: None,
-                integrity_rid: None,
-                mitigation_flags: None,
-            });
+            if visited.insert(process.pid) {
+                frontier.push(process.pid);
+                descendants.push(process.clone());
+            }
         }
     }
-    let no_new_privs_descendant = descendants
+    let renderers: Vec<_> = descendants
         .iter()
-        .any(|process| process.no_new_privs == Some(true));
+        .filter(|process| process.renderer)
+        .collect();
+    // NNP and seccomp can be inherited from the runner/container. Require a
+    // renderer-specific additional filter plus separate PID and network
+    // namespaces relative to the browser root, and no effective capabilities.
+    let sandboxed_renderer_count = root.as_ref().map_or(0, |root| {
+        renderers
+            .iter()
+            .filter(|renderer| linux_renderer_sandboxed(renderer, root))
+            .count()
+    });
     ProcessProbe {
         root_pid: Some(root_pid),
         root_observed,
+        root,
         descendant_count: descendants.len(),
+        renderer_count: renderers.len(),
+        sandboxed_renderer_count,
+        no_new_privs_descendant: descendants
+            .iter()
+            .any(|process| process.no_new_privs == Some(true)),
+        platform_sandbox_signal: !renderers.is_empty()
+            && sandboxed_renderer_count == renderers.len(),
         descendants,
-        no_new_privs_descendant,
-        restricted_token_descendant: false,
-        job_descendant: false,
-        mitigation_descendant: false,
-        // Chromium's Linux sandbox applies PR_SET_NO_NEW_PRIVS to renderer
-        // descendants. This is a kernel-observed signal, not a claim that all
-        // sandbox policy and process-leak checks are complete.
-        platform_sandbox_signal: root_observed && no_new_privs_descendant,
+        ..ProcessProbe::default()
     }
 }
 
 #[cfg(target_os = "windows")]
-fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
+fn inspect_windows_process_tree(root_pid: u32, renderer_pids: &HashSet<u32>) -> ProcessProbe {
     // Query the process tree and the security properties of each process while
     // CEF is alive. CIM alone exposes parent PIDs but not Chromium's restricted
     // token, job membership or mitigation policy, so the PowerShell probe uses
@@ -270,23 +289,16 @@ public sealed class NativeSandboxProbe {
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool result);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetProcessMitigationPolicy(IntPtr process, int policy, IntPtr buffer, int length);
 
+  const uint QueryInformation = 0x0400;
   const uint QueryLimited = 0x1000;
   const uint TokenQuery = 0x0008;
   const int TokenIntegrityLevel = 25;
-  const int TokenHasRestrictions = 40;
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool IsTokenRestricted(IntPtr token);
   const int PolicyDynamicCode = 2;
   const int PolicyStrictHandle = 3;
   const int PolicyExtensionPoint = 6;
   const int PolicyControlFlowGuard = 7;
 
-  static bool? TokenBool(IntPtr token, int cls) {
-    IntPtr buffer = Marshal.AllocHGlobal(8);
-    try {
-      int returned;
-      if (!GetTokenInformation(token, cls, buffer, 8, out returned)) return null;
-      return Marshal.ReadByte(buffer) != 0;
-    } finally { Marshal.FreeHGlobal(buffer); }
-  }
   static int? IntegrityRid(IntPtr token) {
     int returned;
     GetTokenInformation(token, TokenIntegrityLevel, IntPtr.Zero, 0, out returned);
@@ -301,18 +313,21 @@ public sealed class NativeSandboxProbe {
       byte count = Marshal.ReadByte(countPtr);
       if (count == 0) return null;
       IntPtr ridPtr = GetSidSubAuthority(sid, (uint)(count - 1));
-      return ridPtr == IntPtr.Zero ? null : Marshal.ReadInt32(ridPtr);
+      return ridPtr == IntPtr.Zero ? (int?)null : Marshal.ReadInt32(ridPtr);
     } finally { Marshal.FreeHGlobal(buffer); }
   }
-  static ulong? Mitigation(IntPtr process, int policy) {
-    IntPtr buffer = Marshal.AllocHGlobal(8);
+  static uint? Mitigation(IntPtr process, int policy) {
+    // These four PROCESS_MITIGATION_*_POLICY structs contain one DWORD.
+    IntPtr buffer = Marshal.AllocHGlobal(4);
     try {
-      if (!GetProcessMitigationPolicy(process, policy, buffer, 8)) return null;
-      return unchecked((ulong)Marshal.ReadInt64(buffer));
+      Marshal.WriteInt32(buffer, 0);
+      if (!GetProcessMitigationPolicy(process, policy, buffer, 4)) return null;
+      return unchecked((uint)Marshal.ReadInt32(buffer));
     } finally { Marshal.FreeHGlobal(buffer); }
   }
   public static object Inspect(uint pid) {
-    IntPtr process = OpenProcess(QueryLimited, false, pid);
+    IntPtr process = OpenProcess(QueryInformation | QueryLimited, false, pid);
+    if (process == IntPtr.Zero) process = OpenProcess(QueryLimited, false, pid);
     if (process == IntPtr.Zero) return null;
     try {
       IntPtr token;
@@ -320,14 +335,14 @@ public sealed class NativeSandboxProbe {
       try {
         bool inJob;
         bool? job = IsProcessInJob(process, IntPtr.Zero, out inJob) ? inJob : (bool?)null;
-        ulong flags = 0;
-        ulong? value;
+        uint flags = 0;
+        uint? value;
         value = Mitigation(process, PolicyDynamicCode); if (value.HasValue) flags |= value.Value;
         value = Mitigation(process, PolicyStrictHandle); if (value.HasValue) flags |= value.Value;
         value = Mitigation(process, PolicyExtensionPoint); if (value.HasValue) flags |= value.Value;
         value = Mitigation(process, PolicyControlFlowGuard); if (value.HasValue) flags |= value.Value;
         return new {
-          TokenRestricted = TokenBool(token, TokenHasRestrictions),
+          TokenRestricted = IsTokenRestricted(token),
           InJob = job,
           IntegrityRid = IntegrityRid(token),
           MitigationFlags = flags
@@ -337,17 +352,31 @@ public sealed class NativeSandboxProbe {
   }
 }
 '@
-$records = Get-CimInstance Win32_Process | ForEach-Object {
+# Inspect only the requested tree; do not emit any process command line.
+$all = @(Get-CimInstance Win32_Process)
+$ids = [System.Collections.Generic.HashSet[uint32]]::new()
+[void]$ids.Add([uint32]$env:NEKOSTREAM_PROBE_ROOT_PID)
+do {
+  $added = $false
+  foreach ($candidate in $all) {
+    if ($ids.Contains([uint32]$candidate.ParentProcessId)) {
+      if ($ids.Add([uint32]$candidate.ProcessId)) { $added = $true }
+    }
+  }
+} while ($added)
+$records = @($all | Where-Object { $ids.Contains([uint32]$_.ProcessId) } | ForEach-Object {
   [pscustomobject]@{
     ProcessId = $_.ProcessId
     ParentProcessId = $_.ParentProcessId
     Name = $_.Name
+    StartIdentity = [string]$_.CreationDate.ToUniversalTime().Ticks
     Security = [NativeSandboxProbe]::Inspect([uint32]$_.ProcessId)
   }
-}
-$records | ConvertTo-Json -Compress -Depth 4
+})
+ConvertTo-Json -InputObject $records -Compress -Depth 4
 "#;
     let output = std::process::Command::new("powershell.exe")
+        .env("NEKOSTREAM_PROBE_ROOT_PID", root_pid.to_string())
         .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
         .output();
     let Ok(output) = output else {
@@ -363,8 +392,7 @@ $records | ConvertTo-Json -Compress -Depth 4
         };
     };
     let records = value.as_array().cloned().unwrap_or_else(|| vec![value]);
-    let mut processes =
-        std::collections::HashMap::<u32, (u32, String, Option<SecurityProbe>)>::new();
+    let mut processes = HashMap::<u32, ProcessEntry>::new();
     for record in records {
         let Some(pid) = record["ProcessId"]
             .as_u64()
@@ -378,60 +406,257 @@ $records | ConvertTo-Json -Compress -Depth 4
         else {
             continue;
         };
+        let security = serde_json::from_value::<SecurityProbe>(record["Security"].clone()).ok();
         processes.insert(
             pid,
-            (
+            ProcessEntry {
+                pid,
                 parent_pid,
-                record["Name"].as_str().unwrap_or("unknown").to_owned(),
-                serde_json::from_value(record["Security"].clone()).ok(),
-            ),
+                name: record["Name"].as_str().unwrap_or("unknown").to_owned(),
+                renderer: renderer_pids.contains(&pid),
+                start_identity: record["StartIdentity"].as_str().map(str::to_owned),
+                token_restricted: security.as_ref().and_then(|value| value.token_restricted),
+                in_job: security.as_ref().and_then(|value| value.in_job),
+                integrity_rid: security.as_ref().and_then(|value| value.integrity_rid),
+                mitigation_flags: security.as_ref().and_then(|value| value.mitigation_flags),
+                ..ProcessEntry::default()
+            },
         );
     }
-    let root_observed = processes.contains_key(&root_pid);
+    let root = processes.get(&root_pid).cloned();
+    let root_observed = root.is_some();
     let mut descendants = Vec::new();
+    let mut visited = HashSet::from([root_pid]);
     let mut frontier = vec![root_pid];
     while let Some(parent_pid) = frontier.pop() {
-        for (&pid, (candidate_parent, name, security)) in &processes {
-            if *candidate_parent == parent_pid {
-                frontier.push(pid);
-                descendants.push(ProcessEntry {
-                    pid,
-                    parent_pid: *candidate_parent,
-                    name: name.clone(),
-                    no_new_privs: None,
-                    token_restricted: security.as_ref().and_then(|value| value.token_restricted),
-                    in_job: security.as_ref().and_then(|value| value.in_job),
-                    integrity_rid: security.as_ref().and_then(|value| value.integrity_rid),
-                    mitigation_flags: security.as_ref().and_then(|value| value.mitigation_flags),
-                });
+        for process in processes
+            .values()
+            .filter(|process| process.parent_pid == parent_pid)
+        {
+            if visited.insert(process.pid) {
+                frontier.push(process.pid);
+                descendants.push(process.clone());
             }
         }
     }
-    let restricted_token_descendant = descendants
+    let renderers: Vec<_> = descendants
         .iter()
-        .any(|process| process.token_restricted == Some(true));
-    let job_descendant = descendants
-        .iter()
-        .any(|process| process.in_job == Some(true));
-    let mitigation_descendant = descendants
-        .iter()
-        .any(|process| process.mitigation_flags.is_some_and(|flags| flags != 0));
+        .filter(|process| process.renderer)
+        .collect();
+    // Job membership alone can be inherited from a CI runner. Require all
+    // properties on each renderer PID, including a restricted low-integrity
+    // token strictly below the browser's integrity level.
+    let sandboxed_renderer_count = root.as_ref().map_or(0, |root| {
+        renderers
+            .iter()
+            .filter(|renderer| windows_renderer_sandboxed(renderer, root))
+            .count()
+    });
     ProcessProbe {
         root_pid: Some(root_pid),
         root_observed,
+        root,
         descendant_count: descendants.len(),
+        renderer_count: renderers.len(),
+        sandboxed_renderer_count,
+        restricted_token_descendant: descendants
+            .iter()
+            .any(|process| process.token_restricted == Some(true)),
+        job_descendant: descendants
+            .iter()
+            .any(|process| process.in_job == Some(true)),
+        mitigation_descendant: descendants
+            .iter()
+            .any(|process| process.mitigation_flags.is_some_and(|flags| flags != 0)),
+        platform_sandbox_signal: !renderers.is_empty()
+            && sandboxed_renderer_count == renderers.len(),
         descendants,
-        no_new_privs_descendant: false,
-        restricted_token_descendant,
-        job_descendant,
-        mitigation_descendant,
-        // Windows process topology is recorded here. Proving Chromium's
-        // restricted token/job policy requires all three observed signals.
-        platform_sandbox_signal: root_observed
-            && restricted_token_descendant
-            && job_descendant
-            && mitigation_descendant,
+        ..ProcessProbe::default()
     }
+}
+
+// Compare process creation identity as well as PID; a reused PID is not a leak
+// from this run. Query failures remain unverified rather than becoming exits.
+fn sampled_processes_remaining(sampled: &[&ProcessEntry]) -> SafeResult<Vec<u32>> {
+    if sampled.is_empty()
+        || sampled
+            .iter()
+            .any(|process| process.start_identity.is_none())
+    {
+        return Err("process_creation_identity_unavailable");
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let mut remaining = Vec::new();
+        for process in sampled {
+            let stat = match std::fs::read_to_string(format!("/proc/{}/stat", process.pid)) {
+                Ok(stat) => stat,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => return Err("process_exit_query_failed"),
+            };
+            let close = stat.rfind(')').ok_or("process_exit_query_failed")?;
+            let identity = stat[close + 1..]
+                .split_whitespace()
+                .nth(19)
+                .ok_or("process_exit_query_failed")?;
+            if process.start_identity.as_deref() == Some(identity) {
+                remaining.push(process.pid);
+            }
+        }
+        Ok(remaining)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        const SCRIPT: &str = r#"
+$records = @(Get-CimInstance Win32_Process | ForEach-Object {
+  [pscustomobject]@{Pid=$_.ProcessId;StartIdentity=[string]$_.CreationDate.ToUniversalTime().Ticks}
+})
+ConvertTo-Json -InputObject $records -Compress
+"#;
+        let output = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
+            .output()
+            .map_err(|_| "process_exit_query_failed")?;
+        if !output.status.success() {
+            return Err("process_exit_query_failed");
+        }
+        let records: Vec<Value> =
+            serde_json::from_slice(&output.stdout).map_err(|_| "process_exit_query_failed")?;
+        Ok(sampled
+            .iter()
+            .filter(|process| {
+                records.iter().any(|record| {
+                    record["Pid"].as_u64() == Some(u64::from(process.pid))
+                        && record["StartIdentity"].as_str() == process.start_identity.as_deref()
+                })
+            })
+            .map(|process| process.pid)
+            .collect())
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    {
+        let _ = sampled;
+        Err("process_exit_query_unsupported")
+    }
+}
+
+async fn verify_sampled_tree_exit(probe: &mut ProcessProbe) {
+    let sampled: Vec<_> = probe.root.iter().chain(probe.descendants.iter()).collect();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let Ok(remaining) = sampled_processes_remaining(&sampled) else {
+            return;
+        };
+        let exited = remaining.is_empty();
+        probe.sampled_processes_remaining = Some(remaining);
+        if exited {
+            probe.sampled_tree_exit_verified = true;
+            return;
+        }
+        if Instant::now() >= deadline {
+            return;
+        }
+        sleep(Duration::from_millis(200)).await;
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn linux_renderer_sandboxed(renderer: &ProcessEntry, root: &ProcessEntry) -> bool {
+    renderer.renderer
+        && renderer.no_new_privs == Some(true)
+        && renderer.seccomp_mode == Some(2)
+        && renderer.effective_capabilities == Some(0)
+        && renderer
+            .seccomp_filters
+            .zip(root.seccomp_filters)
+            .is_some_and(|(child, parent)| child > parent)
+        && renderer
+            .pid_namespace
+            .as_ref()
+            .zip(root.pid_namespace.as_ref())
+            .is_some_and(|(child, parent)| child != parent)
+        && renderer
+            .network_namespace
+            .as_ref()
+            .zip(root.network_namespace.as_ref())
+            .is_some_and(|(child, parent)| child != parent)
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn windows_renderer_sandboxed(renderer: &ProcessEntry, root: &ProcessEntry) -> bool {
+    renderer.renderer
+        && renderer.token_restricted == Some(true)
+        && renderer.in_job == Some(true)
+        && renderer
+            .integrity_rid
+            .zip(root.integrity_rid)
+            .is_some_and(|(child, parent)| child <= 4096 && child < parent)
+        && renderer.mitigation_flags.is_some_and(|flags| flags != 0)
+}
+
+#[test]
+fn inherited_runner_restrictions_do_not_establish_linux_renderer_sandbox() {
+    let root = ProcessEntry {
+        no_new_privs: Some(true),
+        seccomp_mode: Some(2),
+        seccomp_filters: Some(1),
+        effective_capabilities: Some(0),
+        pid_namespace: Some("pid:[1]".into()),
+        network_namespace: Some("net:[2]".into()),
+        ..ProcessEntry::default()
+    };
+    let mut renderer = ProcessEntry {
+        renderer: true,
+        ..root.clone()
+    };
+    assert!(!linux_renderer_sandboxed(&renderer, &root));
+    renderer.seccomp_filters = Some(2);
+    assert!(!linux_renderer_sandboxed(&renderer, &root));
+    renderer.pid_namespace = Some("pid:[3]".into());
+    renderer.network_namespace = Some("net:[4]".into());
+    assert!(linux_renderer_sandboxed(&renderer, &root));
+    renderer.effective_capabilities = Some(1);
+    assert!(!linux_renderer_sandboxed(&renderer, &root));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn process_exit_check_distinguishes_running_process_and_reused_pid() {
+    let own_pid = std::process::id();
+    let snapshot = inspect_linux_process_tree(own_pid, &HashSet::new());
+    let running = snapshot.root.unwrap();
+    assert_eq!(sampled_processes_remaining(&[&running]), Ok(vec![own_pid]));
+    let reused = ProcessEntry {
+        start_identity: Some("different-creation-identity".into()),
+        ..running
+    };
+    assert_eq!(sampled_processes_remaining(&[&reused]), Ok(vec![]));
+    assert!(sampled_processes_remaining(&[&ProcessEntry::default()]).is_err());
+}
+
+#[test]
+fn windows_renderer_requires_restrictions_on_the_same_process() {
+    let root = ProcessEntry {
+        integrity_rid: Some(8192),
+        ..ProcessEntry::default()
+    };
+    let mut renderer = ProcessEntry {
+        renderer: true,
+        token_restricted: Some(true),
+        in_job: Some(true),
+        integrity_rid: Some(4096),
+        mitigation_flags: Some(1),
+        ..ProcessEntry::default()
+    };
+    assert!(windows_renderer_sandboxed(&renderer, &root));
+    renderer.integrity_rid = Some(8192);
+    assert!(!windows_renderer_sandboxed(&renderer, &root));
+    renderer.integrity_rid = Some(4096);
+    renderer.token_restricted = Some(false);
+    assert!(!windows_renderer_sandboxed(&renderer, &root));
+    renderer.token_restricted = Some(true);
+    renderer.in_job = None;
+    assert!(!windows_renderer_sandboxed(&renderer, &root));
 }
 
 #[cfg(target_os = "windows")]
@@ -545,7 +770,10 @@ struct Report {
     elapsed_ms: u64,
     contexts_observed: usize,
     target_sessions_observed: usize,
+    network_diagnostics: NetworkDiagnostics,
+    last_observed_media: Vec<Media>,
     process_probe: ProcessProbe,
+    closing_process_probe: ProcessProbe,
     checks: Checks,
     initial: Option<Media>,
     playing: Option<Media>,
@@ -569,6 +797,9 @@ struct Report {
 struct ProcessProbe {
     root_pid: Option<u32>,
     root_observed: bool,
+    root: Option<ProcessEntry>,
+    renderer_count: usize,
+    sandboxed_renderer_count: usize,
     descendant_count: usize,
     descendants: Vec<ProcessEntry>,
     no_new_privs_descendant: bool,
@@ -576,15 +807,27 @@ struct ProcessProbe {
     job_descendant: bool,
     mitigation_descendant: bool,
     platform_sandbox_signal: bool,
+    closing_renderer_count: Option<usize>,
+    closing_sandboxed_renderer_count: Option<usize>,
+    sampled_tree_exit_verified: bool,
+    sampled_processes_remaining: Option<Vec<u32>>,
 }
 
-#[derive(Serialize)]
+#[derive(Default, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ProcessEntry {
     pid: u32,
     parent_pid: u32,
     name: String,
+    renderer: bool,
+    start_identity: Option<String>,
     no_new_privs: Option<bool>,
+    seccomp_mode: Option<u8>,
+    seccomp_filters: Option<u32>,
+    effective_capabilities: Option<u64>,
+    pid_namespace: Option<String>,
+    network_namespace: Option<String>,
+    user_namespace: Option<String>,
     token_restricted: Option<bool>,
     in_job: Option<bool>,
     integrity_rid: Option<u32>,
@@ -616,7 +859,10 @@ impl Report {
             elapsed_ms: 0,
             contexts_observed: 0,
             target_sessions_observed: 0,
+            network_diagnostics: NetworkDiagnostics::default(),
+            last_observed_media: Vec::new(),
             process_probe: ProcessProbe::default(),
+            closing_process_probe: ProcessProbe::default(),
             checks: Checks::default(),
             initial: None,
             playing: None,
@@ -632,7 +878,7 @@ impl Report {
                 "decoded audio bytes do not prove physical speaker output",
                 "showing active cues do not prove subtitle pixels",
                 "codec bundle provenance must be verified separately",
-                "sandbox effectiveness and process-tree leaks need native verification",
+                "process exit checks cover creation identities from startup and closing snapshots",
                 "one run does not complete the Linux/Windows release acceptance matrix",
             ],
         }
@@ -705,6 +951,25 @@ async fn run_live() -> SafeResult<()> {
             })
             .ok_or("saved_data_directory_required")?;
         let store = Storage::new(source_data);
+        // CI may provide the user's authorized session through a private,
+        // short-lived file. Never accept credentials in argv/report fields.
+        let session = if let Some(path) = std::env::var_os("NEKOSTREAM_NATIVE_SESSION_FILE") {
+            if provider != "anime47" {
+                return Err("portable_session_only_supported_for_anime47");
+            }
+            let bytes = std::fs::read(path).map_err(|_| "private_session_read_failed")?;
+            if bytes.len() > 1024 * 1024 {
+                return Err("private_session_too_large");
+            }
+            let value: Value =
+                serde_json::from_slice(&bytes).map_err(|_| "private_session_invalid")?;
+            if !value.is_object() {
+                return Err("private_session_invalid");
+            }
+            Some(value)
+        } else {
+            store.auth_session(provider)
+        };
         // The browser/profile is isolated, but provider domain discovery must
         // still use the caller's verified origin. Read only the public cache
         // entry; auth/session files remain owned by Storage and are never
@@ -720,7 +985,7 @@ async fn run_live() -> SafeResult<()> {
         let client = ProviderClient::new(
             provider,
             settings,
-            store.auth_session(provider),
+            session.clone(),
             isolated.path().to_owned(),
         )
         .map_err(|_| "provider_client_failed")?;
@@ -753,13 +1018,13 @@ async fn run_live() -> SafeResult<()> {
                 .is_some_and(|tracks| !tracks.is_empty())
                 || std::env::var("NEKOSTREAM_NATIVE_REQUIRE_SUBTITLES")
                     .is_ok_and(|value| value == "1");
-            let context = PlayerContext::new(
-                &stream,
-                store.auth_session(provider),
-                isolated.path(),
-                false,
-            )
-            .map_err(|_| "live_context_invalid")?;
+            // Token refresh persists only to the private provider store. Use
+            // that refreshed snapshot when present, keeping source data read-only.
+            let playback_session = Storage::new(isolated.path().to_owned())
+                .auth_session(provider)
+                .or_else(|| session.clone());
+            let context = PlayerContext::new(&stream, playback_session, isolated.path(), false)
+                .map_err(|_| "live_context_invalid")?;
             exercise(case, false, &context, subtitles_required, &mut report).await
         }
         .await;
@@ -800,6 +1065,22 @@ fn save_report(
     result
 }
 
+async fn renderer_process_ids(cdp: &mut Cdp) -> HashSet<u32> {
+    cdp.command("SystemInfo.getProcessInfo", json!({}), "")
+        .await
+        .unwrap_or_default()["processInfo"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|process| process["type"] == "renderer")
+        .filter_map(|process| {
+            process["id"]
+                .as_u64()
+                .and_then(|pid| u32::try_from(pid).ok())
+        })
+        .collect()
+}
+
 async fn exercise(
     case: Case,
     diagnostic: bool,
@@ -835,6 +1116,7 @@ async fn exercise(
         });
     let mut command = tokio::process::Command::new(helper);
     command
+        .env_remove("NEKOSTREAM_NATIVE_SESSION_FILE")
         .arg("--context-file")
         .arg(handoff.path())
         .arg(format!("--remote-debugging-port={port}"))
@@ -844,7 +1126,21 @@ async fn exercise(
         .stderr(Stdio::null())
         .kill_on_drop(true);
     if let Some(bundle) = std::env::var_os("NEKOSTREAM_CEF_DIR") {
-        command.arg("--cef-dir").arg(bundle);
+        command.arg("--cef-dir").arg(&bundle);
+        // --cef-dir selects resources after process startup. The ELF loader
+        // has already resolved libcef by then; prefer the explicitly selected
+        // bundle over a stale cargo-built upstream libcef beside the helper.
+        #[cfg(target_os = "linux")]
+        {
+            let mut paths = vec![PathBuf::from(bundle)];
+            if let Some(existing) = std::env::var_os("LD_LIBRARY_PATH") {
+                paths.extend(std::env::split_paths(&existing));
+            }
+            command.env(
+                "LD_LIBRARY_PATH",
+                std::env::join_paths(paths).map_err(|_| "cef_library_path_invalid")?,
+            );
+        }
     }
     if case.synthetic() {
         // Chromium's local-network permission UI is unavailable in Alloy. Only
@@ -869,7 +1165,8 @@ async fn exercise(
     // processes are alive. The probe is observational only; provider and
     // release gates still require the platform-specific acceptance matrix.
     sleep(Duration::from_millis(250)).await;
-    report.process_probe = inspect_process_tree(child.id());
+    let renderer_pids = renderer_process_ids(&mut cdp).await;
+    report.process_probe = inspect_process_tree(child.id(), &renderer_pids);
     report.sandbox_effectiveness_verified = report.process_probe.platform_sandbox_signal;
     let result = observe(
         case,
@@ -879,8 +1176,32 @@ async fn exercise(
         report,
     )
     .await;
+    report.network_diagnostics = cdp.network_diagnostics.clone();
     report.contexts_observed = cdp.contexts_seen;
     report.target_sessions_observed = cdp.sessions_seen.len();
+    // Include processes created during playback, retaining earlier identities
+    // so a descendant reparented after startup still has its exit checked.
+    let final_renderer_pids = renderer_process_ids(&mut cdp).await;
+    let before_close = inspect_process_tree(child.id(), &final_renderer_pids);
+    // Renderer startup is asynchronous: an empty early sample is not a
+    // failed sandbox. Require all renderers actually observed at either sample
+    // to satisfy the predicate, and at least one verified renderer at close.
+    report.sandbox_effectiveness_verified = report.process_probe.root_observed
+        && (report.process_probe.renderer_count == 0
+            || report.process_probe.platform_sandbox_signal)
+        && before_close.platform_sandbox_signal;
+    report.process_probe.closing_renderer_count = Some(before_close.renderer_count);
+    report.process_probe.closing_sandboxed_renderer_count =
+        Some(before_close.sandboxed_renderer_count);
+    for process in &before_close.descendants {
+        if !report.process_probe.descendants.iter().any(|earlier| {
+            earlier.pid == process.pid && earlier.start_identity == process.start_identity
+        }) {
+            report.process_probe.descendants.push(process.clone());
+        }
+    }
+    report.process_probe.descendant_count = report.process_probe.descendants.len();
+    report.closing_process_probe = before_close;
     // Close is exercised even when a media assertion fails.
     report.checks.trusted_shell_close_requested = cdp.close_shell().await.is_ok();
     if report.checks.trusted_shell_close_requested {
@@ -894,12 +1215,16 @@ async fn exercise(
         let _ = child.kill().await;
         let _ = child.wait().await;
     }
+    verify_sampled_tree_exit(&mut report.process_probe).await;
     result?;
     if !report.checks.trusted_shell_close_requested {
         return Err("trusted_shell_close_unavailable");
     }
     if !report.checks.clean_exit {
         return Err("native_helper_did_not_exit_cleanly");
+    }
+    if !report.process_probe.sampled_tree_exit_verified {
+        return Err("sampled_process_tree_did_not_exit_cleanly");
     }
     Ok(())
 }
@@ -915,13 +1240,27 @@ struct Selection {
     index: usize,
 }
 
+// Only protocol counters and fixed network error categories leave CDP. Remote
+// URLs, request/response headers, console messages and exception text are private.
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NetworkDiagnostics {
+    responses_by_type_and_status: std::collections::BTreeMap<String, u64>,
+    failures_by_category: std::collections::BTreeMap<String, u64>,
+    document_observations: u64,
+    document_evaluation_failures: u64,
+    document_shape_failures: u64,
+}
+
 struct Cdp {
     socket: Socket,
     next_id: u64,
     contexts: HashSet<Context>,
     sessions_seen: HashSet<String>,
+    attached_targets: HashMap<String, String>,
     contexts_seen: usize,
     shell: Option<Context>,
+    network_diagnostics: NetworkDiagnostics,
 }
 
 impl Cdp {
@@ -992,8 +1331,10 @@ impl Cdp {
             next_id: 0,
             contexts: HashSet::new(),
             sessions_seen: HashSet::new(),
+            attached_targets: HashMap::new(),
             contexts_seen: 0,
             shell: None,
+            network_diagnostics: NetworkDiagnostics::default(),
         };
         let _ = cdp
             .command("Target.setDiscoverTargets", json!({"discover":true}), "")
@@ -1005,25 +1346,38 @@ impl Cdp {
         )
         .await?;
         if browser_endpoint {
-            let targets = cdp.command("Target.getTargets", json!({}), "").await?;
-            if let Some(targets) = targets["targetInfos"].as_array() {
-                for target in targets {
-                    if matches!(target["type"].as_str(), Some("page" | "iframe")) {
-                        let _ = cdp
-                            .command(
-                                "Target.attachToTarget",
-                                json!({"targetId":target["targetId"],"flatten":true}),
-                                "",
-                            )
-                            .await;
-                    }
-                }
-            }
+            cdp.refresh_targets().await?;
         } else {
             cdp.command("Runtime.enable", json!({}), "").await?;
+            cdp.command("Network.enable", json!({}), "").await?;
             cdp.sessions_seen.insert(String::new());
         }
         Ok(cdp)
+    }
+
+    async fn refresh_targets(&mut self) -> SafeResult<()> {
+        let targets = self.command("Target.getTargets", json!({}), "").await?;
+        if let Some(targets) = targets["targetInfos"].as_array() {
+            for target in targets {
+                if matches!(target["type"].as_str(), Some("page" | "iframe"))
+                    && let Some(id) = target["targetId"].as_str()
+                    && !self.attached_targets.contains_key(id)
+                {
+                    // Auto-attach is scoped to related targets, and a cross-site
+                    // navigation can replace an iframe's target after startup.
+                    // Discover late targets as well as the initial page, while
+                    // avoiding duplicate sessions for an already attached one.
+                    let _ = self
+                        .command(
+                            "Target.attachToTarget",
+                            json!({"targetId":id,"flatten":true}),
+                            "",
+                        )
+                        .await;
+                }
+            }
+        }
+        Ok(())
     }
 
     async fn send(&mut self, method: &str, params: Value, session: &str) -> SafeResult<u64> {
@@ -1069,12 +1423,18 @@ impl Cdp {
         let session = packet["sessionId"].as_str().unwrap_or("");
         match packet["method"].as_str().unwrap_or("") {
             "Target.attachedToTarget" => {
-                if let Some(child) = packet["params"]["sessionId"].as_str()
-                    && self.sessions_seen.insert(child.to_owned())
-                {
+                if let Some(child) = packet["params"]["sessionId"].as_str() {
+                    if let Some(target) = packet["params"]["targetInfo"]["targetId"].as_str() {
+                        self.attached_targets
+                            .insert(target.to_owned(), child.to_owned());
+                    }
+                    if !self.sessions_seen.insert(child.to_owned()) {
+                        return Ok(());
+                    }
                     // Each OOPIF owns a separate Runtime domain. Auto-attach is
                     // recursive, so grandchildren are observed as well.
                     self.send("Runtime.enable", json!({}), child).await?;
+                    self.send("Network.enable", json!({}), child).await?;
                     self.send(
                         "Target.setAutoAttach",
                         json!({"autoAttach":true,"waitForDebuggerOnStart":false,"flatten":true}),
@@ -1084,6 +1444,50 @@ impl Cdp {
                     self.send("Runtime.runIfWaitingForDebugger", json!({}), child)
                         .await?;
                 }
+            }
+            "Network.responseReceived" => {
+                let kind = match packet["params"]["type"].as_str() {
+                    Some("Document") => "document",
+                    Some("Media") => "media",
+                    Some("Script") => "script",
+                    Some("XHR" | "Fetch") => "fetch",
+                    _ => "other",
+                };
+                if let Some(status) = packet["params"]["response"]["status"].as_f64()
+                    && (100.0..=599.0).contains(&status)
+                {
+                    let key = format!("{kind}:{}", status as u16);
+                    *self
+                        .network_diagnostics
+                        .responses_by_type_and_status
+                        .entry(key)
+                        .or_default() += 1;
+                }
+            }
+            "Network.loadingFailed" => {
+                let category = match packet["params"]["errorText"].as_str() {
+                    Some("net::ERR_BLOCKED_BY_CLIENT") => "blocked_by_client",
+                    Some("net::ERR_NAME_NOT_RESOLVED") => "dns",
+                    Some("net::ERR_CONNECTION_RESET" | "net::ERR_CONNECTION_CLOSED") => {
+                        "connection_closed"
+                    }
+                    Some("net::ERR_CONNECTION_TIMED_OUT" | "net::ERR_TIMED_OUT") => "timeout",
+                    Some(
+                        "net::ERR_CERT_AUTHORITY_INVALID"
+                        | "net::ERR_CERT_DATE_INVALID"
+                        | "net::ERR_CERT_COMMON_NAME_INVALID",
+                    ) => "certificate",
+                    Some("net::ERR_ABORTED") => "aborted",
+                    Some("net::ERR_FAILED") => "failed",
+                    Some("net::ERR_INVALID_ARGUMENT") => "invalid_argument",
+                    Some("net::ERR_BLOCKED_BY_RESPONSE") => "blocked_by_response",
+                    _ => "other",
+                };
+                *self
+                    .network_diagnostics
+                    .failures_by_category
+                    .entry(category.to_owned())
+                    .or_default() += 1;
             }
             "Runtime.executionContextCreated" => {
                 let context = &packet["params"]["context"];
@@ -1110,6 +1514,8 @@ impl Cdp {
             }
             "Target.detachedFromTarget" => {
                 if let Some(detached) = packet["params"]["sessionId"].as_str() {
+                    self.attached_targets
+                        .retain(|_, session| session != detached);
                     self.contexts.retain(|context| context.session != detached);
                 }
             }
@@ -1138,18 +1544,23 @@ impl Cdp {
     async fn documents(&mut self) -> SafeResult<Vec<(Context, DocumentObservation)>> {
         // Drain queued context/target events, including events arriving after the
         // previous command response, before taking an execution-context snapshot.
-        self.command("Target.getTargets", json!({}), "").await?;
+        self.refresh_targets().await?;
         let mut documents = Vec::new();
         for context in self.contexts.iter().cloned().collect::<Vec<_>>() {
             // Navigating/removed frames are expected; their raw exceptions are
             // intentionally discarded, including remote error descriptions.
-            if let Ok(value) = self.evaluate(&context, OBSERVE.to_owned()).await
-                && let Ok(observation) = serde_json::from_value::<DocumentObservation>(value)
-            {
-                if observation.shell {
-                    self.shell = Some(context.clone());
-                }
-                documents.push((context, observation));
+            match self.evaluate(&context, OBSERVE.to_owned()).await {
+                Ok(value) => match serde_json::from_value::<DocumentObservation>(value) {
+                    Ok(observation) => {
+                        self.network_diagnostics.document_observations += 1;
+                        if observation.shell {
+                            self.shell = Some(context.clone());
+                        }
+                        documents.push((context, observation));
+                    }
+                    Err(_) => self.network_diagnostics.document_shape_failures += 1,
+                },
+                Err(_) => self.network_diagnostics.document_evaluation_failures += 1,
             }
         }
         Ok(documents)
@@ -1244,9 +1655,11 @@ async fn observe(
     let deadline = Instant::now() + Duration::from_secs(75);
     let (selected, initial) = loop {
         let mut candidates = Vec::new();
+        report.last_observed_media.clear();
         for (context, document) in cdp.documents().await? {
             report.provider_security_verification_observed |= document.security_verification;
             for media in document.media {
+                report.last_observed_media.push(media.clone());
                 if media.ready_state >= 2
                     && media.width > 0
                     && media.height > 0
