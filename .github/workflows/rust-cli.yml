@@ -94,6 +94,7 @@ jobs:
             }
           }
           if ($IsWindows) {
+            $env:PATH = "$env:CEF_PATH$([System.IO.Path]::PathSeparator)$env:PATH"
             cargo clippy --locked -p nekostream-player-windows --all-targets -- -D warnings
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             cargo test --locked -p nekostream-player-windows
