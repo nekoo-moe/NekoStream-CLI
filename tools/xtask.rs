@@ -14,6 +14,8 @@ use std::{
 };
 use zip::write::SimpleFileOptions;
 
+mod release_evidence;
+
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 #[derive(Parser)]
@@ -272,7 +274,7 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Task::VerifyRelease => {
-            verify_release(&pin)?;
+            verify_release(root, &pin)?;
             report(
                 cli.json,
                 json!({"verified": true}),
@@ -307,7 +309,7 @@ fn verify_ports(root: &Path, sync: bool, json: bool) -> Result<()> {
     Ok(())
 }
 
-fn verify_release(pin: &BundlePin) -> Result<()> {
+fn verify_release(root: &Path, pin: &BundlePin) -> Result<()> {
     let pending: Vec<_> = pin
         .targets
         .iter()
@@ -321,7 +323,7 @@ fn verify_release(pin: &BundlePin) -> Result<()> {
         )
         .into());
     }
-    Ok(())
+    release_evidence::verify(root, pin, env!("CARGO_PKG_VERSION"))
 }
 
 fn sha256(path: &Path) -> Result<String> {

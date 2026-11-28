@@ -392,6 +392,13 @@ impl AvsClient {
         }
     }
     pub async fn servers(&self, episode: &str) -> Result<Value, String> {
+        // Numeric episode references use AJAX before fetching any HTML. A new
+        // installation has no cached provider origin, so discover and verify
+        // the current domain before constructing these endpoint URLs. HTML
+        // fallback cannot reconstruct an episode's canonical watch-page slug.
+        if !self.domains.is_manual() {
+            self.domains.discover(&self.transport, false).await;
+        }
         let base = self.base_url().await;
         let re = regex::Regex::new(r"-(\d+)(?:\.html)?(?:[/?#]|$)").map_err(|e| e.to_string())?;
         let numeric = if episode.chars().all(|c| c.is_ascii_digit()) && !episode.is_empty() {

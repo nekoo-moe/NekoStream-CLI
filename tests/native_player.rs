@@ -27,6 +27,10 @@
 //! cues and trusted shell close. Counters do not prove speaker output, subtitle
 //! pixels, codec bundle provenance, processes missed between snapshots or the release
 //! platform matrix. Historical Electron reports are not inputs to this harness.
+//! Linux CI may set `NEKOSTREAM_NATIVE_PRIVILEGED_PROC_PROBE=1` to permit a
+//! bounded, read-only `sudo -n readlink` namespace probe for observed renderers
+//! whose setuid sandbox prevents unprivileged /proc namespace reads. The player
+//! and test remain unprivileged; failed probes leave sandbox proof unverified.
 
 use futures_util::{SinkExt, StreamExt};
 use nekostream::{
@@ -239,6 +243,15 @@ fn inspect_linux_process_tree(root_pid: u32, renderer_pids: &HashSet<u32>) -> Pr
             }
         }
     }
+    if std::env::var("NEKOSTREAM_NATIVE_PRIVILEGED_PROC_PROBE").as_deref() == Ok("1") {
+        for process in &mut descendants {
+            if process.renderer
+                && (process.pid_namespace.is_none() || process.network_namespace.is_none())
+            {
+                complete_linux_renderer_namespaces(process);
+            }
+        }
+    }
     let renderers: Vec<_> = descendants
         .iter()
         .filter(|process| process.renderer)
@@ -266,6 +279,84 @@ fn inspect_linux_process_tree(root_pid: u32, renderer_pids: &HashSet<u32>) -> Pr
             && sandboxed_renderer_count == renderers.len(),
         descendants,
         ..ProcessProbe::default()
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn complete_linux_renderer_namespaces(process: &mut ProcessEntry) {
+    // Setuid Chromium marks sandboxed processes non-dumpable, so readlink on
+    // their namespace handles can need CAP_SYS_PTRACE even for the same UID.
+    // Elevate only this fixed read-only executable, never the helper/test or a
+    // shell. PID arguments originate in the observed tree and CDP renderer set.
+    let identity_matches = || {
+        std::fs::read_to_string(format!("/proc/{}/stat", process.pid))
+            .ok()
+            .and_then(|stat| {
+                let close = stat.rfind(')')?;
+                stat[close + 1..]
+                    .split_whitespace()
+                    .nth(19)
+                    .map(str::to_owned)
+            })
+            .zip(process.start_identity.as_ref())
+            .is_some_and(|(actual, expected)| actual == *expected)
+    };
+    if !identity_matches() {
+        return;
+    }
+    let paths = ["pid", "net", "user"].map(|name| format!("/proc/{}/ns/{name}", process.pid));
+    let Ok(output) = std::process::Command::new("/usr/bin/timeout")
+        .args(["2s", "/usr/bin/sudo", "-n", "--", "/usr/bin/readlink", "--"])
+        .args(paths)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+    else {
+        return;
+    };
+    if !output.status.success() || !identity_matches() {
+        return;
+    }
+    let Ok(namespaces) = std::str::from_utf8(&output.stdout) else {
+        return;
+    };
+    let Some([pid, network, user]) = parse_linux_namespace_probe(namespaces) else {
+        return;
+    };
+    process.pid_namespace = Some(pid);
+    process.network_namespace = Some(network);
+    process.user_namespace = Some(user);
+    process.privileged_namespace_probe = true;
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_linux_namespace_probe(output: &str) -> Option<[String; 3]> {
+    let values: Vec<_> = output.lines().collect();
+    if values.len() != 3 {
+        return None;
+    }
+    for (value, kind) in values.iter().zip(["pid", "net", "user"]) {
+        let id = value
+            .strip_prefix(&format!("{kind}:["))?
+            .strip_suffix(']')?;
+        if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+    }
+    Some([values[0].into(), values[1].into(), values[2].into()])
+}
+
+#[test]
+fn linux_namespace_probe_rejects_partial_or_unexpected_output() {
+    assert!(parse_linux_namespace_probe("pid:[1]\nnet:[2]\nuser:[3]\n").is_some());
+    for invalid in [
+        "pid:[1]\nnet:[2]\n",
+        "pid:[1]\nnet:[2]\nuser:[3]\nextra\n",
+        "pid:[1]\nuser:[2]\nnet:[3]\n",
+        "pid:[1]\nnet:[unknown]\nuser:[3]\n",
+        "pid:[1]\nnet:[]\nuser:[3]\n",
+    ] {
+        assert!(parse_linux_namespace_probe(invalid).is_none());
     }
 }
 
@@ -760,6 +851,7 @@ struct Report {
     source_type: Option<&'static str>,
     advertised_subtitle_tracks: usize,
     session_read_only: bool,
+    authenticated_session_used: bool,
     sandbox_requested: bool,
     sandbox_disable_diagnostic: bool,
     fixture_local_network_checks_disabled: bool,
@@ -828,6 +920,7 @@ struct ProcessEntry {
     pid_namespace: Option<String>,
     network_namespace: Option<String>,
     user_namespace: Option<String>,
+    privileged_namespace_probe: bool,
     token_restricted: Option<bool>,
     in_job: Option<bool>,
     integrity_rid: Option<u32>,
@@ -849,6 +942,7 @@ impl Report {
             source_type: None,
             advertised_subtitle_tracks: 0,
             session_read_only: true,
+            authenticated_session_used: false,
             sandbox_requested: !diagnostic,
             sandbox_disable_diagnostic: diagnostic,
             fixture_local_network_checks_disabled: case.synthetic(),
@@ -970,6 +1064,14 @@ async fn run_live() -> SafeResult<()> {
         } else {
             store.auth_session(provider)
         };
+        report.authenticated_session_used = session.as_ref().is_some_and(|value| {
+            value["sessionStorageState"]["access_token"]
+                .as_str()
+                .is_some_and(|token| !token.is_empty())
+                || value["localStorageState"]["refresh_token"]
+                    .as_str()
+                    .is_some_and(|token| !token.is_empty())
+        });
         // The browser/profile is isolated, but provider domain discovery must
         // still use the caller's verified origin. Read only the public cache
         // entry; auth/session files remain owned by Storage and are never

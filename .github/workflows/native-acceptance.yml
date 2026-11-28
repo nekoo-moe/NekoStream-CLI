@@ -184,6 +184,9 @@ jobs:
           sudo chown root:root "$NEKOSTREAM_CEF_DIR/chrome-sandbox"
           sudo chmod 4755 "$NEKOSTREAM_CEF_DIR/chrome-sandbox"
           printf 'CHROME_DEVEL_SANDBOX=%s/chrome-sandbox\n' "$NEKOSTREAM_CEF_DIR" >> "$GITHUB_ENV"
+          # Only read the observed renderer namespace handles as root; the
+          # acceptance harness and native player continue to run as runner.
+          printf 'NEKOSTREAM_NATIVE_PRIVILEGED_PROC_PROBE=1\n' >> "$GITHUB_ENV"
       - name: Test direct playback with the packaged helper
         id: direct
         continue-on-error: true
@@ -379,7 +382,7 @@ jobs:
             )
           }
           $evidence | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $reports 'sandbox-process.json')
-      - name: Record the limited CI acceptance result
+      - name: Record observed CI acceptance results
         if: always()
         shell: pwsh
         run: |
@@ -406,10 +409,12 @@ jobs:
             sandboxProcessEvidenceObserved = [bool]($sandbox.sandboxRequested -and $sandbox.helperClosedCleanly -and $sandbox.processRootObserved)
             isolatedUpdaterEvidenceObserved = [bool]($update -and $update.passed -and $update.isolatedInstallRoot)
             cleanRootInstallerEvidenceObserved = [bool]($installer -and $installer.passed -and $installer.cleanInstallRoot)
-            providerPlaybackVerified = $false
-            sandboxEffectivenessVerified = $false
+            publicProviderOutcome = '${{ steps.live_provider.outcome }}'
+            authenticatedProviderOutcome = '${{ steps.anime47_provider.outcome }}'
+            providerPlaybackVerified = [bool]('${{ steps.live_provider.outcome }}' -eq 'success' -and '${{ steps.anime47_provider.outcome }}' -eq 'success')
+            sandboxEffectivenessVerified = [bool]$sandbox.sandboxEffectivenessVerified
             releaseReady = $false
-            limits = @('Synthetic H.264/AAC and nested iframe only', 'Sandbox requested; effectiveness requires separate platform inspection', 'Does not prove physical speaker output, subtitle pixels, live provider playback or a clean-machine update')
+            limits = @('Provider playback is verified only when both optional live matrices pass', 'Sandbox observations cover sampled process identities', 'Does not prove physical speaker output, subtitle pixels, independently reproduced CEF or a clean-machine update; release readiness is assessed separately')
           }
           $result | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $reports 'ci-summary.json')
       - name: Upload sanitized acceptance JSON
@@ -445,7 +450,7 @@ jobs:
               $path = Join-Path $PWD "target/native-acceptance/live-anime47-$server.json"
               if (-not (Test-Path -LiteralPath $path)) { throw "Missing authenticated Anime47 report: $server" }
               $report = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json
-              if ($report.schemaVersion -lt 2 -or -not $report.passed -or -not $report.freshStreamResolved -or -not $report.checks.decodedVideoAndAudio -or -not $report.checks.pauseStable -or -not $report.checks.seekForward35Seconds -or -not $report.checks.resumeAfterForwardSeek -or -not $report.checks.backwardSeekAtLeast10Seconds -or -not $report.checks.resumeAfterBackwardSeek -or [double]$report.backwardSeekSeconds -lt 10 -or -not $report.checks.subtitleShowingActiveCue) { throw "Authenticated Anime47 $server evidence is incomplete" }
+              if ($report.schemaVersion -lt 2 -or -not $report.passed -or -not $report.authenticatedSessionUsed -or -not $report.freshStreamResolved -or -not $report.checks.decodedVideoAndAudio -or -not $report.checks.pauseStable -or -not $report.checks.seekForward35Seconds -or -not $report.checks.resumeAfterForwardSeek -or -not $report.checks.backwardSeekAtLeast10Seconds -or -not $report.checks.resumeAfterBackwardSeek -or [double]$report.backwardSeekSeconds -lt 10 -or -not $report.checks.subtitleShowingActiveCue) { throw "Authenticated Anime47 $server evidence is incomplete" }
             }
           }
           $codec = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/cef-codec-runtime.json') | ConvertFrom-Json
