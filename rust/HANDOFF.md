@@ -6,7 +6,7 @@
 >
 > Production crate ở root (`Cargo.toml`, `src/`, `tests/`); CEF host và assets nhúng ở
 > `src/player/`, npm CLI cũ chỉ còn ở nhánh `npm-version`.
-> Cargo version `2026.11.2` chưa đồng nghĩa native release đã được nghiệm thu.
+> Cargo version `2026.11.3` chưa đồng nghĩa native release đã được nghiệm thu.
 > `cargo xtask verify-release` chặn publish cho đến khi acceptance hoàn tất.
 
 ## Native player checkpoint — 2026-11-28

@@ -1561,7 +1561,7 @@ dependencies = [
 
 [[package]]
 name = "nekostream"
-version = "2026.11.2"
+version = "2026.11.3"
 dependencies = [
  "adblock",
  "aes",
@@ -1604,7 +1604,7 @@ dependencies = [
 
 [[package]]
 name = "nekostream-player-windows"
-version = "2026.11.2"
+version = "2026.11.3"
 dependencies = [
  "bytes",
  "cef",

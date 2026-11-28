@@ -1,0 +1,183 @@
+name: Native package update acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous_ref:
+        description: 'Actual older source revision with a lower Cargo version and native updater'
+        required: true
+        default: '2354590920a3d550822952ea23050d0ae657edf0'
+        type: string
+      current_ref:
+        description: 'Current source revision to build (must have a higher Cargo version)'
+        required: true
+        default: 'main'
+        type: string
+  workflow_call:
+    inputs:
+      previous_ref:
+        required: true
+        type: string
+      current_ref:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      previous_commit: ${{ steps.refs.outputs.previous_commit }}
+      current_commit: ${{ steps.refs.outputs.current_commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.previous_ref }}
+          path: previous
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.current_ref }}
+          path: current
+      - name: Pin distinct source revisions and require a real version increase
+        id: refs
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess, tomllib
+          def source(name):
+              root = pathlib.Path(name)
+              manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+              value = manifest['package']['version']
+              if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value):
+                  raise SystemExit('Both sources must declare a stable Cargo version')
+              commit = subprocess.check_output(['git', '-C', name, 'rev-parse', 'HEAD'], text=True).strip()
+              return tuple(map(int, value.split('.'))), commit
+          previous_version, previous_commit = source('previous')
+          current_version, current_commit = source('current')
+          if previous_version >= current_version or previous_commit == current_commit:
+              raise SystemExit('Build two actual source revisions with increasing versions; do not relabel a binary')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'previous_commit={previous_commit}\ncurrent_commit={current_commit}\n')
+          PY
+  build:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        role: [previous, current]
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      NEKOSTREAM_PACKAGE_TARGET: ${{ matrix.target }}
+      ACCEPTANCE_ROLE: ${{ matrix.role }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.role == 'previous' && needs.resolve.outputs.previous_commit || needs.resolve.outputs.current_commit }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install native build dependencies
+        shell: pwsh
+        run: |
+          if ($IsLinux) {
+            sudo apt-get update
+            sudo apt-get install -y cmake ninja-build libgtk-3-0 libnss3 libasound2t64 libgbm1
+          } else {
+            choco install ninja --no-progress -y
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build actual source version and complete CEF package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = cargo xtask cef-info --target $env:NEKOSTREAM_PACKAGE_TARGET | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cache = Join-Path $PWD '.cache/cef'
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          $archive = Join-Path $cache $pin.archive
+          Invoke-WebRequest -Uri $pin.downloadUrl -OutFile $archive
+          cargo xtask verify-cef --target $env:NEKOSTREAM_PACKAGE_TARGET --archive $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar -xjf $archive -C $cache
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cef = Join-Path $cache $pin.directory
+          Copy-Item "$cef/Release/*" $cef -Recurse -Force
+          Copy-Item "$cef/Resources/*" $cef -Recurse -Force
+          @{ type = 'minimal'; name = $pin.archive; sha1 = (Get-FileHash $archive -Algorithm SHA1).Hash.ToLowerInvariant() } | ConvertTo-Json | Set-Content "$cef/archive.json"
+          $env:CEF_PATH = $cef
+          cargo build --release --locked --bin nekostream
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($IsWindows) {
+            cargo build --release --locked -p nekostream-player-windows
+          } else {
+            cargo build --release --locked --features cef-player --bin nekostream-player
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo xtask package --cef-dir $cef --cef-archive $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo xtask check-package --directory "release/nekostream-$env:NEKOSTREAM_PACKAGE_TARGET"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $metadata = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = ($metadata.packages | Where-Object { $_.name -eq 'nekostream' }).version
+          $commit = (git rev-parse HEAD).Trim()
+          @{ schemaVersion = 1; version = $version; commit = $commit; target = $env:NEKOSTREAM_PACKAGE_TARGET; role = $env:ACCEPTANCE_ROLE } | ConvertTo-Json | Set-Content release/acceptance-build.json
+          Copy-Item install.sh, install.ps1 release/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: update-package-${{ matrix.role }}-${{ matrix.target }}
+          path: |
+            release/*.tar.gz
+            release/*.tar.gz.sha256
+            release/*.zip
+            release/*.zip.sha256
+            release/acceptance-build.json
+            release/install.sh
+            release/install.ps1
+          if-no-files-found: error
+          retention-days: 3
+  accept:
+    # A distinct runner receives only release archives and the harness. No
+    # compiler, build checkout CEF_PATH, or installed NekoStream is reused.
+    needs: [resolve, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.current_commit }}
+          sparse-checkout: tools/acceptance
+      - uses: actions/download-artifact@v8
+        with:
+          name: update-package-previous-${{ matrix.target }}
+          path: artifacts/previous
+      - uses: actions/download-artifact@v8
+        with:
+          name: update-package-current-${{ matrix.target }}
+          path: artifacts/current
+      - name: Exercise real installer and updater outside checkout
+        shell: pwsh
+        run: |
+          python tools/acceptance/native_update.py --previous artifacts/previous --current artifacts/current --target '${{ matrix.target }}' --report reports/native-update-${{ matrix.target }}.json
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: native-update-acceptance-${{ matrix.target }}
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 14
