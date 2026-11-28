@@ -178,7 +178,12 @@ def exercise(args, report):
             assert doctor["cliVersion"] == new["version"] and doctor["provider"] == "anime47"
             assert Path(doctor["dataDir"]).resolve() == data
             assert doctor["playerStatus"] == "available"
-            assert Path(doctor["playerDir"]).resolve() == releases[0] / "player"
+            # Rust canonicalizes Windows paths with an extended-length prefix,
+            # while pathlib may retain the ordinary spelling.
+            # Compare the actual directory identity, including junctions and
+            # case aliases, instead of treating equivalent spellings as a
+            # runtime-discovery failure.
+            assert Path(doctor["playerDir"]).samefile(releases[0] / "player")
             assert all((data / name).read_bytes() == content for name, content in fixtures.items())
             report["checks"]["historySessionSettingsBytesPreserved"] = True
             report["checks"]["providerDataAndPackagedRuntimeAvailable"] = True
