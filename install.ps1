@@ -12,14 +12,26 @@ $asset = "nekostream-$target.zip"
 $releaseBase = if ($env:NEKOSTREAM_RELEASE_BASE_URL) { $env:NEKOSTREAM_RELEASE_BASE_URL } else { "https://github.com/$repository/releases" }
 $apiBase = if ($env:NEKOSTREAM_API_BASE_URL) { $env:NEKOSTREAM_API_BASE_URL } else { 'https://api.github.com' }
 
+# Authenticated gh handles private release assets without exposing tokens in URLs.
+$useGitHubCli = $false
+if (-not $env:NEKOSTREAM_RELEASE_BASE_URL -and -not $env:NEKOSTREAM_API_BASE_URL -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+    & gh auth status --hostname github.com *> $null
+    $useGitHubCli = $LASTEXITCODE -eq 0
+}
 if ($version -eq 'latest') {
-    $release = Invoke-RestMethod -Uri "$apiBase/repos/$repository/releases/latest" -Headers @{ 'User-Agent' = 'NekoStream-CLI-Installer' }
-    $version = $release.tag_name
+    if ($useGitHubCli) {
+        $version = & gh release view --repo "github.com/$repository" --json tagName --jq '.tagName'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not query the latest authenticated GitHub release.' }
+        $version = "$version".Trim()
+    } else {
+        $release = Invoke-RestMethod -Uri "$apiBase/repos/$repository/releases/latest" -Headers @{ 'User-Agent' = 'NekoStream-CLI-Installer' }
+        $version = $release.tag_name
+    }
 } elseif (-not $version.StartsWith('v')) {
     $version = "v$version"
 }
 if ($version -notmatch '^v[A-Za-z0-9._-]+$') {
-    throw 'NEKOSTREAM_VERSION must be a release tag such as v2026.11.1.'
+    throw 'NEKOSTREAM_VERSION must be a release tag such as v2026.11.2.'
 }
 
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
@@ -28,8 +40,13 @@ try {
     $downloadBase = "$releaseBase/download/$version"
     $archivePath = Join-Path $tempRoot $asset
     $checksumPath = "$archivePath.sha256"
-    Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/$asset" -OutFile $archivePath
-    Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/$asset.sha256" -OutFile $checksumPath
+    if ($useGitHubCli) {
+        & gh release download $version --repo "github.com/$repository" --pattern $asset --pattern "$asset.sha256" --dir $tempRoot
+        if ($LASTEXITCODE -ne 0) { throw "Could not download authenticated release $version. Run gh auth login and check repository access." }
+    } else {
+        Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/$asset" -OutFile $archivePath
+        Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/$asset.sha256" -OutFile $checksumPath
+    }
 
     $expected = ((Get-Content -LiteralPath $checksumPath -TotalCount 1) -split '\s+')[0].ToLowerInvariant()
     $actual = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -75,7 +92,7 @@ try {
     }
     $launcherTemp = Join-Path $binDir ".nekostream.$PID.cmd"
     $relativeRelease = "..\releases\$version"
-    $launcherContent = "@echo off`r`nrem Managed by the NekoStream installer.`r`nset `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n`"%~dp0$relativeRelease\nekostream.exe`" %*`r`n"
+    $launcherContent = "@echo off`r`nsetlocal`r`nrem Managed by the NekoStream installer.`r`nif not defined NEKOSTREAM_PLAYER_DIR set `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n`"%~dp0$relativeRelease\nekostream.exe`" %*`r`nexit /b %errorlevel%`r`n"
     [System.IO.File]::WriteAllText($launcherTemp, $launcherContent, [System.Text.Encoding]::ASCII)
     Move-Item -LiteralPath $launcherTemp -Destination $launcher -Force
 

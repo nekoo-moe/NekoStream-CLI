@@ -1,3 +1,5 @@
+> Kế hoạch migration lịch sử, bao gồm các bước npm/desktop đã được thay thế. Cấu trúc và lệnh hiện hành: [README](../README.md), [TEST_INFRA](../TEST_INFRA.md). Không dùng backlog này để khôi phục npm CLI hoặc desktop/web.
+
 > **Đã thay thế (2026-11-27):** tài liệu lịch sử trước khi chốt CLI-only, hoãn Anime47/AnimeHay và giữ iframe HDX/DU. Dùng [kế hoạch CLI mới](CLI_MIGRATION_PLAN.md). Các chỉ dẫn giữ desktop/web hoặc port ba provider bên dưới không còn áp dụng.
 
 # Kế hoạch chuyển toàn bộ lõi scrape provider sang Rust

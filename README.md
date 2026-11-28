@@ -1,123 +1,196 @@
+<div align="center">
+
 # NekoStream CLI
 
-CLI Rust để tìm, scrape và xem AnimeVietsub và Anime47. HDX và DU tiếp tục phát **iframe** qua runtime Electron riêng. App desktop, website/API local và watch party đã bị xóa. Anime47 đã tích hợp API hiện tại và đăng nhập native; AnimeHay vẫn tạm hoãn (`provider_deferred`).
+**Tìm anime. Khám phá nội dung. Xem ngay từ terminal.**
 
-## Cài bản phát hành Rust
+CLI viết bằng Rust dành cho AnimeVietsub và Anime47, với menu tương tác và đầu ra JSON cho automation.
 
-Linux x64:
+[![Rust](https://img.shields.io/badge/Rust-1.97%2B-555555?logo=rust)](Cargo.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-5b8c85)](LICENSE)
+
+[Cài đặt](#cài-đặt) · [Chạy từ source](#chạy-từ-source) · [Sử dụng](#sử-dụng) · [Phát triển](#phát-triển)
+
+</div>
+
+NekoStream kết hợp tìm kiếm, danh mục phân trang, metadata, quản lý phiên đăng nhập và phát phim trong một luồng làm việc. Chạy `nekostream` để mở menu, hoặc dùng từng command để lấy dữ liệu và viết script.
+
+- **CLI native:** provider, scraping, auth và lưu trữ chạy trong Rust.
+- **Danh mục đầy đủ:** duyệt anime mới, xu hướng và sắp chiếu; xem thông tin phim, tập và server.
+- **Playback linh hoạt:** HDX/DU giữ nguyên iframe; HLS/MP4 dùng player phù hợp với stream provider trả về.
+- **Dùng được trong script:** JSON/JSONL, exit code rõ ràng và concurrency có giới hạn.
+
+| Provider | Trạng thái |
+|---|---|
+| AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server và playback |
+| Anime47 | Danh mục phân trang, metadata, tài khoản và playback; cần đăng nhập cho các API được bảo vệ |
+| AnimeHay | Tạm hoãn cập nhật |
+
+Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. JavaScript/TypeScript trong [`player/`](player/) phục vụ trình phát iframe và công cụ build của nó.
+
+## Cài đặt
+
+Bản phát hành cung cấp **Linux x64** và **Windows x64**. Installer xác minh SHA-256, giữ assets cạnh binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản CLI phát hành chạy mà không cần Node/npm.
+
+Repository hiện là private. Dùng [GitHub CLI](https://cli.github.com/) và tài khoản có quyền truy cập để tải bản phát hành; installer tiếp tục dùng phiên GitHub CLI đã xác thực khi tải archive.
+
+### Linux
 
 ```sh
-curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh | sh
+gh auth login
+setup_dir="$(mktemp -d)"
+gh release download --repo nekoo-moe/NekoStream-CLI --pattern install.sh --dir "$setup_dir"
+sh "$setup_dir/install.sh"
+rm -rf "$setup_dir"
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Windows x64 (PowerShell):
+Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này chưa có trong `PATH`, thêm nó vào cấu hình shell để dùng trong các terminal sau.
+
+### Windows · PowerShell
 
 ```powershell
-irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
+gh auth login
+$setupDir = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+gh release download --repo nekoo-moe/NekoStream-CLI --pattern install.ps1 --dir $setupDir
+& (Join-Path $setupDir 'install.ps1')
+Remove-Item -LiteralPath $setupDir -Recurse -Force
 ```
 
-Installer tải archive theo hệ điều hành, xác minh SHA-256, cài lệnh `nekostream` toàn cục cho tài khoản hiện tại và giữ assets của iframe player cạnh binary. Linux đặt lệnh tại `~/.local/bin`; nếu thư mục này chưa có trong `PATH`, thêm nó rồi mở terminal mới. Windows cập nhật `PATH` của tài khoản; terminal hiện tại cũng dùng được ngay.
+Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.2`, trước khi chạy installer.
 
-Muốn ghim phiên bản cụ thể, đặt `NEKOSTREAM_VERSION=v2026.11.1` trước khi chạy installer. Rust CLI không cần Node/npm để chạy. Chromium và Electron vẫn là runtime ngoài; cài Electron bằng `nekostream runtime install` sau khi cài CLI.
+### Mở CLI lần đầu
 
-GitHub Release chứa archive Linux x64 và Windows x64 cùng file SHA-256. Mỗi tag `v*` sẽ build, kiểm thử và phát hành tự động khi version tag khớp với `rust/app/Cargo.toml`.
+Cài sẵn Chrome/Chromium cho đăng nhập và browser fallback. Cài runtime trình phát, kiểm tra môi trường rồi mở menu:
+
+```sh
+nekostream runtime install
+nekostream doctor --json
+nekostream
+```
+
+Electron hiện là runtime trình phát riêng, được tải bởi `runtime install`; HDX và DU tiếp tục chạy bằng iframe. Các hướng thay runtime được ghi tại [player/RUNTIME.md](player/RUNTIME.md).
 
 ## Chạy từ source
 
-Cần Rust >=1.97. Node >=22.12/npm chỉ dùng để build assets iframe và chạy kiểm thử player; bản CLI đã phát hành là binary Rust. Chromium/Chrome cần cho provider chặn HTTP; Electron cần cho playback.
+Cần **Rust 1.97+**. **Node 22.12+ và npm** chỉ cần để build/kiểm tra assets của player. Crate Rust nằm ngay tại root repository.
 
-```bash
-npm ci --ignore-scripts
-npm run build
-cargo run --release --manifest-path rust/app/Cargo.toml -- help
-cargo run --release --manifest-path rust/app/Cargo.toml -- doctor --json
+```sh
+gh repo clone nekoo-moe/NekoStream-CLI
+cd NekoStream-CLI
+npm ci --prefix player --ignore-scripts --include=optional
+npm run build --prefix player
+cargo run --release -- runtime install
+cargo run --release --
 ```
 
-`npm run build` chỉ tạo policy/assets cho iframe player. Mã nghiệp vụ CLI nằm trong Rust; TypeScript CLI/npm launcher đã được gỡ khỏi `main`. Dùng `cargo run --release --manifest-path rust/app/Cargo.toml -- ...` khi chạy từ source, hoặc cài binary phát hành bằng lệnh ở trên.
+Muốn thử command riêng:
+
+```sh
+cargo run --release -- help
+cargo run --release -- search "one piece" --json
+cargo run --release -- doctor --json
+```
+
+Giữ thư mục `player/` cạnh source khi chạy từ checkout; dùng `--player-dir` nếu đặt assets ở vị trí khác.
 
 ## Sử dụng
 
-```bash
-nekostream search "one piece" --json
-nekostream detail <anime-id> --enrich --json
-nekostream episodes <anime-id> --json
-nekostream servers <episode-id-or-url> --json
-nekostream watch <anime-id> --episode 1 --server HDX
-nekostream watch <anime-id> --episode 1 --server DU
-nekostream scrape home --section trending --json
-nekostream scrape catalog --max-pages 20 --concurrency 2 --jsonl > anime.jsonl
-nekostream scrape catalog --start-page 21 --max-pages 20 --jsonl >> anime.jsonl
-nekostream auth login
-nekostream --provider anime47 search "one piece" --json
+### Tìm và xem phim
+
+```sh
+nekostream search "one piece"
+nekostream detail "ANIME_ID" --enrich --json
+nekostream episodes "ANIME_ID" --json
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream watch "ANIME_ID" --episode 1 --server HDX
+```
+
+Thay các giá trị viết hoa bằng ID hoặc URL trả về từ provider. Với AnimeVietsub, chọn `--server DU` để dùng iframe DU. Chạy `nekostream` trong terminal để chọn phim, tập và server bằng menu.
+
+Menu hỗ trợ phím ↑/↓, Enter, Esc, tìm không dấu và chuyển provider. `NO_COLOR` hoặc `TERM=dumb` tắt màu.
+
+### Anime47
+
+```sh
 nekostream --provider anime47 auth login
 nekostream --provider anime47 catalog --section latest --page 1 --json
 nekostream --provider anime47 catalog --section upcoming --page 1 --json
-nekostream --provider anime47 detail <anime-id> --json
-nekostream --provider anime47 episodes <anime-id> --json
-nekostream --provider anime47 servers <episode-id-or-url> --json
-nekostream --provider anime47 watch <anime-id> --episode 1 --server 1
+nekostream --provider anime47 detail "ANIME_ID" --json
+nekostream --provider anime47 episodes "ANIME_ID" --json
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server "SERVER_ID"
+```
+
+Dùng ID server từ kết quả `servers`. Phiên đăng nhập được lưu và tái sử dụng; khi cần kiểm tra hoặc đăng nhập lại, dùng `auth status` và `auth login` với cùng provider. Danh mục có tổng số trang; metadata hiển thị theo dữ liệu provider cung cấp.
+
+### Scrape và automation
+
+```sh
+nekostream scrape home --section trending --json
+nekostream scrape catalog --max-pages 20 --concurrency 2 --jsonl > anime.jsonl
+nekostream scrape catalog --start-page 21 --max-pages 20 --jsonl >> anime.jsonl
 nekostream account favorites --all --json
 nekostream history list --json
-nekostream settings set autoPlayNext true
-nekostream domains --refresh --json
 ```
 
-Chạy không có command trong TTY mở menu với theme đã chuyển từ giao diện CLI cũ: logo xám, điểm nhấn tím, thanh chọn cam, card căn giữa và tự căn khi resize. Hỗ trợ lọc không dấu, phím ↑↓/1–9/Enter/Esc và đổi provider ngay trong menu; `NO_COLOR`/`TERM=dumb` bỏ màu. Menu Anime47 có **Toàn bộ anime** và **Sắp ra mắt**, cùng trang tiếp/trước/đến trang. Danh mục lấy từ API filter có tổng số phim/trang thật; lần kiểm ngày 2026-11-27 trả 7.809 phim trên 326 trang và 21 phim sắp chiếu. Card giữ loại phim, số tập hiện tại/tổng, ngôn ngữ phụ đề và trạng thái. Chọn **Thông tin đầy đủ** để cuộn mô tả, studio, thể loại, lịch phát và các metadata provider cung cấp; phim sắp chiếu không tự chuyển vào player.
+`--json` trả envelope có `schemaVersion: 1`; `--jsonl` xuất từng bản ghi trên một dòng. Dữ liệu ra stdout, lỗi và tiến độ ra stderr. Catalog scraping cho phép concurrency từ 1 đến 4. Xem toàn bộ tùy chọn bằng `nekostream help` hoặc `nekostream <command> --help`.
 
-Anime47 yêu cầu phiên đăng nhập cho metadata/tập và API stream. Phiên CLI đã lưu được dùng thành công để lấy metadata và danh sách server thật; không cần đăng nhập lại khi phiên còn hợp lệ. Nếu chưa có phiên hoặc refresh hết hạn, dùng **Tài khoản** trong menu hoặc `nekostream --provider anime47 auth login`. Server được lấy từ API từng tập: `jwplayer`/HLS chuyển qua media proxy của player, iframe thật tiếp tục dùng iframe. Không còn đưa toàn bộ trang watch vào một iframe giả định.
+| Exit code | Ý nghĩa |
+|---|---|
+| `0` | Thành công |
+| `1` | Lỗi runtime hoặc mạng |
+| `2` | Tham số không hợp lệ hoặc provider tạm hoãn |
+| `3` | Cần đăng nhập |
+| `4` | Không tìm thấy |
+| `130` | Đã hủy |
 
-Trình phát dùng Material Design 3 gọn: app bar 48px, màu semantic trung tính/teal, trạng thái tải/lỗi có nút thử lại, focus bàn phím rõ và hỗ trợ reduced motion. Giao diện đã kiểm ở cửa sổ 560×360, 660×400 và 1280×720. Kiểm thử local đã phát video/âm thanh và pause/seek/resume cho HDX, DU, direct video và Anime47 iframe. Rust `watch` cũng đã phát liên tục video/âm thanh 1080p và phụ đề Việt từ Anime47 thật cho One Piece tập1, Tongari tập2 và Steel Ball Run tập1; pause/seek/resume, đóng player và lưu history đều pass. Đây là ba mẫu playback, chưa phải kiểm toàn bộ catalog hoặc xem dài hạn.
+## Runtime và cấu hình
 
-Chạy không có command trong TTY mở menu. `nekostream help` và `<command> --help` mô tả giao diện mới; root `--help`/`--version` giữ output tương thích cũ. Automation dùng `--json`, watch cần chỉ rõ episode/server; thao tác xóa/reset cần `--yes` khi không có TTY. Exit codes: 0 thành công, 1 runtime/network, 2 usage/provider hoãn, 3 cần đăng nhập, 4 không tìm thấy, 130 bị hủy. JSON dùng envelope `schemaVersion: 1`; dữ liệu ra stdout, lỗi/tiến độ ra stderr.
+| Tùy chọn | Mục đích |
+|---|---|
+| `NEKOSTREAM_CHROMIUM` | Đường dẫn Chrome/Chromium dùng cho browser fallback và login |
+| `NEKOSTREAM_ELECTRON_PATH` | Dùng Electron có sẵn thay cho runtime đã cài |
+| `--player-dir` / `NEKOSTREAM_PLAYER_DIR` | Chọn thư mục assets trình phát |
+| `--data-dir` / `NEKOSTREAM_DATA_DIR` | Chọn nơi lưu settings, history và session |
+| `--base-url` | Override origin provider cho một lần chạy |
 
-## Runtime và dữ liệu
+Mặc định dữ liệu nằm tại `~/.nekostream-cli/`; session được mã hóa trên máy. Browser login có bộ lọc quảng cáo tích hợp. AniList enrichment và Discord Presence là tùy chọn. Chạy `nekostream runtime status --json` để kiểm tra runtime hoặc `nekostream settings show --json` để xem cấu hình.
 
-```bash
-nekostream runtime install
-nekostream runtime status --json
-nekostream doctor --json
+## Phát triển
+
+```text
+Cargo.toml / Cargo.lock   Crate Rust production
+src/                     CLI, provider, browser, storage và playback handoff
+tests/                   Rust unit/integration fixtures và command contracts
+player/                  Giao diện iframe, media proxy và private npm tooling
+scripts/                 Đồng bộ port và đóng gói bản native
+rust/                    Rust Anything harnesses, recordings và migration evidence
 ```
 
-Có thể đặt `NEKOSTREAM_CHROMIUM` đến Chrome/Chromium và `NEKOSTREAM_ELECTRON_PATH` đến Electron có sẵn. `--player-dir` / `NEKOSTREAM_PLAYER_DIR` chọn thư mục player; `--data-dir` / `NEKOSTREAM_DATA_DIR` chọn dữ liệu. `--base-url https://...` override origin cho một lần chạy, hoặc lưu bằng `settings set providerDomains.animevietsub https://...`.
+Kiểm tra CLI và player:
 
-Mặc định dữ liệu ở `~/.nekostream-cli/`. Rust giữ schema settings/history/session, đọc AES-GCM và CBC legacy, giữ dữ liệu provider đang hoãn. Lịch sử tối đa100mục. Login tương tác mở Chromium riêng có chặn request quảng cáo, banner nổi và popunder; không đợi ảnh quảng cáo tải xong, vẫn giữ CAPTCHA/OAuth/form đăng nhập. Bộ lọc native được nhúng sẵn, không tải extension khi khởi động; session mã hóa trên máy. AniList enrichment và Discord Presence là tùy chọn; thất bại không chặn scrape/playback. Debug player qua `settings set debugMode true`.
-
-## Gói native
-
-```bash
-npm run package:rust
+```sh
+node scripts/sync-rust-ports.mjs --check
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+npm run check --prefix player
 ```
 
-Tạo archive và SHA256 trong `release/`, chứa binary Rust cùng `player/` và assets cần thiết; không chứa `dist/` hoặc Node CLI. Giải nén và chạy binary trực tiếp, không cần Node/npm cho nghiệp vụ. Chromium và Electron là runtime ngoài tiến trình; gói không phải một binary tự chứa mọi thứ. CI có Linux x64 và Windows x64; kết quả thực nghiệm hiện tại ghi trong [HANDOFF](rust/HANDOFF.md), không suy từ workflow thành Windows đã kiểm thử.
+Build archive cùng checksum:
 
-## Kiểm chứng và hiệu năng
-
-```bash
-npm run check
-npm run check:rust
-node scripts/test-iframe-player.mjs
+```sh
+cargo build --release --locked
+node scripts/package-rust.mjs
 ```
 
-`npm run check` kiểm player policy/context/proxy; `npm run check:rust` kiểm mã CLI Rust. `check:rust` chạy fmt, clippy với warnings là lỗi, unit tests và local HTTP/CLI integration tests. Browser/live/benchmark tests opt-in; xem [TEST_INFRA.md](TEST_INFRA.md). Parser/storage/legacy CLI contract được record/diff/gate bằng Rust Anything; ranking Rust cũ được giữ nguyên.
+Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong `Cargo.toml`, build từng nền tảng và xuất assets lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
 
-Số đo và giới hạn nằm trong [rust/research](rust/research), [parser benchmark](rust/avs-parsers-rs/parser-benchmark.json) và [migration status](rust/HANDOFF.md). Benchmark31lượt cùng HTML/Chromium có p50warm2.572→469ms (5,49×), browser launches31→1, nội dung và request counts bằng nhau. Đây là browser lifecycle local, không phải tốc độ mạng live. Parser benchmark riêng cũng không đại diện cho mạng/provider. DU từ provider thật đã decode video1920×1080 và audio trong iframe; HDX đã được sửa nhận diện API `success: 1` và kiểm tra phát iframe từ nguồn thật (Dandadan); contract/synthetic playback cảHDX/DU cũng pass. Anime47 catalog/metadata/API stream thật đã được kiểm với phiên CLI đã đăng nhập. Lỗi Electron referrer gây502 đã sửa; media proxy chỉ gỡ PNG bọc MPEG-TS khi xác minh đúng cấu trúc trên CDN FE được cho phép. Playback thật pass3/3mẫu: [One Piece](rust/research/anime47-live-one-piece.json), [Tongari](rust/research/anime47-live-tongari.json), [Steel Ball Run](rust/research/anime47-live-steel-ball-run.json), gồm video/audio tăng liên tục, phụ đề Việt, pause/seek/resume và history. Xem thêm [catalog](rust/research/anime47-catalog-current.json) và [stream discovery](rust/research/anime47-stream-discovery.json).
+Các kiểm thử browser/live là opt-in. Kết quả fixture, playback thực tế và benchmark có phạm vi riêng; xem [hạ tầng kiểm thử](TEST_INFRA.md) và [migration evidence](rust/HANDOFF.md) để tái lập và đọc các giới hạn.
 
-[Kiến trúc](ARCHITECTURE.md) · [Kế hoạch](rust/CLI_MIGRATION_PLAN.md) · [Quyết định](rust/DECISIONS.md) · [Bản đồ](rust/MAP.md)
+[Kiến trúc](ARCHITECTURE.md) · [Đóng góp](CONTRIBUTING.md) · [Player](player/README.md) · [Kế hoạch migration](rust/CLI_MIGRATION_PLAN.md)
 
-## Miễn trừ trách nhiệm
+## Giấy phép
 
-- Dự án **không** lưu trữ, phát tán hoặc sở hữu bất kỳ nội dung video nào.
-- NekoStream CLI là client kết nối trực tiếp từ máy người dùng đến provider — **không có server trung gian**.
-- Dự án không thu thập dữ liệu cá nhân. Toàn bộ lịch sử và session nằm trong `~/.nekostream-cli/` trên máy bạn.
-- Vui lòng sử dụng có trách nhiệm và tuân thủ điều khoản của từng provider.
-
-> [!CAUTION]
-> ### TUYÊN BỐ MIỄN TRỪ TRÁCH NHIỆM PHÁP LÝ (DISCLAIMER)
->
-> 1. **Sử dụng với rủi ro tự chịu (As-Is):** Mã nguồn này được cung cấp theo nguyên trạng "như hiện có" mà không có bất kỳ sự đảm bảo nào, dù là rõ ràng hay ngầm định, bao gồm nhưng không giới hạn ở các bảo đảm về khả năng thương mại hoặc tính phù hợp cho một mục đích cụ thể.
-> 2. **Giới hạn trách nhiệm:** Trong mọi trường hợp, **NekoTech** cũng như các thành viên phát triển không chịu trách nhiệm pháp lý đối với bất kỳ khiếu nại, thiệt hại hoặc tổn thất nào (bao gồm tổn thất dữ liệu, lỗ hổng bảo mật, hoặc thiệt hại về tài chính) phát sinh từ hoặc có liên quan đến việc sử dụng, sửa đổi, hoặc phân phối mã nguồn này.
-> 3. **Không hỗ trợ pháp lý:** Việc bạn sử dụng lại mã nguồn để vận hành các dịch vụ công cộng hoặc thương mại tự chịu hoàn toàn trách nhiệm trước pháp luật hiện hành. NekoTech không có nghĩa vụ bảo vệ, can thiệp hoặc chịu trách nhiệm thay cho bất kỳ hành vi vi phạm bản quyền hay pháp lý nào từ phía bên thứ ba.
-
-<div align="center">
-
-</div>
+[MIT](LICENSE) · © 2026 NekoTech LLC. NekoStream là client kết nối tới provider, không lưu trữ video. Quyền sử dụng nội dung và điều khoản truy cập thuộc từng provider.

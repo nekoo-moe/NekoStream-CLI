@@ -18,7 +18,7 @@ rust-anything gate .     # fmt, clippy, tests, unsafe, API, diff
 
 ## CLI storage integration
 
-The Rust CLI includes `src/port.rs` directly from `rust/app/src/storage.rs` so the
+The Rust CLI includes `src/port.rs` directly from `src/storage.rs` so the
 production codec and differential harness share one implementation. The wrapper
 uses the original `storage.ts` with a synthetic hostname, username and nonce;
 recordings contain no real user sessions. The 313-case corpus includes GCM/CBC,

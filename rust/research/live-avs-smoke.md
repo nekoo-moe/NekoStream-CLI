@@ -28,7 +28,7 @@ Direct HTTP probes timed out on `.site`, `.news`, `.bz`, `.tv` and `.love`; `.fa
 NEKOSTREAM_TEST_LIVE=1 \
 NEKOSTREAM_TEST_LIVE_BASE=https://animevietsub.zone \
 NEKOSTREAM_CHROMIUM=/path/to/chrome \
-cargo test --locked --manifest-path rust/app/Cargo.toml \
+cargo test --locked --manifest-path Cargo.toml \
   --test transport_contract live_animevietsub_smoke -- --nocapture
 ```
 

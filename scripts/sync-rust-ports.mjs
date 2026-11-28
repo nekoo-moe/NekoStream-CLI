@@ -9,7 +9,7 @@ const sources = {
   'titles.rs': 'avs-parsers-rs/src/titles.rs',
   'storage_codec.rs': 'storage-codec-rs/src/port.rs',
 }
-const destination = 'rust/app/src/compat'
+const destination = 'src/compat'
 mkdirSync(destination, { recursive: true })
 for (const [name, source] of Object.entries(sources)) {
   const from = join('rust', source)

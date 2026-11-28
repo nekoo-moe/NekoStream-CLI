@@ -14,7 +14,7 @@
 
 | Glue | Runs |
 | --- | --- |
-| `rust/app/src/units/cli_contract.rs` | Rust only |
+| `src/units/cli_contract.rs` | Rust only |
 
 ## Not ported yet
 

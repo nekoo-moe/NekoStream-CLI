@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directory: "/"
+    directory: "/player"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
@@ -12,12 +12,20 @@ updates:
         patterns:
           - "*"
     ignore:
-      - dependency-name: "chalk"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "ora"
-        update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps-rust)"
+    groups:
+      dependencies:
+        patterns:
+          - "*"
 
   - package-ecosystem: "github-actions"
     directory: "/"

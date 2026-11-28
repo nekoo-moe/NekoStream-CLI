@@ -1,10 +1,12 @@
+> Cập nhật cấu trúc 2026-11-28: production crate đã chuyển lên root (`Cargo.toml`, `src/`, `tests/`); tooling và assets trình phát ở `player/`. Phiên bản npm đầy đủ nằm trên nhánh `npm-version`. Các lệnh npm/check và đường dẫn dưới đây mô tả lần kiểm migration lịch sử; hướng dẫn hiện hành ở README và TEST_INFRA. Release hiện tại theo Cargo version `2026.11.2`.
+
 # Handoff — CLI Rust / AnimeVietsub + Anime47
 
 2026-11-27. Scope được người dùng chốt: thực hiện toàn bộ plan bằng đội agent; CLI/AnimeVietsub Rust; yêu cầu mới mở rộng Anime47, vẫn hoãn AnimeHay; xóa standalone desktop/localweb/watch party; **giữ iframe HDX/DU**. Đọc [MAP](MAP.md), [DECISIONS](DECISIONS.md), [RULES](RULES.md). Skill: rust-anything.
 
 ## Implementation
 
-- Native app `rust/app` có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint hoặc TypeScript nghiệp vụ; npm-version giữ phiên bản cũ. Node/npm chỉ còn build/test tooling cho policy và iframe player assets. Rust Anything recordings và pure reference units tiếp tục lưu dưới `rust/`.
+- Native app `Cargo.toml` tại root có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint hoặc TypeScript nghiệp vụ; npm-version giữ phiên bản cũ. Node/npm chỉ còn build/test tooling cho policy và iframe player assets. Rust Anything recordings và pure reference units tiếp tục lưu dưới `rust/`.
 - HTTP pool, atomic350ms/host pacing, cache/singleflight, deadlines/body bounds/cancel; native Rust CDP reuse external Chromium. Fresh-default domain fallback xác minh chuyển `.fan`→`.zone`, không cần override.
 - AVS parser/iframe classification và ranking gọi Rust trực tiếp. Exact source snapshots dưới app/src/compat, sync script kiểm byte equality với gated harnesses. Production scraper0.27 khớp parser harness.
 - Storage JSON/schema, GCM encryption/CBC legacy read, key derivation giữ tương thích qua synthetic TS↔Rust vectors. Atomic writes/private permissions; giữ dữ liệu provider hoãn. History100dedup, chỉ lưu sau player exit0. Metadata deadline/cache/confidence và Discord bounded best-effort worker.

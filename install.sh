@@ -20,12 +20,21 @@ ASSET="nekostream-${TARGET}.tar.gz"
 BASE="${NEKOSTREAM_RELEASE_BASE_URL:-https://github.com/${REPOSITORY}/releases}"
 API_BASE="${NEKOSTREAM_API_BASE_URL:-https://api.github.com}"
 
-command -v curl >/dev/null 2>&1 || fail 'curl is required. Install curl, then rerun this command.'
 command -v tar >/dev/null 2>&1 || fail 'tar is required. Install tar, then rerun this command.'
+USE_GH=0
+if [ "$BASE" = "https://github.com/${REPOSITORY}/releases" ] && [ "$API_BASE" = 'https://api.github.com' ] && command -v gh >/dev/null 2>&1 && gh auth status --hostname github.com >/dev/null 2>&1; then
+  USE_GH=1
+else
+  command -v curl >/dev/null 2>&1 || fail 'curl is required for public downloads. Install curl, or authenticate GitHub CLI with gh auth login.'
+fi
 
 if [ "$VERSION" = latest ]; then
-  latest_json=$(curl -fLsS --retry 2 -H 'Accept: application/vnd.github+json' -H 'User-Agent: NekoStream-CLI-Installer' "${API_BASE}/repos/${REPOSITORY}/releases/latest") || fail 'Could not query the latest GitHub release.'
-  VERSION=$(printf '%s\n' "$latest_json" | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+  if [ "$USE_GH" -eq 1 ]; then
+    VERSION=$(GH_HOST=github.com gh release view --repo "$REPOSITORY" --json tagName --jq .tagName) || fail 'Could not query the latest release with GitHub CLI. Check repository access with gh auth status.'
+  else
+    latest_json=$(curl -fLsS --retry 2 -H 'Accept: application/vnd.github+json' -H 'User-Agent: NekoStream-CLI-Installer' "${API_BASE}/repos/${REPOSITORY}/releases/latest") || fail 'Could not query the latest GitHub release. For a private repository, authenticate GitHub CLI with gh auth login.'
+    VERSION=$(printf '%s\n' "$latest_json" | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+  fi
   [ -n "$VERSION" ] || fail 'Could not determine the latest release version.'
 else
   case "$VERSION" in
@@ -42,8 +51,12 @@ TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/nekostream-install.XXXXXX") || fail 'Could 
 cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT HUP INT TERM
 
-curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET" -o "$TMP_DIR/$ASSET" || fail "Could not download $ASSET from release $VERSION."
-curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET.sha256" -o "$TMP_DIR/$ASSET.sha256" || fail "Could not download the SHA-256 file for $ASSET."
+if [ "$USE_GH" -eq 1 ]; then
+  GH_HOST=github.com gh release download "$VERSION" --repo "$REPOSITORY" --pattern "$ASSET" --pattern "$ASSET.sha256" --dir "$TMP_DIR" || fail "Could not download $ASSET and its checksum from release $VERSION with GitHub CLI."
+else
+  curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET" -o "$TMP_DIR/$ASSET" || fail "Could not download $ASSET from release $VERSION. For a private repository, authenticate GitHub CLI with gh auth login."
+  curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET.sha256" -o "$TMP_DIR/$ASSET.sha256" || fail "Could not download the SHA-256 file for $ASSET."
+fi
 EXPECTED=$(awk 'NR == 1 { print $1; exit }' "$TMP_DIR/$ASSET.sha256")
 if command -v sha256sum >/dev/null 2>&1; then
   ACTUAL=$(sha256sum "$TMP_DIR/$ASSET" | awk '{ print $1 }')
@@ -88,7 +101,7 @@ CURRENT_LINK="$INSTALL_DIR/current"
 NEW_LINK="$INSTALL_DIR/.current.$$"
 rm -f "$NEW_LINK"
 ln -s "releases/$VERSION" "$NEW_LINK" || fail 'Could not create the active-version link.'
-mv -f "$NEW_LINK" "$CURRENT_LINK" || fail 'Could not select the active version.'
+mv -Tf "$NEW_LINK" "$CURRENT_LINK" || fail 'Could not select the active version.'
 
 shell_quote() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"

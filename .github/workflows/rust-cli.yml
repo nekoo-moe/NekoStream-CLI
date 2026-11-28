@@ -8,6 +8,7 @@ permissions:
 jobs:
   native:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -21,11 +22,24 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run check
-      - run: npm run check:rust
-      - run: cargo build --release --locked --manifest-path rust/app/Cargo.toml
-      - run: npm run package:rust
+          cache-dependency-path: player/package-lock.json
+      - run: npm ci --prefix player --ignore-scripts --include=optional
+      - run: npm run check --prefix player
+      - name: Check Rust source and behavior
+        shell: bash
+        run: |
+          node scripts/sync-rust-ports.mjs --check
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --locked
+      - name: Check Linux installer upgrades
+        if: runner.os == 'Linux'
+        run: node scripts/test-linux-installer.mjs
+      - run: cargo build --release --locked
+      - name: Check Windows installer and global command
+        if: runner.os == 'Windows'
+        run: node scripts/test-windows-installer.mjs
+      - run: node scripts/package-rust.mjs
       - if: runner.os == 'Linux'
         run: node scripts/test-native-package.mjs
       - uses: actions/upload-artifact@v7

@@ -114,7 +114,7 @@ Electron/Chromium và các asset player vẫn là phụ thuộc được giữ c
 scraping Rust cũng vẫn cần Chromium cài sẵn/cached, không nhúng browser engine vào Rust.
 Không dựng lại local website/API hoặc chuyển sang Tauri để thay app desktop đã xóa.
 
-Layout đề xuất (chưa scaffold): `rust/app` làm executable; thư viện core gồm models,
+Layout đề xuất (chưa scaffold): `Cargo.toml` tại root làm executable; thư viện core gồm models,
 compat, parsers, transport, domains, avs, storage, auth, metadata, playback, presence.
 Các crate do Rust Anything tạo là harness chuyển đổi; cuối cùng dùng implementation
 thuần Rust từ core, bỏ N-API khỏi đường chạy terminal. Tách crate thêm chỉ khi có
@@ -211,7 +211,7 @@ chỉ công bố target đã CI/smoke. macOS/ARM hoãn, không giả vờ đã k
 | **W2: Transport/domain** | reqwest pool; atomic host scheduler, timeout toàn body, cancellation/retry/jitter, cache/coalescing; domain registry/resolver override/cache/verification. Phụ thuộc models/errors W1. | Fake origin trace đúng headers/cookie/redirect/request count; cancel/429/challenge tests; không tạo hai throttle khi Rust/TS cùng tồn tại |
 | **W3: Browser/auth/storage** | CDP browser pool, bounded page leases, session contexts, AVS login/lists; JSON files, key/crypto/history; bỏ browser launch-per-page. W0 spike, W2 transport và codec W1. | Cookie scope/expiry/logout/domain switch đúng; không leak page/context/process; legacy session đọc được; authenticated list order/dedup đúng |
 | **W4: AVS engine + scrape commands** | Toàn bộ methods AVS trong `animevietsub.ts`, coordinator HTTP→browser, AJAX servers và iframe stream DTO; batch catalog/pagination hữu hạn. W1–W3. | Home/search/detail/episodes/servers/resolve/schedule/genre/account có replay; benchmark p50/p95 và throughput cùng request budget tốt hơn baseline; lỗi typed |
-| **W5: Rust CLI + player handoff** | `rust/app` front door theo lộ trình dưới; commands + interactive flows, terminal restore/signals; history/settings; launch/cache player; loại require TS của player bằng contract versioned. | CLI replay 100%; HDX/DU iframe playback thật; package player đủ assets; watch hoàn tất quay về CLI, không có desktop/web listener |
+| **W5: Rust CLI + player handoff** | `Cargo.toml` tại root front door theo lộ trình dưới; commands + interactive flows, terminal restore/signals; history/settings; launch/cache player; loại require TS của player bằng contract versioned. | CLI replay 100%; HDX/DU iframe playback thật; package player đủ assets; watch hoàn tất quay về CLI, không có desktop/web listener |
 | **W6: Enrichment/integration/release** | AniList/Jikan/external metadata và Discord thuộc CLI chuyển Rust; update checker không gọi npm để cập nhật binary; distribution Linux/Windows + checksums; bỏ N-API/TS fallback terminal. | Optional service failure không block core; quality + scoped gate/replay + installed-artifact smoke; không còn nghiệp vụ CLI/scrape chạy Node |
 
 W0 thử hai rủi ro lớn sớm; không đợi port hết parser mới phát hiện mất playback/auth.

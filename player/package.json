@@ -1,0 +1,32 @@
+{
+  "name": "nekostream-iframe-player",
+  "version": "2026.11.2",
+  "private": true,
+  "description": "Private frontend build and verification tools for the Rust CLI iframe player",
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "build": "npm run clean && tsc --project tsconfig.json && node scripts/build-player-policy.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx checks/player-check.mts && node --import tsx checks/player-context-check.mjs && node --import tsx checks/player-proxy-check.mjs",
+    "lint": "eslint policy.ts adblock-policy.ts player-main.js player-context.cjs player-proxy.cjs webview-preload.js isolate.js checks/player-check.mts checks/player-context-check.mjs checks/player-proxy-check.mjs --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "artplayer": "^5.3.0",
+    "eruda": "^3.4.3",
+    "hls.js": "^1.6.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.7",
+    "eslint": "^10.8.0",
+    "prettier": "^3.9.6",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "electron": "^45.5.0",
+    "playwright": "^1.61.1",
+    "tsx": "^4.23.0"
+  }
+}

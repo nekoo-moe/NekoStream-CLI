@@ -1,6 +1,6 @@
 # Kiến trúc NekoStream CLI
 
-Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại `rust/app`. TypeScript CLI đã được gỡ khỏi `main`; chỉ policy của player iframe còn TypeScript để build. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe trong CLI player Electron.
+Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại root (`Cargo.toml`, `src/`, `tests/`). TypeScript CLI đã được gỡ khỏi `main`; chỉ policy của player iframe còn TypeScript để build. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe trong CLI player Electron.
 
 ```text
 Rust `nekostream` executable → Rust provider, scraping và CLI logic
@@ -19,7 +19,7 @@ Rust `nekostream` executable → Rust provider, scraping và CLI logic
 | Module | Trách nhiệm |
 |---|---|
 | main.rs, cli.rs, interactive.rs | Command dispatch, JSON, TTY prompts, browse/watch/account/settings |
-| provider.rs, anime47.rs | Native dispatch, current Anime47 API, metadata/episodes/account/session and watch-page iframe |
+| provider.rs, anime47.rs | Native dispatch, current Anime47 API, metadata/episodes/account/session and authenticated stream resolution |
 | terminal.rs | Published CLI theme, centered searchable menus, Unicode widths, resize, progress and color policy |
 | avs.rs | Home/search/detail/episodes/servers/resolve/schedule/genres, bounded catalog |
 | transport.rs | Pooled reqwest, atomic350ms/host scheduling, TTL/singleflight, retries/deadlines/cancel |
@@ -42,6 +42,8 @@ Rust encodes StreamInfo in `NEKOSTREAM_CLI_STREAM`; version1session snapshot is 
 
 ## Distribution and references
 
-The app binary is built directly with Cargo. Node/npm remain build and test tooling for the player policy and bundled ArtPlayer/HLS.js/Eruda assets; they do not provide a CLI package or launch path. `package:rust` creates a native archive with the Rust binary and iframe player assets, without a Node CLI or local server. Browser and Electron remain external runtime requirements. Rust Anything harnesses and migration references are verification materials; production CLI behavior runs in Rust.
+The app binary is built directly with Cargo. Node/npm under `player/` remain build and test tooling for the player policy and bundled ArtPlayer/HLS.js/Eruda assets; they do not provide a CLI package or launch path. `node scripts/package-rust.mjs` creates a native archive with the Rust binary and iframe player assets, without a Node CLI or local server. Browser and Electron remain external runtime requirements. Rust Anything harnesses and migration references are verification materials; production CLI behavior runs in Rust.
 
 See [TEST_INFRA.md](TEST_INFRA.md), [MAP](rust/MAP.md) and [HANDOFF](rust/HANDOFF.md) for evidence and remaining acceptance gaps. A successful compilation, fixture test or configured CI target alone does not prove remote playback or platform support.
+
+Các source TypeScript tối thiểu trong `rust/reference/` chỉ là đầu vào kiểm chứng Rust Anything; chúng không chứa launcher npm hoặc runtime fallback. Mã npm CLI đầy đủ nằm trên nhánh `npm-version`. Tất cả assets player và manifest frontend riêng nằm ở `player/`. Đánh giá runtime thay Electron: [player/RUNTIME.md](player/RUNTIME.md).

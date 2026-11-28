@@ -12,7 +12,7 @@ Run after compilation and other CPU-heavy tests settle:
 NEKOSTREAM_BENCH_BROWSER=1 \
 NEKOSTREAM_BENCH_SAMPLES=31 \
 NEKOSTREAM_CHROMIUM=/path/to/the/same/chromium \
-cargo test --locked --manifest-path rust/app/Cargo.toml \
+cargo test --locked --manifest-path Cargo.toml \
   --test transport_contract browser_reference_benchmark -- --nocapture
 ```
 
