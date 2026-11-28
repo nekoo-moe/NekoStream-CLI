@@ -249,7 +249,10 @@ jobs:
           $cleanExit = [bool]($direct -and $nested -and $direct.checks.cleanExit -and $nested.checks.cleanExit)
           $processRootObserved = [bool]($direct -and $nested -and $direct.processProbe.rootObserved -and $nested.processProbe.rootObserved)
           $processDescendantsObserved = [bool]($direct -and $nested -and (($direct.processProbe.descendantCount -gt 0) -or ($nested.processProbe.descendantCount -gt 0)))
-          $linuxSandboxSignal = [bool]($direct -and $nested -and $direct.processProbe.platformSandboxSignal -and $nested.processProbe.platformSandboxSignal)
+          $platformSandboxSignal = [bool]($direct -and $nested -and $direct.processProbe.platformSandboxSignal -and $nested.processProbe.platformSandboxSignal)
+          $restrictedTokenObserved = [bool]($direct -and $nested -and (($direct.processProbe.restrictedTokenDescendant -and $nested.processProbe.restrictedTokenDescendant) -or $IsLinux))
+          $jobObserved = [bool]($direct -and $nested -and (($direct.processProbe.jobDescendant -and $nested.processProbe.jobDescendant) -or $IsLinux))
+          $mitigationObserved = [bool]($direct -and $nested -and (($direct.processProbe.mitigationDescendant -and $nested.processProbe.mitigationDescendant) -or $IsLinux))
           $linuxSandbox = $null
           if ($IsLinux -and $env:NEKOSTREAM_CEF_DIR) {
             $sandboxPath = Join-Path $env:NEKOSTREAM_CEF_DIR 'chrome-sandbox'
@@ -274,10 +277,13 @@ jobs:
             helperClosedCleanly = $cleanExit
             processRootObserved = $processRootObserved
             processDescendantsObserved = $processDescendantsObserved
+            restrictedTokenObserved = $restrictedTokenObserved
+            jobMembershipObserved = $jobObserved
+            mitigationPolicyObserved = $mitigationObserved
             linuxSandboxStat = $linuxSandbox
             windowsBootstrap = $windowsBootstrap
-            platformSandboxSignalObserved = $linuxSandboxSignal
-            sandboxEffectivenessVerified = $linuxSandboxSignal
+            platformSandboxSignalObserved = $platformSandboxSignal
+            sandboxEffectivenessVerified = $platformSandboxSignal
             processTreeLeakFreeVerified = $false
             limitations = @(
               'The fixture requests the platform sandbox and verifies a clean helper exit.',
@@ -336,12 +342,15 @@ jobs:
             $path = Join-Path $PWD "target/native-acceptance/fixture-$case.json"
             if (-not (Test-Path -LiteralPath $path)) { throw "Missing sanitized $case report" }
             $report = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json
-            if (-not $report.passed -or -not $report.sandboxRequested -or $report.sandboxDisableDiagnostic) { throw "Native $case fixture did not pass with sandbox requested" }
+            if ($report.schemaVersion -lt 2 -or -not $report.passed -or -not $report.sandboxRequested -or $report.sandboxDisableDiagnostic) { throw "Native $case fixture did not pass with sandbox requested and schema v2" }
+            if (-not $report.checks.pauseStable -or -not $report.checks.seekForward35Seconds -or -not $report.checks.resumeAfterForwardSeek -or -not $report.checks.seekBackward -or -not $report.checks.backwardSeekAtLeast10Seconds -or -not $report.checks.resumeAfterBackwardSeek -or [double]$report.backwardSeekSeconds -lt 10) { throw "Native $case pause/seek/resume evidence is incomplete" }
           }
           $codec = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/cef-codec-runtime.json') | ConvertFrom-Json
           if (-not $codec.provesCefDecoder) { throw 'Packaged CEF codec runtime evidence is missing or did not observe decoded video and audio' }
           $sandbox = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/sandbox-process.json') | ConvertFrom-Json
           if (-not $sandbox.sandboxRequested -or $sandbox.sandboxDisableDiagnostic -or -not $sandbox.helperClosedCleanly -or -not $sandbox.processRootObserved -or -not $sandbox.processDescendantsObserved) { throw 'Sandbox/process lifecycle evidence is incomplete' }
+          if ($IsLinux -and (-not $sandbox.platformSandboxSignalObserved)) { throw 'Linux sandbox probe did not observe NoNewPrivs/seccomp evidence' }
+          if ($IsWindows -and (-not $sandbox.restrictedTokenObserved -or -not $sandbox.jobMembershipObserved -or -not $sandbox.mitigationPolicyObserved)) { throw 'Windows sandbox probe did not observe restricted token, job membership and mitigation policy' }
           $update = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/update-isolated-install.json') | ConvertFrom-Json
           if (-not $update.passed -or -not $update.isolatedInstallRoot -or $update.cleanMachineVerified) { throw 'Isolated updater evidence is missing or incorrectly marked as clean-machine verified' }
           $installer = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/installer-clean-root.json') | ConvertFrom-Json

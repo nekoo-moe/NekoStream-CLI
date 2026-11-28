@@ -224,6 +224,10 @@ fn inspect_linux_process_tree(root_pid: u32) -> ProcessProbe {
                 parent_pid: process.parent_pid,
                 name: process.name.clone(),
                 no_new_privs: process.no_new_privs,
+                token_restricted: None,
+                in_job: None,
+                integrity_rid: None,
+                mitigation_flags: None,
             });
         }
     }
@@ -236,6 +240,9 @@ fn inspect_linux_process_tree(root_pid: u32) -> ProcessProbe {
         descendant_count: descendants.len(),
         descendants,
         no_new_privs_descendant,
+        restricted_token_descendant: false,
+        job_descendant: false,
+        mitigation_descendant: false,
         // Chromium's Linux sandbox applies PR_SET_NO_NEW_PRIVS to renderer
         // descendants. This is a kernel-observed signal, not a claim that all
         // sandbox policy and process-leak checks are complete.
@@ -245,13 +252,103 @@ fn inspect_linux_process_tree(root_pid: u32) -> ProcessProbe {
 
 #[cfg(target_os = "windows")]
 fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
+    // Query the process tree and the security properties of each process while
+    // CEF is alive. CIM alone exposes parent PIDs but not Chromium's restricted
+    // token, job membership or mitigation policy, so the PowerShell probe uses
+    // the supported Win32 token/process APIs for those fields.
+    const SCRIPT: &str = r#"
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public sealed class NativeSandboxProbe {
+  [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool CloseHandle(IntPtr handle);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool GetTokenInformation(IntPtr token, int cls, IntPtr data, int length, out int returned);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthorityCount(IntPtr sid);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, uint index);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool result);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetProcessMitigationPolicy(IntPtr process, int policy, IntPtr buffer, int length);
+
+  const uint QueryLimited = 0x1000;
+  const uint TokenQuery = 0x0008;
+  const int TokenIntegrityLevel = 25;
+  const int TokenHasRestrictions = 40;
+  const int PolicyDynamicCode = 2;
+  const int PolicyStrictHandle = 3;
+  const int PolicyExtensionPoint = 6;
+  const int PolicyControlFlowGuard = 7;
+
+  static bool? TokenBool(IntPtr token, int cls) {
+    IntPtr buffer = Marshal.AllocHGlobal(8);
+    try {
+      int returned;
+      if (!GetTokenInformation(token, cls, buffer, 8, out returned)) return null;
+      return Marshal.ReadByte(buffer) != 0;
+    } finally { Marshal.FreeHGlobal(buffer); }
+  }
+  static int? IntegrityRid(IntPtr token) {
+    int returned;
+    GetTokenInformation(token, TokenIntegrityLevel, IntPtr.Zero, 0, out returned);
+    if (returned <= 0) return null;
+    IntPtr buffer = Marshal.AllocHGlobal(returned);
+    try {
+      if (!GetTokenInformation(token, TokenIntegrityLevel, buffer, returned, out returned)) return null;
+      IntPtr sid = Marshal.ReadIntPtr(buffer);
+      if (sid == IntPtr.Zero) return null;
+      IntPtr countPtr = GetSidSubAuthorityCount(sid);
+      if (countPtr == IntPtr.Zero) return null;
+      byte count = Marshal.ReadByte(countPtr);
+      if (count == 0) return null;
+      IntPtr ridPtr = GetSidSubAuthority(sid, (uint)(count - 1));
+      return ridPtr == IntPtr.Zero ? null : Marshal.ReadInt32(ridPtr);
+    } finally { Marshal.FreeHGlobal(buffer); }
+  }
+  static ulong? Mitigation(IntPtr process, int policy) {
+    IntPtr buffer = Marshal.AllocHGlobal(8);
+    try {
+      if (!GetProcessMitigationPolicy(process, policy, buffer, 8)) return null;
+      return unchecked((ulong)Marshal.ReadInt64(buffer));
+    } finally { Marshal.FreeHGlobal(buffer); }
+  }
+  public static object Inspect(uint pid) {
+    IntPtr process = OpenProcess(QueryLimited, false, pid);
+    if (process == IntPtr.Zero) return null;
+    try {
+      IntPtr token;
+      if (!OpenProcessToken(process, TokenQuery, out token)) return null;
+      try {
+        bool inJob;
+        bool? job = IsProcessInJob(process, IntPtr.Zero, out inJob) ? inJob : (bool?)null;
+        ulong flags = 0;
+        ulong? value;
+        value = Mitigation(process, PolicyDynamicCode); if (value.HasValue) flags |= value.Value;
+        value = Mitigation(process, PolicyStrictHandle); if (value.HasValue) flags |= value.Value;
+        value = Mitigation(process, PolicyExtensionPoint); if (value.HasValue) flags |= value.Value;
+        value = Mitigation(process, PolicyControlFlowGuard); if (value.HasValue) flags |= value.Value;
+        return new {
+          TokenRestricted = TokenBool(token, TokenHasRestrictions),
+          InJob = job,
+          IntegrityRid = IntegrityRid(token),
+          MitigationFlags = flags
+        };
+      } finally { CloseHandle(token); }
+    } finally { CloseHandle(process); }
+  }
+}
+'@
+$records = Get-CimInstance Win32_Process | ForEach-Object {
+  [pscustomobject]@{
+    ProcessId = $_.ProcessId
+    ParentProcessId = $_.ParentProcessId
+    Name = $_.Name
+    Security = [NativeSandboxProbe]::Inspect([uint32]$_.ProcessId)
+  }
+}
+$records | ConvertTo-Json -Compress -Depth 4
+"#;
     let output = std::process::Command::new("powershell.exe")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | ConvertTo-Json -Compress",
-        ])
+        .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
         .output();
     let Ok(output) = output else {
         return ProcessProbe {
@@ -266,7 +363,8 @@ fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
         };
     };
     let records = value.as_array().cloned().unwrap_or_else(|| vec![value]);
-    let mut processes = std::collections::HashMap::<u32, (u32, String)>::new();
+    let mut processes =
+        std::collections::HashMap::<u32, (u32, String, Option<SecurityProbe>)>::new();
     for record in records {
         let Some(pid) = record["ProcessId"]
             .as_u64()
@@ -285,6 +383,7 @@ fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
             (
                 parent_pid,
                 record["Name"].as_str().unwrap_or("unknown").to_owned(),
+                serde_json::from_value(record["Security"].clone()).ok(),
             ),
         );
     }
@@ -292,7 +391,7 @@ fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
     let mut descendants = Vec::new();
     let mut frontier = vec![root_pid];
     while let Some(parent_pid) = frontier.pop() {
-        for (&pid, (candidate_parent, name)) in &processes {
+        for (&pid, (candidate_parent, name, security)) in &processes {
             if *candidate_parent == parent_pid {
                 frontier.push(pid);
                 descendants.push(ProcessEntry {
@@ -300,21 +399,49 @@ fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
                     parent_pid: *candidate_parent,
                     name: name.clone(),
                     no_new_privs: None,
+                    token_restricted: security.as_ref().and_then(|value| value.token_restricted),
+                    in_job: security.as_ref().and_then(|value| value.in_job),
+                    integrity_rid: security.as_ref().and_then(|value| value.integrity_rid),
+                    mitigation_flags: security.as_ref().and_then(|value| value.mitigation_flags),
                 });
             }
         }
     }
+    let restricted_token_descendant = descendants
+        .iter()
+        .any(|process| process.token_restricted == Some(true));
+    let job_descendant = descendants
+        .iter()
+        .any(|process| process.in_job == Some(true));
+    let mitigation_descendant = descendants
+        .iter()
+        .any(|process| process.mitigation_flags.is_some_and(|flags| flags != 0));
     ProcessProbe {
         root_pid: Some(root_pid),
         root_observed,
         descendant_count: descendants.len(),
         descendants,
         no_new_privs_descendant: false,
+        restricted_token_descendant,
+        job_descendant,
+        mitigation_descendant,
         // Windows process topology is recorded here. Proving Chromium's
-        // restricted token/job policy needs a native security inspection and
-        // is intentionally left false by this portable probe.
-        platform_sandbox_signal: false,
+        // restricted token/job policy requires all three observed signals.
+        platform_sandbox_signal: root_observed
+            && restricted_token_descendant
+            && job_descendant
+            && mitigation_descendant,
     }
+}
+
+#[cfg(target_os = "windows")]
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct SecurityProbe {
+    token_restricted: Option<bool>,
+    in_job: Option<bool>,
+    integrity_rid: Option<u32>,
+    mitigation_flags: Option<u64>,
 }
 
 #[derive(Clone, Copy)]
@@ -445,6 +572,9 @@ struct ProcessProbe {
     descendant_count: usize,
     descendants: Vec<ProcessEntry>,
     no_new_privs_descendant: bool,
+    restricted_token_descendant: bool,
+    job_descendant: bool,
+    mitigation_descendant: bool,
     platform_sandbox_signal: bool,
 }
 
@@ -455,6 +585,10 @@ struct ProcessEntry {
     parent_pid: u32,
     name: String,
     no_new_privs: Option<bool>,
+    token_restricted: Option<bool>,
+    in_job: Option<bool>,
+    integrity_rid: Option<u32>,
+    mitigation_flags: Option<u64>,
 }
 
 impl Report {

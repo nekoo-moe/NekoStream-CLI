@@ -39,7 +39,7 @@
         "chrome-sandbox"
       ],
       "runtimeAcceptance": "unverified",
-      "acceptanceReason": "Linux direct/nested fixtures and live HDX/Anime47 FE have passed. DU security verification, remaining provider matrix, effective sandbox and clean-machine update acceptance remain required."
+      "acceptanceReason": "Packaged direct/nested fixtures, CEF H.264/AAC runtime decode and isolated updater tests passed in GitHub Actions. Live provider reports exist only as pre-cross-segment Linux samples; current fresh provider matrix, effective sandbox/process inspection and clean-machine update acceptance remain required."
     },
     "win32-x64": {
       "archive": "cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_windows64_minimal.tar.bz2",
@@ -57,7 +57,7 @@
         "dxcompiler.dll"
       ],
       "runtimeAcceptance": "unverified",
-      "acceptanceReason": "Official CEF sandbox bootstrap plus the Rust client DLL are implemented. Windows compile/runtime, sandbox, codecs, live provider playback and clean-machine update acceptance require actual platform CI/evidence."
+      "acceptanceReason": "Packaged Windows helper compile/runtime, CEF H.264/AAC fixture decode and isolated updater tests passed in GitHub Actions. Official bootstrap presence is recorded, but effective sandbox/process inspection, live provider playback and clean-machine update acceptance require dedicated platform evidence."
     }
   },
   "releaseReady": false
