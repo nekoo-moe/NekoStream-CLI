@@ -12,6 +12,7 @@ pub mod metadata;
 #[path = "compat/parsers.rs"]
 pub mod parsers;
 pub mod playback;
+pub mod player;
 pub mod presence;
 pub mod provider;
 #[path = "compat/ranking.rs"]

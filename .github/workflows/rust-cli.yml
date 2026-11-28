@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  native:
+  cli:
     strategy:
       fail-fast: false
       matrix:
@@ -18,34 +18,113 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: player/package-lock.json
-      - run: npm ci --prefix player --ignore-scripts --include=optional
-      - run: npm run check --prefix player
-      - name: Check Rust source and behavior
+      - name: Check Rust source and behavior without CEF
         shell: bash
         run: |
-          node scripts/sync-rust-ports.mjs --check
+          cargo xtask verify-ports
           cargo fmt --check
-          cargo clippy --all-targets -- -D warnings
+          cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
-      - name: Check Linux installer upgrades
+          cargo build --release --locked --bin nekostream
+      - name: Check Linux installer syntax
         if: runner.os == 'Linux'
-        run: node scripts/test-linux-installer.mjs
-      - run: cargo build --release --locked
-      - name: Check Windows installer and global command
+        run: sh -n install.sh
+      - name: Check Windows installer syntax
         if: runner.os == 'Windows'
-        run: node scripts/test-windows-installer.mjs
-      - run: node scripts/package-rust.mjs
-      - if: runner.os == 'Linux'
-        run: node scripts/test-native-package.mjs
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+  native-player:
+    # Compilation and archive integrity do not establish codec/provider/sandbox acceptance.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      NEKOSTREAM_PACKAGE_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libgtk-3-0 libnss3 libasound2t64 libgbm1
+      - name: Install Windows native build dependencies
+        if: runner.os == 'Windows'
+        run: choco install ninja --no-progress -y
+      - name: Download and verify the pinned CEF distribution
+        shell: pwsh
+        run: |
+          $pin = cargo xtask cef-info --target $env:NEKOSTREAM_PACKAGE_TARGET | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cache = Join-Path $PWD '.cache/cef'
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          $archive = Join-Path $cache $pin.archive
+          Invoke-WebRequest -Uri $pin.downloadUrl -OutFile $archive
+          cargo xtask verify-cef --target $env:NEKOSTREAM_PACKAGE_TARGET --archive $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar -xjf $archive -C $cache
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cef = Join-Path $cache $pin.directory
+          Copy-Item "$cef/Release/*" $cef -Recurse -Force
+          Copy-Item "$cef/Resources/*" $cef -Recurse -Force
+          @{ type = 'minimal'; name = $pin.archive; sha1 = (Get-FileHash $archive -Algorithm SHA1).Hash.ToLowerInvariant() } | ConvertTo-Json | Set-Content "$cef/archive.json"
+          "CEF_PATH=$cef" >> $env:GITHUB_ENV
+          "NEKOSTREAM_CEF_ARCHIVE=$archive" >> $env:GITHUB_ENV
+      - name: Check and build the feature-gated helper
+        shell: pwsh
+        run: |
+          if ($IsWindows) {
+            cargo clippy --locked -p nekostream-player-windows --all-targets -- -D warnings
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cargo test --locked -p nekostream-player-windows
+          } else {
+            cargo clippy --locked --features cef-player --bin nekostream-player -- -D warnings
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cargo test --locked --features cef-player --bin nekostream-player
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked --bin nekostream
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($IsWindows) {
+            cargo build --release --locked -p nekostream-player-windows
+          } else {
+            cargo build --release --locked --features cef-player --bin nekostream-player
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package and audit native layout
+        shell: pwsh
+        run: |
+          cargo xtask package --cef-dir $env:CEF_PATH --cef-archive $env:NEKOSTREAM_CEF_ARCHIVE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo xtask check-package --directory "release/nekostream-$env:NEKOSTREAM_PACKAGE_TARGET"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $binary = if ($IsWindows) { 'nekostream.exe' } else { 'nekostream' }
+          & "./release/nekostream-$env:NEKOSTREAM_PACKAGE_TARGET/$binary" --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check CLI does not load CEF
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: |
+          $dependencies = ldd release/nekostream-linux-x64/nekostream
+          if ($dependencies | Select-String 'libcef') { throw 'CLI must not link-load CEF' }
       - uses: actions/upload-artifact@v7
         with:
-          name: nekostream-${{ matrix.os }}
+          name: native-package-${{ matrix.target }}
           path: |
             release/*.tar.gz
             release/*.zip
             release/*.sha256
+          if-no-files-found: error

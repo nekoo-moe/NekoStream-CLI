@@ -1,0 +1,22 @@
+[package]
+name = "nekostream-player-windows"
+version = "2026.11.2"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Windows CEF bootstrap client for the native NekoStream player"
+
+[lib]
+name = "nekostream_player"
+path = "lib.rs"
+crate-type = ["cdylib"]
+
+[target.'cfg(windows)'.dependencies]
+nekostream = { path = "../.." }
+cef = { version = "=154.5.0" }
+bytes = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "gzip", "brotli", "rustls-tls", "stream"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+url = "2"

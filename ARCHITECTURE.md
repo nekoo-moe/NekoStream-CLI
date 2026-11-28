@@ -1,17 +1,17 @@
 # Kiến trúc NekoStream CLI
 
-Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại root (`Cargo.toml`, `src/`, `tests/`). TypeScript CLI đã được gỡ khỏi `main`; chỉ policy của player iframe còn TypeScript để build. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe trong CLI player Electron.
+Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại root (`Cargo.toml`, `src/`, `tests/`). TypeScript CLI đã được gỡ khỏi `main`; các asset JavaScript còn lại chỉ là giao diện iframe chạy bên trong native CEF player. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe thật trong CEF.
 
 ```text
-Rust `nekostream` executable → Rust provider, scraping và CLI logic
+Rust `nekostream` executable → Rust provider, scraping and CLI logic
                               ├─ clap commands / interactive menu
                               ├─ ProviderClient → AvsClient / Anime47Client → pooled HTTP / Chromium CDP
                               ├─ gated HTML parsers / search ranking
                               ├─ compatible encrypted storage
                               ├─ optional AniList / Discord
                               └─ private session snapshot + StreamInfo
-                                  → Electron player-main.js
-                                  → player.html / webview / iframe HDX, DU
+                                  → nekostream-player (Rust + CEF)
+                                  → embedded index.html / CEF frame tree / iframe HDX, DU
 ```
 
 ## Module Rust
@@ -29,21 +29,21 @@ Rust `nekostream` executable → Rust provider, scraping và CLI logic
 | avs-parsers-rs/src/port.rs | Whole-page HTML→DTO boundary and iframe/direct source classification |
 | rank-search-results-rs/src/port.rs | Existing deterministic ranking port, called directly without NAPI |
 | storage.rs + storage-codec-rs/src/port.rs | Atomic JSON/settings/history and compatible GCM/CBC encrypted sessions |
-| playback.rs | Stream validation, external runtime discovery/install, private temp context, child lifecycle |
+| playback.rs | Stream validation, native helper/CEF bundle discovery, private temp context, child lifecycle |
 | metadata.rs, presence.rs, update.rs | Optional bounded enrichment, best-effort Discord worker, update check |
 
-Browser fallback uses external Chromium with native Rust CDP; no Playwright/Node business fallback. Browser fetch operations serialize within reused process to keep session/page isolation. HTTP catalog tasks are bounded (1–4); pacing applies per host. Actual behavior/effect tests use local HTTP fixtures; network reachability remains provider dependent.
+Browser fallback uses external Chromium with native Rust CDP; no Playwright/Node business fallback. Browser fetch operations serialize within reused process to keep session/page isolation. HTTP catalog tasks are bounded (1–4); pacing applies per host. The playback helper uses a pinned codec-enabled CEF/Chromium bundle and keeps provider iframe origins intact. Actual behavior/effect tests use local HTTP fixtures; remote reachability, codecs and platform support remain acceptance gates.
 
 ## Player contract
 
-Rust encodes StreamInfo in `NEKOSTREAM_CLI_STREAM`; version1session snapshot is a private temporary JSON file passed via `NEKOSTREAM_CLI_CONTEXT_FILE`. The child receives explicit data dir/debug settings; context is deleted after child termination. Player loads `player-context.cjs` and standalone `player-runtime/*.cjs`; no `dist/storage`/TypeScript CLI dependency. Sessions/localStorage remain scoped by policy.
+Rust encodes StreamInfo and writes a version-1 session snapshot to a private temporary file. The native helper receives that file and the matching CEF directory through explicit arguments; the CLI removes the snapshot after the helper terminates. Renderer context is passed through CEF `extra_info`, never through renderer argv or an untrusted global file. Sessions/localStorage remain scoped by policy.
 
-`player-main.js`, `player.html`, `webview-preload.js`, `isolate.js/css` retain iframe isolation and provider-specific behavior. HDX/DU never require conversion to mpv/direct media. Direct HLS alone may use the validated `nekostream-media` protocol with ranged responses and rewritten playlists. ArtPlayer/HLS.js/Eruda ship as player assets; debug is opt-in.
+`src/player/assets/index.html`, `player.js` and the embedded CSS/vendor assets retain iframe isolation and provider-specific behavior. HDX/DU never require conversion to mpv/direct media. Direct HLS alone may use the validated `nekostream-media` protocol with ranged responses and rewritten playlists. HLS.js ships as a player asset; debug is opt-in.
 
 ## Distribution and references
 
-The app binary is built directly with Cargo. Node/npm under `player/` remain build and test tooling for the player policy and bundled ArtPlayer/HLS.js/Eruda assets; they do not provide a CLI package or launch path. `node scripts/package-rust.mjs` creates a native archive with the Rust binary and iframe player assets, without a Node CLI or local server. Browser and Electron remain external runtime requirements. Rust Anything harnesses and migration references are verification materials; production CLI behavior runs in Rust.
+The app, native player helper and embedded iframe assets are built directly with Cargo. Main has no Node/npm build path, CLI package or Electron runtime. `cargo xtask package` creates an archive containing the Rust binaries and matching CEF resources, without a local server. Rust Anything harnesses and migration references are verification materials; production CLI and playback orchestration run in Rust.
 
 See [TEST_INFRA.md](TEST_INFRA.md), [MAP](rust/MAP.md) and [HANDOFF](rust/HANDOFF.md) for evidence and remaining acceptance gaps. A successful compilation, fixture test or configured CI target alone does not prove remote playback or platform support.
 
-Các source TypeScript tối thiểu trong `rust/reference/` chỉ là đầu vào kiểm chứng Rust Anything; chúng không chứa launcher npm hoặc runtime fallback. Mã npm CLI đầy đủ nằm trên nhánh `npm-version`. Tất cả assets player và manifest frontend riêng nằm ở `player/`. Đánh giá runtime thay Electron: [player/RUNTIME.md](player/RUNTIME.md).
+Các source TypeScript tối thiểu trong `rust/reference/` chỉ là đầu vào kiểm chứng Rust Anything; chúng không chứa launcher npm hoặc runtime fallback. Mã npm CLI đầy đủ nằm trên nhánh `npm-version`. Asset iframe được nhúng tại `src/player/assets/`, còn helper native và packaging nằm trong Cargo project. Chi tiết CEF bundle và các gate còn mở: [TEST_INFRA.md](TEST_INFRA.md).

@@ -1,0 +1,1912 @@
+{"fn":"hostnameOf","args":["HELLO"],"ok":""}
+{"fn":"hostnameOf","args":[],"ok":""}
+{"fn":"hostnameOf","args":["key_name-1"],"ok":""}
+{"fn":"hostnameOf","args":["ns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["é"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbul"],"ok":""}
+{"fn":"hostnameOf","args":["straße"],"ok":""}
+{"fn":"hostnameOf","args":[{"$undefined":true}],"ok":""}
+{"fn":"hostnameOf","args":["a.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["日本語のテキスト"],"ok":""}
+{"fn":"hostnameOf","args":[""],"ok":""}
+{"fn":"hostnameOf","args":["hello world"],"ok":""}
+{"fn":"hostnameOf","args":["./x/**/*.json"],"ok":""}
+{"fn":"hostnameOf","args":["a:b:c"],"ok":""}
+{"fn":"hostnameOf","args":["  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["abcns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b😀cΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":[".leading"],"ok":""}
+{"fn":"hostnameOf","args":[":"],"ok":""}
+{"fn":"hostnameOf","args":["hello"],"ok":""}
+{"fn":"hostnameOf","args":["key_name-1😀"],"ok":""}
+{"fn":"hostnameOf","args":["😀HELLO"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbulsrc/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["hello worldline1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["trailing."],"ok":""}
+{"fn":"hostnameOf","args":["line1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["ünïcödé"],"ok":""}
+{"fn":"hostnameOf","args":["ünïcödéhello world"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["src/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["emoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["straße  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["a..b"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b😀ctrailing."],"ok":""}
+{"fn":"hostnameOf","args":["Hello World"],"ok":""}
+{"fn":"hostnameOf","args":[":key_name-1"],"ok":""}
+{"fn":"hostnameOf","args":["abc"],"ok":""}
+{"fn":"hostnameOf","args":["straßesrc/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["aa..b"],"ok":""}
+{"fn":"hostnameOf","args":["a.b.c﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.日本語のテキスト"],"ok":""}
+{"fn":"hostnameOf","args":["ab"],"ok":""}
+{"fn":"hostnameOf","args":["aé"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["tab\tseparated"],"ok":""}
+{"fn":"hostnameOf","args":["a"],"ok":""}
+{"fn":"hostnameOf","args":["Hello Worlda"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b😀ca"],"ok":""}
+{"fn":"hostnameOf","args":["😀"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b😀ckey_name-1"],"ok":""}
+{"fn":"hostnameOf","args":["ns:key.pathHELLO"],"ok":""}
+{"fn":"hostnameOf","args":["tab\tseparatedhello world"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbultrailing."],"ok":""}
+{"fn":"hostnameOf","args":["abcemoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} items😀"],"ok":""}
+{"fn":"hostnameOf","args":[".leadingünïcödé"],"ok":""}
+{"fn":"hostnameOf","args":["key_name-1ab"],"ok":""}
+{"fn":"hostnameOf","args":["straße{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} itemsab"],"ok":""}
+{"fn":"hostnameOf","args":["tab\tseparatedsrc/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["hello world:"],"ok":""}
+{"fn":"hostnameOf","args":["straße:"],"ok":""}
+{"fn":"hostnameOf","args":["a.b.cab"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbul  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["./x/**/*.jsonabc"],"ok":""}
+{"fn":"hostnameOf","args":["ns:key.pathé"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.emoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["ünïcödéa"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} itemsa:b:c"],"ok":""}
+{"fn":"hostnameOf","args":["a..ba..b"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣa😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["日本語のテキスト﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["日本語のテキストhello world"],"ok":""}
+{"fn":"hostnameOf","args":["éa.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["helloünïcödé"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣtrailing."],"ok":""}
+{"fn":"hostnameOf","args":["helloemoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["hello worlda..b"],"ok":""}
+{"fn":"hostnameOf","args":[".leadinghello"],"ok":""}
+{"fn":"hostnameOf","args":["a﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["ab:"],"ok":""}
+{"fn":"hostnameOf","args":["tab\tseparated😀"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} itemsİstanbul"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} items日本語のテキスト"],"ok":""}
+{"fn":"hostnameOf","args":[":  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["ab﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":[":{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["abca..b"],"ok":""}
+{"fn":"hostnameOf","args":["absrc/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["éabc"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.ünïcödé"],"ok":""}
+{"fn":"hostnameOf","args":["Hello Worldkey_name-1"],"ok":""}
+{"fn":"hostnameOf","args":["Hello Worldns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":[".leadingHello World"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b😀c:"],"ok":""}
+{"fn":"hostnameOf","args":["tab\tseparatedΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} items﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["line1\nline2src/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":[":hello world"],"ok":""}
+{"fn":"hostnameOf","args":[".leadingline1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["  padded  hello world"],"ok":""}
+{"fn":"hostnameOf","args":["éΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["a..bab"],"ok":""}
+{"fn":"hostnameOf","args":["a:b:c﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["aline1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["emoji 👍🏽 mixns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["abcsrc/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["straßeline1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["hello worldkey_name-1"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["emoji 👍🏽 mixsrc/a/b.ts"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣ  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["aİstanbul"],"ok":""}
+{"fn":"hostnameOf","args":["😀  padded  "],"ok":""}
+{"fn":"hostnameOf","args":["line1\nline2﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["éa😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["abca.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["a..bline1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["straßeHello World"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} itemsemoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["ns:key.path﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["a..ba😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["./x/**/*.jsonİstanbul"],"ok":""}
+{"fn":"hostnameOf","args":["a..ba.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["😀straße"],"ok":""}
+{"fn":"hostnameOf","args":["abcHELLO"],"ok":""}
+{"fn":"hostnameOf","args":["﻿bomhello"],"ok":""}
+{"fn":"hostnameOf","args":["hello worldHello World"],"ok":""}
+{"fn":"hostnameOf","args":["HELLOHello World"],"ok":""}
+{"fn":"hostnameOf","args":["straßeemoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":[".leadinga:b:c"],"ok":""}
+{"fn":"hostnameOf","args":["aΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbula:b:c"],"ok":""}
+{"fn":"hostnameOf","args":["emoji 👍🏽 mixemoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":[":emoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["a:b:chello"],"ok":""}
+{"fn":"hostnameOf","args":["HELLO{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["  padded  HELLO"],"ok":""}
+{"fn":"hostnameOf","args":["abc日本語のテキスト"],"ok":""}
+{"fn":"hostnameOf","args":[".leading﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["  padded  emoji 👍🏽 mix"],"ok":""}
+{"fn":"hostnameOf","args":["emoji 👍🏽 mixa.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["éé"],"ok":""}
+{"fn":"hostnameOf","args":["😀é"],"ok":""}
+{"fn":"hostnameOf","args":["😀./x/**/*.json"],"ok":""}
+{"fn":"hostnameOf","args":["./x/**/*.jsonns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["﻿bom:"],"ok":""}
+{"fn":"hostnameOf","args":["ns:key.pathtab\tseparated"],"ok":""}
+{"fn":"hostnameOf","args":["  padded  ns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["line1\nline2ΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["src/a/b.tsline1\nline2"],"ok":""}
+{"fn":"hostnameOf","args":["日本語のテキストa:b:c"],"ok":""}
+{"fn":"hostnameOf","args":["straßestraße"],"ok":""}
+{"fn":"hostnameOf","args":["ab{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["Hello World{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":[".leadingns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["{name} has {count} itemsa😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["hello world日本語のテキスト"],"ok":""}
+{"fn":"hostnameOf","args":["﻿bomhello world"],"ok":""}
+{"fn":"hostnameOf","args":[":a..b"],"ok":""}
+{"fn":"hostnameOf","args":["emoji 👍🏽 mixa😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":[".leadingİstanbul"],"ok":""}
+{"fn":"hostnameOf","args":["a..bkey_name-1"],"ok":""}
+{"fn":"hostnameOf","args":["./x/**/*.jsonHello World"],"ok":""}
+{"fn":"hostnameOf","args":["HELLOa😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["﻿bomΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["Hello Worldab"],"ok":""}
+{"fn":"hostnameOf","args":["hellohello"],"ok":""}
+{"fn":"hostnameOf","args":["a.b.c./x/**/*.json"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣabc"],"ok":""}
+{"fn":"hostnameOf","args":["./x/**/*.jsona..b"],"ok":""}
+{"fn":"hostnameOf","args":["key_name-1a.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"],"ok":""}
+{"fn":"hostnameOf","args":["a.b.cns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["key_name-1{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["hello world﻿bom"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbul😀"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.straße"],"ok":""}
+{"fn":"hostnameOf","args":["a:b:c日本語のテキスト"],"ok":""}
+{"fn":"hostnameOf","args":["line1\nline2{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":["Hello Worldstraße"],"ok":""}
+{"fn":"hostnameOf","args":["İstanbula😀b😀c"],"ok":""}
+{"fn":"hostnameOf","args":["a..bns:key.path"],"ok":""}
+{"fn":"hostnameOf","args":["a.b.cİstanbul"],"ok":""}
+{"fn":"hostnameOf","args":[":a.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["straße.leading"],"ok":""}
+{"fn":"hostnameOf","args":["﻿boma.b.c"],"ok":""}
+{"fn":"hostnameOf","args":["ΣΊΣΥΦΟΣé"],"ok":""}
+{"fn":"hostnameOf","args":["😀a..b"],"ok":""}
+{"fn":"hostnameOf","args":["a{name} has {count} items"],"ok":""}
+{"fn":"hostnameOf","args":[".leading.leading"],"ok":""}
+{"fn":"hostnameOf","args":["é:"],"ok":""}
+{"fn":"hostnameOf","args":["ünïcödéa..b"],"ok":""}
+{"fn":"hostnameOf","args":["trailing.hello"],"ok":""}
+{"fn":"hostnameOf","args":["abc😀"],"ok":""}
+{"fn":"hostnameOf","args":["héllo wörld"],"ok":""}
+{"fn":"hostnameOf","args":["👍🏽 thumbs"],"ok":""}
+{"fn":"hostnameOf","args":["日本語"],"ok":""}
+{"fn":"hostnameOf","args":["ılık ırmak"],"ok":""}
+{"fn":"hostnameOf","args":["👨‍👩‍👧 family"],"ok":""}
+{"fn":"hostnameOf","args":["a b"],"ok":""}
+{"fn":"hostnameOf","args":["a😀b"],"ok":""}
+{"fn":"hostnameOf","args":["a²b x½ y①"],"ok":""}
+{"fn":"hostnameOf","args":["aⅠb Ⅻ"],"ok":""}
+{"fn":"hostnameOf","args":["a𐐀b 𝐀bc"],"ok":""}
+{"fn":"hostnameOf","args":["कि ٣٤"],"ok":""}
+{"fn":"isAnime47ApiUrl","args":["straße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  a:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["é"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello world"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキストline1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[""],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing."],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:c{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} items日本語のテキスト"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀c﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキスト"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["😀"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["aba..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a.b.c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.tsstraße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["İstanbul"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:cab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abc"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ünïcödé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["tab\tseparated"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[".leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["emoji 👍🏽 mix"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀cHELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["😀{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["key_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..bİstanbul"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[".leadingtab\tseparated"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキストkey_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[".leadingünïcödé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello worldünïcödé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello World"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["HELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  straße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ns:key.path"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello worldhello world"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.jsonhello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["😀HELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.ünïcödé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["😀line1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:c  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀cİstanbul"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bom😀"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.jsonünïcödé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["key_name-1./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["HELLOab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.ts{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello Worldtab\tseparated"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2a:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["aa"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abc{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.tssrc/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello WorldHello World"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:chello world"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキストHELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..bline1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bom.leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bomHELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["İstanbulsrc/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:ca:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["helloa..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  emoji 👍🏽 mix"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.straße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:ca😀b😀c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ünïcödéabc"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["helloΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["straßeΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["emoji 👍🏽 mixHello World"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.ns:key.path"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀c😀"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀ckey_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["é:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["helloab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2😀"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a:b:ca"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["HELLOHELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["straßeHELLO"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["key_name-1key_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.tsé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} itemsa..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.ts  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a.b.c:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["key_name-1é"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello Worldhello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.json./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello World  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ab😀"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["😀a..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀chello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキスト{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["HELLO./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["HELLOİstanbul"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello.leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["tab\tseparated﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ahello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["HELLOns:key.path"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":a:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} items.leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hellosrc/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":straße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ns:key.pathHello World"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["İstanbula..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["😀trailing."],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..b./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿boma..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abcab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.json:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello worldkey_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキストhello world"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  ﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bom日本語のテキスト"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abca:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abctab\tseparated"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":Hello World"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.ts./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.jsonemoji 👍🏽 mix"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hellotrailing."],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ab:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello World﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a.b.cİstanbul"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["akey_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..bsrc/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..bab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} itemshello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀cΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b😀ca.b.c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["İstanbula😀b😀c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ns:key.pathab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["é{name} has {count} items"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello world日本語のテキスト"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.jsonline1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bomline1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["  padded  :"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.a😀b😀c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["trailing.src/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello Worldtrailing."],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abc日本語のテキスト"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hellohello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":src/a/b.ts"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} itemsstraße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bomΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["é./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} items﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[".leadinghello world"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abİstanbul"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["src/a/b.tsa😀b😀c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} itemsns:key.path"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.jsona"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bom:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["İstanbulhello world"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":ns:key.path"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2straße"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["./x/**/*.json﻿bom"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[":key_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["é  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ns:key.patha:b:c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":[".leadingkey_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello world.leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abcline1\nline2"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2Hello World"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ünïcödé.leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["﻿bomünïcödé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["{name} has {count} items😀"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキストé"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello Worldab"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["abcabc"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語のテキスト:"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["tab\tseparatedhello"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["key_name-1a😀b😀c"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["hello world./x/**/*.json"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ünïcödékey_name-1"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["line1\nline2日本語のテキスト"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["emoji 👍🏽 mix.leading"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a..ba..b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["straße  padded  "],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Hello Worldabc"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["éabc"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["héllo wörld"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["👍🏽 thumbs"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["日本語"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ılık ırmak"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["👨‍👩‍👧 family"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a😀b"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a²b x½ y①"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["aⅠb Ⅻ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a𐐀b 𝐀bc"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["कि ٣٤"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["Iı İi"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["K K k"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ſ s S"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["x‍y 👨‍👩‍👧"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["a b c　d"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["١٢٣ ٤٥"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["𝟘𝟙 ²³"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["snake_case foo-bar o'neil"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ǅungla Ǆ"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["one\r\ntwo threefour"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["café café"],"ok":false}
+{"fn":"isAnime47ApiUrl","args":["ΣΑΣ σας ς"],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣtrailing.",["﻿bom","trailing.","a.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["ns:key.pathabc",[]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts",["ab","ΣΊΣΥΦΟΣemoji 👍🏽 mix","ΣΊΣΥΦΟΣa..b"]],"ok":false}
+{"fn":"hostMatches","args":["İstanbul",["a:b:c","İstanbulstraße","hello worldHELLO"]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts{name} has {count} items",["ünïcödéa..b","line1\nline2"]],"ok":false}
+{"fn":"hostMatches","args":["hello",["İstanbul","é"]],"ok":false}
+{"fn":"hostMatches","args":["hello world",["Hello World","a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["😀",["a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["Hello Worldline1\nline2",["ΣΊΣΥΦΟΣ","line1\nline2","ünïcödé"]],"ok":false}
+{"fn":"hostMatches","args":["Hello World",["日本語のテキスト","é"]],"ok":false}
+{"fn":"hostMatches","args":["hello world",[".leading"]],"ok":false}
+{"fn":"hostMatches","args":["trailing.",["a..b","ΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",["ns:key.path","straße"]],"ok":false}
+{"fn":"hostMatches","args":["astraße",["😀{name} has {count} items","  padded  ","hello"]],"ok":false}
+{"fn":"hostMatches","args":["ahello",["straße"]],"ok":false}
+{"fn":"hostMatches","args":["",["a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["é",[":","straße"]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["key_name-1","trailing.",""]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["abc","a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["é./x/**/*.json",["a😀b😀c","","a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["a:b:c",[]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト.leading",["emoji 👍🏽 mix"]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",[]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣ",["HELLO","{name} has {count} items",""]],"ok":false}
+{"fn":"hostMatches","args":["Hello Worldsrc/a/b.ts",["a:b:c","",":"]],"ok":false}
+{"fn":"hostMatches","args":["a😀b😀c",["a:b:c","line1\nline2","abc"]],"ok":false}
+{"fn":"hostMatches","args":["{name} has {count} items  padded  ",[".leading","HELLO","./x/**/*.json"]],"ok":false}
+{"fn":"hostMatches","args":["é",["ab","ns:key.pathab","{name} has {count} items"]],"ok":false}
+{"fn":"hostMatches","args":["a😀b😀c",[]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts",[]],"ok":false}
+{"fn":"hostMatches","args":["emoji 👍🏽 mix",[]],"ok":false}
+{"fn":"hostMatches","args":[".leading",["straße",".leading","emoji 👍🏽 mix"]],"ok":true}
+{"fn":"hostMatches","args":["key_name-1ns:key.path",[".leadingİstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",["a.b.cHELLO"]],"ok":false}
+{"fn":"hostMatches","args":["line1\nline2",[":","hello"]],"ok":false}
+{"fn":"hostMatches","args":["abline1\nline2",["./x/**/*.json","./x/**/*.json","😀"]],"ok":false}
+{"fn":"hostMatches","args":["ünïcödé",[]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["hello world"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.cline1\nline2",[]],"ok":false}
+{"fn":"hostMatches","args":["😀",["trailing.","tab\tseparated","src/a/b.ts"]],"ok":false}
+{"fn":"hostMatches","args":["emoji 👍🏽 mix",[""]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",["  padded  tab\tseparated","日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["a",["emoji 👍🏽 mix","{name} has {count} items"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",[]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",["atab\tseparated"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",[]],"ok":false}
+{"fn":"hostMatches","args":[".leading",["ünïcödé","a.leading"]],"ok":false}
+{"fn":"hostMatches","args":["straße",["abc","./x/**/*.json"]],"ok":false}
+{"fn":"hostMatches","args":["straße",[]],"ok":false}
+{"fn":"hostMatches","args":["İstanbul",["ΣΊΣΥΦΟΣHello World",":","ab"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",["emoji 👍🏽 mix"]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts",["  padded  ","./x/**/*.json","line1\nline2a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["hello",[]],"ok":false}
+{"fn":"hostMatches","args":["{name} has {count} items",["line1\nline2","ünïcödé"]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣhello world",["日本語のテキスト","HELLO","é"]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparateda..b",["trailing.","Hello World","a.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["",[":","emoji 👍🏽 mix"]],"ok":false}
+{"fn":"hostMatches","args":["﻿bomtab\tseparated",["a😀b😀c","abc","İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":[".leading",["src/a/b.ts","a😀b😀c","hello world"]],"ok":false}
+{"fn":"hostMatches","args":["😀",["ns:key.path","日本語のテキスト","ünïcödé:"]],"ok":false}
+{"fn":"hostMatches","args":["😀",["ab.leading"]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",[]],"ok":false}
+{"fn":"hostMatches","args":["hello world",["src/a/b.tsa😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["trailing.",[]],"ok":false}
+{"fn":"hostMatches","args":["﻿bom",["a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",[]],"ok":false}
+{"fn":"hostMatches","args":["a.b.cΣΊΣΥΦΟΣ",[":","日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["{name} has {count} items",[":","  padded  ","hello world"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",["line1\nline2"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["","hello"]],"ok":false}
+{"fn":"hostMatches","args":["straße",["HELLO"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",["a:b:c  padded  "]],"ok":false}
+{"fn":"hostMatches","args":[":trailing.",["hello","straße","a.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["ns:key.path",["a:b:ctab\tseparated"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",["tab\tseparated","abc","a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["😀",["a..b  padded  "]],"ok":false}
+{"fn":"hostMatches","args":[":",["hello","é"]],"ok":false}
+{"fn":"hostMatches","args":["key_name-1",["key_name-1Hello World"]],"ok":false}
+{"fn":"hostMatches","args":["a..b",["😀","tab\tseparatedabc","HELLO"]],"ok":false}
+{"fn":"hostMatches","args":["abc",["a:b:c","abc"]],"ok":true}
+{"fn":"hostMatches","args":["a.b.c",[""]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",["trailing.","日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["Hello World",["trailing."]],"ok":false}
+{"fn":"hostMatches","args":["",["","tab\tseparated","😀İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",["﻿bomtab\tseparated","a.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["straße",["  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["hello",["ünïcödé","line1\nline2","a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["hello world日本語のテキスト",["abc","abé"]],"ok":false}
+{"fn":"hostMatches","args":["",["  padded  trailing."]],"ok":false}
+{"fn":"hostMatches","args":["İstanbul",[]],"ok":false}
+{"fn":"hostMatches","args":["hello",["é","ab","a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["a..b",["trailing.İstanbul","a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["",["ΣΊΣΥΦΟΣa..b","a"]],"ok":false}
+{"fn":"hostMatches","args":["İstanbul",["trailing.","","tab\tseparated"]],"ok":false}
+{"fn":"hostMatches","args":["hello",["ünïcödé","﻿bom","a"]],"ok":false}
+{"fn":"hostMatches","args":["a:b:c",["straße"]],"ok":false}
+{"fn":"hostMatches","args":["ns:key.path",["straße","key_name-1","a:b:cİstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["a..b",["😀a..b","İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",["./x/**/*.json","﻿boma.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["a:b:c",["a:b:c","日本語のテキストemoji 👍🏽 mix"]],"ok":true}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣ",["./x/**/*.json"]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣ",["","line1\nline2straße","./x/**/*.json"]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣ",["hello world"]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["HELLO","Hello World","straßeΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"hostMatches","args":["hello",["a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["emoji 👍🏽 mix",["a.b.c","﻿bom","İstanbulns:key.path"]],"ok":false}
+{"fn":"hostMatches","args":["Hello World",["HELLO"]],"ok":false}
+{"fn":"hostMatches","args":[":",["emoji 👍🏽 mix"]],"ok":false}
+{"fn":"hostMatches","args":["é",["日本語のテキスト","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["line1\nline2",["./x/**/*.json","a:b:c","a..babc"]],"ok":false}
+{"fn":"hostMatches","args":["İstanbul",["﻿bom","hello world"]],"ok":false}
+{"fn":"hostMatches","args":["Hello World",[]],"ok":false}
+{"fn":"hostMatches","args":["ab",[]],"ok":false}
+{"fn":"hostMatches","args":["line1\nline2",["tab\tseparated","İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",[".leading"]],"ok":false}
+{"fn":"hostMatches","args":["Hello World",["{name} has {count} items","İstanbul","ns:key.path"]],"ok":false}
+{"fn":"hostMatches","args":["﻿bom",["hello world","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["a.b.cünïcödé",["a","ab"]],"ok":false}
+{"fn":"hostMatches","args":["hello world",[]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["HELLO","Hello World"]],"ok":false}
+{"fn":"hostMatches","args":["{name} has {count} items",[]],"ok":false}
+{"fn":"hostMatches","args":["﻿bom",["a..b"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",["İstanbulabc","é","日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["ünïcödé",[".leading","ab","ns:key.path"]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["hello"]],"ok":true}
+{"fn":"hostMatches","args":[".leading日本語のテキスト",["emoji 👍🏽 mix",".leading./x/**/*.json","hellokey_name-1"]],"ok":false}
+{"fn":"hostMatches","args":[".leading",["Hello World","abc"]],"ok":false}
+{"fn":"hostMatches","args":["étab\tseparated",[]],"ok":false}
+{"fn":"hostMatches","args":["key_name-1",["😀","HELLO","a:b:chello"]],"ok":false}
+{"fn":"hostMatches","args":["straße",["straßehello world"]],"ok":false}
+{"fn":"hostMatches","args":["éHELLO",["a:b:c","emoji 👍🏽 mix","trailing."]],"ok":false}
+{"fn":"hostMatches","args":["key_name-1",[]],"ok":false}
+{"fn":"hostMatches","args":[".leading./x/**/*.json",["","trailing."]],"ok":false}
+{"fn":"hostMatches","args":["hello",["abc","﻿bom"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["tab\tseparated",":trailing.","a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",["./x/**/*.json","日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["😀",["line1\nline2","trailing."]],"ok":false}
+{"fn":"hostMatches","args":["emoji 👍🏽 mix",["abc","a😀b😀c",""]],"ok":false}
+{"fn":"hostMatches","args":["a😀b😀c",[".leading","ns:key.path",".leading"]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["line1\nline2","HELLO","a"]],"ok":false}
+{"fn":"hostMatches","args":["a",["src/a/b.ts"]],"ok":false}
+{"fn":"hostMatches","args":["straße",["src/a/b.ts:"]],"ok":false}
+{"fn":"hostMatches","args":["abkey_name-1",["abca..b","ünïcödé","a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":[":",["line1\nline2","{name} has {count} items"]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts",["straße  padded  ","line1\nline2"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  line1\nline2",["line1\nline2",""]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["src/a/b.ts"]],"ok":false}
+{"fn":"hostMatches","args":["a..b",["a:b:cé","straße","trailing."]],"ok":false}
+{"fn":"hostMatches","args":["line1\nline2",["key_name-1日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",["İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["hello world",["😀"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",["abc","HELLO","a😀b😀ctrailing."]],"ok":false}
+{"fn":"hostMatches","args":["straße",["ns:key.path","abünïcödé","a..b"]],"ok":false}
+{"fn":"hostMatches","args":["Hello World",["ns:key.path","ünïcödé"]],"ok":false}
+{"fn":"hostMatches","args":["ab",["日本語のテキスト"]],"ok":false}
+{"fn":"hostMatches","args":["hello worldtrailing.",["tab\tseparated","﻿boma.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣ",["a.b.c"]],"ok":false}
+{"fn":"hostMatches","args":["  padded  ",["😀",".leading","trailing.ab"]],"ok":false}
+{"fn":"hostMatches","args":["a",["key_name-1"]],"ok":false}
+{"fn":"hostMatches","args":["",["😀.leading","ünïcödé"]],"ok":false}
+{"fn":"hostMatches","args":["line1\nline2",["trailing.","a😀b😀c","src/a/b.ts"]],"ok":false}
+{"fn":"hostMatches","args":["HELLO",["emoji 👍🏽 mixa:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["abc",["a"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",[]],"ok":false}
+{"fn":"hostMatches","args":["key_name-1",[""]],"ok":false}
+{"fn":"hostMatches","args":["key_name-1",["ab","a.b.c日本語のテキスト","tab\tseparated"]],"ok":false}
+{"fn":"hostMatches","args":["a",["İstanbul","abc"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト{name} has {count} items",["trailing.","  padded  ","HELLO"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["key_name-1"]],"ok":false}
+{"fn":"hostMatches","args":["",["","ΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",["./x/**/*.json","hello world",""]],"ok":false}
+{"fn":"hostMatches","args":["a",[":"]],"ok":false}
+{"fn":"hostMatches","args":["line1\nline2",["a"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",["İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["abc",["src/a/b.ts",":","a😀b😀c"]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated{name} has {count} items",["Hello World"]],"ok":false}
+{"fn":"hostMatches","args":["abc",[]],"ok":false}
+{"fn":"hostMatches","args":[":",["İstanbul","emoji 👍🏽 mix"]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts",["a.b.c","ns:key.path","a..b"]],"ok":false}
+{"fn":"hostMatches","args":["a:b:c",["hello world","{name} has {count} items"]],"ok":false}
+{"fn":"hostMatches","args":["a.b.c",["ΣΊΣΥΦΟΣ😀","src/a/b.tsabc","é"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["line1\nline2","﻿bom"]],"ok":false}
+{"fn":"hostMatches","args":["hello",["a",".leading"]],"ok":false}
+{"fn":"hostMatches","args":["ab😀",[]],"ok":false}
+{"fn":"hostMatches","args":["a😀b😀c",["abc","İstanbul","{name} has {count} items"]],"ok":false}
+{"fn":"hostMatches","args":["{name} has {count} itemsa:b:c",["é"]],"ok":false}
+{"fn":"hostMatches","args":["a",["😀","ns:key.path"]],"ok":false}
+{"fn":"hostMatches","args":["{name} has {count} items",["  padded  a","a"]],"ok":false}
+{"fn":"hostMatches","args":["./x/**/*.json",["İstanbul","  padded  ",""]],"ok":false}
+{"fn":"hostMatches","args":["hello world",["a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["helloİstanbul",["日本語のテキスト","abc","hello world"]],"ok":false}
+{"fn":"hostMatches","args":[":",[]],"ok":false}
+{"fn":"hostMatches","args":["key_name-1",["trailing.",".leading"]],"ok":false}
+{"fn":"hostMatches","args":["ünïcödé",["é","emoji 👍🏽 mixa😀b😀c","abc"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキスト",["trailing.","Hello Worldtrailing.",".leadingab"]],"ok":false}
+{"fn":"hostMatches","args":["日本語のテキストΣΊΣΥΦΟΣ",[]],"ok":false}
+{"fn":"hostMatches","args":["İstanbula.b.c",["a😀b😀c","Hello World","İstanbul"]],"ok":false}
+{"fn":"hostMatches","args":["src/a/b.ts",["日本語のテキスト","./x/**/*.json","line1\nline2"]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",["./x/**/*.json","a:b:c"]],"ok":false}
+{"fn":"hostMatches","args":["héllo wörld",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["👍🏽 thumbs",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["日本語",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["é",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["İstanbul",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["straße",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["ılık ırmak",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["👨‍👩‍👧 family",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["a b",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["ΣΊΣΥΦΟΣ",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["a😀b",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["﻿bom",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["a²b x½ y①",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["aⅠb Ⅻ",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["a𐐀b 𝐀bc",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["कि ٣٤",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["Iı İi",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["K K k",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["ſ s S",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["x‍y 👨‍👩‍👧",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["a b c　d",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["١٢٣ ٤٥",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["𝟘𝟙 ²³",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["snake_case foo-bar o'neil",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["ǅungla Ǆ",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["one\r\ntwo threefour",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["café café",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["ΣΑΣ σας ς",[".leading","hello","  padded  "]],"ok":false}
+{"fn":"hostMatches","args":["tab\tseparated",["b","a","B","é","10","9","a"]],"ok":false}
+{"fn":"isProviderHost","args":["ab"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparatedline1\nline2"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2"],"ok":false}
+{"fn":"isProviderHost","args":["Hello World"],"ok":false}
+{"fn":"isProviderHost","args":["  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["straße"],"ok":false}
+{"fn":"isProviderHost","args":[".leading"],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["日本語のテキストa..b"],"ok":false}
+{"fn":"isProviderHost","args":["a..bünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isProviderHost","args":["ünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["😀"],"ok":false}
+{"fn":"isProviderHost","args":["İstanbul"],"ok":false}
+{"fn":"isProviderHost","args":["é"],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparateda:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["a..b"],"ok":false}
+{"fn":"isProviderHost","args":["ΣΊΣΥΦΟΣünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["hello"],"ok":false}
+{"fn":"isProviderHost","args":["éa😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["emoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["a:b:ca:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["a:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["trailing."],"ok":false}
+{"fn":"isProviderHost","args":["helloİstanbul"],"ok":false}
+{"fn":"isProviderHost","args":["ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.ts"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.json"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀ctab\tseparated"],"ok":false}
+{"fn":"isProviderHost","args":["﻿bom"],"ok":false}
+{"fn":"isProviderHost","args":["a"],"ok":false}
+{"fn":"isProviderHost","args":["aHELLO"],"ok":false}
+{"fn":"isProviderHost","args":["Hello Worldhello"],"ok":false}
+{"fn":"isProviderHost","args":["emoji 👍🏽 mixsrc/a/b.ts"],"ok":false}
+{"fn":"isProviderHost","args":["HELLO﻿bom"],"ok":false}
+{"fn":"isProviderHost","args":[""],"ok":false}
+{"fn":"isProviderHost","args":["HELLO"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsonemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.emoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":[":"],"ok":false}
+{"fn":"isProviderHost","args":["key_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["éHello World"],"ok":false}
+{"fn":"isProviderHost","args":["Hello World{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["key_name-1é"],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.path日本語のテキスト"],"ok":false}
+{"fn":"isProviderHost","args":["a.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsonhello world"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2abc"],"ok":false}
+{"fn":"isProviderHost","args":["日本語のテキスト"],"ok":false}
+{"fn":"isProviderHost","args":["ünïcödé  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["abc"],"ok":false}
+{"fn":"isProviderHost","args":["hello world"],"ok":false}
+{"fn":"isProviderHost","args":["ünïcödé😀"],"ok":false}
+{"fn":"isProviderHost","args":["a:b:c./x/**/*.json"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparated日本語のテキスト"],"ok":false}
+{"fn":"isProviderHost","args":["helloa:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsonsrc/a/b.ts"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparated{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀chello"],"ok":false}
+{"fn":"isProviderHost","args":["key_name-1a😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["😀😀"],"ok":false}
+{"fn":"isProviderHost","args":["İstanbulhello world"],"ok":false}
+{"fn":"isProviderHost","args":["ünïcödéa"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.json.leading"],"ok":false}
+{"fn":"isProviderHost","args":["emoji 👍🏽 mixhello world"],"ok":false}
+{"fn":"isProviderHost","args":["ésrc/a/b.ts"],"ok":false}
+{"fn":"isProviderHost","args":["emoji 👍🏽 mixa.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["hello world😀"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.ts{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["abctab\tseparated"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsontab\tseparated"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tsa..b"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparated"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.line1\nline2"],"ok":false}
+{"fn":"isProviderHost","args":["日本語のテキストa:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["😀  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} itemsabc"],"ok":false}
+{"fn":"isProviderHost","args":["key_name-1a"],"ok":false}
+{"fn":"isProviderHost","args":["a:b:csrc/a/b.ts"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tshello world"],"ok":false}
+{"fn":"isProviderHost","args":[".leadingtrailing."],"ok":false}
+{"fn":"isProviderHost","args":["日本語のテキストtrailing."],"ok":false}
+{"fn":"isProviderHost","args":["abc  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparated  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["a..ba..b"],"ok":false}
+{"fn":"isProviderHost","args":["HELLOsrc/a/b.ts"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2./x/**/*.json"],"ok":false}
+{"fn":"isProviderHost","args":["日本語のテキストline1\nline2"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tsabc"],"ok":false}
+{"fn":"isProviderHost","args":["  padded  :"],"ok":false}
+{"fn":"isProviderHost","args":["a.b.cab"],"ok":false}
+{"fn":"isProviderHost","args":["hello worldünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["﻿bomkey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.a"],"ok":false}
+{"fn":"isProviderHost","args":["HELLOé"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparatedtrailing."],"ok":false}
+{"fn":"isProviderHost","args":["hellons:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["a.b.c.leading"],"ok":false}
+{"fn":"isProviderHost","args":["HELLOΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isProviderHost","args":["abcns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["ΣΊΣΥΦΟΣns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2ünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["hello worldHello World"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀ckey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["﻿bomns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["hello worldΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isProviderHost","args":[":İstanbul"],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} itemsline1\nline2"],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} items😀"],"ok":false}
+{"fn":"isProviderHost","args":["İstanbulab"],"ok":false}
+{"fn":"isProviderHost","args":["aa😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["﻿bomünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["  padded  key_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2trailing."],"ok":false}
+{"fn":"isProviderHost","args":["😀ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isProviderHost","args":["abcemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.pathHELLO"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.ts  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.path  padded  "],"ok":false}
+{"fn":"isProviderHost","args":[".leadinga:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀cns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":[".leadinga.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsonHello World"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.a.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["😀İstanbul"],"ok":false}
+{"fn":"isProviderHost","args":["ΣΊΣΥΦΟΣa😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["hello worldkey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tshello"],"ok":false}
+{"fn":"isProviderHost","args":["a..bé"],"ok":false}
+{"fn":"isProviderHost","args":["Hello World:"],"ok":false}
+{"fn":"isProviderHost","args":["😀:"],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.pathtrailing."],"ok":false}
+{"fn":"isProviderHost","args":["straße.leading"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2HELLO"],"ok":false}
+{"fn":"isProviderHost","args":["emoji 👍🏽 mixstraße"],"ok":false}
+{"fn":"isProviderHost","args":["ünïcödéab"],"ok":false}
+{"fn":"isProviderHost","args":["  padded  straße"],"ok":false}
+{"fn":"isProviderHost","args":["helloab"],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} items{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tskey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["Hello Worlda.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["a..b{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["a..bHELLO"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparatedünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.  padded  "],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2😀"],"ok":false}
+{"fn":"isProviderHost","args":["aemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsonünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["İstanbulemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":[":a..b"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tsstraße"],"ok":false}
+{"fn":"isProviderHost","args":["HELLO😀"],"ok":false}
+{"fn":"isProviderHost","args":["abemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["a..bemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["﻿bomemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.pathkey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["ns:key.pathünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["./x/**/*.jsona..b"],"ok":false}
+{"fn":"isProviderHost","args":["hello{name} has {count} items"],"ok":false}
+{"fn":"isProviderHost","args":["İstanbulhello"],"ok":false}
+{"fn":"isProviderHost","args":[":ünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.ünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":[".leading﻿bom"],"ok":false}
+{"fn":"isProviderHost","args":["hello worldemoji 👍🏽 mix"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀c  padded  "],"ok":false}
+{"fn":"isProviderHost","args":[":a😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["﻿boma.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["key_name-1a.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} itemskey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["İstanbul:"],"ok":false}
+{"fn":"isProviderHost","args":["  padded  a"],"ok":false}
+{"fn":"isProviderHost","args":["Hello World.leading"],"ok":false}
+{"fn":"isProviderHost","args":["étrailing."],"ok":false}
+{"fn":"isProviderHost","args":["Hello Worldtab\tseparated"],"ok":false}
+{"fn":"isProviderHost","args":["tab\tseparated./x/**/*.json"],"ok":false}
+{"fn":"isProviderHost","args":["a.b.c./x/**/*.json"],"ok":false}
+{"fn":"isProviderHost","args":["hello worlda.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["é.leading"],"ok":false}
+{"fn":"isProviderHost","args":["😀straße"],"ok":false}
+{"fn":"isProviderHost","args":[".leadingns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["ΣΊΣΥΦΟΣİstanbul"],"ok":false}
+{"fn":"isProviderHost","args":["ékey_name-1"],"ok":false}
+{"fn":"isProviderHost","args":["abline1\nline2"],"ok":false}
+{"fn":"isProviderHost","args":["éünïcödé"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tsa:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["abca:b:c"],"ok":false}
+{"fn":"isProviderHost","args":["aba😀b😀c"],"ok":false}
+{"fn":"isProviderHost","args":["src/a/b.tsab"],"ok":false}
+{"fn":"isProviderHost","args":["straße./x/**/*.json"],"ok":false}
+{"fn":"isProviderHost","args":["atab\tseparated"],"ok":false}
+{"fn":"isProviderHost","args":["line1\nline2a.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["ahello"],"ok":false}
+{"fn":"isProviderHost","args":["日本語のテキストΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isProviderHost","args":["trailing.é"],"ok":false}
+{"fn":"isProviderHost","args":["aba.b.c"],"ok":false}
+{"fn":"isProviderHost","args":["éns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b😀c.leading"],"ok":false}
+{"fn":"isProviderHost","args":["{name} has {count} itemsns:key.path"],"ok":false}
+{"fn":"isProviderHost","args":["héllo wörld"],"ok":false}
+{"fn":"isProviderHost","args":["👍🏽 thumbs"],"ok":false}
+{"fn":"isProviderHost","args":["日本語"],"ok":false}
+{"fn":"isProviderHost","args":["ılık ırmak"],"ok":false}
+{"fn":"isProviderHost","args":["👨‍👩‍👧 family"],"ok":false}
+{"fn":"isProviderHost","args":["a b"],"ok":false}
+{"fn":"isProviderHost","args":["a😀b"],"ok":false}
+{"fn":"isProviderHost","args":["a²b x½ y①"],"ok":false}
+{"fn":"isProviderHost","args":["aⅠb Ⅻ"],"ok":false}
+{"fn":"isProviderHost","args":["a𐐀b 𝐀bc"],"ok":false}
+{"fn":"isProviderHost","args":["कि ٣٤"],"ok":false}
+{"fn":"isProviderHost","args":["Iı İi"],"ok":false}
+{"fn":"isProviderHost","args":["K K k"],"ok":false}
+{"fn":"isProviderHost","args":["ſ s S"],"ok":false}
+{"fn":"isProviderHost","args":["x‍y 👨‍👩‍👧"],"ok":false}
+{"fn":"isProviderHost","args":["a b c　d"],"ok":false}
+{"fn":"isProviderHost","args":["١٢٣ ٤٥"],"ok":false}
+{"fn":"isProviderHost","args":["𝟘𝟙 ²³"],"ok":false}
+{"fn":"isProviderHost","args":["snake_case foo-bar o'neil"],"ok":false}
+{"fn":"isProviderHost","args":["ǅungla Ǆ"],"ok":false}
+{"fn":"isProviderHost","args":["one\r\ntwo threefour"],"ok":false}
+{"fn":"isProviderHost","args":["café café"],"ok":false}
+{"fn":"isProviderHost","args":["ΣΑΣ σας ς"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  "],"ok":false}
+{"fn":"isStreamHost","args":["😀"],"ok":false}
+{"fn":"isStreamHost","args":["a..b"],"ok":false}
+{"fn":"isStreamHost","args":[".leading"],"ok":false}
+{"fn":"isStreamHost","args":["İstanbul"],"ok":false}
+{"fn":"isStreamHost","args":["﻿bomhello world"],"ok":false}
+{"fn":"isStreamHost","args":["emoji 👍🏽 mix"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["a.b.c"],"ok":false}
+{"fn":"isStreamHost","args":["﻿bom"],"ok":false}
+{"fn":"isStreamHost","args":["﻿bomhello"],"ok":false}
+{"fn":"isStreamHost","args":["src/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":[""],"ok":false}
+{"fn":"isStreamHost","args":["HELLO"],"ok":false}
+{"fn":"isStreamHost","args":["hello world"],"ok":false}
+{"fn":"isStreamHost","args":["aabc"],"ok":false}
+{"fn":"isStreamHost","args":["a:b:c"],"ok":false}
+{"fn":"isStreamHost","args":["hello"],"ok":false}
+{"fn":"isStreamHost","args":["line1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["😀ab"],"ok":false}
+{"fn":"isStreamHost","args":["trailing."],"ok":false}
+{"fn":"isStreamHost","args":["ab"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["abc"],"ok":false}
+{"fn":"isStreamHost","args":["a..bHELLO"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isStreamHost","args":["tab\tseparated"],"ok":false}
+{"fn":"isStreamHost","args":["ns:key.path"],"ok":false}
+{"fn":"isStreamHost","args":["{name} has {count} items"],"ok":false}
+{"fn":"isStreamHost","args":["Hello World"],"ok":false}
+{"fn":"isStreamHost","args":["aİstanbul"],"ok":false}
+{"fn":"isStreamHost","args":["straße"],"ok":false}
+{"fn":"isStreamHost","args":["ünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["a"],"ok":false}
+{"fn":"isStreamHost","args":["é"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣa..b"],"ok":false}
+{"fn":"isStreamHost","args":["日本語のテキスト"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1Hello World"],"ok":false}
+{"fn":"isStreamHost","args":["HELLOHELLO"],"ok":false}
+{"fn":"isStreamHost","args":["abcİstanbul"],"ok":false}
+{"fn":"isStreamHost","args":[":src/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["abc日本語のテキスト"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.json.leading"],"ok":false}
+{"fn":"isStreamHost","args":[".leading./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["{name} has {count} itemssrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣHello World"],"ok":false}
+{"fn":"isStreamHost","args":["hello worldstraße"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1﻿bom"],"ok":false}
+{"fn":"isStreamHost","args":["a..b{name} has {count} items"],"ok":false}
+{"fn":"isStreamHost","args":["helloünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["emoji 👍🏽 mixab"],"ok":false}
+{"fn":"isStreamHost","args":["ns:key.pathHELLO"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.jsonhello world"],"ok":false}
+{"fn":"isStreamHost","args":["trailing.ünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":[":"],"ok":false}
+{"fn":"isStreamHost","args":["ababc"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isStreamHost","args":["😀abc"],"ok":false}
+{"fn":"isStreamHost","args":[".leadingé"],"ok":false}
+{"fn":"isStreamHost","args":["日本語のテキストünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["trailing.a.b.c"],"ok":false}
+{"fn":"isStreamHost","args":[":.leading"],"ok":false}
+{"fn":"isStreamHost","args":["hello worlda:b:c"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀cline1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["trailing.hello"],"ok":false}
+{"fn":"isStreamHost","args":["src/a/b.tsa..b"],"ok":false}
+{"fn":"isStreamHost","args":["a:b:cline1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["a:b:cΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isStreamHost","args":["a..bline1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["ns:key.path😀"],"ok":false}
+{"fn":"isStreamHost","args":["hello worldtab\tseparated"],"ok":false}
+{"fn":"isStreamHost","args":["日本語のテキスト:"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  ./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣsrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["😀src/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["ns:key.path﻿bom"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣ.leading"],"ok":false}
+{"fn":"isStreamHost","args":["é日本語のテキスト"],"ok":false}
+{"fn":"isStreamHost","args":["a..ba😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["éa"],"ok":false}
+{"fn":"isStreamHost","args":["😀Hello World"],"ok":false}
+{"fn":"isStreamHost","args":["abtrailing."],"ok":false}
+{"fn":"isStreamHost","args":["﻿bom.leading"],"ok":false}
+{"fn":"isStreamHost","args":[".leadingabc"],"ok":false}
+{"fn":"isStreamHost","args":["ünïcödéabc"],"ok":false}
+{"fn":"isStreamHost","args":[".leadinga"],"ok":false}
+{"fn":"isStreamHost","args":["HELLOtrailing."],"ok":false}
+{"fn":"isStreamHost","args":["﻿bomünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["Hello World{name} has {count} items"],"ok":false}
+{"fn":"isStreamHost","args":[":ünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.jsona.b.c"],"ok":false}
+{"fn":"isStreamHost","args":["ns:key.patha😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["hello worldsrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1trailing."],"ok":false}
+{"fn":"isStreamHost","args":["éhello"],"ok":false}
+{"fn":"isStreamHost","args":["hello world./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["abcünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["abcHELLO"],"ok":false}
+{"fn":"isStreamHost","args":["HELLOa..b"],"ok":false}
+{"fn":"isStreamHost","args":[".leadingns:key.path"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣa😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  hello world"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  trailing."],"ok":false}
+{"fn":"isStreamHost","args":["日本語のテキストa"],"ok":false}
+{"fn":"isStreamHost","args":[".leading:"],"ok":false}
+{"fn":"isStreamHost","args":["helloemoji 👍🏽 mix"],"ok":false}
+{"fn":"isStreamHost","args":["﻿bomtrailing."],"ok":false}
+{"fn":"isStreamHost","args":["akey_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isStreamHost","args":["line1\nline2:"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  a:b:c"],"ok":false}
+{"fn":"isStreamHost","args":[":İstanbul"],"ok":false}
+{"fn":"isStreamHost","args":["abckey_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["line1\nline2ab"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀c:"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣ😀"],"ok":false}
+{"fn":"isStreamHost","args":["hello worldHello World"],"ok":false}
+{"fn":"isStreamHost","args":["éİstanbul"],"ok":false}
+{"fn":"isStreamHost","args":["😀a..b"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  ünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["Hello Worlda"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.jsonsrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣabc"],"ok":false}
+{"fn":"isStreamHost","args":["﻿bomline1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["hello world{name} has {count} items"],"ok":false}
+{"fn":"isStreamHost","args":[":Hello World"],"ok":false}
+{"fn":"isStreamHost","args":["a:b:cns:key.path"],"ok":false}
+{"fn":"isStreamHost","args":["a.b.cé"],"ok":false}
+{"fn":"isStreamHost","args":["src/a/b.tskey_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["a:b:ca😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀ca😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["😀a😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["straßea..b"],"ok":false}
+{"fn":"isStreamHost","args":["a.b.chello world"],"ok":false}
+{"fn":"isStreamHost","args":["a.leading"],"ok":false}
+{"fn":"isStreamHost","args":["helloa😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":["trailing.a😀b😀c"],"ok":false}
+{"fn":"isStreamHost","args":[":﻿bom"],"ok":false}
+{"fn":"isStreamHost","args":["hello world日本語のテキスト"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΊΣΥΦΟΣab"],"ok":false}
+{"fn":"isStreamHost","args":["é😀"],"ok":false}
+{"fn":"isStreamHost","args":["{name} has {count} items  padded  "],"ok":false}
+{"fn":"isStreamHost","args":["trailing.HELLO"],"ok":false}
+{"fn":"isStreamHost","args":[":  padded  "],"ok":false}
+{"fn":"isStreamHost","args":["aünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["日本語のテキスト{name} has {count} items"],"ok":false}
+{"fn":"isStreamHost","args":["emoji 👍🏽 mixa..b"],"ok":false}
+{"fn":"isStreamHost","args":["tab\tseparatedkey_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["straße.leading"],"ok":false}
+{"fn":"isStreamHost","args":["Hello Worlda.b.c"],"ok":false}
+{"fn":"isStreamHost","args":["a..ba:b:c"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  hello"],"ok":false}
+{"fn":"isStreamHost","args":["😀a:b:c"],"ok":false}
+{"fn":"isStreamHost","args":["ünïcödéa.b.c"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.jsonünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["﻿bomstraße"],"ok":false}
+{"fn":"isStreamHost","args":["straßeİstanbul"],"ok":false}
+{"fn":"isStreamHost","args":["hellosrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["trailing.tab\tseparated"],"ok":false}
+{"fn":"isStreamHost","args":["a:b:ca..b"],"ok":false}
+{"fn":"isStreamHost","args":["src/a/b.tsHello World"],"ok":false}
+{"fn":"isStreamHost","args":["ünïcödé😀"],"ok":false}
+{"fn":"isStreamHost","args":["hello.leading"],"ok":false}
+{"fn":"isStreamHost","args":["{name} has {count} items./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["a.b.ctab\tseparated"],"ok":false}
+{"fn":"isStreamHost","args":["İstanbulhello"],"ok":false}
+{"fn":"isStreamHost","args":["a.b.cabc"],"ok":false}
+{"fn":"isStreamHost","args":["tab\tseparatedab"],"ok":false}
+{"fn":"isStreamHost","args":["Hello Worldİstanbul"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀cHELLO"],"ok":false}
+{"fn":"isStreamHost","args":["ns:key.patha"],"ok":false}
+{"fn":"isStreamHost","args":["abhello"],"ok":false}
+{"fn":"isStreamHost","args":["emoji 👍🏽 mixa.b.c"],"ok":false}
+{"fn":"isStreamHost","args":["ésrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["a..ba.b.c"],"ok":false}
+{"fn":"isStreamHost","args":["{name} has {count} itemsünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["a..babc"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1hello world"],"ok":false}
+{"fn":"isStreamHost","args":["a..bns:key.path"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀ckey_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["straßeline1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["src/a/b.tsé"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1line1\nline2"],"ok":false}
+{"fn":"isStreamHost","args":["emoji 👍🏽 mixns:key.path"],"ok":false}
+{"fn":"isStreamHost","args":["İstanbulsrc/a/b.ts"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀ctab\tseparated"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀cHello World"],"ok":false}
+{"fn":"isStreamHost","args":["a..b  padded  "],"ok":false}
+{"fn":"isStreamHost","args":["a:b:cünïcödé"],"ok":false}
+{"fn":"isStreamHost","args":["abc﻿bom"],"ok":false}
+{"fn":"isStreamHost","args":["hello日本語のテキスト"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  Hello World"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b😀c{name} has {count} items"],"ok":false}
+{"fn":"isStreamHost","args":["日本語のテキスト./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["./x/**/*.json./x/**/*.json"],"ok":false}
+{"fn":"isStreamHost","args":["abcstraße"],"ok":false}
+{"fn":"isStreamHost","args":["  padded  tab\tseparated"],"ok":false}
+{"fn":"isStreamHost","args":["key_name-1key_name-1"],"ok":false}
+{"fn":"isStreamHost","args":["tab\tseparatedhello world"],"ok":false}
+{"fn":"isStreamHost","args":["héllo wörld"],"ok":false}
+{"fn":"isStreamHost","args":["👍🏽 thumbs"],"ok":false}
+{"fn":"isStreamHost","args":["日本語"],"ok":false}
+{"fn":"isStreamHost","args":["ılık ırmak"],"ok":false}
+{"fn":"isStreamHost","args":["👨‍👩‍👧 family"],"ok":false}
+{"fn":"isStreamHost","args":["a b"],"ok":false}
+{"fn":"isStreamHost","args":["a😀b"],"ok":false}
+{"fn":"isStreamHost","args":["a²b x½ y①"],"ok":false}
+{"fn":"isStreamHost","args":["aⅠb Ⅻ"],"ok":false}
+{"fn":"isStreamHost","args":["a𐐀b 𝐀bc"],"ok":false}
+{"fn":"isStreamHost","args":["कि ٣٤"],"ok":false}
+{"fn":"isStreamHost","args":["Iı İi"],"ok":false}
+{"fn":"isStreamHost","args":["K K k"],"ok":false}
+{"fn":"isStreamHost","args":["ſ s S"],"ok":false}
+{"fn":"isStreamHost","args":["x‍y 👨‍👩‍👧"],"ok":false}
+{"fn":"isStreamHost","args":["a b c　d"],"ok":false}
+{"fn":"isStreamHost","args":["١٢٣ ٤٥"],"ok":false}
+{"fn":"isStreamHost","args":["𝟘𝟙 ²³"],"ok":false}
+{"fn":"isStreamHost","args":["snake_case foo-bar o'neil"],"ok":false}
+{"fn":"isStreamHost","args":["ǅungla Ǆ"],"ok":false}
+{"fn":"isStreamHost","args":["one\r\ntwo threefour"],"ok":false}
+{"fn":"isStreamHost","args":["café café"],"ok":false}
+{"fn":"isStreamHost","args":["ΣΑΣ σας ς"],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",["",":","straße"]],"ok":false}
+{"fn":"isPlaybackHost","args":["straße",["straße","é","😀"]],"ok":true}
+{"fn":"isPlaybackHost","args":["é",["ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["HELLO",["hello","  padded  "]],"ok":true}
+{"fn":"isPlaybackHost","args":["HELLO",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom😀",["abc","Hello World"]],"ok":false}
+{"fn":"isPlaybackHost","args":["HELLOa:b:c",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",["hello world","emoji 👍🏽 mix"]],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.json",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",["HELLO","line1\nline2"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  ",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b"],"ok":false}
+{"fn":"isPlaybackHost","args":["😀a",[".leadingΣΊΣΥΦΟΣ","HELLO"]],"ok":false}
+{"fn":"isPlaybackHost","args":[""],"ok":false}
+{"fn":"isPlaybackHost","args":["line1\nline2",["İstanbulhello"]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["src/a/b.ts",["key_name-1","./x/**/*.json"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ns:key.path﻿bom"],"ok":false}
+{"fn":"isPlaybackHost","args":["a",["emoji 👍🏽 mix","İstanbul"]],"ok":false}
+{"fn":"isPlaybackHost","args":[":",["{name} has {count} items"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",["src/a/b.ts","ΣΊΣΥΦΟΣ","ünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["line1\nline2",["trailing."]],"ok":false}
+{"fn":"isPlaybackHost","args":["😀",["./x/**/*.jsonİstanbul","a..b","line1\nline2"]],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom",["abctrailing."]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",[".leading","a..b"]],"ok":false}
+{"fn":"isPlaybackHost","args":["straßeΣΊΣΥΦΟΣ",["HELLOtab\tseparated","a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello world",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["😀",["Hello World"]],"ok":false}
+{"fn":"isPlaybackHost","args":["İstanbul",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",["tab\tseparated","line1\nline2","hello worldünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} itemshello world"],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣsrc/a/b.ts",["aünïcödé","line1\nline2a","tab\tseparated"]],"ok":false}
+{"fn":"isPlaybackHost","args":[":",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["abtrailing.",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["trailing.ünïcödé",["ΣΊΣΥΦΟΣ","tab\tseparated","key_name-1"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé",["a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  ΣΊΣΥΦΟΣ",["ns:key.path","😀"]],"ok":false}
+{"fn":"isPlaybackHost","args":["trailing.",[".leading","a","key_name-1"]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",["hello","İstanbul","ab"]],"ok":false}
+{"fn":"isPlaybackHost","args":["😀"],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",["straße","tab\tseparated"]],"ok":false}
+{"fn":"isPlaybackHost","args":["İstanbul",["./x/**/*.json","abc",""]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",[":","ΣΊΣΥΦΟΣ﻿bom"]],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading",["Hello World"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ns:key.path",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a",["hello world","日本語のテキスト"]],"ok":false}
+{"fn":"isPlaybackHost","args":["日本語のテキストΣΊΣΥΦΟΣ",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparated",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",["﻿bom",".leadingünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparated"],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparated",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["",["src/a/b.tsline1\nline2","  padded  Hello World","a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ns:key.path"],"ok":false}
+{"fn":"isPlaybackHost","args":["",["trailing.",":"]],"ok":false}
+{"fn":"isPlaybackHost","args":["Hello Worldabc",["hello world","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["line1\nline2",["Hello World","éhello","a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ns:key.path",["abc"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé",["a:b:c","ΣΊΣΥΦΟΣa:b:c","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé",["﻿bom","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading:",["./x/**/*.json","ab","src/a/b.ts"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["é"],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading",["trailing.","./x/**/*.json"]],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab日本語のテキスト",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["İstanbulé",["trailing.","ns:key.path","key_name-1"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items"],"ok":false}
+{"fn":"isPlaybackHost","args":["HELLO",["Hello World",":","a..b"]],"ok":false}
+{"fn":"isPlaybackHost","args":["😀a:b:c",["ünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ns:key.path",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["HELLOsrc/a/b.ts",["ab","tab\tseparated","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",["ΣΊΣΥΦΟΣ","straße","ΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ",["hello world","ns:key.pathΣΊΣΥΦΟΣ","﻿bom"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",["  padded  ",""]],"ok":false}
+{"fn":"isPlaybackHost","args":["a.b.c",["ΣΊΣΥΦΟΣ","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a",[":ΣΊΣΥΦΟΣ","abc",".leading"]],"ok":false}
+{"fn":"isPlaybackHost","args":["😀",["trailing.","a","😀"]],"ok":true}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",[":","  padded  "]],"ok":false}
+{"fn":"isPlaybackHost","args":["HELLO",["src/a/b.ts","hello worldab","ünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["trailing.",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["éline1\nline2",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",["a😀b😀csrc/a/b.ts"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a.b.c",["hello world",".leading","ΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom",["İstanbul"]],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparated",["a.b.c","﻿bom","a:b:c"]],"ok":false}
+{"fn":"isPlaybackHost","args":[":",["  padded  😀"]],"ok":false}
+{"fn":"isPlaybackHost","args":["trailing.",["İstanbul"]],"ok":false}
+{"fn":"isPlaybackHost","args":["😀",["line1\nline2","日本語のテキストns:key.path","İstanbul"]],"ok":false}
+{"fn":"isPlaybackHost","args":["line1\nline2",["hello","  padded  "]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["日本語のテキスト"],"ok":false}
+{"fn":"isPlaybackHost","args":["src/a/b.ts",["ns:key.path",":"]],"ok":false}
+{"fn":"isPlaybackHost","args":["😀",["ab","日本語のテキスト"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  ",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",["src/a/b.ts","straßeΣΊΣΥΦΟΣ","a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.jsoné",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["abc"],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading./x/**/*.json",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["a"],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",["./x/**/*.jsonhello world","İstanbul😀","HELLO"]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",["trailing.","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",["a","trailing.a.b.c","ünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",["straße","é","😀a.b.c"]],"ok":false}
+{"fn":"isPlaybackHost","args":["trailing.",["ab"]],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading",["","abc","ünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["İstanbul",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["abca😀b😀c",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix😀",["straße",".leadinga:b:c"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a.b.c",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparated",["﻿bom"]],"ok":false}
+{"fn":"isPlaybackHost","args":["line1\nline2",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["straße",["a:b:c😀","ünïcödé"]],"ok":false}
+{"fn":"isPlaybackHost","args":["src/a/b.ts",["straße","tab\tseparated"]],"ok":false}
+{"fn":"isPlaybackHost","args":["HELLO",[":","emoji 👍🏽 mix",""]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1./x/**/*.json",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ﻿bom",["a","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",["src/a/b.ts"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",["{name} has {count} items","emoji 👍🏽 mix"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",["{name} has {count} items"]],"ok":false}
+{"fn":"isPlaybackHost","args":["straße:",["trailing.HELLO","a:b:c","é日本語のテキスト"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",["./x/**/*.json","src/a/b.ts"]],"ok":false}
+{"fn":"isPlaybackHost","args":["Hello Worlda:b:c",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.json"],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b",[":","emoji 👍🏽 mix"]],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.jsoné",["line1\nline2","tab\tseparatedemoji 👍🏽 mix"]],"ok":false}
+{"fn":"isPlaybackHost","args":["abc",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["a",["emoji 👍🏽 mix"]],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparated",["tab\tseparateda.b.c","﻿bom","a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  Hello World"],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom😀"],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b",[".leading","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":["日本語のテキスト日本語のテキスト",["﻿bom","ΣΊΣΥΦΟΣ","{name} has {count} items"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣhello",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["straße",["ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["é",["tab\tseparated"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  emoji 👍🏽 mix",["a.b.c","","ΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b",["ünïcödétrailing.","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":["",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",["trailing.日本語のテキスト","é","key_name-1.leading"]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",["HELLO","trailing.","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["é",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["straße"],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparatedé",[":  padded  ","﻿bom"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isPlaybackHost","args":["abc",["日本語のテキスト","{name} has {count} items","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":["",["a😀b😀c"]],"ok":false}
+{"fn":"isPlaybackHost","args":["é",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":[".leading",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",["İstanbul"]],"ok":false}
+{"fn":"isPlaybackHost","args":[":",[".leadingΣΊΣΥΦΟΣ","straße","﻿bom"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  ",["ab","./x/**/*.json"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",["straße"]],"ok":false}
+{"fn":"isPlaybackHost","args":["  padded  "],"ok":false}
+{"fn":"isPlaybackHost","args":["😀",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.json",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom",["helloa:b:c","﻿bom","ns:key.path"]],"ok":true}
+{"fn":"isPlaybackHost","args":["abc",["a﻿bom","a"]],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.json",["a😀b😀c","hello world","emoji 👍🏽 mix"]],"ok":false}
+{"fn":"isPlaybackHost","args":["src/a/b.ts",["ab"]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mixhello",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bom",["trailing.","a..b"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b",["a:b:c",".leading","hello world"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé"],"ok":false}
+{"fn":"isPlaybackHost","args":["ab"],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀cline1\nline2"],"ok":false}
+{"fn":"isPlaybackHost","args":["é",["HELLO",".leading"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a.b.c",["src/a/b.ts"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",["İstanbul","a..b","a😀b😀c"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b",["Hello World","key_name-1","ab"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ",[":","a","HELLO"]],"ok":false}
+{"fn":"isPlaybackHost","args":["./x/**/*.json",[":"]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["﻿bomünïcödé",[":","{name} has {count} items"]],"ok":false}
+{"fn":"isPlaybackHost","args":["src/a/b.ts﻿bom",["straße","a:b:c","ΣΊΣΥΦΟΣ"]],"ok":false}
+{"fn":"isPlaybackHost","args":["tab\tseparatedHELLO",[".leading","  padded  ","ab"]],"ok":false}
+{"fn":"isPlaybackHost","args":["{name} has {count} items",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello world",["HELLO","Hello World"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ﻿bom",["tab\tseparatedHELLO","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["é",[":abc"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé",["ab","a..b","{name} has {count} items"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["İstanbul",["key_name-1","ns:key.path"]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["Hello World",["é","ns:key.patha:b:c"]],"ok":false}
+{"fn":"isPlaybackHost","args":["",["helloline1\nline2"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ünïcödé",["HELLO"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello",["./x/**/*.json"]],"ok":false}
+{"fn":"isPlaybackHost","args":["key_name-1",[":"]],"ok":false}
+{"fn":"isPlaybackHost","args":["hello world",["hello"]],"ok":false}
+{"fn":"isPlaybackHost","args":["a..b",[]],"ok":false}
+{"fn":"isPlaybackHost","args":["emoji 👍🏽 mix",["./x/**/*.jsona..b"]],"ok":false}
+{"fn":"isPlaybackHost","args":["ab",["emoji 👍🏽 mix","İstanbul","a..b"]],"ok":false}
+{"fn":"isPlaybackHost","args":["trailing.",["a:b:c"]],"ok":false}
+{"fn":"isPlaybackHost","args":["héllo wörld",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["👍🏽 thumbs",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["日本語",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["straße",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ılık ırmak",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["👨‍👩‍👧 family",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a b",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΊΣΥΦΟΣ",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a²b x½ y①",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["aⅠb Ⅻ",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a𐐀b 𝐀bc",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["कि ٣٤",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["Iı İi",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["K K k",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ſ s S",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["x‍y 👨‍👩‍👧",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a b c　d",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["١٢٣ ٤٥",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["𝟘𝟙 ²³",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["snake_case foo-bar o'neil",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ǅungla Ǆ",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["one\r\ntwo threefour",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["café café",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["ΣΑΣ σας ς",{"$undefined":true}],"ok":false}
+{"fn":"isPlaybackHost","args":["a😀b😀c",["b","a","B","é","10","9","a"]],"ok":false}
+{"fn":"parseMediaProxyUrl","args":["é"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["é﻿bom"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leading"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLO日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["  padded  "],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLO"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ünïcödé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:b:c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Hello WorldHello World"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["﻿bom日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ünïcödéemoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["abcünïcödé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a..b"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.cHello World"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["﻿bom"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leadingns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["İstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["abc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2hello"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["trailing."],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.pathHello World"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello worldİstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["emoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Hello World"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straße"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.c./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["key_name-1"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.ts😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["éé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["  padded  a"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLOé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[""],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.cns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparatedΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2ünïcödé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.chello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:b:c😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straßea"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leading:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLOa😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":trailing."],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["aünïcödé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.ts  padded  "],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["trailing.İstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀line1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.jsonhello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["aemoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.json{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["  padded  straße"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ans:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.tsa😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ünïcödé.leading"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparatedemoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparatedtab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.cabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leadingline1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} itemsabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.csrc/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀cİstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Hello World日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straßeab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello worldhello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["absrc/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ΣΊΣΥΦΟΣns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["İstanbultab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["trailing.a:b:c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.pathtrailing."],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leadingsrc/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["éline1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.path日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straßeline1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.json😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["éhello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストİstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["﻿bomHELLO"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a..bns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.ctrailing."],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["éns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} items😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a..ba😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leadingΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leadingkey_name-1"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["helloHello World"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.ts.leading"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.tsabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.ckey_name-1"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀ΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ΣΊΣΥΦΟΣtrailing."],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:b:cΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leading😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["emoji 👍🏽 mixa"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":straße"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ünïcödéa😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Hello Worldab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":abc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["emoji 👍🏽 mixabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["trailing.abc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":İstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} itemstab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.pathsrc/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:b:c./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.tshello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.path{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストemoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straßeΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":ΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["éstraße"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストsrc/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["abcHELLO"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀c日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["emoji 👍🏽 mixa😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["asrc/a/b.ts"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["key_name-1ünïcödé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparateda"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストa"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hellohello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} items.leading"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:b:c{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.jsona..b"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLOabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparated.leading"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["aa..b"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["  padded  ab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a..ba"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} itemsa.b.c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.pathemoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["key_name-1İstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello😀"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀.leading"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["key_name-1:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.jsonabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a..bİstanbul"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Hello Worldline1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["trailing.{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straßea.b.c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["﻿bomhello world"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["hello worldHello World"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["./x/**/*.jsonab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["straßeabc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀  padded  "],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["key_name-1ab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLO{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a..b:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ns:key.path./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["﻿bomemoji 👍🏽 mix"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["İstanbulΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀a😀b😀c"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストtab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["  padded  ΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[".leadinga..b"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀é"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.ts./x/**/*.json"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["line1\nline2tab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀cns:key.path"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["src/a/b.tstab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["😀HELLO"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a:b:ckey_name-1"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ünïcödé:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Hello Worldtrailing."],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀cHELLO"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["emoji 👍🏽 mix:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["abline1\nline2"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["abc﻿bom"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語のテキストünïcödé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["HELLOhello"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.c{name} has {count} items"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀cé"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":[":ab"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a.b.cstraße"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["emoji 👍🏽 mixtab\tseparated"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["tab\tseparated日本語のテキスト"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["{name} has {count} itemsΣΊΣΥΦΟΣ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b😀c:"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["héllo wörld"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["👍🏽 thumbs"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["日本語"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ılık ırmak"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["👨‍👩‍👧 family"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a b"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a😀b"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a²b x½ y①"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["aⅠb Ⅻ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a𐐀b 𝐀bc"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["कि ٣٤"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["Iı İi"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["K K k"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ſ s S"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["x‍y 👨‍👩‍👧"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["a b c　d"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["١٢٣ ٤٥"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["𝟘𝟙 ²³"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["snake_case foo-bar o'neil"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ǅungla Ǆ"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["one\r\ntwo threefour"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["café café"],"ok":null}
+{"fn":"parseMediaProxyUrl","args":["ΣΑΣ σας ς"],"ok":null}
+{"fn":"parseStreamPayload","args":[".leadingünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x'q\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"n�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[":"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["tab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z��jם\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["{name} has {count} items"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�����\u001c���צ\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello world"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e�\n+�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["😀"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":[""],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["Hello World"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abc"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello Worlda..b"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+�֛\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbulab"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z���i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["straße"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[".leading"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.jsona:b:c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a:b:c"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abc﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\u001b�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["a..b"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["src/a/b.ts"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.pathns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ��{${*Z�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["emoji 👍🏽 mix"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zj#\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLO"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello world日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e�\n+��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbul"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣ"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["日本語のテキストhello world"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u0017���(�W\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2key_name-1"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{i\u001e��ڙ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["é"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["ab"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["{name} has {count} itemsstraße"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�����\u001c���צ��ki\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a..bünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["﻿bomtrailing."],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"n������x\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["trailing."],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"����)�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���_����\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello World./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+������\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abtrailing."],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�kj)b�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["emoji 👍🏽 mixab"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zj#\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["straßehello"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z\u0017��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["emoji 👍🏽 mixline1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zj#\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["  padded  😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLOhello"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�:\u0017��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.path😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLOa😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�9\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["é.leading"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zW�v)�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀c😀"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["  padded    padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y�Zuם\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2ΣΊΣΥΦΟΣ"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["src/a/b.ts😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ab日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello world😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e�\n+�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["  padded  straße"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y�-��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["trailing.a😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"����)�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.path  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ����u�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[".leadinga"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x\u001a\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["日本語のテキスト:"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["日本語のテキストa😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["日本語のテキスト日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.jsona😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["{name} has {count} itemsa..b"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�����\u001c���צ��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ahello"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'j', \"j\u0017��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a..bhello world"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�^�Z0��]\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello Worldİstanbul"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+��,��ۺ\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbula😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["éhello"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"z\u0017��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣa.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["😀./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["﻿boma"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"n��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLOsrc/a/b.ts"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�:����۶\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a.b.c  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�)i�^\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[".leadingabc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x\u001am\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["  padded  hello world"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y�^�Z0��]\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a:b:chello"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�!zYh\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["aline1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'j', \"jX�{Yb��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2:"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello World  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+��Zuם\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ünïcödéa"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.jsona..b"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[":ünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a..bstraße"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�-��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLOkey_name-1"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�:G��v�{�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["aünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'j', \"jw\u001d\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello WorldHello World"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+��ޖZ\u0016��]\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a:b:ctab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�-i�\u001e��ڵ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ünïcödé{name} has {count} items"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��gjg�j�(�{b��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["﻿bomabc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"n��m\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣ./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello world.leading"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e�\n+��^iا\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀ca.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["emoji 👍🏽 mixΣΊΣΥΦΟΣ"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zj#\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["éemoji 👍🏽 mix"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'y', \"y騎\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2line1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{ib��e�w�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["tab\tseparatedab"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z��jםi\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1ab"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���V�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1abc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���V�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣab"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀chello"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["src/a/b.ts﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k����&\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["akey_name-1"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'j', \"jG��v�{�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ab{name} has {count} items"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�ڙ�Z��.�حzk\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.jsonHello World"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'\u001d�e�j+�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀cns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["straße日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀cab"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["tab\tseparatedünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z��jם��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["tab\tseparatedns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z��jם��\u001eʖ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a.b.cab"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\u001a\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["straße:"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["emoji 👍🏽 mixa.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zj#\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbul{name} has {count} items"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z��������\u001c���צ\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[":line1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["helloa:b:c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["  padded  ﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abtab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�Znǩj��y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["😀:"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["trailing.tab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"����)൦�z��jם\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello Worldline1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+��b��e�w�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[".leading{name} has {count} items"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x'jg�j�(�{b��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abcns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�'�G���a\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbulhello world"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z�����e�\n+�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abcünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�'q\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[".leadingé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x\u001e\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["﻿boma😀b😀c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"n��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello worldline1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e�\n+��b��e�w�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["helloa.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["emoji 👍🏽 mix./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'z', \"zj#\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1ünïcödé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���Y�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["abc😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���ZZuם\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["trailing.﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"����)�n�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["{name} has {count} itemsa:b:c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�����\u001c���צ���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2é"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{g\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello World:"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a..bns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i���j�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["日本語のテキスト﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��&\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["src/a/b.tsline1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k���X�{Yb��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["😀ΣΊΣΥΦΟΣ"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["İstanbul  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z�����]y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.json.leading"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'�杊x\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣtrailing."],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"����)�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["line1\nline2日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.path日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a:b:c.leading"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�%y�b�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[".leading.leading"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�杊x%y�b�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello WorldHELLO"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+���,�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbulHELLO"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z���\u001cB�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello Worldtab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+��Znǩj��y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀cline1\nline2"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["line1\nline2a:b:c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�)��X�{f�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a:b:cemoji 👍🏽 mix"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\u001e���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLO﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�9�&\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1hello"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���X^�Z\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello:"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.jsonabc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["{name} has {count} itemsa.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�����\u001c���צ���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["straßetab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���z֛��Z��^\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.pathab"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["éΣΊΣΥΦΟΣ"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["日本語のテキストns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�{${*Z�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["./x/**/*.jsonns:key.path"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\u001f���'��\u001eʖ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["hello worldé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��e�\n+��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello World﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[":src/a/b.ts"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀ca:b:c"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["src/a/b.tstrailing."],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k����ڊX�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["aemoji 👍🏽 mix"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i騎\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣsrc/a/b.ts"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.pathİstanbul"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ��K-jv�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a..btab\tseparated"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�Znǩj��y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["key_name-1a..b"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�쿝���V�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["straße﻿bom"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���y�&\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΊΣΥΦΟΣ  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��]y\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ns:key.path./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\u001eʖ����;(\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["trailing.a.b.c"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"����)�i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["src/a/b.ts日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��?k���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["﻿bom日本語のテキスト"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"n��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ab😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ab  padded  "],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�Zuם\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀csrc/a/b.ts"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["straße😀"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b😀c:"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["straßeabc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"���y��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ünïcödéHELLO"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��G\u0010��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["HELLO./x/**/*.json"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001c', \"\u001cB�;��;(\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["İstanbulé"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Z���\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Hello Worldabc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '\u001d', \"\u001d�e�j+�֛\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[":a"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["ünïcödéabc"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��Zm\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["héllo wörld"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�Yh¹]\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["👍🏽 thumbs"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["日本語"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["ılık ırmak"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�]dֹ�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["👨‍👩‍👧 family"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["a b"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a😀b"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["a²b x½ y①"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�r\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["aⅠb Ⅻ"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a𐐀b 𝐀bc"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�[\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["कि ٣٤"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'q', \"q\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["Iı İi"],"error":"Stream payload is not valid base64 JSON: Unexpected token '#', \"#]\"\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["K K k"],"error":"Stream payload is not valid base64 JSON: Unexpected token '*', \"*\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ſ s S"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["x‍y 👨‍👩‍👧"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["a b c　d"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\u001d\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["١٢٣ ٤٥"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'i', \"i�\u001d\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["𝟘𝟙 ²³"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["snake_case foo-bar o'neil"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�v�{�\u001a����ڮ�ފ\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ǅungla Ǆ"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�x%\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["one\r\ntwo threefour"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�w�a�矢�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["café café"],"error":"Stream payload is not valid base64 JSON: Unexpected token 'q', \"q��q�\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":["ΣΑΣ σας ς"],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"hostnameOf","args":[null],"ok":""}
+{"fn":"hostnameOf","args":[""],"ok":""}
+{"fn":"isAnime47ApiUrl","args":[""],"ok":false}
+{"fn":"hostnameOf","args":["https://CDN.ANIME47.BEST/xem/"],"ok":"cdn.anime47.best"}
+{"fn":"isAnime47ApiUrl","args":["https://CDN.ANIME47.BEST/xem/"],"ok":false}
+{"fn":"hostnameOf","args":["invalid-url"],"ok":""}
+{"fn":"isAnime47ApiUrl","args":["invalid-url"],"ok":false}
+{"fn":"hostnameOf","args":["mailto:a@host.example"],"ok":""}
+{"fn":"isAnime47ApiUrl","args":["mailto:a@host.example"],"ok":false}
+{"fn":"hostnameOf","args":["file:///tmp/a"],"ok":""}
+{"fn":"isAnime47ApiUrl","args":["file:///tmp/a"],"ok":false}
+{"fn":"hostnameOf","args":["https://bücher.example"],"ok":"xn--bcher-kva.example"}
+{"fn":"isAnime47ApiUrl","args":["https://bücher.example"],"ok":false}
+{"fn":"hostnameOf","args":["http://[::1]:1234/x"],"ok":"[::1]"}
+{"fn":"isAnime47ApiUrl","args":["http://[::1]:1234/x"],"ok":false}
+{"fn":"hostnameOf","args":["https://animevui.com:443/api/me"],"ok":"animevui.com"}
+{"fn":"isAnime47ApiUrl","args":["https://animevui.com:443/api/me"],"ok":true}
+{"fn":"hostnameOf","args":["https://animevui.com:8443/api/me"],"ok":"animevui.com"}
+{"fn":"isAnime47ApiUrl","args":["https://animevui.com:8443/api/me"],"ok":false}
+{"fn":"hostnameOf","args":["https://user:pass@animevui.com/api/me"],"ok":"animevui.com"}
+{"fn":"isAnime47ApiUrl","args":["https://user:pass@animevui.com/api/me"],"ok":false}
+{"fn":"hostnameOf","args":["https://animevui.com.attacker.example/api/me"],"ok":"animevui.com.attacker.example"}
+{"fn":"isAnime47ApiUrl","args":["https://animevui.com.attacker.example/api/me"],"ok":false}
+{"fn":"hostnameOf","args":["https://cdn.animevui.com/api/me"],"ok":"cdn.animevui.com"}
+{"fn":"isAnime47ApiUrl","args":["https://cdn.animevui.com/api/me"],"ok":false}
+{"fn":"hostnameOf","args":["https://animevui.com/api"],"ok":"animevui.com"}
+{"fn":"isAnime47ApiUrl","args":["https://animevui.com/api"],"ok":false}
+{"fn":"hostnameOf","args":["http://animevui.com/api/me"],"ok":"animevui.com"}
+{"fn":"isAnime47ApiUrl","args":["http://animevui.com/api/me"],"ok":false}
+{"fn":"hostMatches","args":["abyss.to",["abyss.to","hydrax.net"]],"ok":true}
+{"fn":"isProviderHost","args":["abyss.to"],"ok":false}
+{"fn":"isStreamHost","args":["abyss.to"],"ok":true}
+{"fn":"isPlaybackHost","args":["abyss.to",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["cdn.abyss.to",["abyss.to","hydrax.net"]],"ok":true}
+{"fn":"isProviderHost","args":["cdn.abyss.to"],"ok":false}
+{"fn":"isStreamHost","args":["cdn.abyss.to"],"ok":true}
+{"fn":"isPlaybackHost","args":["cdn.abyss.to",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["attackerabyss.to",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["attackerabyss.to"],"ok":false}
+{"fn":"isStreamHost","args":["attackerabyss.to"],"ok":false}
+{"fn":"isPlaybackHost","args":["attackerabyss.to",["custom-cdn.net"]],"ok":false}
+{"fn":"hostMatches","args":["abyss.to.attacker.com",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["abyss.to.attacker.com"],"ok":false}
+{"fn":"isStreamHost","args":["abyss.to.attacker.com"],"ok":false}
+{"fn":"isPlaybackHost","args":["abyss.to.attacker.com",["custom-cdn.net"]],"ok":false}
+{"fn":"hostMatches","args":["animevietsub.site",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["animevietsub.site"],"ok":true}
+{"fn":"isStreamHost","args":["animevietsub.site"],"ok":false}
+{"fn":"isPlaybackHost","args":["animevietsub.site",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["cdn.animevietsub.bz",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["cdn.animevietsub.bz"],"ok":true}
+{"fn":"isStreamHost","args":["cdn.animevietsub.bz"],"ok":false}
+{"fn":"isPlaybackHost","args":["cdn.animevietsub.bz",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["ANIME47.BEST",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["ANIME47.BEST"],"ok":true}
+{"fn":"isStreamHost","args":["ANIME47.BEST"],"ok":false}
+{"fn":"isPlaybackHost","args":["ANIME47.BEST",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["anime47.attacker.com",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["anime47.attacker.com"],"ok":false}
+{"fn":"isStreamHost","args":["anime47.attacker.com"],"ok":false}
+{"fn":"isPlaybackHost","args":["anime47.attacker.com",["custom-cdn.net"]],"ok":false}
+{"fn":"hostMatches","args":["localhost",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["localhost"],"ok":false}
+{"fn":"isStreamHost","args":["localhost"],"ok":true}
+{"fn":"isPlaybackHost","args":["localhost",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":[""],"ok":false}
+{"fn":"isStreamHost","args":[""],"ok":false}
+{"fn":"isPlaybackHost","args":["",["custom-cdn.net"]],"ok":false}
+{"fn":"hostMatches","args":["storage.googleapiscdn.com",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["storage.googleapiscdn.com"],"ok":false}
+{"fn":"isStreamHost","args":["storage.googleapiscdn.com"],"ok":true}
+{"fn":"isPlaybackHost","args":["storage.googleapiscdn.com",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["pl.vlogphim.net",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["pl.vlogphim.net"],"ok":false}
+{"fn":"isStreamHost","args":["pl.vlogphim.net"],"ok":true}
+{"fn":"isPlaybackHost","args":["pl.vlogphim.net",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["custom-cdn.net",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["custom-cdn.net"],"ok":false}
+{"fn":"isStreamHost","args":["custom-cdn.net"],"ok":false}
+{"fn":"isPlaybackHost","args":["custom-cdn.net",["custom-cdn.net"]],"ok":true}
+{"fn":"hostMatches","args":["sin88.club",["abyss.to","hydrax.net"]],"ok":false}
+{"fn":"isProviderHost","args":["sin88.club"],"ok":false}
+{"fn":"isStreamHost","args":["sin88.club"],"ok":false}
+{"fn":"isPlaybackHost","args":["sin88.club",["custom-cdn.net"]],"ok":false}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https%3A%2F%2Fstorage.googleapiscdn.com%2Fmaster.m3u8%3Fsignature%3Da%252Fb&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":{"url":"https://storage.googleapiscdn.com/master.m3u8?signature=a%2Fb","referer":"https://animevietsub.site/phim/a/"}}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGc3RvcmFnZS5nb29nbGVhcGlzY2RuLmNvbSUyRm1hc3Rlci5tM3U4JTNGc2lnbmF0dXJlJTNEYSUyNTJGYiZyZWZlcmVyPWh0dHBzJTNBJTJGJTJGYW5pbWV2aWV0c3ViLnNpdGUlMkZwaGltJTJGYSUyRiIsInR5cGUiOiJobHMifQ=="],"ok":{"url":"nekostream-media://proxy?url=https%3A%2F%2Fstorage.googleapiscdn.com%2Fmaster.m3u8%3Fsignature%3Da%252Fb&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F","type":"hls","headers":{},"localStorageState":{},"sessionStorageState":{}}}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https%3A%2F%2Fpl.vlogphim.net%2Ffile%2Fx&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":{"url":"https://pl.vlogphim.net/file/x","referer":"https://animevietsub.site/phim/a/"}}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGcGwudmxvZ3BoaW0ubmV0JTJGZmlsZSUyRngmcmVmZXJlcj1odHRwcyUzQSUyRiUyRmFuaW1ldmlldHN1Yi5zaXRlJTJGcGhpbSUyRmElMkYiLCJ0eXBlIjoiaGxzIn0="],"ok":{"url":"nekostream-media://proxy?url=https%3A%2F%2Fpl.vlogphim.net%2Ffile%2Fx&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F","type":"hls","headers":{},"localStorageState":{},"sessionStorageState":{}}}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https%3A%2F%2Fcdn2.nonprofitimgs.asia%2Fsegment.png&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":{"url":"https://cdn2.nonprofitimgs.asia/segment.png","referer":"https://animevietsub.site/phim/a/"}}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGY2RuMi5ub25wcm9maXRpbWdzLmFzaWElMkZzZWdtZW50LnBuZyZyZWZlcmVyPWh0dHBzJTNBJTJGJTJGYW5pbWV2aWV0c3ViLnNpdGUlMkZwaGltJTJGYSUyRiIsInR5cGUiOiJobHMifQ=="],"ok":{"url":"nekostream-media://proxy?url=https%3A%2F%2Fcdn2.nonprofitimgs.asia%2Fsegment.png&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F","type":"hls","headers":{},"localStorageState":{},"sessionStorageState":{}}}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https%3A%2F%2Fanimevui.com%2Fsub.vtt&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":{"url":"https://animevui.com/sub.vtt","referer":"https://animevietsub.site/phim/a/"}}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGYW5pbWV2dWkuY29tJTJGc3ViLnZ0dCZyZWZlcmVyPWh0dHBzJTNBJTJGJTJGYW5pbWV2aWV0c3ViLnNpdGUlMkZwaGltJTJGYSUyRiIsInR5cGUiOiJobHMifQ=="],"ok":{"url":"nekostream-media://proxy?url=https%3A%2F%2Fanimevui.com%2Fsub.vtt&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F","type":"hls","headers":{},"localStorageState":{},"sessionStorageState":{}}}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=http%3A%2F%2F127.0.0.1%2Fprivate&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHAlM0ElMkYlMkYxMjcuMC4wLjElMkZwcml2YXRlJnJlZmVyZXI9aHR0cHMlM0ElMkYlMkZhbmltZXZpZXRzdWIuc2l0ZSUyRnBoaW0lMkZhJTJGIiwidHlwZSI6ImhscyJ9"],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https%3A%2F%2Fstorage.googleapiscdn.com.attacker.example%2Fv&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGc3RvcmFnZS5nb29nbGVhcGlzY2RuLmNvbS5hdHRhY2tlci5leGFtcGxlJTJGdiZyZWZlcmVyPWh0dHBzJTNBJTJGJTJGYW5pbWV2aWV0c3ViLnNpdGUlMkZwaGltJTJGYSUyRiIsInR5cGUiOiJobHMifQ=="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https%3A%2F%2Fuser%3Apass%40storage.googleapiscdn.com%2Fv&referer=https%3A%2F%2Fanimevietsub.site%2Fphim%2Fa%2F"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGdXNlciUzQXBhc3MlNDBzdG9yYWdlLmdvb2dsZWFwaXNjZG4uY29tJTJGdiZyZWZlcmVyPWh0dHBzJTNBJTJGJTJGYW5pbWV2aWV0c3ViLnNpdGUlMkZwaGltJTJGYSUyRiIsInR5cGUiOiJobHMifQ=="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://other?url=https://abyss.to/a"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vb3RoZXI/dXJsPWh0dHBzOi8vYWJ5c3MudG8vYSIsInR5cGUiOiJobHMifQ=="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy/private?url=https://abyss.to/a"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHkvcHJpdmF0ZT91cmw9aHR0cHM6Ly9hYnlzcy50by9hIiwidHlwZSI6ImhscyJ9"],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https://abyss.to/a&url=https://attacker.example/x"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzOi8vYWJ5c3MudG8vYSZ1cmw9aHR0cHM6Ly9hdHRhY2tlci5leGFtcGxlL3giLCJ0eXBlIjoiaGxzIn0="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https://abyss.to/a&referer=javascript:alert(1)"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzOi8vYWJ5c3MudG8vYSZyZWZlcmVyPWphdmFzY3JpcHQ6YWxlcnQoMSkiLCJ0eXBlIjoiaGxzIn0="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https://abyss.to/a&extra=x"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzOi8vYWJ5c3MudG8vYSZleHRyYT14IiwidHlwZSI6ImhscyJ9"],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseMediaProxyUrl","args":["nekostream-media://proxy?url=https://abyss.to/a#hash"],"ok":null}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzOi8vYWJ5c3MudG8vYSNoYXNoIiwidHlwZSI6ImhscyJ9"],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJodHRwczovL2FieXNzLnRvL2EiLCJ0eXBlIjoiaWZyYW1lIiwicHJvdmlkZXIiOiJhbmltZXZpZXRzdWIiLCJoZWFkZXJzIjp7IlJlZmVyZXIiOiJodHRwczovL2FuaW1ldmlldHN1Yi5zaXRlLyIsIk9yaWdpbiI6Imh0dHBzOi8vYW5pbWV2aWV0c3ViLnNpdGUiLCJVc2VyLUFnZW50IjoiTmVrb1VBIiwiWC1FdmlsIjoic2VjcmV0In0sImxvY2FsU3RvcmFnZVN0YXRlIjp7ImFjY2Vzc190b2tlbiI6ImxlZ2FjeSIsImJhZCI6MX0sInNlc3Npb25TdG9yYWdlU3RhdGUiOnsiYWNjZXNzX3Rva2VuIjoic2Vzc2lvbiIsInVzZXIiOiJ7XCJpZFwiOjF9IiwiYmFkIjp0cnVlfX0="],"ok":{"url":"https://abyss.to/a","type":"iframe","provider":"animevietsub","headers":{"Referer":"https://animevietsub.site/","Origin":"https://animevietsub.site","User-Agent":"NekoUA"},"localStorageState":{"access_token":"legacy"},"sessionStorageState":{"access_token":"session","user":"{\"id\":1}"}}}
+{"fn":"parseStreamPayload","args":["bnVsbA=="],"error":"Stream payload must be a JSON object"}
+{"fn":"parseStreamPayload","args":["W10="],"error":"Stream payload must be a JSON object"}
+{"fn":"parseStreamPayload","args":["e30="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJmdHA6Ly9iYWQifQ=="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJuZWtvc3RyZWFtLW1lZGlhOi8vcHJveHk/dXJsPWh0dHBzJTNBJTJGJTJGc3RvcmFnZS5nb29nbGVhcGlzY2RuLmNvbSUyRm1hc3Rlci5tM3U4JTNGc2lnbmF0dXJlJTNEYSUyNTJGYiZyZWZlcmVyPWh0dHBzJTNBJTJGJTJGYW5pbWV2aWV0c3ViLnNpdGUlMkZwaGltJTJGYSUyRiIsInR5cGUiOiJpZnJhbWUifQ=="],"error":"Iframe stream payload must use an http(s) url"}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJIVFRQUzovL0FCWVNTLlRPL2EiLCJoZWFkZXJzIjp7IlJlZmVyZXIiOiJiYWRcclxuSGVhZGVyOiAxIiwiT3JpZ2luIjoib2theSIsIlVzZXItQWdlbnQiOjEyfSwibG9jYWxTdG9yYWdlU3RhdGUiOlsieCIsZmFsc2VdfQ=="],"ok":{"url":"HTTPS://ABYSS.TO/a","headers":{"Origin":"okay"},"localStorageState":{"0":"x"},"sessionStorageState":{}}}
+{"fn":"parseStreamPayload","args":["eyJ1cmwiOiJodHRwczovL2FieXNzLnRvL2EiLCJoZWFkZXJzIjpudWxsLCJzZXNzaW9uU3RvcmFnZVN0YXRlIjpbbnVsbCwidiJdfQ=="],"ok":{"url":"https://abyss.to/a","headers":{},"sessionStorageState":{"1":"v"},"localStorageState":{}}}
+{"fn":"parseStreamPayload","args":["invalid-base64-json@@"],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"�{ږ'~m�\u001e돣��\" is not valid JSON"}
+{"fn":"parseStreamPayload","args":[""],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["e30"],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["e30="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["e30==="],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["!!e30=!!"],"error":"Stream payload is missing an http(s) url"}
+{"fn":"parseStreamPayload","args":["bnVsbA"],"error":"Stream payload must be a JSON object"}
+{"fn":"parseStreamPayload","args":["dHJ1ZQ=="],"error":"Stream payload must be a JSON object"}
+{"fn":"parseStreamPayload","args":["eyJhIjoxLA=="],"error":"Stream payload is not valid base64 JSON: Expected double-quoted property name in JSON at position 7 (line 1 column 8)"}
+{"fn":"parseStreamPayload","args":["Ww=="],"error":"Stream payload is not valid base64 JSON: Unexpected end of JSON input"}
+{"fn":"parseStreamPayload","args":["__8="],"error":"Stream payload is not valid base64 JSON: Unexpected token '�', \"��\" is not valid JSON"}

@@ -32,7 +32,7 @@ if [ "$VERSION" = latest ]; then
   if [ "$USE_GH" -eq 1 ]; then
     VERSION=$(GH_HOST=github.com gh release view --repo "$REPOSITORY" --json tagName --jq .tagName) || fail 'Could not query the latest release with GitHub CLI. Check repository access with gh auth status.'
   else
-    latest_json=$(curl -fLsS --retry 2 -H 'Accept: application/vnd.github+json' -H 'User-Agent: NekoStream-CLI-Installer' "${API_BASE}/repos/${REPOSITORY}/releases/latest") || fail 'Could not query the latest GitHub release. For a private repository, authenticate GitHub CLI with gh auth login.'
+    latest_json=$(curl -fLsS --retry 2 -H 'Accept: application/vnd.github+json' -H 'User-Agent: NekoStream-CLI-Installer' "${API_BASE}/repos/${REPOSITORY}/releases/latest") || fail 'Could not query the latest GitHub release. Check your network connection or GitHub CLI authentication.'
     VERSION=$(printf '%s\n' "$latest_json" | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
   fi
   [ -n "$VERSION" ] || fail 'Could not determine the latest release version.'
@@ -54,7 +54,7 @@ trap cleanup EXIT HUP INT TERM
 if [ "$USE_GH" -eq 1 ]; then
   GH_HOST=github.com gh release download "$VERSION" --repo "$REPOSITORY" --pattern "$ASSET" --pattern "$ASSET.sha256" --dir "$TMP_DIR" || fail "Could not download $ASSET and its checksum from release $VERSION with GitHub CLI."
 else
-  curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET" -o "$TMP_DIR/$ASSET" || fail "Could not download $ASSET from release $VERSION. For a private repository, authenticate GitHub CLI with gh auth login."
+  curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET" -o "$TMP_DIR/$ASSET" || fail "Could not download $ASSET from release $VERSION. Check your network connection or GitHub CLI authentication."
   curl -fLsS --retry 2 "$DOWNLOAD_BASE/$ASSET.sha256" -o "$TMP_DIR/$ASSET.sha256" || fail "Could not download the SHA-256 file for $ASSET."
 fi
 EXPECTED=$(awk 'NR == 1 { print $1; exit }' "$TMP_DIR/$ASSET.sha256")
@@ -70,7 +70,11 @@ fi
 tar -xzf "$TMP_DIR/$ASSET" -C "$TMP_DIR" || fail 'Could not unpack the release archive.'
 PACKAGE_DIR="$TMP_DIR/nekostream-${TARGET}"
 [ -x "$PACKAGE_DIR/nekostream" ] || fail 'The release archive does not contain the expected Rust executable.'
-[ -f "$PACKAGE_DIR/player/player-main.js" ] || fail 'The release archive is missing the iframe player files.'
+[ -x "$PACKAGE_DIR/player/nekostream-player" ] || fail 'The release archive is missing the Rust player.'
+[ -f "$PACKAGE_DIR/player/player-bundle.json" ] || fail 'The release archive is missing the player manifest.'
+for cef_asset in libcef.so icudtl.dat resources.pak chrome_100_percent.pak chrome_200_percent.pak locales/en-US.pak; do
+  [ -f "$PACKAGE_DIR/player/cef/$cef_asset" ] || fail "The release archive is missing CEF $cef_asset."
+done
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 INSTALL_DIR="${NEKOSTREAM_INSTALL_DIR:-$DATA_HOME/nekostream}"
@@ -127,4 +131,4 @@ case ":${PATH}:" in
   *":${BIN_DIR}:"*) printf 'Try: nekostream --help\n' ;;
   *) printf 'Add this directory to PATH, then reopen your terminal: %s\n' "$BIN_DIR" ;;
 esac
-printf 'The Rust command runs without Node or npm. Playback still needs Chromium and the Electron runtime; install it with: %s runtime install\n' "$LAUNCHER"
+printf 'The Rust CLI and player are installed together. Try: %s doctor --json\n' "$LAUNCHER"

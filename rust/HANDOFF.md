@@ -1,14 +1,31 @@
-> Yêu cầu mới 2026-11-28: bỏ Electron, Rust sở hữu toàn bộ player host, giữ iframe
+> Yêu cầu 2026-11-28: bỏ Electron, Rust sở hữu toàn bộ player host, giữ iframe
 > HDX/DU và AnimeVietsub/Anime47. Đọc [PLAYER_MIGRATION_PLAN](PLAYER_MIGRATION_PLAN.md),
-> ADR-010/011 và phần đầu MAP trước khi tiếp tục. Rust Anything đã analyze player
-> và root; ưu tiên crate `cef` cùng codec-enabled Chromium bundle qua P0,
-> **chưa có backend mới hoặc gate mới**. Người dùng cho phép thêm crate phù hợp,
-> không giới hạn dependency count; không tự viết engine/parser/IPC khi có library tốt.
-> Các kết quả playback Electron phía dưới chỉ là baseline lịch sử.
+> ADR-010/011 và phần đầu MAP trước khi tiếp tục. Native CEF host đã có trong source;
+> codec/sandbox, real-provider playback và Windows acceptance vẫn mở. Các kết quả
+> Electron phía dưới chỉ là baseline lịch sử, không chứng minh native playback.
 >
-> Production crate ở root (`Cargo.toml`, `src/`, `tests/`); tooling/assets hiện tại
-> ở `player/`, npm CLI đầy đủ ở `npm-version`. Cargo version `2026.11.2` chưa đồng
-> nghĩa đã phát hành bản Rust player. Không tag/release như thể đã bỏ Electron.
+> Production crate ở root (`Cargo.toml`, `src/`, `tests/`); CEF host và assets nhúng ở
+> `src/player/`, npm CLI cũ chỉ còn ở nhánh `npm-version`.
+> Cargo version `2026.11.2` chưa đồng nghĩa native release đã được nghiệm thu.
+> `cargo xtask verify-release` chặn publish cho đến khi acceptance hoàn tất.
+
+## Native player checkpoint — 2026-11-28
+
+- Runtime path trong source là Rust `nekostream-player` + pinned CEF/Chromium bundle;
+  Electron launcher/runtime đã được thay khỏi production path trong checkout. HDX/DU
+  vẫn là iframe thật, bao gồm iframe lồng nhau khác origin.
+- Rust Anything gates: player policy `1912/1912`, adblock `1062/1062`, media `283/283`.
+- CEF local network fixture pass: origin/referrer, cookie lifecycle, origin-scoped
+  bearer, bounded CSP/XFO handling, Range/HEAD/CORS/error responses. Bằng chứng ở
+  [cef-network-fixture.md](research/cef-network-fixture.md).
+- `tests/native_player.rs` có fixture transport và ba playback tests được ignore mặc
+  định: direct media, nested iframe và live-provider. Linux sandbox acceptance đã chạy
+  direct H.264/AAC + VTT và nested cross-origin iframe, cả hai pass video/audio,
+  pause/seek/resume và trusted close. Live HDX và Anime47 FE đã pass trên Linux; DU đang kiểm chứng security verification phía upstream. Direct fixture còn pass khi không đặt `CHROME_DEVEL_SANDBOX`. Counters không chứng minh âm thanh ra loa hoặc subtitle pixels; Windows vẫn cần CI/runtime evidence.
+- `rust/cef-bundle.json` giữ CEF 154.0.34 pin/hash Linux và Windows. Cả hai target còn
+  `runtimeAcceptance: unverified`; file này chặn release cho tới khi có evidence.
+- Cargo packaging xác thực bytes từng file CEF staged với archive pinned, streaming và chặn symlink/tamper. Windows dùng official CEF bootstrap + DLL Rust + manifest, truyền sandbox context vào CEF. Workflow native acceptance kiểm package direct/nested và installer/updater trên hai OS, không tự đánh dấu live-provider hoặc sandbox effectiveness đã đạt.
+- CEF adapter để Chromium sở hữu `Origin` của browser requests; ép Origin provider lên tài nguyên khác origin từng gây `ERR_INVALID_ARGUMENT` và làm HDX không tải được asset thiết yếu. Header của Rust MediaProxy giữ nguyên contract.
 
 ## Updater checkpoint — 2026-11-28
 
@@ -27,18 +44,21 @@ Windows executable/installer/update validation phải lấy từ CI của commit
 
 ## Implementation
 
-- Native app `Cargo.toml` tại root có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint hoặc TypeScript nghiệp vụ; npm-version giữ phiên bản cũ. Node/npm chỉ còn build/test tooling cho policy và iframe player assets. Rust Anything recordings và pure reference units tiếp tục lưu dưới `rust/`.
+- Native app `Cargo.toml` tại root có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint, TypeScript nghiệp vụ hay Node/npm build path; npm-version giữ phiên bản cũ. Rust Anything recordings và pure reference units tiếp tục lưu dưới `rust/`.
 - HTTP pool, atomic350ms/host pacing, cache/singleflight, deadlines/body bounds/cancel; native Rust CDP reuse external Chromium. Fresh-default domain fallback xác minh chuyển `.fan`→`.zone`, không cần override.
-- AVS parser/iframe classification và ranking gọi Rust trực tiếp. Exact source snapshots dưới app/src/compat, sync script kiểm byte equality với gated harnesses. Production scraper0.27 khớp parser harness.
+- AVS parser/iframe classification và ranking gọi Rust trực tiếp. Exact source snapshots dưới src/compat, cargo xtask verify-ports kiểm byte equality với gated harnesses. Production scraper0.27 khớp parser harness.
 - Storage JSON/schema, GCM encryption/CBC legacy read, key derivation giữ tương thích qua synthetic TS↔Rust vectors. Atomic writes/private permissions; giữ dữ liệu provider hoãn. History100dedup, chỉ lưu sau player exit0. Metadata deadline/cache/confidence và Discord bounded best-effort worker.
-- Player không require dist/storage hoặc TS CLI; private version1session snapshot sống đến khi child thoát, sau đó xóa. HDX/DU giữ iframe/bootstrap/isolation; external Electron có chủ ý. Direct HLS có validated media-proxy protocol, Range/HLS rewrite/no-body handling.
+- Player không require dist/storage hoặc TS CLI; private version1session snapshot sống đến khi child thoát, sau đó xóa. HDX/DU giữ iframe/bootstrap/isolation trong native CEF helper. Direct HLS có validated media-proxy protocol, Range/HLS rewrite/no-body handling.
 - Player dùng Material Design 3 gọn: app bar48px, semantic neutral/teal roles, trạng thái tải/lỗi và Retry, controls48×48 có tên, visible focus và reduced motion. Đã kiểm adaptive560×360/660×400/1280×720, contrast7.99–14.35; research/player-material3-ui.json. Direct Artplayer dùng DIV container hợp lệ và chấp nhận video không có subtitle.
-- Explicit player-dir lỗi không âm thầm dùng asset khác; runtime discovery kiểm execute permission. `runtime install` pin45.4.1, officialSHA256, temp extraction. Catalog bounded concurrency, dedup/stop, JSONL, resume cursor và partial output khi lỗi/Ctrl+C (exit130).
+- Explicit player-dir lỗi không âm thầm dùng asset khác; runtime discovery kiểm execute permission. `runtime install` là command tương thích để kiểm native bundle, không tải runtime riêng. Catalog bounded concurrency, dedup/stop, JSONL, resume cursor và partial output khi lỗi/Ctrl+C (exit130).
 - Anime47 catalog dùng `/anime/filter`, trả tổng/trang thật qua `catalog --section latest|trending|upcoming --page N`; menu có danh mục/sắp ra mắt, trang tiếp/trước/đến trang. Runtime giữ synopsis, genres/themes, số tập, ngôn ngữ, type/season/views/airdates/studios và canonical URL; ID `/phim/slug-number` được chấp nhận. Metadata đầy đủ có màn hình cuộn; age classification không còn bị hiểu thành điểm review. Không fetch detail riêng cho từng card.
-- Anime47 server discovery gọi `/anime/watch/episode/{episodeId}` bằng phiên CLI đã lưu; `player_type` xác định HLS/direct/iframe. HLS và phụ đề đi qua validated media proxy; HDX/DU vẫn iframe. Sửa lỗi Electron referrer gây502 khi fetch và gỡ PNG bọc MPEG-TS của FE chỉ trên CDN cho phép, sau khi xác minh PNG hoàn chỉnh và TS packet alignment. Rust watch đã phát video/audio thật trên NF/FE, có phụ đề Việt và seek qua segment.
-- Desktop shell, Vue web frontend/local API/watch party và workflow/deps riêng đã xóa; CLI iframe player/assets giữ lại. Anime47 Rust dùng API hiện tại `animevui.com/api`, site/login `anime47.best`; AnimeHay tiếp tục hoãn. TypeScript Anime47 giữ làm reference. Preexisting ranking work/corpus được bảo toàn.
+- Anime47 server discovery gọi `/anime/watch/episode/{episodeId}` bằng phiên CLI đã lưu; `player_type` xác định HLS/direct/iframe. HLS và phụ đề đi qua validated media proxy; HDX/DU vẫn iframe. Provider stream handling được phát triển trước native cutover: các report Electron cũ cho thấy NF/FE từng phát video/audio, phụ đề Việt và seek qua segment, nhưng không chứng minh hiện tại trong CEF.
+- Desktop shell, Vue web frontend/local API/watch party và workflow/deps riêng đã xóa; iframe player assets nhúng trong `src/player/assets/` giữ lại. Anime47 Rust dùng API hiện tại `animevui.com/api`, site/login `anime47.best`; AnimeHay tiếp tục hoãn. TypeScript Anime47 giữ làm reference dưới `rust/reference/`. Preexisting ranking work/corpus được bảo toàn.
 
-## Verification
+## Historical CLI / Electron verification
+
+Các dòng playback/package dưới đây mô tả baseline trước native CEF cutover; không
+dùng chúng để mở native release gate. Kết quả native hiện hành nằm ở checkpoint trên.
 
 | Kiểm tra | Kết quả |
 |---|---|
@@ -62,9 +82,9 @@ Windows executable/installer/update validation phải lấy từ CI của commit
 | Anime47 Rust watch (historical fixture) | Encrypted session → authenticated API → Electron → protected iframe decode; research/iframe-player-ui-synthetic.json là local fixture trước khi discovery đổi sang stream API |
 | Anime47 catalog/metadata | Live API: 7.809phim/326trang, page1/2 khác nhau; upcoming21phim. research/anime47-catalog-current.json; PTY7/7catalog/upcoming/detail-scroll ở research/terminal-ui/catalog-smoke.json |
 | Anime47 authenticated stream API | Phiên CLI đã lưu đọc được metadata/episodes/server; One Piece/JoJo FE HLS, Tongari NF/Omamori HLS; manifest/variant/segment/subtitle HTTP probe pass. research/anime47-stream-discovery.json; playback decode kiểm riêng |
-| Anime47 real Rust watch | PASS3/3: Tongari2 NF1080p/10subs, One Piece1 FE1080p/5subs, Steel Ball Run1 FE1080p/27subs; video/audio tăng liên tục, phụ đề Việt308/286/644cues; pause/seek/resume/close/history. FE seek+35s qua segment; research/anime47-live-{tongari,one-piece,steel-ball-run}.json. Ba mẫu, không phải long soak/toàn catalog |
+| Historical Anime47 watch under Electron | PASS3/3 before native cutover: Tongari2 NF1080p/10subs, One Piece1 FE1080p/5subs, Steel Ball Run1 FE1080p/27subs; video/audio tăng liên tục, phụ đề Việt308/286/644cues; pause/seek/resume/close/history. FE seek+35s qua segment; research/anime47-live-{tongari,one-piece,steel-ball-run}.json. Ba mẫu, không phải native acceptance/long soak/toàn catalog |
 | Terminal theme | Palette/logo/cards từ npm2026.11.1; final staged native binary PTY7/7: filter không dấu, provider switch, Unicode paste,42×18resize,NO_COLOR,Ctrl+C; research/terminal-ui/smoke.json |
-| Actual runtime installation | OfficialSHA256 pass; installedElectron45.4.1 reportsversion,mode755,isolateddiscovery pass |
+| Historical runtime installation | Electron45.4.1 installation evidence chỉ là baseline trước native cutover |
 | Packaging | Final release build/stage pass; outside-checkout package smoke5/5; packaged player HDX/DU/direct/Anime47 synthetic4/4. Bản đóng gói cũng pass playback thật One Piece/FE và Tongari/NF:1080p, phụ đề tiếng Việt, pause/seek+35s/resume/close/history. research/native-package-smoke.json, research/iframe-player-packaged.json, research/anime47-live-packaged-fe.json, research/anime47-live-packaged-nf.json và archive release/ |
 
 Gate/behavior evidence: [lift checkpoint](research/lift-checkpoint.md), [replay](app-cases/replay-report.md), [implementation audit](research/implementation-audit.md). Live scrape có cả lần timeout trước đó: [live-avs-smoke](research/live-avs-smoke.md). Playback: [synthetic](research/iframe-player-synthetic.json), [liveDU](research/iframe-player-live.json), [HDXattempt](research/iframe-player-live-hdx.json). Runtime: [runtime-install-smoke](research/runtime-install-smoke.json).
@@ -80,8 +100,8 @@ Gate/behavior evidence: [lift checkpoint](research/lift-checkpoint.md), [replay]
 - HDX và DU đã decode video/audio từ provider thật trong iframe. Anime47 Rust watch đã pass3mẫu remote với phiên CLI đã lưu: Tongari2/NF, One Piece1/FE và Steel Ball Run1/FE, gồm video/audio liên tục1080p, phụ đề Việt, pause/seek/resume/close/history. Đây chưa phải long soak hoặc kiểm mọi phim/server/ngày; HTTP probe và local fixture vẫn là bằng chứng riêng.
 - Phiên CLI đang có được sử dụng theo yêu cầu debug của người dùng; token/cookie/signed URL không ghi vào báo cáo. Không nhập credentials mới, không tự động bypass challenge. Account-list acceptance với tài khoản thật chưa được xác nhận riêng.
 - Linuxx64 được build/run/package kiểm trực tiếp. Windowsx64 có workflow nhưng chưa chạy trên máy Windows; macOS/ARM ngoài matrixđầu. Tool lift cảnh báo không targettriplekhác; không suy workflow là nghiệm thu.
-- Electron/Chromium vẫn external runtimes. Các JSONsettings/history/session/cache là mutableuserdata với defaults, không asset nguồn bắtbuộc/tool-lift warning không cần embedsecret.
+- CEF/Chromium là native dependency được bundle, vẫn là engine C++ do Rust host điều khiển. Native package chưa được phát hành khi acceptance còn mở. JSON settings/history/session/cache là mutable user data; không embed secrets.
 - `autoPlayNext` hiện chuyển tập sau playerexit0; không có completion event phân biệt naturalend/manualclose. `defaultQuality` được giữ lưu trữ tương thích; chọn quality phát qua `watch --quality`, không hứa remoteiframe điều khiển resolution. Theo dõi rõ trong implementation-audit.
 - GeneratedPORT_MAP chỉ nhận bridgeableharness +wiredglue, không tự nhận mọi asyncmodule đã viết lại. MAP.md mô tả implementation; không chỉnh generatedfile để bịa portcoverage.
 
-Không commit/push/publish. Hướng dẫn chạy/build/test/pack trong README và TEST_INFRA. Sau thay source: gate unit liên quan, sync snapshots, check:rust/check, releasebuild và installedpackage/player smoke lại. Không sửa recordings để ép pass.
+Yêu cầu mới nhất của người dùng cho phép commit/push và hoàn tất GitHub release. Commit/push source đã kiểm tra để chạy Windows CI; chỉ tag/publish khi `cargo xtask verify-release` đạt. Hướng dẫn chạy/build/test/pack trong README và TEST_INFRA. Không sửa recordings hoặc acceptance flags để ép pass.

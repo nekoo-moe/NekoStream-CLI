@@ -57,12 +57,18 @@ try {
     Expand-Archive -LiteralPath $archivePath -DestinationPath $tempRoot
     $packageDir = Join-Path $tempRoot "nekostream-$target"
     $executable = Join-Path $packageDir 'nekostream.exe'
-    $player = Join-Path $packageDir 'player\player-main.js'
+    $player = Join-Path $packageDir 'player\nekostream-player.exe'
     if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
         throw 'The release archive does not contain the expected Rust executable.'
     }
     if (-not (Test-Path -LiteralPath $player -PathType Leaf)) {
-        throw 'The release archive is missing the iframe player files.'
+        throw 'The release archive is missing the Rust player.'
+    }
+
+    foreach ($asset in @('nekostream-player.dll', 'nekostream-player.exe.manifest', 'player-bundle.json', 'libcef.dll', 'icudtl.dat', 'resources.pak', 'chrome_100_percent.pak', 'chrome_200_percent.pak', 'locales\en-US.pak')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $packageDir "player\$asset") -PathType Leaf)) {
+            throw "The release archive is missing native player asset: $asset"
+        }
     }
 
     $installRoot = if ($env:NEKOSTREAM_INSTALL_DIR) { $env:NEKOSTREAM_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\NekoStream' }
@@ -109,7 +115,7 @@ try {
     Write-Host "Installed NekoStream $version for $target."
     Write-Host "Global command: $launcher"
     Write-Host 'Try: nekostream --help'
-    Write-Host 'Playback needs Chromium and the Electron runtime; install it with: nekostream runtime install'
+    Write-Host 'The Rust CLI and native player are installed together. Try: nekostream doctor --json'
     Write-Host 'The PATH update applies to new terminals too; this session is ready now.'
 } finally {
     Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue

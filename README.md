@@ -22,15 +22,18 @@ NekoStream kết hợp tìm kiếm, danh mục phân trang, metadata, quản lý
 
 | Provider | Trạng thái |
 |---|---|
-| AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server và playback |
-| Anime47 | Danh mục phân trang, metadata, tài khoản và playback; cần đăng nhập cho các API được bảo vệ |
+| AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server; HDX native đã qua kiểm thử Linux, DU còn kiểm chứng |
+| Anime47 | Danh mục phân trang, metadata, tài khoản và stream resolution; cần đăng nhập cho API được bảo vệ; FE native đã qua kiểm thử Linux, matrix còn mở |
 | AnimeHay | Tạm hoãn cập nhật |
 
-Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. JavaScript/TypeScript trong [`player/`](player/) phục vụ trình phát iframe và công cụ build của nó.
+Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. Asset iframe được nhúng trực tiếp tại `src/player/assets/`; các recording/reference của migration nằm dưới `rust/`.
 
 ## Cài đặt
 
-Bản phát hành cung cấp **Linux x64** và **Windows x64**. Installer xác minh SHA-256, giữ assets cạnh binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản CLI phát hành chạy mà không cần Node/npm.
+Installer cho các bản native Linux x64 và Windows x64 xác minh SHA-256, giữ bundle cạnh
+binary và cài lệnh `nekostream` cho tài khoản hiện tại. **Native CEF release chưa được
+publish** vì playback/codec/sandbox acceptance trên Linux và Windows còn mở; link
+`releases/latest` chỉ dùng được sau khi artifact native được phát hành.
 
 ### Linux
 
@@ -50,26 +53,28 @@ Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có 
 
 ### Mở CLI lần đầu
 
-Cài sẵn Chrome/Chromium cho đăng nhập và browser fallback. Cài runtime trình phát, kiểm tra môi trường rồi mở menu:
+Cài sẵn Chrome/Chromium nếu cần đăng nhập hoặc browser fallback. Archive native khi
+được publish sẽ chứa CEF/Chromium player bundle; không cần cài Electron, Node hoặc một
+runtime player riêng. Kiểm tra môi trường rồi mở menu:
 
 ```sh
-nekostream runtime install
 nekostream doctor --json
 nekostream
 ```
 
-Electron hiện là runtime trình phát riêng, được tải bởi `runtime install`; HDX và DU tiếp tục chạy bằng iframe. [Kế hoạch thay toàn bộ host Electron bằng Rust](rust/PLAYER_MIGRATION_PLAN.md) đã được tách riêng; backend mới đang ở giai đoạn thiết kế và kiểm chứng.
+HDX và DU tiếp tục chạy bằng iframe thật bên trong CEF. HLS/MP4 dùng media transport
+native và giao diện player được bundle cùng archive. CEF là engine native C++ được Rust
+host điều khiển; runtime production không khởi chạy Electron hoặc Node.
 
 ## Chạy từ source
 
-Cần **Rust 1.97+**. **Node 22.12+ và npm** chỉ cần để build/kiểm tra assets của player. Crate Rust nằm ngay tại root repository.
+Cần **Rust 1.97+** để build từ source. Crate Rust nằm ngay tại root repository.
+CLI, native helper và player assets đều dùng Cargo/Rust trong main; Node/npm không phải
+dependency của runtime hoặc quy trình build phát hành.
 
 ```sh
 git clone https://github.com/nekoo-moe/NekoStream-CLI.git
 cd NekoStream-CLI
-npm ci --prefix player --ignore-scripts --include=optional
-npm run build --prefix player
-cargo run --release -- runtime install
 cargo run --release --
 ```
 
@@ -81,7 +86,10 @@ cargo run --release -- search "one piece" --json
 cargo run --release -- doctor --json
 ```
 
-Giữ thư mục `player/` cạnh source khi chạy từ checkout; dùng `--player-dir` nếu đặt assets ở vị trí khác.
+Search/catalog và các lệnh không cần cửa sổ phát chạy trực tiếp từ checkout. Playback
+cần native helper và CEF bundle đúng phiên bản theo `rust/cef-bundle.json`; xem hướng
+dẫn build/package trong [TEST_INFRA.md](TEST_INFRA.md). `cargo xtask cef-info` hiển thị
+archive và checksum được ghim.
 
 ## Sử dụng
 
@@ -155,46 +163,55 @@ installer. Chưa có bản mới thì CLI báo đang dùng phiên bản mới nh
 | Tùy chọn | Mục đích |
 |---|---|
 | `NEKOSTREAM_CHROMIUM` | Đường dẫn Chrome/Chromium dùng cho browser fallback và login |
-| `NEKOSTREAM_ELECTRON_PATH` | Dùng Electron có sẵn thay cho runtime đã cài |
-| `--player-dir` / `NEKOSTREAM_PLAYER_DIR` | Chọn thư mục assets trình phát |
+| `--player-dir` / `NEKOSTREAM_PLAYER_DIR` | Chọn thư mục native helper và `player-bundle.json` |
+| `NEKOSTREAM_PLAYER_PATH` | Chọn executable native helper cụ thể |
+| `NEKOSTREAM_CEF_DIR` | Chọn CEF bundle native khi chạy helper từ source |
 | `--data-dir` / `NEKOSTREAM_DATA_DIR` | Chọn nơi lưu settings, history và session |
 | `--base-url` | Override origin provider cho một lần chạy |
 
-Mặc định dữ liệu nằm tại `~/.nekostream-cli/`; session được mã hóa trên máy. Browser login có bộ lọc quảng cáo tích hợp. AniList enrichment và Discord Presence là tùy chọn. Chạy `nekostream runtime status --json` để kiểm tra runtime hoặc `nekostream settings show --json` để xem cấu hình.
+Mặc định dữ liệu nằm tại `~/.nekostream-cli/`; session được mã hóa trên máy. Browser
+login có bộ lọc quảng cáo tích hợp. AniList enrichment và Discord Presence là tùy chọn.
+Chạy `nekostream doctor --json` để kiểm tra bundle native hoặc
+`nekostream settings show --json` để xem cấu hình.
 
 ## Phát triển
 
 ```text
-Cargo.toml / Cargo.lock   Crate Rust production
-src/                     CLI, provider, browser, storage và playback handoff
+Cargo.toml / Cargo.lock   Crate Rust production và CEF player helper
+src/                     CLI, provider, browser, storage, native playback host
 tests/                   Rust unit/integration fixtures và command contracts
-player/                  Giao diện iframe, media proxy và frontend tooling
-scripts/                 Đồng bộ port và đóng gói bản native
+src/player/              CEF host, policy, media transport và iframe assets nhúng
+tools/                   Kiểm tra source, CEF pin và đóng gói archive native
 rust/                    Rust Anything harnesses, recordings và migration evidence
 ```
 
 Kiểm tra CLI và player:
 
 ```sh
-node scripts/sync-rust-ports.mjs --check
+cargo xtask verify-ports
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
-npm run check --prefix player
 ```
 
 Build archive cùng checksum:
 
 ```sh
 cargo build --release --locked
-node scripts/package-rust.mjs
+cargo build --release --locked --features cef-player --bin nekostream-player
+cargo xtask package --cef-dir /absolute/path/to/pinned-cef
 ```
 
-Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong `Cargo.toml`, build từng nền tảng và xuất assets lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
+Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong
+`Cargo.toml`, xác minh CEF archive theo checksum ghim, build từng nền tảng và xuất
+archive native lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
+Bản player CEF đang được kiểm chứng: publish bị chặn cho tới khi codec, sandbox và
+playback cả hai provider đạt matrix Linux/Windows. Các báo cáo Electron cũ là baseline
+lịch sử, không phải acceptance native.
 
 Các kiểm thử browser/live là opt-in. Kết quả fixture, playback thực tế và benchmark có phạm vi riêng; xem [hạ tầng kiểm thử](TEST_INFRA.md) và [migration evidence](rust/HANDOFF.md) để tái lập và đọc các giới hạn.
 
-[Kiến trúc](ARCHITECTURE.md) · [Đóng góp](CONTRIBUTING.md) · [Player](player/README.md) · [Kế hoạch migration](rust/CLI_MIGRATION_PLAN.md)
+[Kiến trúc](ARCHITECTURE.md) · [Đóng góp](CONTRIBUTING.md) · [Kế hoạch migration](rust/CLI_MIGRATION_PLAN.md)
 
 ## Giấy phép
 

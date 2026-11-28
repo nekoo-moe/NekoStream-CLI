@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "cefVersion": "154.0.34",
+  "cefFullVersion": "154.0.34+g14c5a08+chromium-154.0.8037.98",
+  "cefBindingVersion": "154.5.0",
+  "sourceRelease": "https://github.com/psmux/godwinmix-cef/releases/tag/cef-154.0.34",
+  "checksumSource": "https://api.github.com/repos/psmux/godwinmix-cef/releases/tags/cef-154.0.34",
+  "checksumRetrievedAt": "2026-11-28",
+  "upstreamBuildFlags": [
+    "is_official_build=true",
+    "proprietary_codecs=true",
+    "ffmpeg_branding=Chrome"
+  ],
+  "buildFlagsVerifiedByProject": false,
+  "upstreamBuildReadme": "https://github.com/psmux/godwinmix-cef/blob/acfb55b74f6b6b9212a94a59d201127cf32390a2/README.md",
+  "buildNotice": "CEF 154.0.34 / Chromium 154.0.8037.98 is a native browser dependency, not a browser engine implemented in Rust.\nThe publisher reports: is_official_build=true proprietary_codecs=true ffmpeg_branding=Chrome.\nPublisher source/build instructions: https://github.com/psmux/godwinmix-cef/blob/acfb55b74f6b6b9212a94a59d201127cf32390a2/README.md\nArchive release: https://github.com/psmux/godwinmix-cef/releases/tag/cef-154.0.34\nThe publisher states that these builds come with no H.264/AAC patent licence.\nCEF is BSD licensed; Chromium and third-party terms are in LICENSE.txt and CREDITS.html.\nNekoStream has not independently reproduced this native build or completed Linux/Windows codec, provider playback and sandbox acceptance.\n",
+  "resourceFiles": [
+    "chrome_100_percent.pak",
+    "chrome_200_percent.pak",
+    "resources.pak",
+    "icudtl.dat"
+  ],
+  "licenseFiles": [
+    "LICENSE.txt",
+    "CREDITS.html",
+    "README.txt"
+  ],
+  "targets": {
+    "linux-x64": {
+      "archive": "cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_linux64_minimal.tar.bz2",
+      "downloadUrl": "https://github.com/psmux/godwinmix-cef/releases/download/cef-154.0.34/cef_binary_154.0.34%2Bg14c5a08%2Bchromium-154.0.8037.98_linux64_minimal.tar.bz2",
+      "sha256": "9d7c391a45048e49a7c1282820bfe324331072cd57996b43ba9036f005354127",
+      "binaryFiles": [
+        "libcef.so",
+        "v8_context_snapshot.bin",
+        "libvk_swiftshader.so",
+        "libvulkan.so.1",
+        "vk_swiftshader_icd.json",
+        "chrome-sandbox"
+      ],
+      "runtimeAcceptance": "unverified",
+      "acceptanceReason": "Linux direct/nested fixtures and live HDX/Anime47 FE have passed. DU security verification, remaining provider matrix, effective sandbox and clean-machine update acceptance remain required."
+    },
+    "win32-x64": {
+      "archive": "cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_windows64_minimal.tar.bz2",
+      "downloadUrl": "https://github.com/psmux/godwinmix-cef/releases/download/cef-154.0.34/cef_binary_154.0.34%2Bg14c5a08%2Bchromium-154.0.8037.98_windows64_minimal.tar.bz2",
+      "sha256": "af1f188711b4e9220c87e2a90377d5bddd70e163909070dd81f6f3bb2fc884ce",
+      "binaryFiles": [
+        "chrome_elf.dll",
+        "d3dcompiler_47.dll",
+        "libcef.dll",
+        "v8_context_snapshot.bin",
+        "vk_swiftshader.dll",
+        "vk_swiftshader_icd.json",
+        "vulkan-1.dll",
+        "dxil.dll",
+        "dxcompiler.dll"
+      ],
+      "runtimeAcceptance": "unverified",
+      "acceptanceReason": "Official CEF sandbox bootstrap plus the Rust client DLL are implemented. Windows compile/runtime, sandbox, codecs, live provider playback and clean-machine update acceptance require actual platform CI/evidence."
+    }
+  },
+  "releaseReady": false
+}

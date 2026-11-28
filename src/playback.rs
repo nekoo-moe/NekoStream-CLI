@@ -1,37 +1,20 @@
-//! Launches the retained Electron iframe player. HDX/DU remain browser embeds.
-use base64::{Engine, engine::general_purpose::STANDARD};
+//! Launches the bundled Rust/CEF player. HDX/DU remain browser embeds.
+use crate::player::context::{PlayerContext, PreparedContext};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
-    io::Write,
     path::{Path, PathBuf},
     process::Stdio,
 };
 use tokio::process::Command;
 
-pub const ELECTRON_VERSION: &str = "45.4.1";
-pub fn player_directory(explicit: Option<&Path>) -> Option<PathBuf> {
-    let contains_player = |path: &Path| {
-        path.join("player-main.js").is_file() && path.join("player-context.cjs").is_file()
-    };
-    // An explicit override must never silently launch another player's assets.
-    if let Some(path) = explicit {
-        return contains_player(path).then(|| path.to_owned());
-    }
-    if let Some(path) = std::env::var_os("NEKOSTREAM_PLAYER_DIR") {
-        let path = PathBuf::from(path);
-        return contains_player(&path).then_some(path);
-    }
-    let mut paths = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        for parent in exe.ancestors().skip(1).take(4) {
-            paths.push(parent.join("player"));
-            paths.push(parent.join("share/nekostream/player"));
-            paths.push(parent.to_owned());
-        }
-    }
-    paths.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("player"));
-    paths.into_iter().find(|p| contains_player(p))
+pub const CEF_VERSION: &str = "154.0.34";
+pub const CEF_BINDING_VERSION: &str = "154.5.0";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeRuntime {
+    pub directory: PathBuf,
+    pub executable: PathBuf,
+    pub cef_directory: PathBuf,
 }
 
 fn is_executable(path: &Path) -> bool {
@@ -51,53 +34,164 @@ fn is_executable(path: &Path) -> bool {
 
 fn executable_in(root: &Path) -> PathBuf {
     if cfg!(windows) {
-        root.join("electron.exe")
-    } else if cfg!(target_os = "macos") {
-        root.join("Electron.app/Contents/MacOS/Electron")
+        root.join("nekostream-player.exe")
     } else {
-        root.join("electron")
+        root.join("nekostream-player")
     }
 }
-fn platform() -> &'static str {
+
+fn cef_library() -> &'static str {
     if cfg!(windows) {
-        "win32"
+        "libcef.dll"
     } else if cfg!(target_os = "macos") {
-        "darwin"
+        "Chromium Embedded Framework.framework/Chromium Embedded Framework"
     } else {
-        "linux"
+        "libcef.so"
     }
 }
-fn arch() -> &'static str {
-    if cfg!(target_arch = "aarch64") {
-        "arm64"
-    } else {
-        "x64"
-    }
+
+fn complete_cef_bundle(root: &Path) -> bool {
+    [
+        cef_library(),
+        "icudtl.dat",
+        "resources.pak",
+        "chrome_100_percent.pak",
+        "chrome_200_percent.pak",
+        "locales/en-US.pak",
+    ]
+    .iter()
+    .all(|asset| root.join(asset).is_file())
 }
-pub fn runtime_path(data_dir: &Path, player_dir: Option<&Path>) -> Option<PathBuf> {
-    let mut candidates = Vec::new();
-    if let Some(path) = std::env::var_os("NEKOSTREAM_ELECTRON_PATH") {
-        candidates.push(PathBuf::from(path));
+
+fn runtime_for_executable(
+    executable: &Path,
+    cef_override: Option<&Path>,
+) -> Result<NativeRuntime, String> {
+    if !is_executable(executable) {
+        return Err(format!(
+            "player_missing: native helper is missing or not executable: {}",
+            executable.display()
+        ));
     }
-    if let Some(dir) = player_dir {
-        candidates.push(executable_in(&dir.join("node_modules/electron/dist")));
+    let executable =
+        std::fs::canonicalize(executable).map_err(|e| format!("player_missing: {e}"))?;
+    let directory = executable
+        .parent()
+        .ok_or("player_missing: native helper has no bundle directory")?;
+    if cfg!(windows)
+        && ["nekostream-player.dll", "nekostream-player.exe.manifest"]
+            .iter()
+            .any(|asset| !directory.join(asset).is_file())
+    {
+        return Err(
+            "player_missing: Windows requires the complete CEF bootstrap, client DLL and manifest"
+                .into(),
+        );
     }
-    candidates.push(executable_in(
-        &data_dir
-            .join("electron")
-            .join(ELECTRON_VERSION)
-            .join(format!("{}-{}", platform(), arch())),
-    ));
-    if let Some(path) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path) {
-            candidates.push(dir.join(if cfg!(windows) {
-                "electron.exe"
-            } else {
-                "electron"
-            }));
+    let manifest_path = directory.join("player-bundle.json");
+    let manifest: Value = serde_json::from_slice(&std::fs::read(&manifest_path).map_err(|_| {
+        format!(
+            "player_missing: {} is required beside the native helper",
+            manifest_path.display()
+        )
+    })?)
+    .map_err(|_| "player_missing: invalid player-bundle.json".to_owned())?;
+    if manifest["schemaVersion"] != 1
+        || manifest["cliVersion"] != env!("CARGO_PKG_VERSION")
+        || manifest["cefVersion"] != CEF_VERSION
+        || manifest
+            .get("cefBindingVersion")
+            .is_some_and(|version| version != CEF_BINDING_VERSION)
+    {
+        return Err(format!(
+            "player_missing: bundle must match NekoStream {} and CEF {CEF_VERSION} (bindings {CEF_BINDING_VERSION}); reinstall the complete native release",
+            env!("CARGO_PKG_VERSION")
+        ));
+    }
+    let candidates = cef_override
+        .map(|path| vec![path.to_owned()])
+        .unwrap_or_else(|| vec![directory.join("cef"), directory.to_owned()]);
+    let cef_directory = candidates
+        .into_iter()
+        .find(|path| complete_cef_bundle(path))
+        .ok_or("player_missing: incomplete CEF bundle; reinstall the complete native release (libraries, resources and locales)")?;
+    Ok(NativeRuntime {
+        directory: directory.to_owned(),
+        executable,
+        cef_directory: std::fs::canonicalize(cef_directory)
+            .map_err(|e| format!("player_missing: {e}"))?,
+    })
+}
+
+fn runtime_in_directory(directory: &Path) -> Result<NativeRuntime, String> {
+    let candidates = [
+        executable_in(directory),
+        executable_in(&directory.join("player")),
+    ];
+    // A present but invalid sibling must be repaired, not silently bypassed.
+    let executable = candidates
+        .iter()
+        .find(|path| path.exists())
+        .unwrap_or(&candidates[0]);
+    runtime_for_executable(executable, None)
+}
+
+fn discover_runtime(
+    explicit: Option<&Path>,
+    executable_override: Option<&Path>,
+    directory_override: Option<&Path>,
+    cef_override: Option<&Path>,
+    default_roots: &[PathBuf],
+) -> Result<NativeRuntime, String> {
+    // A directory flag must never silently select another installed player.
+    if let Some(directory) = explicit {
+        return runtime_in_directory(directory);
+    }
+    if let Some(executable) = executable_override {
+        return runtime_for_executable(executable, cef_override);
+    }
+    if let Some(directory) = directory_override {
+        return runtime_in_directory(directory);
+    }
+    for directory in default_roots {
+        if executable_in(directory).exists() || executable_in(&directory.join("player")).exists() {
+            return runtime_in_directory(directory);
         }
     }
-    candidates.into_iter().find(|p| is_executable(p))
+    Err(format!(
+        "player_missing: install the complete NekoStream {} native release with its matching CEF bundle, or set --player-dir to that release; run nekostream doctor --json",
+        env!("CARGO_PKG_VERSION")
+    ))
+}
+
+pub fn native_runtime(explicit: Option<&Path>) -> Result<NativeRuntime, String> {
+    let executable = std::env::var_os("NEKOSTREAM_PLAYER_PATH").map(PathBuf::from);
+    let directory = std::env::var_os("NEKOSTREAM_PLAYER_DIR").map(PathBuf::from);
+    let cef = std::env::var_os("NEKOSTREAM_CEF_DIR").map(PathBuf::from);
+    let roots: Vec<_> = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(Path::to_owned))
+        .into_iter()
+        .collect();
+    discover_runtime(
+        explicit,
+        executable.as_deref(),
+        directory.as_deref(),
+        cef.as_deref(),
+        &roots,
+    )
+}
+
+pub fn player_directory(explicit: Option<&Path>) -> Option<PathBuf> {
+    native_runtime(explicit)
+        .ok()
+        .map(|runtime| runtime.directory)
+}
+
+pub fn runtime_path(_data_dir: &Path, player_dir: Option<&Path>) -> Option<PathBuf> {
+    native_runtime(player_dir)
+        .ok()
+        .map(|runtime| runtime.executable)
 }
 
 pub fn validate_stream(stream: &Value) -> Result<(), String> {
@@ -162,38 +256,20 @@ pub async fn launch(
     explicit: Option<&Path>,
 ) -> Result<(), String> {
     validate_stream(stream)?;
-    let player_dir = player_directory(explicit).ok_or("player_missing: set --player-dir to the packaged iframe player folder; run nekostream doctor")?;
-    for asset in [
-        "player.html",
-        "webview-preload.js",
-        "isolate.js",
-        "isolate.css",
-        "player-runtime/player-policy.cjs",
-    ] {
-        if !player_dir.join(asset).is_file() {
-            return Err(format!(
-                "player_missing: missing {asset}; rebuild/package the iframe player"
-            ));
-        }
-    }
-    let runtime = runtime_path(data_dir, Some(&player_dir))
-        .ok_or("player_missing: run nekostream runtime install, or set NEKOSTREAM_ELECTRON_PATH")?;
-    let mut context = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
-    let snapshot = json!({"version":1,"sessions":session.into_iter().collect::<Vec<_>>()});
-    serde_json::to_writer(&mut context, &snapshot).map_err(|e| e.to_string())?;
-    context.flush().map_err(|e| e.to_string())?;
-    let payload = serde_json::to_vec(stream).map_err(|e| e.to_string())?;
-    if payload.len() > 256 * 1024 {
-        return Err("player_context: stream payload exceeds 256 KiB".into());
-    }
+    let runtime = native_runtime(explicit)?;
     let debug = settings["debugMode"].as_bool() == Some(true);
-    let mut child = Command::new(runtime)
-        .arg(player_dir.join("player-main.js"))
+    let context = PlayerContext::new(stream, session, data_dir, debug)?;
+    let prepared = PreparedContext::new(&context)?;
+    let mut child = Command::new(&runtime.executable)
+        .arg("--context-file")
+        .arg(prepared.path())
+        .arg("--cef-dir")
+        .arg(&runtime.cef_directory)
+        // Remove obsolete handoff variables inherited from older launchers.
         .env_remove("ELECTRON_RUN_AS_NODE")
-        .env("NEKOSTREAM_CLI_STREAM", STANDARD.encode(payload))
-        .env("NEKOSTREAM_CLI_CONTEXT_FILE", context.path())
-        .env("NEKOSTREAM_DATA_DIR", data_dir)
-        .env("NEKOSTREAM_CLI_DEBUG", if debug { "1" } else { "0" })
+        .env_remove("NEKOSTREAM_CLI_STREAM")
+        .env_remove("NEKOSTREAM_CLI_CONTEXT_FILE")
+        .env_remove("NEKOSTREAM_CLI_DEBUG")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(if debug {
@@ -217,84 +293,170 @@ pub async fn launch(
     }
 }
 
-/// Explicit installation; checks GitHub's release checksum before extracting.
-pub async fn install_runtime(data_dir: &Path) -> Result<Value, String> {
-    let filename = format!("electron-v{ELECTRON_VERSION}-{}-{}.zip", platform(), arch());
-    let base =
-        format!("https://github.com/electron/electron/releases/download/v{ELECTRON_VERSION}");
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(180))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let sums = client
-        .get(format!("{base}/SHASUMS256.txt"))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?
-        .text()
-        .await
-        .map_err(|e| e.to_string())?;
-    let expected = sums
-        .lines()
-        .find_map(|l| {
-            let mut fields = l.split_whitespace();
-            let hash = fields.next()?;
-            (fields.next()?.trim_start_matches('*') == filename).then_some(hash.to_owned())
-        })
-        .ok_or("runtime_install: checksum missing")?;
-    let bytes = client
-        .get(format!("{base}/{filename}"))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?
-        .bytes()
-        .await
-        .map_err(|e| e.to_string())?;
-    if hex::encode(Sha256::digest(&bytes)) != expected {
-        return Err("runtime_install: SHA256 mismatch".into());
-    }
-    let parent = data_dir.join("electron").join(ELECTRON_VERSION);
-    std::fs::create_dir_all(&parent).map_err(|e| e.to_string())?;
-    let temp = tempfile::tempdir_in(&parent).map_err(|e| e.to_string())?;
-    let mut archive =
-        zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
-    archive.extract(temp.path()).map_err(|e| e.to_string())?;
-    let binary = executable_in(temp.path());
-    if !binary.is_file() {
-        return Err("runtime_install: archive contains no Electron executable".into());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| e.to_string())?;
-    }
-    let destination = parent.join(format!("{}-{}", platform(), arch()));
-    if destination.exists() {
-        std::fs::remove_dir_all(&destination).map_err(|e| e.to_string())?;
-    }
-    std::fs::rename(temp.path(), &destination).map_err(|e| e.to_string())?;
-    Ok(json!({"version":ELECTRON_VERSION,"path":executable_in(&destination)}))
+/// The browser runtime is installed atomically with the complete native release.
+/// This compatibility command verifies it; it never installs a separate engine.
+pub async fn install_runtime(_data_dir: &Path, explicit: Option<&Path>) -> Result<Value, String> {
+    let runtime = native_runtime(explicit).map_err(|error| {
+        format!(
+            "runtime_install: the player and CEF ship together in the complete NekoStream {} native release; reinstall that bundle and run nekostream doctor --json. {error}",
+            env!("CARGO_PKG_VERSION")
+        )
+    })?;
+    Ok(json!({
+        "version": CEF_VERSION,
+        "path": runtime.executable,
+        "engine": "cef",
+        "cliVersion": env!("CARGO_PKG_VERSION"),
+        "cefBindingVersion": CEF_BINDING_VERSION,
+        "cefDir": runtime.cef_directory,
+        "bundled": true,
+        "installed": true,
+        "changed": false,
+        "status": "available"
+    }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fixture_bundle(directory: &Path, flattened: bool) -> PathBuf {
+        let cef = if flattened {
+            directory.to_owned()
+        } else {
+            directory.join("cef")
+        };
+        std::fs::create_dir_all(cef.join("locales")).unwrap();
+        for asset in [
+            cef_library(),
+            "icudtl.dat",
+            "resources.pak",
+            "chrome_100_percent.pak",
+            "chrome_200_percent.pak",
+            "locales/en-US.pak",
+        ] {
+            let asset = cef.join(asset);
+            std::fs::create_dir_all(asset.parent().unwrap()).unwrap();
+            std::fs::write(asset, "native discovery fixture only").unwrap();
+        }
+        write_manifest(directory, env!("CARGO_PKG_VERSION"), CEF_VERSION);
+        #[cfg(windows)]
+        for name in ["nekostream-player.dll", "nekostream-player.exe.manifest"] {
+            std::fs::write(directory.join(name), "native bootstrap discovery fixture").unwrap();
+        }
+        let executable = executable_in(directory);
+        std::fs::write(&executable, "#!/bin/sh\nexit 0\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        executable
+    }
+
+    fn write_manifest(directory: &Path, cli: &str, cef: &str) {
+        std::fs::write(
+            directory.join("player-bundle.json"),
+            serde_json::to_vec(&json!({"schemaVersion":1,"cliVersion":cli,"cefVersion":cef,"cefBindingVersion":CEF_BINDING_VERSION})).unwrap(),
+        )
+        .unwrap();
+    }
+
     #[test]
     fn explicit_player_directory_never_falls_back() {
         let dir = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+        let helper = fixture_bundle(fallback.path(), false);
         assert!(player_directory(Some(dir.path())).is_none());
         std::fs::write(dir.path().join("player-main.js"), "").unwrap();
-        assert!(player_directory(Some(dir.path())).is_none());
         std::fs::write(dir.path().join("player-context.cjs"), "").unwrap();
+        assert!(
+            discover_runtime(
+                Some(dir.path()),
+                Some(&helper),
+                Some(fallback.path()),
+                None,
+                &[fallback.path().to_owned()],
+            )
+            .is_err()
+        );
+        fixture_bundle(dir.path(), false);
         assert_eq!(
             player_directory(Some(dir.path())),
-            Some(dir.path().to_owned())
+            Some(std::fs::canonicalize(dir.path()).unwrap())
         );
+    }
+
+    #[test]
+    fn native_bundle_discovery_requires_matching_versions_and_complete_resources() {
+        let dir = tempfile::tempdir().unwrap();
+        fixture_bundle(dir.path(), false);
+        write_manifest(dir.path(), "0.0.0", CEF_VERSION);
+        assert!(runtime_in_directory(dir.path()).is_err());
+        write_manifest(dir.path(), env!("CARGO_PKG_VERSION"), "0.0.0");
+        assert!(runtime_in_directory(dir.path()).is_err());
+        write_manifest(dir.path(), env!("CARGO_PKG_VERSION"), CEF_VERSION);
+        std::fs::remove_file(dir.path().join("cef/locales/en-US.pak")).unwrap();
+        assert!(runtime_in_directory(dir.path()).is_err());
+        std::fs::write(dir.path().join("cef/locales/en-US.pak"), "fixture").unwrap();
+        assert!(runtime_in_directory(dir.path()).is_ok());
+    }
+
+    #[test]
+    fn native_discovery_supports_siblings_player_subdirectories_and_developer_overrides() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = fixture_bundle(&dir.path().join("player"), false);
+        let runtime = discover_runtime(None, None, None, None, &[dir.path().to_owned()]).unwrap();
+        assert_eq!(runtime.executable, std::fs::canonicalize(&helper).unwrap());
+        let flattened = tempfile::tempdir().unwrap();
+        let flat_helper = fixture_bundle(flattened.path(), true);
+        let runtime = runtime_in_directory(flattened.path()).unwrap();
+        assert_eq!(
+            runtime.cef_directory,
+            std::fs::canonicalize(flattened.path()).unwrap()
+        );
+        let developer = tempfile::tempdir().unwrap();
+        std::fs::copy(&flat_helper, executable_in(developer.path())).unwrap();
+        #[cfg(windows)]
+        for name in ["nekostream-player.dll", "nekostream-player.exe.manifest"] {
+            std::fs::copy(flattened.path().join(name), developer.path().join(name)).unwrap();
+        }
+        write_manifest(developer.path(), env!("CARGO_PKG_VERSION"), CEF_VERSION);
+        let runtime = discover_runtime(
+            None,
+            Some(&executable_in(developer.path())),
+            Some(dir.path()),
+            Some(flattened.path()),
+            &[],
+        )
+        .unwrap();
+        assert_eq!(
+            runtime.cef_directory,
+            std::fs::canonicalize(flattened.path()).unwrap()
+        );
+        assert!(
+            discover_runtime(
+                None,
+                Some(&developer.path().join("missing")),
+                Some(dir.path()),
+                None,
+                &[dir.path().to_owned()]
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn windows_native_discovery_requires_the_bootstrap_client_and_manifest() {
+        let dir = tempfile::tempdir().unwrap();
+        fixture_bundle(dir.path(), true);
+        for name in ["nekostream-player.dll", "nekostream-player.exe.manifest"] {
+            std::fs::remove_file(dir.path().join(name)).unwrap();
+            assert!(runtime_in_directory(dir.path()).is_err());
+            std::fs::write(dir.path().join(name), "native bootstrap discovery fixture").unwrap();
+            assert!(runtime_in_directory(dir.path()).is_ok());
+        }
     }
 
     #[test]
@@ -302,13 +464,75 @@ mod tests {
     fn runtime_candidate_needs_execute_permission() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
-        let binary = dir.path().join("electron");
+        let binary = executable_in(dir.path());
         std::fs::write(&binary, "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert!(!is_executable(&binary));
         std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert!(is_executable(&binary));
         assert!(!is_executable(dir.path()));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn native_launch_keeps_secrets_in_private_context_and_cleans_up_after_exit() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = fixture_bundle(dir.path(), false);
+        let stream = json!({"url":"https://abyss.to/embed/fixture?token=private-stream-marker","type":"iframe","localStorageState":{"access_token":"private-stream-token"}});
+        let session = json!({"cookies":[{"name":"session","value":"private-cookie-marker"}],"sessionStorageState":{"access_token":"private-access-marker"},"localStorageState":{"refresh_token":"private-refresh-marker"}});
+        for exit in [0, 7] {
+            let capture = dir.path().join(format!("capture-{exit}.json"));
+            let script = format!(
+                r#"#!/usr/bin/env python3
+import json, os, stat, sys, time
+args=sys.argv[1:]
+assert len(args)==4 and args[0]=='--context-file' and args[2]=='--cef-dir'
+path=args[1]
+with open(path) as source: context=json.load(source)
+for secret in ['private-stream-marker', 'private-stream-token', 'private-cookie-marker', 'private-access-marker', 'private-refresh-marker']:
+    assert not any(secret in value for value in args)
+    assert not any(secret in value for value in os.environ.values())
+assert stat.S_IMODE(os.stat(path).st_mode)==0o600
+with open({capture}, 'w') as output: json.dump({{'argv':args,'context':context,'contextPath':path}},output)
+time.sleep(0.02)
+assert os.path.isfile(path)
+sys.exit({exit})
+"#,
+                capture = serde_json::to_string(&capture).unwrap(),
+            );
+            std::fs::write(&helper, script).unwrap();
+            let result = launch(
+                &stream,
+                Some(session.clone()),
+                &json!({"debugMode":false}),
+                dir.path(),
+                Some(dir.path()),
+            )
+            .await;
+            assert_eq!(result.is_ok(), exit == 0, "{result:?}");
+            let captured: Value =
+                serde_json::from_slice(&std::fs::read(&capture).unwrap()).unwrap();
+            assert_eq!(captured["context"]["stream"], stream);
+            assert_eq!(captured["context"]["sessions"][0], session);
+            assert_eq!(captured["context"]["debug"], false);
+            assert!(!Path::new(captured["contextPath"].as_str().unwrap()).exists());
+        }
+    }
+
+    #[tokio::test]
+    async fn runtime_install_only_reports_a_complete_native_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let error = install_runtime(dir.path(), Some(dir.path()))
+            .await
+            .unwrap_err();
+        assert!(error.contains("complete NekoStream"));
+        assert!(!dir.path().join("electron").exists());
+        fixture_bundle(dir.path(), false);
+        let available = install_runtime(dir.path(), Some(dir.path())).await.unwrap();
+        assert_eq!(available["engine"], "cef");
+        assert_eq!(available["bundled"], true);
+        assert_eq!(available["installed"], true);
+        assert_eq!(available["changed"], false);
     }
 
     #[test]

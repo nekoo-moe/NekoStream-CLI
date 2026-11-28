@@ -5,10 +5,24 @@ edition = "2024"
 rust-version = "1.97"
 publish = false
 description = "Rust CLI for AnimeVietsub and Anime47 with an external iframe player"
+default-run = "nekostream"
 
 [[bin]]
 name = "nekostream"
 path = "src/main.rs"
+
+[[bin]]
+name = "nekostream-player"
+path = "src/bin/nekostream-player.rs"
+required-features = ["cef-player"]
+
+[[bin]]
+name = "xtask"
+path = "tools/xtask.rs"
+
+[features]
+default = []
+cef-player = ["dep:cef"]
 
 [dependencies]
 clap = { version = "4.6", features = ["derive", "env"] }
@@ -39,7 +53,14 @@ hostname = "0.4"
 whoami = "1"
 tempfile = "3"
 zip = { version = "4", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+bzip2 = "0.6"
 cli-contract-rs = { path = "rust/cli-contract-rs" }
+cef = { version = "=154.5.0", optional = true }
+bytes = "1"
+m3u8-rs = "6"
+adblock = "0.13.6"
 
 [dev-dependencies]
 trycmd = "1"
@@ -49,10 +70,14 @@ lto = "thin"
 strip = true
 
 [workspace]
+members = ["tools/player-windows"]
+default-members = ["."]
 exclude = [
     "rust/avs-parsers-rs",
     "rust/cli-contract-rs",
     "rust/parsers-rs",
     "rust/rank-search-results-rs",
     "rust/storage-codec-rs",
+    "rust/player-media-rs",
+    "rust/player-policy-rs",
 ]

@@ -42,6 +42,7 @@ impl ReleaseServer {
                     }
                     Err(_) => break,
                 };
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(5)))
                     .unwrap();
@@ -154,25 +155,48 @@ fn package(temp: &Path) -> (Vec<u8>, String) {
             .unwrap()
             .success()
     );
-    let assets = [
-        "player/player-main.js",
-        "player/player-context.cjs",
-        "player/player-proxy.cjs",
-        "player/player.html",
-        "player/webview-preload.js",
-        "player/isolate.js",
-        "player/isolate.css",
-        "player/player-runtime/player-policy.cjs",
-        "player/player-runtime/adblock-policy.cjs",
-        "player/node_modules/artplayer/dist/artplayer.js",
-        "player/node_modules/hls.js/dist/hls.min.js",
-        "player/node_modules/eruda/eruda.js",
+    let helper_name = if cfg!(windows) {
+        "player/nekostream-player.exe"
+    } else {
+        "player/nekostream-player"
+    };
+    let prefix = if cfg!(windows) {
+        "player"
+    } else {
+        "player/cef"
+    };
+    let library = if cfg!(windows) {
+        "libcef.dll"
+    } else {
+        "libcef.so"
+    };
+    let mut assets = vec![
+        helper_name.to_owned(),
+        "player/player-bundle.json".to_owned(),
     ];
-    for asset in assets {
+    if cfg!(windows) {
+        assets.extend([
+            "player/nekostream-player.dll".to_owned(),
+            "player/nekostream-player.exe.manifest".to_owned(),
+        ]);
+    }
+    assets.extend(
+        [
+            library,
+            "icudtl.dat",
+            "resources.pak",
+            "chrome_100_percent.pak",
+            "chrome_200_percent.pak",
+            "locales/en-US.pak",
+        ]
+        .map(|path| format!("{prefix}/{path}")),
+    );
+    for asset in &assets {
         let path = package.join(asset);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, "update player fixture").unwrap();
+        std::fs::write(path, "native update fixture").unwrap();
     }
+    std::fs::write(package.join("player/player-bundle.json"), serde_json::to_vec(&json!({"schemaVersion":1,"cliVersion":NEW_TAG.trim_start_matches('v'),"cefVersion":"154.0.34"})).unwrap()).unwrap();
     let asset = format!("{name}.{}", if cfg!(windows) { "zip" } else { "tar.gz" });
     let archive = temp.join(&asset);
     if cfg!(windows) {
@@ -182,7 +206,7 @@ fn package(temp: &Path) -> (Vec<u8>, String) {
         } else {
             "nekostream"
         };
-        for file in std::iter::once(executable).chain(assets) {
+        for file in std::iter::once(executable).chain(assets.iter().map(String::as_str)) {
             writer
                 .start_file(
                     format!("{name}/{file}"),
@@ -301,7 +325,7 @@ fn native_update_contract() {
     assert_eq!(updated["restarted"], true);
     let capture = std::fs::read_to_string(temp.path().join("restart.txt")).unwrap();
     let values: Vec<_> = capture.lines().collect();
-    assert!(Path::new(values[0]).join("player-main.js").is_file());
+    assert!(Path::new(values[0]).join("player-bundle.json").is_file());
     assert_eq!(
         Path::new(values[1]),
         temp.path().join("install path's & spaces")

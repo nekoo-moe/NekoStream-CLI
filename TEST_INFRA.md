@@ -1,54 +1,116 @@
-# Kiểm thử Rust CLI và player iframe
+# Kiểm thử Rust CLI và native CEF player
 
-`main` chạy nghiệp vụ trong Rust. Node/npm chỉ hỗ trợ lint, build policy và kiểm
-tra player Electron iframe; chúng không cung cấp CLI npm.
+CLI và player host nằm trong Cargo project tại root. `nekostream` xử lý provider,
+scraping, auth và terminal; `nekostream-player` là helper Rust dùng CEF/Chromium được
+bundle. Player assets được nhúng trong `src/player/assets/`; main không cần Node/npm
+cho build hoặc runtime phát hành.
 
-| Lệnh hoặc suite | Nội dung |
+## Kiểm tra mặc định
+
+```sh
+cargo xtask verify-ports
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+Rust Anything harnesses, recordings và gate evidence nằm trong `rust/*-rs`.
+`cargo xtask verify-ports` kiểm tra byte equality của các snapshot trong `src/compat`.
+Không chỉnh recordings để ép port khớp.
+
+| Suite | Phạm vi |
 |---|---|
-| `npm run check --prefix player` | ESLint, TypeScript policy check, player payload/context/proxy checks, build policy assets |
-| `cargo fmt --check; cargo clippy --locked --all-targets -- -D warnings; cargo test --locked` | rustfmt, clippy với warnings là lỗi, Rust unit/integration/CLI/transport tests |
-| `cargo test --test anime47` | Anime47 catalog, metadata, episode/server mapping, iframe auth và token refresh |
-| `node scripts/test-native-package.mjs` | Native archive chạy ngoài checkout, player discovery, local-provider parsing và iframe handoff |
+| `cargo test --locked --test anime47` | Catalog, metadata, tập/server mapping, auth và token refresh |
+| `cargo test --locked --test transport_contract` | HTTP pacing/cache/cancellation, browser contract và các test live opt-in |
+| `cargo test --locked --test native_player` | Fixture transport; ba test playback native mặc định được ignore |
+| `cargo test --locked --test installers` | Cài mới/nâng cấp global command bằng release server local |
+| `cargo test --locked --test update` | Checksum, stage/switch, restart và rollback native bundle |
 
-Rust Anything harnesses, recordings, differential results và gate evidence nằm
-trong `rust/*-rs`. `src/compat` chứa các Rust snapshot được gate; lệnh
-`node scripts/sync-rust-ports.mjs --check` xác nhận chúng trùng khớp harness.
+## Native CEF helper
 
-## Browser và playback opt-in
+Dùng CEF archive đúng phiên bản và SHA-256 trong `rust/cef-bundle.json`. Xem thông tin
+bằng `cargo xtask cef-info --target linux-x64` hoặc `--target win32-x64`. Sau khi tải,
+kiểm tra archive trước khi giải nén:
+
+```sh
+cargo xtask verify-cef --target linux-x64 --archive /absolute/path/to/pinned-cef.tar.bz2
+```
+
+`CEF_PATH` phải trỏ tới bundle đã giải nén và chuẩn bị theo layout của CEF bindings
+(libraries/resources/locales ở root của bundle). Chạy helper checks riêng:
+
+```sh
+cargo clippy --locked --features cef-player --bin nekostream-player -- -D warnings
+cargo test --locked --features cef-player --bin nekostream-player
+cargo build --locked --features cef-player --bin nekostream-player
+```
+
+Trên Windows, build client DLL bằng `cargo build --release --locked -p nekostream-player-windows`. `cargo xtask package` ghép DLL với `bootstrap.exe` từ archive CEF đã xác minh; không chạy raw helper EXE từ Cargo thay cho bootstrap. Package phải có `nekostream-player.exe`, `nekostream-player.dll` và manifest cùng thư mục. Bootstrap sở hữu sandbox context và truyền nó vào Rust.
+
+`tests/native_player.rs` có hướng dẫn đầy đủ cho direct fixture, nested cross-origin
+iframe fixture và live provider. Ví dụ trên máy có display hoặc dưới `xvfb-run`:
+
+```sh
+NEKOSTREAM_NATIVE_FIXTURE_MP4=/absolute/path/to/90-second-h264-aac.mp4 \
+  cargo test --locked --test native_player native_fixture_direct -- --ignored --nocapture
+
+NEKOSTREAM_NATIVE_FIXTURE_MP4=/absolute/path/to/90-second-h264-aac.mp4 \
+  cargo test --locked --test native_player native_fixture_nested -- --ignored --nocapture
+
+NEKOSTREAM_NATIVE_PROVIDER=anime47 NEKOSTREAM_NATIVE_EPISODE=PUBLIC_EPISODE_ID \
+NEKOSTREAM_NATIVE_SERVER=NF \
+  cargo test --locked --test native_player native_live_provider -- --ignored --nocapture
+```
+
+Chọn helper bằng `NEKOSTREAM_PLAYER_PATH` và CEF bundle bằng `NEKOSTREAM_CEF_DIR` khi
+cần. Helper cần `player-bundle.json` khớp CLI/CEF bên cạnh executable. Fixture video
+cần tối thiểu 75 giây, H.264/AAC, để kiểm pause, seek +35 giây, resume và subtitle cues.
+Report chỉ ghi metrics đã làm sạch; không ghi cookie, token hoặc signed URL.
+
+Harness kiểm decoded/presented frames, audio bytes, time, pause/seek/resume, subtitle
+cues và trusted shell close. Các counters không tự chứng minh âm thanh từ loa,
+subtitle pixels, codec provenance, leak freedom hoặc toàn bộ matrix Linux/Windows.
+`NEKOSTREAM_NATIVE_NO_SANDBOX_DIAGNOSTIC=1` chỉ cho fixture và không bao giờ tính là
+acceptance.
+
+## Browser và provider opt-in
 
 ```sh
 NEKOSTREAM_TEST_BROWSER=1 NEKOSTREAM_CHROMIUM=/path/to/chrome \
-cargo test --locked --test transport_contract
-
-node player/scripts/test-iframe-player.mjs
+  cargo test --locked --test transport_contract
 
 NEKOSTREAM_TEST_LIVE=1 NEKOSTREAM_CHROMIUM=/path/to/chrome \
-cargo test --locked --test transport_contract live_animevietsub_smoke -- --nocapture
-
-NEKOSTREAM_TEST_LIVE_PLAYER=1 NEKOSTREAM_CHROMIUM=/path/to/chrome \
-node player/scripts/test-live-iframe-player.mjs
+  cargo test --locked --test transport_contract live_animevietsub_smoke -- --nocapture
 ```
 
-Synthetic Electron tests cover HDX/DU iframe playback, direct ArtPlayer paths,
-video/audio, pause, seek, resume and shutdown. They require Electron and a display
-server (or `xvfb-run`). Live tests are opt-in and should use isolated data
-directories; reports must not contain credentials, cookies or signed media URLs.
+Dùng data directory riêng. Phiên provider đã lưu có thể được đọc để resolve fresh
+stream nhưng không được ghi secrets vào stdout/report. Chrome/CDP dùng cho scraper
+và login là subsystem riêng, không phải bằng chứng playback CEF.
 
-## Packaging
+## Đóng gói và release
 
-`node scripts/package-rust.mjs` creates a native archive containing the Rust binary and
-the retained iframe player assets. `scripts/test-native-package.mjs` checks an
-archive outside the checkout. Electron and Chromium remain external runtimes.
-The release workflow, not a successful local build alone, produces the
-platform-specific GitHub Release assets.
+```sh
+cargo build --release --locked --bin nekostream
+cargo build --release --locked --features cef-player --bin nekostream-player
+cargo xtask package --cef-dir /absolute/path/to/pinned-cef
+cargo xtask check-package --directory release/nekostream-linux-x64
+cargo xtask verify-release
+```
 
-## Measurement
+Archive Linux chứa CLI và helper Rust; Windows chứa CLI, bootstrap CEF và client DLL Rust. Cả hai kèm `player-bundle.json`, CEF libraries/resources/locales và license notices. Packaging so khớp từng file CEF staged với bytes trong archive pinned, đọc streaming; từ chối file bị sửa hoặc symlink. Package layout audit loại bỏ các file ngoài allowlist. Installer
+và updater cài nguyên bundle; không cài runtime riêng hoặc gọi npm/Electron.
 
-The persisted results in `rust/research/` distinguish fixture, local-browser,
-provider-live and media-playback measurements. Do not treat a local fixture or
-one live sample as a general claim about provider speed or long-duration
-playback.
+`verify-release` chặn publish cho tới khi codec, sandbox và provider playback trên
+cả Linux x64/Windows x64 được xác nhận trong pin. Build thành công hoặc có workflow
+không thay thế acceptance trên từng nền tảng. Khi test Windows, khôi phục User PATH
+sau kiểm installer để không thay môi trường lâu dài.
 
-`node scripts/test-linux-installer.mjs` kiểm cài mới và nâng cấp global command bằng release server local; `node scripts/sync-rust-ports.mjs --check` xác minh snapshot Rust khớp các harness migration.
+Workflow `.github/workflows/native-acceptance.yml` chạy installer/updater và playback fixture direct/nested bằng package đã giải nén trên Linux/Windows. Nó sinh video H.264/AAC 95 giây và lưu JSON đã làm sạch kể cả khi test lỗi. Kết quả fixture không tự mở release gate hoặc thay thế live-provider acceptance.
 
-Trên Windows CI, `node scripts/test-windows-installer.mjs` dùng binary release thật và ZIP local để kiểm cài mới/nâng cấp, global command, đường dẫn Unicode và tải gh đã đăng nhập; User PATH được khôi phục sau test.
+## Đọc bằng chứng
+
+Kết quả trong `rust/research/` phân biệt fixture, browser local, provider-live và
+media-playback. Các báo cáo Electron là baseline lịch sử. Fixture network CEF tại
+`rust/research/cef-network-fixture.md` chứng minh network contract trong phạm vi test,
+không chứng minh remote video/audio decode. Không gộp chúng thành tốc độ hoặc độ ổn
+định chung cho mọi phim/server.

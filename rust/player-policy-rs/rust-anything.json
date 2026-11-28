@@ -1,0 +1,168 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/heiznerd/Documents/NekoStream-CLI",
+  "unit": "player/policy.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "player-policy-rs",
+  "exports": [
+    {
+      "name": "hostnameOf",
+      "file": "player/policy.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAnime47ApiUrl",
+      "file": "player/policy.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "urlText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hostMatches",
+      "file": "player/policy.ts",
+      "line": 63,
+      "params": [
+        {
+          "name": "hostname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hosts",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isProviderHost",
+      "file": "player/policy.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "hostname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isStreamHost",
+      "file": "player/policy.ts",
+      "line": 78,
+      "params": [
+        {
+          "name": "hostname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isPlaybackHost",
+      "file": "player/policy.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "hostname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payloadHosts",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseMediaProxyUrl",
+      "file": "player/policy.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MediaProxyTarget | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseStreamPayload",
+      "file": "player/policy.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "encoded",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "StreamPayload",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

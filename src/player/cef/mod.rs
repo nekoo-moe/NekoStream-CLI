@@ -1,0 +1,436 @@
+//! CEF is confined to this binary-side module; the CLI never loads Chromium.
+mod network;
+mod renderer;
+
+use cef::*;
+use nekostream::player::{
+    context::read_context,
+    policy,
+    state::{PlayerState, SHELL_ORIGIN, WindowCommand},
+};
+use serde_json::{Value, json};
+use std::{
+    cell::RefCell,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+struct Options {
+    network: Arc<network::NetworkState>,
+    cache: PathBuf,
+    metrics: Mutex<Value>,
+    failure: Mutex<Option<&'static str>>,
+    probe_seconds: Option<u64>,
+    probe_report: Option<PathBuf>,
+}
+
+fn argument(name: &str) -> Option<String> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    args.iter().enumerate().find_map(|(i, arg)| {
+        arg.strip_prefix(&format!("--{name}="))
+            .map(str::to_owned)
+            .or_else(|| {
+                (arg == &format!("--{name}"))
+                    .then(|| args.get(i + 1).cloned())
+                    .flatten()
+            })
+    })
+}
+
+pub fn run() -> Result<i32, String> {
+    run_with_sandbox(std::ptr::null_mut())
+}
+
+/// Windows receives this opaque pointer from the official CEF bootstrap. The
+/// bootstrap owns its lifetime across both browser and subprocess execution.
+pub fn run_with_sandbox(sandbox_info: *mut u8) -> Result<i32, String> {
+    #[cfg(windows)]
+    if sandbox_info.is_null() {
+        return Err(
+            "player_sandbox: Windows requires the packaged CEF bootstrap and client DLL".into(),
+        );
+    }
+    let _ = api_hash(sys::CEF_API_VERSION_LAST, 0);
+    let args = args::Args::new();
+    let options_state = Arc::new(Mutex::new(None));
+    let mut app = PlayerApp::new(options_state.clone(), renderer::handler());
+    // Subprocesses must dispatch before reading secrets or starting Tokio.
+    let subprocess = execute_process(Some(args.as_main_args()), Some(&mut app), sandbox_info);
+    if subprocess >= 0 {
+        return Ok(subprocess);
+    }
+    let context_path = PathBuf::from(
+        argument("context-file").ok_or("player_context: --context-file is required")?,
+    );
+    let context = Arc::new(read_context(&context_path)?);
+    let profile = argument("profile-dir")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| context.data_dir.join("player/cef/154"));
+    std::fs::create_dir_all(&profile).map_err(|e| format!("player_profile: {e}"))?;
+    let profile = std::fs::canonicalize(profile).map_err(|e| e.to_string())?;
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()
+        .map_err(|e| format!("player_runtime: {e}"))?;
+    let options = Arc::new(Options {
+        network: network::NetworkState::new(context, runtime.handle().clone())?,
+        cache: profile.join("player"),
+        failure: Mutex::new(None),
+        metrics: Mutex::new(json!({"reports":0,"frames":0,"audioBytes":0,"time":0})),
+        probe_seconds: argument("probe-seconds")
+            .and_then(|v| v.parse().ok())
+            .map(|v: u64| v.clamp(1, 300)),
+        probe_report: argument("probe-report").map(PathBuf::from),
+    });
+    *options_state.lock().map_err(|_| "player state poisoned")? = Some(options.clone());
+    let mut settings = Settings {
+        root_cache_path: CefString::from(profile.to_string_lossy().as_ref()),
+        cache_path: CefString::from(profile.join("default").to_string_lossy().as_ref()),
+        log_severity: LogSeverity::DISABLE,
+        background_color: 0xff121116,
+        persist_session_cookies: 1,
+        ..Default::default()
+    };
+    // Developer builds can use the same immutable CEF bundle as packaged builds.
+    if let Some(bundle) = argument("cef-dir") {
+        let bundle = std::fs::canonicalize(bundle).map_err(|e| format!("player_bundle: {e}"))?;
+        settings.resources_dir_path = CefString::from(bundle.to_string_lossy().as_ref());
+        settings.locales_dir_path =
+            CefString::from(bundle.join("locales").to_string_lossy().as_ref());
+    }
+    if options.network.context.debug {
+        eprintln!("[player] initializing engine");
+    }
+    if initialize(
+        Some(args.as_main_args()),
+        Some(&settings),
+        Some(&mut app),
+        sandbox_info,
+    ) != 1
+    {
+        return Err("player_runtime: không khởi tạo được CEF".into());
+    }
+    if options.network.context.debug {
+        eprintln!("[player] starting UI loop");
+    }
+    run_message_loop();
+    shutdown();
+    if let Some(path) = &options.probe_report {
+        let metrics = options.metrics.lock().unwrap_or_else(|e| e.into_inner());
+        let file = std::fs::File::create(path).map_err(|e| format!("player_probe: {e}"))?;
+        serde_json::to_writer_pretty(file, &*metrics).map_err(|e| format!("player_probe: {e}"))?;
+    }
+    drop(runtime);
+    if let Some(error) = *options
+        .failure
+        .lock()
+        .map_err(|_| "player state poisoned")?
+    {
+        return Err(error.into());
+    }
+    Ok(0)
+}
+
+wrap_app! {
+    struct PlayerApp { options: Arc<Mutex<Option<Arc<Options>>>>, renderer: RenderProcessHandler }
+    impl App {
+        fn browser_process_handler(&self) -> Option<BrowserProcessHandler> { Some(PlayerProcess::new(self.options.clone())) }
+        fn render_process_handler(&self) -> Option<RenderProcessHandler> { Some(self.renderer.clone()) }
+        fn on_register_custom_schemes(&self, registrar: Option<&mut SchemeRegistrar>) {
+            if let Some(registrar) = registrar {
+                let flags = (SchemeOptions::STANDARD.get_raw() | SchemeOptions::SECURE.get_raw() | SchemeOptions::CORS_ENABLED.get_raw() | SchemeOptions::FETCH_ENABLED.get_raw()) as i32;
+                for scheme in ["nekostream-app", "nekostream-media"] {
+                    registrar.add_custom_scheme(Some(&CefString::from(scheme)), flags);
+                }
+            }
+        }
+        fn on_before_command_line_processing(&self, _process_type: Option<&CefString>, command_line: Option<&mut CommandLine>) {
+            if let Some(command) = command_line {
+                command.append_switch_with_value(Some(&CefString::from("autoplay-policy")), Some(&CefString::from("no-user-gesture-required")));
+                command.append_switch_with_value(Some(&CefString::from("disable-blink-features")), Some(&CefString::from("AutomationControlled")));
+            }
+        }
+    }
+}
+
+wrap_browser_process_handler! {
+    struct PlayerProcess { options: Arc<Mutex<Option<Arc<Options>>>> }
+    impl BrowserProcessHandler {
+        fn on_context_initialized(&self) {
+            let Some(options) = self.options.lock().ok().and_then(|o|o.clone()) else { return; };
+            if options.network.context.debug {eprintln!("[player] creating request context");}
+            let ready_options=options.clone();
+            options.network.when_initialized(move |context| {
+                let window_options=ready_options.clone();
+                let window_context=context.clone();
+                if network::import_cookies(ready_options.network.clone(), &context, move || create_window(window_options, window_context)).is_err() {
+                    *ready_options.failure.lock().unwrap_or_else(|e|e.into_inner())=Some("player_runtime: cookie import failed");
+                    quit_message_loop();
+                }
+            });
+            let mut handler = network::request_context_handler(options.network.clone());
+            let settings = RequestContextSettings {
+                cache_path: CefString::from(options.cache.to_string_lossy().as_ref()),
+                persist_session_cookies: 1,
+                ..Default::default()
+            };
+            let Some(context) = request_context_create_context(Some(&settings), Some(&mut handler)) else {
+                *options.failure.lock().unwrap_or_else(|e|e.into_inner())=Some("player_runtime: request context creation failed");
+                quit_message_loop(); return;
+            };
+            options.network.bind_request_context(context);
+
+        }
+    }
+}
+
+fn create_window(options: Arc<Options>, mut context: RequestContext) {
+    if options.network.context.debug {
+        eprintln!("[player] creating native window");
+    }
+    let mut client = PlayerClient::new(options.clone());
+    let mut browser_delegate = PlayerBrowserDelegate::new();
+    let settings = BrowserSettings {
+        background_color: 0xff121116,
+        ..Default::default()
+    };
+    let Some(mut extra_info) = dictionary_value_create() else {
+        quit_message_loop();
+        return;
+    };
+    let Ok(context_json) = serde_json::to_string(&*options.network.context) else {
+        quit_message_loop();
+        return;
+    };
+    extra_info.set_string(
+        Some(&CefString::from(renderer::CONTEXT_KEY)),
+        Some(&CefString::from(context_json.as_str())),
+    );
+    let browser_view = browser_view_create(
+        Some(&mut client),
+        Some(&CefString::from(SHELL_ORIGIN)),
+        Some(&settings),
+        Some(&mut extra_info),
+        Some(&mut context),
+        Some(&mut browser_delegate),
+    );
+    if browser_view.is_none() {
+        *options.failure.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some("player_runtime: CEF rejected browser creation");
+        quit_message_loop();
+        return;
+    }
+    let mut delegate = PlayerWindow::new(RefCell::new(browser_view));
+    window_create_top_level(Some(&mut delegate));
+    if options.network.context.debug {
+        eprintln!("[player] native window request complete");
+    }
+}
+
+wrap_browser_view_delegate! {
+    struct PlayerBrowserDelegate {}
+    impl ViewDelegate {}
+    impl BrowserViewDelegate {
+        fn browser_runtime_style(&self) -> RuntimeStyle { RuntimeStyle::ALLOY }
+    }
+}
+
+wrap_window_delegate! {
+    struct PlayerWindow { browser_view: RefCell<Option<BrowserView>> }
+    impl ViewDelegate {
+        fn preferred_size(&self, _view: Option<&mut View>) -> Size { Size {width:1280,height:776} }
+        fn minimum_size(&self, _view: Option<&mut View>) -> Size { Size {width:560,height:360} }
+    }
+    impl PanelDelegate {}
+    impl WindowDelegate {
+        fn on_window_created(&self, window: Option<&mut Window>) {
+            if let (Some(window), Some(browser_view)) = (window,self.browser_view.borrow().as_ref()) {
+                let mut view = View::from(browser_view);
+                window.add_child_view(Some(&mut view));
+                window.set_title(Some(&CefString::from("NekoStream")));
+                window.show();
+            }
+        }
+        fn on_window_destroyed(&self, _window: Option<&mut Window>) { self.browser_view.replace(None); }
+        fn can_close(&self, _window: Option<&mut Window>) -> i32 {
+            self.browser_view.borrow().as_ref().and_then(|v|v.browser()).and_then(|b|b.host()).map_or(1,|h|h.try_close_browser())
+        }
+        fn window_runtime_style(&self) -> RuntimeStyle { RuntimeStyle::ALLOY }
+    }
+}
+
+fn text(value: CefStringUserfree) -> String {
+    CefString::from(&value).to_string()
+}
+fn native_window(browser: &mut Browser) -> Option<Window> {
+    browser_view_get_for_browser(Some(browser)).and_then(|view| view.window())
+}
+fn shell_script(browser: &Browser, script: &str) {
+    if let Some(frame) = browser.main_frame() {
+        let url = text(frame.url());
+        if WindowCommand::from_shell(r#"{"command":"retry"}"#, &url, true).is_ok() {
+            frame.execute_java_script(
+                Some(&CefString::from(script)),
+                Some(&CefString::from(SHELL_ORIGIN)),
+                1,
+            );
+        }
+    }
+}
+fn set_state(browser: &Browser, state: PlayerState) {
+    if let Ok(state) = serde_json::to_string(&state) {
+        shell_script(browser, &format!("window.__nekoSetState?.({state});"));
+    }
+}
+
+fn handle_message(options: &Options, browser: &mut Browser, frame: &Frame, payload: &str) {
+    let url = text(frame.url());
+    if let Ok(command) = WindowCommand::from_shell(payload, &url, frame.is_main() != 0) {
+        match command {
+            WindowCommand::Retry => {
+                set_state(browser, PlayerState::Loading);
+                browser.reload_ignore_cache();
+            }
+            command => {
+                if let Some(window) = native_window(browser) {
+                    match command {
+                        WindowCommand::Close => window.close(),
+                        WindowCommand::Minimize => window.minimize(),
+                        WindowCommand::ToggleMaximize => {
+                            if window.is_maximized() != 0 {
+                                window.restore()
+                            } else {
+                                window.maximize()
+                            }
+                        }
+                        WindowCommand::Fullscreen => {
+                            window.set_fullscreen(i32::from(window.is_fullscreen() == 0))
+                        }
+                        WindowCommand::Retry => {}
+                    }
+                }
+            }
+        }
+        return;
+    }
+    let shell = frame.is_main() != 0
+        && WindowCommand::from_shell(r#"{"command":"retry"}"#, &url, true).is_ok();
+    let allowed = url::Url::parse(&url).is_ok_and(|u| {
+        matches!(u.scheme(), "http" | "https")
+            && policy::is_playback_host(
+                u.host_str().unwrap_or(""),
+                &policy::playback_hosts(&options.network.context.stream),
+            )
+    });
+    if !shell && !allowed {
+        return;
+    }
+    let Ok(value) = serde_json::from_str::<Value>(payload) else {
+        return;
+    };
+    if value["event"] != "media" {
+        return;
+    }
+    let mut report = options.metrics.lock().unwrap_or_else(|e| e.into_inner());
+    report["reports"] = json!(report["reports"].as_u64().unwrap_or(0) + 1);
+    for key in [
+        "time",
+        "width",
+        "height",
+        "readyState",
+        "frames",
+        "audioBytes",
+    ] {
+        if let Some(number) = value[key]
+            .as_f64()
+            .filter(|n| n.is_finite() && *n >= 0.0 && *n <= 1e15)
+        {
+            report[key] = json!(number);
+        }
+    }
+    report["paused"] = json!(value["paused"].as_bool().unwrap_or(true));
+    let has_error = value["error"]
+        .as_u64()
+        .is_some_and(|e| (1..=4).contains(&e));
+    report["mediaError"] = json!(has_error);
+    drop(report);
+    if has_error {
+        set_state(
+            browser,
+            PlayerState::Error {
+                code: "media".into(),
+                retryable: true,
+            },
+        );
+    } else if value["readyState"].as_u64().unwrap_or(0) >= 2
+        && value["width"].as_u64().unwrap_or(0) > 0
+    {
+        set_state(browser, PlayerState::Playing);
+    }
+}
+
+wrap_client! {
+    struct PlayerClient { options: Arc<Options> }
+    impl Client {
+        fn life_span_handler(&self) -> Option<LifeSpanHandler> {Some(PlayerLifespan::new(self.options.clone()))}
+        fn display_handler(&self) -> Option<DisplayHandler> {Some(PlayerDisplay::new())}
+        fn load_handler(&self) -> Option<LoadHandler> {Some(PlayerLoad::new())}
+        fn request_handler(&self) -> Option<RequestHandler> {Some(network::request_handler(self.options.network.clone()))}
+        fn on_process_message_received(&self, browser: Option<&mut Browser>, frame: Option<&mut Frame>, source: ProcessId, message: Option<&mut ProcessMessage>) -> i32 {
+            if source!=ProcessId::RENDERER {return 0;}
+            let (Some(browser),Some(frame),Some(message)) = (browser,frame,message) else {return 0;};
+            if text(message.name())!="neko.player" {return 0;}
+            let Some(arguments)=message.argument_list() else {return 1;};
+            if arguments.size()!=1 {return 1;}
+            let payload=text(arguments.string(0));
+            if payload.len()<=64*1024 {handle_message(&self.options,browser,frame,&payload);}
+            1
+        }
+    }
+}
+
+wrap_life_span_handler! {
+    struct PlayerLifespan { options: Arc<Options> }
+    impl LifeSpanHandler {
+        fn on_after_created(&self, browser: Option<&mut Browser>) {
+            if let (Some(browser),Some(seconds))=(browser,self.options.probe_seconds) {
+                let browser=browser.clone();
+                self.options.network.context.debug.then(||eprintln!("[player] native probe started"));
+                std::thread::spawn(move|| {
+                    std::thread::sleep(Duration::from_secs(seconds));
+                    let mut task=CloseTask::new(browser);
+                    post_task(ThreadId::UI,Some(&mut task));
+                });
+            }
+        }
+        fn on_before_popup(&self, _browser: Option<&mut Browser>, _frame: Option<&mut Frame>, _popup_id:i32, _target_url:Option<&CefString>, _target_frame_name:Option<&CefString>, _target_disposition:WindowOpenDisposition, _user_gesture:i32, _popup_features:Option<&PopupFeatures>, _window_info:Option<&mut WindowInfo>, _client:Option<&mut Option<Client>>, _settings:Option<&mut BrowserSettings>, _extra_info:Option<&mut Option<DictionaryValue>>, _no_javascript_access:Option<&mut i32>) -> i32 {1}
+        fn on_before_close(&self, _browser: Option<&mut Browser>) {quit_message_loop();}
+    }
+}
+wrap_task! {
+    struct CloseTask { browser: Browser }
+    impl Task { fn execute(&self) {if let Some(host)=self.browser.host(){host.close_browser(1);}} }
+}
+wrap_display_handler! {
+    struct PlayerDisplay;
+    impl DisplayHandler {
+        // Remote console output may contain provider credentials; never mirror it.
+        fn on_console_message(&self, _browser:Option<&mut Browser>,_level:LogSeverity,_message:Option<&CefString>,_source:Option<&CefString>,_line:i32)->i32 {1}
+        fn on_fullscreen_mode_change(&self, browser:Option<&mut Browser>, fullscreen:i32) {
+            if let Some(browser)=browser {
+                if let Some(window)=native_window(browser){window.set_fullscreen(fullscreen);}
+                shell_script(browser,&format!("window.__nekoSetWindowState?.({{fullscreen:{}}});",fullscreen!=0));
+            }
+        }
+    }
+}
+wrap_load_handler! {
+    struct PlayerLoad;
+    impl LoadHandler {
+        fn on_load_error(&self,browser:Option<&mut Browser>,_frame:Option<&mut Frame>,error:Errorcode,_text:Option<&CefString>,_url:Option<&CefString>) {
+            if error!=Errorcode::ABORTED && let Some(browser)=browser {set_state(browser,PlayerState::Error{code:"network".into(),retryable:true});}
+        }
+    }
+}

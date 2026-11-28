@@ -187,6 +187,16 @@ fn default_data_dir() -> PathBuf {
         .join(".nekostream-cli")
 }
 async fn run(mut options: Cli) -> Result<(), String> {
+    // Clap fills this field from the legacy directory environment variable too.
+    // Let native discovery resolve environment overrides, preserving flag priority.
+    if !std::env::args_os().skip(1).any(|argument| {
+        argument == "--player-dir"
+            || argument
+                .to_str()
+                .is_some_and(|argument| argument.starts_with("--player-dir="))
+    }) {
+        options.player_dir = None;
+    }
     if !["animevietsub", "anime47"].contains(&options.provider.as_str()) {
         return Err(format!(
             "provider_deferred: {} chưa nằm trong bản Rust này; dùng --provider animevietsub hoặc anime47",
@@ -212,9 +222,10 @@ async fn run(mut options: Cli) -> Result<(), String> {
         | Some(Commands::Runtime {
             command: RuntimeCommand::Status,
         }) => {
-            let player = playback::player_directory(options.player_dir.as_deref());
+            let runtime = playback::native_runtime(options.player_dir.as_deref());
+            let player = runtime.as_ref().ok();
             return output(
-                json!({"cliVersion":env!("CARGO_PKG_VERSION"),"engine":"rust","provider":options.provider,"supportedProviders":["animevietsub","anime47"],"deferredProviders":["animehay"],"dataDir":store.data_dir(),"playerDir":player,"iframePlayer":"electron","electron":playback::runtime_path(store.data_dir(),player.as_deref()),"chromium":nekostream::browser::executable(),"desktopApp":false,"localWebsite":false}),
+                json!({"cliVersion":env!("CARGO_PKG_VERSION"),"engine":"rust","provider":options.provider,"supportedProviders":["animevietsub","anime47"],"deferredProviders":["animehay"],"dataDir":store.data_dir(),"playerDir":player.map(|p| &p.directory),"iframePlayer":"cef","electron":null,"nativePlayer":player.map(|p| &p.executable),"cefDir":player.map(|p| &p.cef_directory),"cefVersion":playback::CEF_VERSION,"cefBindingVersion":playback::CEF_BINDING_VERSION,"playerStatus":if runtime.is_ok() {"available"} else {"missing"},"playerError":runtime.as_ref().err(),"playerFix":runtime.as_ref().err().map(|_| "Reinstall the complete matching native release bundle, then run nekostream doctor --json"),"chromium":nekostream::browser::executable(),"desktopApp":false,"localWebsite":false}),
                 options.json,
             );
         }
@@ -222,7 +233,7 @@ async fn run(mut options: Cli) -> Result<(), String> {
             command: RuntimeCommand::Install,
         }) => {
             return output(
-                playback::install_runtime(store.data_dir()).await?,
+                playback::install_runtime(store.data_dir(), options.player_dir.as_deref()).await?,
                 options.json,
             );
         }

@@ -1,0 +1,230 @@
+name: Native player acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-acceptance.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'src/**'
+      - 'tests/native_player.rs'
+      - 'tests/installers.rs'
+      - 'tests/update.rs'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'rust/cef-bundle.json'
+      - 'tools/xtask.rs'
+      - 'tools/player-windows/**'
+  pull_request:
+    paths:
+      - '.github/workflows/native-acceptance.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'src/**'
+      - 'tests/native_player.rs'
+      - 'tests/installers.rs'
+      - 'tests/update.rs'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'rust/cef-bundle.json'
+      - 'tools/xtask.rs'
+      - 'tools/player-windows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixtures:
+    # These synthetic tests request the sandbox. They do not establish real
+    # provider playback, sandbox effectiveness, speaker output or release readiness.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      NEKOSTREAM_PACKAGE_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build, display and codec-fixture tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libgtk-3-0 libnss3 libasound2t64 libgbm1 xvfb xauth ffmpeg
+      - name: Install Windows build and codec-fixture tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install ninja ffmpeg --no-progress -y
+      - name: Run platform installer and updater behavior tests
+        id: installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($IsWindows) {
+            $listed = cargo test --locked --test installers -- --list | Out-String
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $windowsCases = [regex]::Matches($listed, '(?m)^windows::native_windows_installer_[^\r\n]+: test\r?$')
+            if ($windowsCases.Count -ne 3) { throw "Expected three Windows installer tests, discovered $($windowsCases.Count)" }
+          }
+          cargo test --locked --test installers -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --test update -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Download and verify the pinned CEF distribution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = cargo xtask cef-info --target $env:NEKOSTREAM_PACKAGE_TARGET | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cache = Join-Path $PWD '.cache/cef'
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          $archive = Join-Path $cache $pin.archive
+          Invoke-WebRequest -Uri $pin.downloadUrl -OutFile $archive
+          cargo xtask verify-cef --target $env:NEKOSTREAM_PACKAGE_TARGET --archive $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar -xjf $archive -C $cache
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cef = Join-Path $cache $pin.directory
+          Copy-Item "$cef/Release/*" $cef -Recurse -Force
+          Copy-Item "$cef/Resources/*" $cef -Recurse -Force
+          @{ type = 'minimal'; name = $pin.archive; sha1 = (Get-FileHash $archive -Algorithm SHA1).Hash.ToLowerInvariant() } | ConvertTo-Json | Set-Content "$cef/archive.json"
+          "CEF_PATH=$cef" >> $env:GITHUB_ENV
+          "NEKOSTREAM_CEF_ARCHIVE=$archive" >> $env:GITHUB_ENV
+      - name: Build and extract the package used by playback tests
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --release --locked --bin nekostream
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($IsWindows) {
+            cargo build --release --locked -p nekostream-player-windows
+          } else {
+            cargo build --release --locked --features cef-player --bin nekostream-player
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo xtask package --cef-dir $env:CEF_PATH --cef-archive $env:NEKOSTREAM_CEF_ARCHIVE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $extracted = Join-Path $PWD '.cache/native-acceptance-package'
+          New-Item -ItemType Directory -Force $extracted | Out-Null
+          $name = "nekostream-$env:NEKOSTREAM_PACKAGE_TARGET"
+          if ($IsWindows) {
+            Expand-Archive -LiteralPath "release/$name.zip" -DestinationPath $extracted
+          } else {
+            tar -xzf "release/$name.tar.gz" -C $extracted
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $package = Join-Path $extracted $name
+          cargo xtask check-package --directory $package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $player = Join-Path $package 'player'
+          $helper = Join-Path $player $(if ($IsWindows) { 'nekostream-player.exe' } else { 'nekostream-player' })
+          $cef = if ($IsWindows) { $player } else { Join-Path $player 'cef' }
+          "NEKOSTREAM_PLAYER_PATH=$helper" >> $env:GITHUB_ENV
+          "NEKOSTREAM_CEF_DIR=$cef" >> $env:GITHUB_ENV
+      - name: Generate and verify the H.264/AAC fixture
+        id: media
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $reports = Join-Path $PWD 'target/native-acceptance'
+          New-Item -ItemType Directory -Force $reports | Out-Null
+          $fixture = Join-Path $env:RUNNER_TEMP 'nekostream-h264-aac-95s.mp4'
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=640x360:rate=30' -f lavfi -i 'sine=frequency=440:sample_rate=48000' -t 95 -c:v libx264 -preset ultrafast -crf 25 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart $fixture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $probe = ffprobe -v error -show_entries 'stream=codec_name,codec_type,width,height,sample_rate:format=duration' -of json $fixture | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ([double]$probe.format.duration -lt 90) { throw 'Fixture duration must be at least 90 seconds' }
+          if (-not ($probe.streams | Where-Object { $_.codec_type -eq 'video' -and $_.codec_name -eq 'h264' })) { throw 'H.264 video stream missing' }
+          if (-not ($probe.streams | Where-Object { $_.codec_type -eq 'audio' -and $_.codec_name -eq 'aac' })) { throw 'AAC audio stream missing' }
+          @{ schemaVersion = 1; generated = $true; synthetic = $true; durationSeconds = [double]$probe.format.duration; sha256 = (Get-FileHash $fixture -Algorithm SHA256).Hash.ToLowerInvariant(); streams = $probe.streams; provesCefDecoder = $false } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $reports 'fixture-codecs.json')
+          "NEKOSTREAM_NATIVE_FIXTURE_MP4=$fixture" >> $env:GITHUB_ENV
+      - name: Configure the packaged Linux sandbox helper
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo chown root:root "$NEKOSTREAM_CEF_DIR/chrome-sandbox"
+          sudo chmod 4755 "$NEKOSTREAM_CEF_DIR/chrome-sandbox"
+          printf 'CHROME_DEVEL_SANDBOX=%s/chrome-sandbox\n' "$NEKOSTREAM_CEF_DIR" >> "$GITHUB_ENV"
+      - name: Test direct playback with the packaged helper
+        id: direct
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:NEKOSTREAM_NATIVE_REPORT = Join-Path $PWD 'target/native-acceptance/fixture-direct.json'
+          Remove-Item Env:NEKOSTREAM_NATIVE_NO_SANDBOX_DIAGNOSTIC -ErrorAction SilentlyContinue
+          if ($IsLinux) {
+            xvfb-run -a -s '-screen 0 1280x800x24' cargo test --locked --test native_player native_fixture_direct -- --ignored --exact --nocapture
+          } else {
+            cargo test --locked --test native_player native_fixture_direct -- --ignored --exact --nocapture
+          }
+          exit $LASTEXITCODE
+      - name: Test nested iframe playback with the packaged helper
+        id: nested
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:NEKOSTREAM_NATIVE_REPORT = Join-Path $PWD 'target/native-acceptance/fixture-nested.json'
+          Remove-Item Env:NEKOSTREAM_NATIVE_NO_SANDBOX_DIAGNOSTIC -ErrorAction SilentlyContinue
+          if ($IsLinux) {
+            xvfb-run -a -s '-screen 0 1280x800x24' cargo test --locked --test native_player native_fixture_nested -- --ignored --exact --nocapture
+          } else {
+            cargo test --locked --test native_player native_fixture_nested -- --ignored --exact --nocapture
+          }
+          exit $LASTEXITCODE
+      - name: Record the limited CI acceptance result
+        if: always()
+        shell: pwsh
+        run: |
+          $reports = Join-Path $PWD 'target/native-acceptance'
+          New-Item -ItemType Directory -Force $reports | Out-Null
+          $result = @{
+            schemaVersion = 1
+            commit = '${{ github.sha }}'
+            platform = '${{ matrix.target }}'
+            runtime = 'rust-cef'
+            source = 'github-actions-native-fixtures'
+            installerUpdaterOutcome = '${{ steps.installers.outcome }}'
+            packageOutcome = '${{ steps.package.outcome }}'
+            fixtureGenerationOutcome = '${{ steps.media.outcome }}'
+            directOutcome = '${{ steps.direct.outcome }}'
+            nestedOutcome = '${{ steps.nested.outcome }}'
+            providerPlaybackVerified = $false
+            sandboxEffectivenessVerified = $false
+            releaseReady = $false
+            limits = @('Synthetic H.264/AAC and nested iframe only', 'Sandbox requested; effectiveness requires separate platform inspection', 'Does not prove physical speaker output, subtitle pixels, live provider playback or a clean-machine update')
+          }
+          $result | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $reports 'ci-summary.json')
+      - name: Upload sanitized acceptance JSON
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-acceptance-${{ matrix.target }}
+          path: target/native-acceptance/*.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Require both fixture runs to pass with sandbox requested
+        if: always()
+        shell: pwsh
+        run: |
+          if ('${{ steps.installers.outcome }}' -ne 'success' -or '${{ steps.package.outcome }}' -ne 'success' -or '${{ steps.media.outcome }}' -ne 'success') { throw 'Platform prerequisites, package, installer/updater tests or fixture generation failed' }
+          foreach ($case in @('direct', 'nested')) {
+            $path = Join-Path $PWD "target/native-acceptance/fixture-$case.json"
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing sanitized $case report" }
+            $report = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json
+            if (-not $report.passed -or -not $report.sandboxRequested -or $report.sandboxDisableDiagnostic) { throw "Native $case fixture did not pass with sandbox requested" }
+          }

@@ -1,0 +1,56 @@
+{
+  "platform": "linux-x86_64",
+  "cef_crate": "154.5.0+154.0.34",
+  "sandbox": false,
+  "fixture_only": true,
+  "exit": 0,
+  "timed_out": false,
+  "passed": true,
+  "requests": [
+    {
+      "path": "/top",
+      "host": "127.0.0.1:39391",
+      "authorization": true,
+      "imported": true,
+      "http_only": true,
+      "response_cookie": false,
+      "js_cookie": false,
+      "marker": false
+    },
+    {
+      "path": "/same",
+      "host": "127.0.0.1:39391",
+      "authorization": true,
+      "imported": true,
+      "http_only": true,
+      "response_cookie": true,
+      "js_cookie": true,
+      "marker": false
+    },
+    {
+      "path": "/redirect",
+      "host": "127.0.0.1:39391",
+      "authorization": true,
+      "imported": true,
+      "http_only": true,
+      "response_cookie": true,
+      "js_cookie": true,
+      "marker": false
+    },
+    {
+      "path": "/cross",
+      "host": "localhost:39391",
+      "authorization": false,
+      "imported": false,
+      "http_only": false,
+      "response_cookie": false,
+      "js_cookie": false,
+      "marker": false
+    }
+  ],
+  "console": "[player] fixture-adblock blocked\n[player] fixture-media true\n[player] fixture-child same true\n[player] fixture-child cross true\n[player] NETWORK_FIXTURE_PASS\n",
+  "limits": [
+    "Synthetic loopback fixture; no live provider playback or codec acceptance",
+    "Windows and sandboxed operation are not tested by this fixture"
+  ]
+}

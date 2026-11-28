@@ -1,0 +1,1062 @@
+{"fn":"isIntrusiveAdHost","args":["﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ab"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} itemsstraße"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["./x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello world"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ünïcödé日本語のテキスト"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ünïcödé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[""],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a..b"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキスト"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello World"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["aa.b.c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparated  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキストHello World"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["İstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing."],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing.abc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀b😀c😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} items"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ns:key.path"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hellosrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1src/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparated"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣemoji 👍🏽 mix"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.chello world"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mix"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["é"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀b😀c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[".leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abtab\tseparated"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキスト  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello world./x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["./x/**/*.jsonemoji 👍🏽 mix"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["./x/**/*.json:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a..b.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2a:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ns:key.patha"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["aabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparatedİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abchello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparateda"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello worldsrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[".leading.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["😀a"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HELLOhello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:ca..b"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straße"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mix.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mixa..b"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣstraße"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[".leading﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a./x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.ts.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["😀hello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:cİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} items  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:chello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2HELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straßesrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣ  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.ctab\tseparated"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["  padded  straße"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello Worldab"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキストabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":a.b.c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["é😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":line1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["😀😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HELLOünïcödé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2{name} has {count} items"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["helloa"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello Worlda.b.c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["  padded  a:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣline1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:c日本語のテキスト"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a..b😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abc日本語のテキスト"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2hello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing.  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.ts{name} has {count} items"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["éline1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["éé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀b😀cé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["  padded  .leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ünïcödéstraße"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mixHELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":trailing."],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HELLOabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキストa😀b😀c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparatedns:key.path"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abcΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["aba"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.cab"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straße😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello worldHello World"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["İstanbulHELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["./x/**/*.json  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello world﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello world:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing.trailing."],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:cabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ünïcödé:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing.ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello Worldns:key.path"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.tssrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣ﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straßetrailing."],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mixhello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello Worldsrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["./x/**/*.jsonline1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣa😀b😀c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ünïcödéa:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abc:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[".leadingab"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparateda:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":a..b"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:cline1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキストhello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello World./x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1é"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.ts:"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["  padded  ﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["./x/**/*.jsonHELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["😀.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:csrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} items﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":a:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HELLOtrailing."],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["aΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:ca😀b😀c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2line1\nline2"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello Worldabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":src/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello world日本語のテキスト"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.tsHELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ünïcödéa😀b😀c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing../x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straßehello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["Hello Worldİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.tshello world"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ns:key.patha😀b😀c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語のテキストa"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:chello world"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀b😀c  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.c﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.ca:b:c"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} itemsabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1ünïcödé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello worldhello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["﻿bom./x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a..bİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} itemssrc/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["key_name-1İstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["😀é"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a.b.c{name} has {count} items"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.ts./x/**/*.json"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["helloemoji 👍🏽 mix"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abc  padded  "],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ab﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello world{name} has {count} items"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["src/a/b.ts日本語のテキスト"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mixHello World"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["{name} has {count} itemsHELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a:b:cé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straßetab\tseparated"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["éabc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ΣΊΣΥΦΟΣİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["straßeHello World"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["emoji 👍🏽 mix😀"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["abcHELLO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ns:key.pathünïcödé"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀b😀ckey_name-1"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["line1\nline2.leading"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[":hello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["İstanbulİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["﻿bom{name} has {count} items"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hellohello"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["  padded  src/a/b.ts"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hello worldİstanbul"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tab\tseparatedHello World"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trailing.﻿bom"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["héllo wörld"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["👍🏽 thumbs"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["日本語"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ılık ırmak"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["👨‍👩‍👧 family"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a b"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a😀b"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a²b x½ y①"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["aⅠb Ⅻ"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["a𐐀b 𝐀bc"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["कि ٣٤"],"ok":false}
+{"fn":"isAdUrl","args":["  padded  "],"ok":false}
+{"fn":"isAdUrl","args":["emoji 👍🏽 mix"],"ok":false}
+{"fn":"isAdUrl","args":["HELLO"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:cemoji 👍🏽 mix"],"ok":false}
+{"fn":"isAdUrl","args":[".leading"],"ok":false}
+{"fn":"isAdUrl","args":["hello world﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["ab"],"ok":false}
+{"fn":"isAdUrl","args":["a..b"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:c"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストkey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["straße"],"ok":false}
+{"fn":"isAdUrl","args":["trailing."],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":[":"],"ok":false}
+{"fn":"isAdUrl","args":["Hello World"],"ok":false}
+{"fn":"isAdUrl","args":["straße日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["src/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["é"],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣ./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["asrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":[""],"ok":false}
+{"fn":"isAdUrl","args":["﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["é日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["tab\tseparated"],"ok":false}
+{"fn":"isAdUrl","args":["hello world"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} itemsé"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAdUrl","args":["hello"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["😀"],"ok":false}
+{"fn":"isAdUrl","args":["hellosrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["a"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.pathsrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀cünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} items"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストhello world"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2ns:key.path"],"ok":false}
+{"fn":"isAdUrl","args":["key_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["😀a:b:c"],"ok":false}
+{"fn":"isAdUrl","args":["./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["é:"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2src/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.path"],"ok":false}
+{"fn":"isAdUrl","args":["😀ünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣab"],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣsrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOİstanbul"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:cline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["./x/**/*.jsonstraße"],"ok":false}
+{"fn":"isAdUrl","args":["﻿bomtrailing."],"ok":false}
+{"fn":"isAdUrl","args":["İstanbul"],"ok":false}
+{"fn":"isAdUrl","args":["a.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["İstanbul﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:chello"],"ok":false}
+{"fn":"isAdUrl","args":[".leadingline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストHELLO"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödésrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストab"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀c﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["a.b.ca😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":["a..babc"],"ok":false}
+{"fn":"isAdUrl","args":["a..b.leading"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.patha"],"ok":false}
+{"fn":"isAdUrl","args":["abc"],"ok":false}
+{"fn":"isAdUrl","args":["aemoji 👍🏽 mix"],"ok":false}
+{"fn":"isAdUrl","args":["./x/**/*.jsonkey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["key_name-1straße"],"ok":false}
+{"fn":"isAdUrl","args":["éabc"],"ok":false}
+{"fn":"isAdUrl","args":["ékey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["tab\tseparateda😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":[".leadinga..b"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.pathé"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストa"],"ok":false}
+{"fn":"isAdUrl","args":["helloline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["tab\tseparatedé"],"ok":false}
+{"fn":"isAdUrl","args":["HELLO日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["src/a/b.tshello"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストİstanbul"],"ok":false}
+{"fn":"isAdUrl","args":["abchello"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀ckey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["Hello WorldHELLO"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2emoji 👍🏽 mix"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストabc"],"ok":false}
+{"fn":"isAdUrl","args":[".leadinga.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["a..b{name} has {count} items"],"ok":false}
+{"fn":"isAdUrl","args":["hello worldhello"],"ok":false}
+{"fn":"isAdUrl","args":["abhello world"],"ok":false}
+{"fn":"isAdUrl","args":["abHELLO"],"ok":false}
+{"fn":"isAdUrl","args":["  padded  HELLO"],"ok":false}
+{"fn":"isAdUrl","args":["emoji 👍🏽 mixa.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2a😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["abc日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["src/a/b.ts./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["a.b.c.leading"],"ok":false}
+{"fn":"isAdUrl","args":["a.b.c😀"],"ok":false}
+{"fn":"isAdUrl","args":["key_name-1HELLO"],"ok":false}
+{"fn":"isAdUrl","args":["﻿bomkey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["aé"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödéİstanbul"],"ok":false}
+{"fn":"isAdUrl","args":["hello world日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["﻿bom./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["  padded  .leading"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストé"],"ok":false}
+{"fn":"isAdUrl","args":["a..bünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":[".leadinga😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキスト😀"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOemoji 👍🏽 mix"],"ok":false}
+{"fn":"isAdUrl","args":["abtrailing."],"ok":false}
+{"fn":"isAdUrl","args":["😀a"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:cHello World"],"ok":false}
+{"fn":"isAdUrl","args":["abab"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.pathΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAdUrl","args":["HELLO{name} has {count} items"],"ok":false}
+{"fn":"isAdUrl","args":["src/a/b.ts﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOab"],"ok":false}
+{"fn":"isAdUrl","args":["src/a/b.tsa.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["straßekey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["a😀"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} itemsİstanbul"],"ok":false}
+{"fn":"isAdUrl","args":["é﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["a.b.ckey_name-1"],"ok":false}
+{"fn":"isAdUrl","args":["😀straße"],"ok":false}
+{"fn":"isAdUrl","args":[":a"],"ok":false}
+{"fn":"isAdUrl","args":["abcns:key.path"],"ok":false}
+{"fn":"isAdUrl","args":["key_name-1﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2Hello World"],"ok":false}
+{"fn":"isAdUrl","args":["éab"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} itemsünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":["😀﻿bom"],"ok":false}
+{"fn":"isAdUrl","args":["a..bHello World"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.path.leading"],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣns:key.path"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.pathhello world"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödé.leading"],"ok":false}
+{"fn":"isAdUrl","args":[".leadingHello World"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:ctab\tseparated"],"ok":false}
+{"fn":"isAdUrl","args":["a..bab"],"ok":false}
+{"fn":"isAdUrl","args":["İstanbulΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isAdUrl","args":["a.b.cHello World"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} items./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["./x/**/*.jsonsrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:ca..b"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:c  padded  "],"ok":false}
+{"fn":"isAdUrl","args":["./x/**/*.json:"],"ok":false}
+{"fn":"isAdUrl","args":[":ab"],"ok":false}
+{"fn":"isAdUrl","args":["helloa:b:c"],"ok":false}
+{"fn":"isAdUrl","args":["日本語のテキストtab\tseparated"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀cstraße"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀cline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2a:b:c"],"ok":false}
+{"fn":"isAdUrl","args":["﻿bomİstanbul"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOa😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödé./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["😀日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2{name} has {count} items"],"ok":false}
+{"fn":"isAdUrl","args":[":  padded  "],"ok":false}
+{"fn":"isAdUrl","args":["Hello Worlda..b"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} itemshello"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOa..b"],"ok":false}
+{"fn":"isAdUrl","args":["a:b:cünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":["src/a/b.tsé"],"ok":false}
+{"fn":"isAdUrl","args":[":./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["tab\tseparatedsrc/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["straßetrailing."],"ok":false}
+{"fn":"isAdUrl","args":["hello worldline1\nline2"],"ok":false}
+{"fn":"isAdUrl","args":["😀trailing."],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödéabc"],"ok":false}
+{"fn":"isAdUrl","args":["ns:key.path  padded  "],"ok":false}
+{"fn":"isAdUrl","args":["ΣΊΣΥΦΟΣstraße"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2  padded  "],"ok":false}
+{"fn":"isAdUrl","args":["emoji 👍🏽 mixtrailing."],"ok":false}
+{"fn":"isAdUrl","args":["😀src/a/b.ts"],"ok":false}
+{"fn":"isAdUrl","args":["emoji 👍🏽 mixtab\tseparated"],"ok":false}
+{"fn":"isAdUrl","args":["aa..b"],"ok":false}
+{"fn":"isAdUrl","args":["key_name-1a:b:c"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödé😀"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödéemoji 👍🏽 mix"],"ok":false}
+{"fn":"isAdUrl","args":["{name} has {count} itemsns:key.path"],"ok":false}
+{"fn":"isAdUrl","args":["key_name-1a.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["a./x/**/*.json"],"ok":false}
+{"fn":"isAdUrl","args":["﻿bomns:key.path"],"ok":false}
+{"fn":"isAdUrl","args":["İstanbul日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["hello{name} has {count} items"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b😀ca😀b😀c"],"ok":false}
+{"fn":"isAdUrl","args":["hello worlda"],"ok":false}
+{"fn":"isAdUrl","args":[".leading日本語のテキスト"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödétab\tseparated"],"ok":false}
+{"fn":"isAdUrl","args":["line1\nline2a.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["emoji 👍🏽 mix:"],"ok":false}
+{"fn":"isAdUrl","args":["HELLOtab\tseparated"],"ok":false}
+{"fn":"isAdUrl","args":["hello worldünïcödé"],"ok":false}
+{"fn":"isAdUrl","args":["Hello Worldhello"],"ok":false}
+{"fn":"isAdUrl","args":["ünïcödéa.b.c"],"ok":false}
+{"fn":"isAdUrl","args":["héllo wörld"],"ok":false}
+{"fn":"isAdUrl","args":["👍🏽 thumbs"],"ok":false}
+{"fn":"isAdUrl","args":["日本語"],"ok":false}
+{"fn":"isAdUrl","args":["ılık ırmak"],"ok":false}
+{"fn":"isAdUrl","args":["👨‍👩‍👧 family"],"ok":false}
+{"fn":"isAdUrl","args":["a b"],"ok":false}
+{"fn":"isAdUrl","args":["a😀b"],"ok":false}
+{"fn":"isAdUrl","args":["a²b x½ y①"],"ok":false}
+{"fn":"isAdUrl","args":["aⅠb Ⅻ"],"ok":false}
+{"fn":"isAdUrl","args":["a𐐀b 𝐀bc"],"ok":false}
+{"fn":"isAdUrl","args":["कि ٣٤"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["bom88"],"ok":true}
+{"fn":"isAdUrl","args":["bom88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["BOM88"],"ok":true}
+{"fn":"isAdUrl","args":["BOM88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.bom88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.bom88/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/bom88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/bom88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["bom-88"],"ok":true}
+{"fn":"isAdUrl","args":["bom-88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["BOM-88"],"ok":true}
+{"fn":"isAdUrl","args":["BOM-88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.bom-88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.bom-88/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/bom-88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/bom-88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["bomtan"],"ok":true}
+{"fn":"isAdUrl","args":["bomtan"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["BOMTAN"],"ok":true}
+{"fn":"isAdUrl","args":["BOMTAN"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.bomtan/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.bomtan/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/bomtan"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/bomtan"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["in88"],"ok":true}
+{"fn":"isAdUrl","args":["in88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["IN88"],"ok":true}
+{"fn":"isAdUrl","args":["IN88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.in88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.in88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/in88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/in88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["quayhu"],"ok":true}
+{"fn":"isAdUrl","args":["quayhu"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["QUAYHU"],"ok":true}
+{"fn":"isAdUrl","args":["QUAYHU"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.quayhu/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.quayhu/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/quayhu"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/quayhu"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["nohu"],"ok":true}
+{"fn":"isAdUrl","args":["nohu"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["NOHU"],"ok":true}
+{"fn":"isAdUrl","args":["NOHU"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.nohu/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.nohu/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/nohu"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/nohu"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["bet188"],"ok":true}
+{"fn":"isAdUrl","args":["bet188"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["BET188"],"ok":true}
+{"fn":"isAdUrl","args":["BET188"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.bet188/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.bet188/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/bet188"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/bet188"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["188bet"],"ok":true}
+{"fn":"isAdUrl","args":["188bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["188BET"],"ok":true}
+{"fn":"isAdUrl","args":["188BET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.188bet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.188bet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/188bet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/188bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["w88"],"ok":true}
+{"fn":"isAdUrl","args":["w88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["W88"],"ok":true}
+{"fn":"isAdUrl","args":["W88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.w88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.w88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/w88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/w88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["fun88"],"ok":true}
+{"fn":"isAdUrl","args":["fun88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["FUN88"],"ok":true}
+{"fn":"isAdUrl","args":["FUN88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.fun88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.fun88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/fun88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/fun88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["m88"],"ok":true}
+{"fn":"isAdUrl","args":["m88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["M88"],"ok":true}
+{"fn":"isAdUrl","args":["M88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.m88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.m88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/m88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/m88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["fb88"],"ok":true}
+{"fn":"isAdUrl","args":["fb88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["FB88"],"ok":true}
+{"fn":"isAdUrl","args":["FB88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.fb88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.fb88/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/fb88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/fb88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["bk8"],"ok":true}
+{"fn":"isAdUrl","args":["bk8"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["BK8"],"ok":true}
+{"fn":"isAdUrl","args":["BK8"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.bk8/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.bk8/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/bk8"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/bk8"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["cmd368"],"ok":true}
+{"fn":"isAdUrl","args":["cmd368"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["CMD368"],"ok":true}
+{"fn":"isAdUrl","args":["CMD368"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.cmd368/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.cmd368/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/cmd368"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/cmd368"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["letou"],"ok":true}
+{"fn":"isAdUrl","args":["letou"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["LETOU"],"ok":true}
+{"fn":"isAdUrl","args":["LETOU"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.letou/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.letou/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/letou"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/letou"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["vwin"],"ok":true}
+{"fn":"isAdUrl","args":["vwin"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["VWIN"],"ok":true}
+{"fn":"isAdUrl","args":["VWIN"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.vwin/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.vwin/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/vwin"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/vwin"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["lixi88"],"ok":true}
+{"fn":"isAdUrl","args":["lixi88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["LIXI88"],"ok":true}
+{"fn":"isAdUrl","args":["LIXI88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.lixi88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.lixi88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/lixi88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/lixi88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["loto188"],"ok":true}
+{"fn":"isAdUrl","args":["loto188"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["LOTO188"],"ok":true}
+{"fn":"isAdUrl","args":["LOTO188"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.loto188/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.loto188/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/loto188"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/loto188"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["kubet"],"ok":true}
+{"fn":"isAdUrl","args":["kubet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["KUBET"],"ok":true}
+{"fn":"isAdUrl","args":["KUBET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.kubet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.kubet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/kubet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/kubet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ku-bet"],"ok":true}
+{"fn":"isAdUrl","args":["ku-bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["KU-BET"],"ok":true}
+{"fn":"isAdUrl","args":["KU-BET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.ku-bet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.ku-bet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/ku-bet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/ku-bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["thabet"],"ok":true}
+{"fn":"isAdUrl","args":["thabet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["THABET"],"ok":true}
+{"fn":"isAdUrl","args":["THABET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.thabet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.thabet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/thabet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/thabet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["tha-bet"],"ok":true}
+{"fn":"isAdUrl","args":["tha-bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["THA-BET"],"ok":true}
+{"fn":"isAdUrl","args":["THA-BET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.tha-bet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.tha-bet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/tha-bet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/tha-bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ae888"],"ok":true}
+{"fn":"isAdUrl","args":["ae888"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["AE888"],"ok":true}
+{"fn":"isAdUrl","args":["AE888"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.ae888/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.ae888/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/ae888"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/ae888"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["fi88"],"ok":true}
+{"fn":"isAdUrl","args":["fi88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["FI88"],"ok":true}
+{"fn":"isAdUrl","args":["FI88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.fi88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.fi88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/fi88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/fi88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["12bet"],"ok":true}
+{"fn":"isAdUrl","args":["12bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["12BET"],"ok":true}
+{"fn":"isAdUrl","args":["12BET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.12bet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.12bet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/12bet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/12bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["sin88"],"ok":true}
+{"fn":"isAdUrl","args":["sin88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["SIN88"],"ok":true}
+{"fn":"isAdUrl","args":["SIN88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.sin88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.sin88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/sin88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/sin88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["vsbet"],"ok":true}
+{"fn":"isAdUrl","args":["vsbet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["VSBET"],"ok":true}
+{"fn":"isAdUrl","args":["VSBET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.vsbet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.vsbet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/vsbet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/vsbet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["five88"],"ok":true}
+{"fn":"isAdUrl","args":["five88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["FIVE88"],"ok":true}
+{"fn":"isAdUrl","args":["FIVE88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.five88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.five88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/five88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/five88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hit.club"],"ok":true}
+{"fn":"isAdUrl","args":["hit.club"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HIT.CLUB"],"ok":true}
+{"fn":"isAdUrl","args":["HIT.CLUB"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.hit.club/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.hit.club/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/hit.club"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/hit.club"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["gemwin"],"ok":true}
+{"fn":"isAdUrl","args":["gemwin"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["GEMWIN"],"ok":true}
+{"fn":"isAdUrl","args":["GEMWIN"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.gemwin/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.gemwin/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/gemwin"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/gemwin"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["789bet"],"ok":true}
+{"fn":"isAdUrl","args":["789bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["789BET"],"ok":true}
+{"fn":"isAdUrl","args":["789BET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.789bet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.789bet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/789bet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/789bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["789club"],"ok":true}
+{"fn":"isAdUrl","args":["789club"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["789CLUB"],"ok":true}
+{"fn":"isAdUrl","args":["789CLUB"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.789club/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.789club/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/789club"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/789club"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["7zwin"],"ok":true}
+{"fn":"isAdUrl","args":["7zwin"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["7ZWIN"],"ok":true}
+{"fn":"isAdUrl","args":["7ZWIN"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.7zwin/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.7zwin/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/7zwin"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/7zwin"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["rikvip"],"ok":true}
+{"fn":"isAdUrl","args":["rikvip"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["RIKVIP"],"ok":true}
+{"fn":"isAdUrl","args":["RIKVIP"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.rikvip/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.rikvip/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/rikvip"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/rikvip"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["win79"],"ok":true}
+{"fn":"isAdUrl","args":["win79"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["WIN79"],"ok":true}
+{"fn":"isAdUrl","args":["WIN79"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.win79/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.win79/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/win79"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/win79"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["sun88"],"ok":true}
+{"fn":"isAdUrl","args":["sun88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["SUN88"],"ok":true}
+{"fn":"isAdUrl","args":["SUN88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.sun88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.sun88/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/sun88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/sun88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["nhatvip"],"ok":true}
+{"fn":"isAdUrl","args":["nhatvip"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["NHATVIP"],"ok":true}
+{"fn":"isAdUrl","args":["NHATVIP"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.nhatvip/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.nhatvip/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/nhatvip"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/nhatvip"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["nhat-vip"],"ok":true}
+{"fn":"isAdUrl","args":["nhat-vip"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["NHAT-VIP"],"ok":true}
+{"fn":"isAdUrl","args":["NHAT-VIP"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.nhat-vip/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.nhat-vip/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/nhat-vip"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/nhat-vip"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["adqc.net"],"ok":true}
+{"fn":"isAdUrl","args":["adqc.net"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["ADQC.NET"],"ok":true}
+{"fn":"isAdUrl","args":["ADQC.NET"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.adqc.net/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.adqc.net/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/adqc.net"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/adqc.net"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["go88"],"ok":true}
+{"fn":"isAdUrl","args":["go88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["GO88"],"ok":true}
+{"fn":"isAdUrl","args":["GO88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.go88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.go88/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/go88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/go88"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["b52"],"ok":true}
+{"fn":"isAdUrl","args":["b52"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["B52"],"ok":true}
+{"fn":"isAdUrl","args":["B52"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.b52/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.b52/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/b52"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/b52"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["b52club"],"ok":true}
+{"fn":"isAdUrl","args":["b52club"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["B52CLUB"],"ok":true}
+{"fn":"isAdUrl","args":["B52CLUB"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.b52club/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.b52club/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/b52club"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/b52club"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["shbet"],"ok":true}
+{"fn":"isAdUrl","args":["shbet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["SHBET"],"ok":true}
+{"fn":"isAdUrl","args":["SHBET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.shbet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.shbet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/shbet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/shbet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["jun88"],"ok":true}
+{"fn":"isAdUrl","args":["jun88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["JUN88"],"ok":true}
+{"fn":"isAdUrl","args":["JUN88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.jun88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.jun88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/jun88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/jun88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["new88"],"ok":true}
+{"fn":"isAdUrl","args":["new88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["NEW88"],"ok":true}
+{"fn":"isAdUrl","args":["NEW88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.new88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.new88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/new88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/new88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hi88"],"ok":true}
+{"fn":"isAdUrl","args":["hi88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HI88"],"ok":true}
+{"fn":"isAdUrl","args":["HI88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.hi88/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.hi88/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/hi88"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/hi88"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["okvip"],"ok":true}
+{"fn":"isAdUrl","args":["okvip"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["OKVIP"],"ok":true}
+{"fn":"isAdUrl","args":["OKVIP"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.okvip/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.okvip/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/okvip"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/okvip"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["f8bet"],"ok":true}
+{"fn":"isAdUrl","args":["f8bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["F8BET"],"ok":true}
+{"fn":"isAdUrl","args":["F8BET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.f8bet/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.f8bet/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/f8bet"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/f8bet"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["mb66"],"ok":true}
+{"fn":"isAdUrl","args":["mb66"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["MB66"],"ok":true}
+{"fn":"isAdUrl","args":["MB66"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.mb66/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.mb66/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/mb66"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/mb66"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ku11"],"ok":true}
+{"fn":"isAdUrl","args":["ku11"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["KU11"],"ok":true}
+{"fn":"isAdUrl","args":["KU11"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.ku11/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.ku11/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/ku11"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/ku11"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["sv388"],"ok":true}
+{"fn":"isAdUrl","args":["sv388"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["SV388"],"ok":true}
+{"fn":"isAdUrl","args":["SV388"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.sv388/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.sv388/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/sv388"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/sv388"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["popunder"],"ok":true}
+{"fn":"isAdUrl","args":["popunder"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["POPUNDER"],"ok":true}
+{"fn":"isAdUrl","args":["POPUNDER"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.popunder/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.popunder/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/popunder"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/popunder"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["pop-under"],"ok":true}
+{"fn":"isAdUrl","args":["pop-under"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["POP-UNDER"],"ok":true}
+{"fn":"isAdUrl","args":["POP-UNDER"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.pop-under/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.pop-under/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/pop-under"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/pop-under"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["popads"],"ok":true}
+{"fn":"isAdUrl","args":["popads"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["POPADS"],"ok":true}
+{"fn":"isAdUrl","args":["POPADS"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.popads/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.popads/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/popads"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/popads"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["popcash"],"ok":true}
+{"fn":"isAdUrl","args":["popcash"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["POPCASH"],"ok":true}
+{"fn":"isAdUrl","args":["POPCASH"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.popcash/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.popcash/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/popcash"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/popcash"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["histats.com"],"ok":true}
+{"fn":"isAdUrl","args":["histats.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HISTATS.COM"],"ok":true}
+{"fn":"isAdUrl","args":["HISTATS.COM"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.histats.com/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.histats.com/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/histats.com"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/histats.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["clickadu"],"ok":true}
+{"fn":"isAdUrl","args":["clickadu"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["CLICKADU"],"ok":true}
+{"fn":"isAdUrl","args":["CLICKADU"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.clickadu/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.clickadu/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/clickadu"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/clickadu"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["exoclick"],"ok":true}
+{"fn":"isAdUrl","args":["exoclick"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["EXOCLICK"],"ok":true}
+{"fn":"isAdUrl","args":["EXOCLICK"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.exoclick/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.exoclick/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/exoclick"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/exoclick"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["juicyads"],"ok":true}
+{"fn":"isAdUrl","args":["juicyads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["JUICYADS"],"ok":true}
+{"fn":"isAdUrl","args":["JUICYADS"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.juicyads/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.juicyads/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/juicyads"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/juicyads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["adsterra"],"ok":true}
+{"fn":"isAdUrl","args":["adsterra"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["ADSTERRA"],"ok":true}
+{"fn":"isAdUrl","args":["ADSTERRA"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.adsterra/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.adsterra/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/adsterra"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/adsterra"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["adskeeper"],"ok":true}
+{"fn":"isAdUrl","args":["adskeeper"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ADSKEEPER"],"ok":true}
+{"fn":"isAdUrl","args":["ADSKEEPER"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.adskeeper/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.adskeeper/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/adskeeper"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/adskeeper"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["mgid.com"],"ok":true}
+{"fn":"isAdUrl","args":["mgid.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["MGID.COM"],"ok":true}
+{"fn":"isAdUrl","args":["MGID.COM"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.mgid.com/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.mgid.com/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/mgid.com"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/mgid.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ad-maven"],"ok":true}
+{"fn":"isAdUrl","args":["ad-maven"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["AD-MAVEN"],"ok":true}
+{"fn":"isAdUrl","args":["AD-MAVEN"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.ad-maven/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.ad-maven/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/ad-maven"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/ad-maven"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["onclickads"],"ok":true}
+{"fn":"isAdUrl","args":["onclickads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ONCLICKADS"],"ok":true}
+{"fn":"isAdUrl","args":["ONCLICKADS"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.onclickads/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.onclickads/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/onclickads"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/onclickads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["propellerads"],"ok":true}
+{"fn":"isAdUrl","args":["propellerads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["PROPELLERADS"],"ok":true}
+{"fn":"isAdUrl","args":["PROPELLERADS"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.propellerads/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.propellerads/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/propellerads"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/propellerads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["adsco.re"],"ok":true}
+{"fn":"isAdUrl","args":["adsco.re"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ADSCO.RE"],"ok":true}
+{"fn":"isAdUrl","args":["ADSCO.RE"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.adsco.re/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.adsco.re/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/adsco.re"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/adsco.re"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["adscore"],"ok":true}
+{"fn":"isAdUrl","args":["adscore"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ADSCORE"],"ok":true}
+{"fn":"isAdUrl","args":["ADSCORE"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.adscore/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.adscore/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/adscore"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/adscore"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["decafeligiblyhad.com"],"ok":true}
+{"fn":"isAdUrl","args":["decafeligiblyhad.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["DECAFELIGIBLYHAD.COM"],"ok":true}
+{"fn":"isAdUrl","args":["DECAFELIGIBLYHAD.COM"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.decafeligiblyhad.com/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.decafeligiblyhad.com/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/decafeligiblyhad.com"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/decafeligiblyhad.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["morphify.net"],"ok":true}
+{"fn":"isAdUrl","args":["morphify.net"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["MORPHIFY.NET"],"ok":true}
+{"fn":"isAdUrl","args":["MORPHIFY.NET"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.morphify.net/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.morphify.net/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/morphify.net"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/morphify.net"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["hilltopads"],"ok":true}
+{"fn":"isAdUrl","args":["hilltopads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["HILLTOPADS"],"ok":true}
+{"fn":"isAdUrl","args":["HILLTOPADS"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.hilltopads/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.hilltopads/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/hilltopads"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/hilltopads"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["trafficjunky"],"ok":true}
+{"fn":"isAdUrl","args":["trafficjunky"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["TRAFFICJUNKY"],"ok":true}
+{"fn":"isAdUrl","args":["TRAFFICJUNKY"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.trafficjunky/file.js"],"ok":true}
+{"fn":"isAdUrl","args":["https://cdn.trafficjunky/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/trafficjunky"],"ok":true}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/trafficjunky"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["doubleclick.net"],"ok":false}
+{"fn":"isAdUrl","args":["doubleclick.net"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["DOUBLECLICK.NET"],"ok":false}
+{"fn":"isAdUrl","args":["DOUBLECLICK.NET"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.doubleclick.net/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.doubleclick.net/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/doubleclick.net"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/doubleclick.net"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["googleads.g.doubleclick.net"],"ok":false}
+{"fn":"isAdUrl","args":["googleads.g.doubleclick.net"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["GOOGLEADS.G.DOUBLECLICK.NET"],"ok":false}
+{"fn":"isAdUrl","args":["GOOGLEADS.G.DOUBLECLICK.NET"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.googleads.g.doubleclick.net/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.googleads.g.doubleclick.net/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/googleads.g.doubleclick.net"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/googleads.g.doubleclick.net"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["googlesyndication.com"],"ok":false}
+{"fn":"isAdUrl","args":["googlesyndication.com"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["GOOGLESYNDICATION.COM"],"ok":false}
+{"fn":"isAdUrl","args":["GOOGLESYNDICATION.COM"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.googlesyndication.com/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.googlesyndication.com/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/googlesyndication.com"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/googlesyndication.com"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["googleadservices.com"],"ok":false}
+{"fn":"isAdUrl","args":["googleadservices.com"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["GOOGLEADSERVICES.COM"],"ok":false}
+{"fn":"isAdUrl","args":["GOOGLEADSERVICES.COM"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.googleadservices.com/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.googleadservices.com/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/googleadservices.com"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/googleadservices.com"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["adservice.google.com"],"ok":false}
+{"fn":"isAdUrl","args":["adservice.google.com"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["ADSERVICE.GOOGLE.COM"],"ok":false}
+{"fn":"isAdUrl","args":["ADSERVICE.GOOGLE.COM"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.adservice.google.com/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.adservice.google.com/file.js"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/adservice.google.com"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/adservice.google.com"],"ok":true}
+{"fn":"isIntrusiveAdHost","args":["abyss.to"],"ok":false}
+{"fn":"isAdUrl","args":["abyss.to"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ABYSS.TO"],"ok":false}
+{"fn":"isAdUrl","args":["ABYSS.TO"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.abyss.to/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.abyss.to/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/abyss.to"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/abyss.to"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["animevietsub.site"],"ok":false}
+{"fn":"isAdUrl","args":["animevietsub.site"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["ANIMEVIETSUB.SITE"],"ok":false}
+{"fn":"isAdUrl","args":["ANIMEVIETSUB.SITE"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.animevietsub.site/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.animevietsub.site/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/animevietsub.site"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/animevietsub.site"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["storage.googleapiscdn.com"],"ok":false}
+{"fn":"isAdUrl","args":["storage.googleapiscdn.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["STORAGE.GOOGLEAPISCDN.COM"],"ok":false}
+{"fn":"isAdUrl","args":["STORAGE.GOOGLEAPISCDN.COM"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn.storage.googleapiscdn.com/file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn.storage.googleapiscdn.com/file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/storage.googleapiscdn.com"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/storage.googleapiscdn.com"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[""],"ok":false}
+{"fn":"isAdUrl","args":[""],"ok":false}
+{"fn":"isIntrusiveAdHost","args":[""],"ok":false}
+{"fn":"isAdUrl","args":[""],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://cdn./file.js"],"ok":false}
+{"fn":"isAdUrl","args":["https://cdn./file.js"],"ok":false}
+{"fn":"isIntrusiveAdHost","args":["https://animevietsub.site/phim/"],"ok":false}
+{"fn":"isAdUrl","args":["https://animevietsub.site/phim/"],"ok":false}

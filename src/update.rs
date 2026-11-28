@@ -12,8 +12,8 @@ use std::{
 use tokio::process::Command;
 
 const REPOSITORY: &str = "nekoo-moe/NekoStream-CLI";
-const MAX_ARCHIVE: u64 = 256 * 1024 * 1024;
-const MAX_EXTRACTED: u64 = 768 * 1024 * 1024;
+const MAX_ARCHIVE: u64 = 512 * 1024 * 1024;
+const MAX_EXTRACTED: u64 = 1536 * 1024 * 1024;
 #[derive(Debug)]
 struct Release {
     tag: String,
@@ -321,30 +321,58 @@ fn unpack(archive: &Path, directory: &Path, package: &str) -> Result<(), String>
     }
     Ok(())
 }
-fn package_valid(directory: &Path) -> bool {
-    let binary = if cfg!(windows) {
+fn package_valid(directory: &Path, release: &str) -> bool {
+    let executable = if cfg!(windows) {
         "nekostream.exe"
     } else {
         "nekostream"
     };
-    [
-        binary,
-        "player/player-main.js",
-        "player/player-context.cjs",
-        "player/player-proxy.cjs",
-        "player/player.html",
-        "player/webview-preload.js",
-        "player/isolate.js",
-        "player/isolate.css",
-        "player/player-runtime/player-policy.cjs",
-        "player/player-runtime/adblock-policy.cjs",
-        "player/node_modules/artplayer/dist/artplayer.js",
-        "player/node_modules/hls.js/dist/hls.min.js",
-        "player/node_modules/eruda/eruda.js",
-    ]
-    .iter()
-    .all(|p| directory.join(p).is_file())
+    let helper = if cfg!(windows) {
+        "nekostream-player.exe"
+    } else {
+        "nekostream-player"
+    };
+    let player = directory.join("player");
+    let cef = if cfg!(windows) {
+        player.clone()
+    } else {
+        player.join("cef")
+    };
+    let library = if cfg!(windows) {
+        "libcef.dll"
+    } else {
+        "libcef.so"
+    };
+    let manifest = std::fs::read(player.join("player-bundle.json"))
+        .ok()
+        .filter(|bytes| bytes.len() <= 16 * 1024)
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    let valid_manifest = manifest.is_some_and(|value| {
+        value["schemaVersion"] == 1
+            && value["cliVersion"]
+                .as_str()
+                .is_some_and(|v| version(v) == version(release))
+            && value["cefVersion"].as_str().is_some_and(|v| !v.is_empty())
+    });
+    directory.join(executable).is_file()
+        && player.join(helper).is_file()
+        && (!cfg!(windows)
+            || ["nekostream-player.dll", "nekostream-player.exe.manifest"]
+                .iter()
+                .all(|asset| player.join(asset).is_file()))
+        && valid_manifest
+        && [
+            library,
+            "icudtl.dat",
+            "resources.pak",
+            "chrome_100_percent.pak",
+            "chrome_200_percent.pak",
+            "locales/en-US.pak",
+        ]
+        .iter()
+        .all(|path| cef.join(path).is_file())
 }
+
 fn absolute(path: PathBuf) -> Result<PathBuf, String> {
     std::path::absolute(path).map_err(|e| format!("update: {e}"))
 }
@@ -644,9 +672,10 @@ pub async fn apply(store: &Storage) -> Result<Option<Installed>, String> {
     let package = format!("nekostream-{target}");
     unpack(&archive, &unpacked, &package)?;
     let package = unpacked.join(package);
-    if !package_valid(&package) {
+    if !package_valid(&package, &release.tag) {
         return Err(
-            "update: archive thiếu binary hoặc player assets; giữ nguyên phiên bản hiện tại".into(),
+            "update: archive thiếu Rust player hoặc CEF bundle; giữ nguyên phiên bản hiện tại"
+                .into(),
         );
     }
     let executable = package.join(if cfg!(windows) {

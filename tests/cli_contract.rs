@@ -59,13 +59,18 @@ impl Origin {
                     }
                     Err(_) => break,
                 };
+                // Winsock accept inherits the listener's nonblocking mode.
+                // This fixture reads a complete request synchronously.
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(3)))
                     .unwrap();
                 let mut bytes = Vec::new();
                 loop {
                     let mut part = [0; 4096];
-                    let n = socket.read(&mut part).unwrap_or(0);
+                    let n = socket
+                        .read(&mut part)
+                        .expect("loopback fixture must receive a complete HTTP request");
                     if n == 0 {
                         break;
                     }
@@ -159,6 +164,8 @@ fn command(data: &Path, base: &str, args: &[&str]) -> Command {
         .stdin(Stdio::null())
         .env_remove("NEKOSTREAM_DATA_DIR")
         .env_remove("NEKOSTREAM_PLAYER_DIR")
+        .env_remove("NEKOSTREAM_PLAYER_PATH")
+        .env_remove("NEKOSTREAM_CEF_DIR")
         .env_remove("NEKOSTREAM_ELECTRON_PATH");
     command
 }
@@ -393,6 +400,9 @@ fn noninteractive_usage_and_deferred_providers_fail_without_network() {
     assert!(output.stdout.is_empty());
     let doctor = ok(command(temp.path(), base, &["doctor"]).output().unwrap());
     assert_eq!(doctor["engine"], "rust");
+    assert_eq!(doctor["iframePlayer"], "cef");
+    assert!(doctor["electron"].is_null());
+    assert_eq!(doctor["cefVersion"], nekostream::playback::CEF_VERSION);
     assert_eq!(doctor["desktopApp"], false);
     assert_eq!(doctor["localWebsite"], false);
 }
@@ -404,27 +414,36 @@ fn watch_handoff_waits_for_child_keeps_private_context_and_records_only_success(
     let temp = tempfile::tempdir().unwrap();
     let storage = store(temp.path());
     storage.save_auth_session("animevietsub",json!({"authConfirmed":true,"cookies":[{"name":"synthetic_session","value":"private-session-marker","domain":"127.0.0.1","path":"/","secure":false}],"localStorageState":{"access_token":"private-token-marker"}})).unwrap();
-    // This test exercises the process/context handoff with a fake child. Actual
-    // Electron assets and decoding are exercised by test-iframe-player.mjs.
+    // This verifies native process/context handoff; the fixture does not load CEF
+    // or establish provider playback and codec support.
     let player = temp.path().join("player fixture");
-    std::fs::create_dir_all(player.join("player-runtime")).unwrap();
+    std::fs::create_dir_all(player.join("cef/locales")).unwrap();
     for asset in [
-        "player-main.js",
-        "player-context.cjs",
-        "player.html",
-        "webview-preload.js",
-        "isolate.js",
-        "isolate.css",
-        "player-runtime/player-policy.cjs",
+        if cfg!(target_os = "macos") {
+            "cef/Chromium Embedded Framework.framework/Chromium Embedded Framework"
+        } else {
+            "cef/libcef.so"
+        },
+        "cef/icudtl.dat",
+        "cef/resources.pak",
+        "cef/chrome_100_percent.pak",
+        "cef/chrome_200_percent.pak",
+        "cef/locales/en-US.pak",
     ] {
+        std::fs::create_dir_all(player.join(asset).parent().unwrap()).unwrap();
         std::fs::write(player.join(asset), "handoff fixture only").unwrap();
     }
-    let runtime = temp.path().join("fake electron with spaces");
+    std::fs::write(player.join("player-bundle.json"),serde_json::to_vec(&json!({"schemaVersion":1,"cliVersion":env!("CARGO_PKG_VERSION"),"cefVersion":nekostream::playback::CEF_VERSION,"cefBindingVersion":nekostream::playback::CEF_BINDING_VERSION})).unwrap()).unwrap();
+    let runtime = player.join("nekostream-player");
     std::fs::write(&runtime,r#"#!/usr/bin/env python3
-import os, json, base64, stat, sys, time
-context=os.environ['NEKOSTREAM_CLI_CONTEXT_FILE']
+import os, json, stat, sys, time
+assert len(sys.argv)==5 and sys.argv[1]=='--context-file' and sys.argv[3]=='--cef-dir'
+context=sys.argv[2]
 with open(context) as stream: snapshot=json.load(stream)
-record={'stream':json.loads(base64.b64decode(os.environ['NEKOSTREAM_CLI_STREAM'])), 'context':snapshot, 'contextPath':context, 'contextMode':stat.S_IMODE(os.stat(context).st_mode), 'argv':sys.argv[1:], 'debug':os.environ.get('NEKOSTREAM_CLI_DEBUG'), 'runAsNode':os.environ.get('ELECTRON_RUN_AS_NODE')}
+for secret in ['private-session-marker','private-token-marker']:
+    assert not any(secret in value for value in sys.argv)
+    assert not any(secret in value for value in os.environ.values())
+record={'stream':snapshot['stream'], 'context':snapshot, 'contextPath':context, 'contextMode':stat.S_IMODE(os.stat(context).st_mode), 'argv':sys.argv[1:], 'legacyStream':os.environ.get('NEKOSTREAM_CLI_STREAM'), 'legacyContext':os.environ.get('NEKOSTREAM_CLI_CONTEXT_FILE'), 'legacyDebug':os.environ.get('NEKOSTREAM_CLI_DEBUG'), 'runAsNode':os.environ.get('ELECTRON_RUN_AS_NODE')}
 with open(os.environ['NEKOSTREAM_TEST_CAPTURE'], 'w') as output: json.dump(record, output)
 print('child-output-must-not-reach-json-stdout private-session-marker')
 time.sleep(0.05)
@@ -439,10 +458,16 @@ sys.exit(int(os.environ.get('NEKOSTREAM_TEST_PLAYER_EXIT','0')))
             &origin.base,
             &["watch", "fixture-a1", "--episode", "1", "--server", name],
         )
-        .env("NEKOSTREAM_ELECTRON_PATH", &runtime)
-        .env("NEKOSTREAM_PLAYER_DIR", &player)
+        .env("NEKOSTREAM_PLAYER_PATH", &runtime)
+        .env(
+            "NEKOSTREAM_PLAYER_DIR",
+            temp.path().join("stale legacy player"),
+        )
         .env("NEKOSTREAM_TEST_CAPTURE", &capture)
         .env("ELECTRON_RUN_AS_NODE", "1")
+        .env("NEKOSTREAM_CLI_STREAM", "stale legacy payload")
+        .env("NEKOSTREAM_CLI_CONTEXT_FILE", "stale legacy context")
+        .env("NEKOSTREAM_CLI_DEBUG", "1")
         .output()
         .unwrap();
         assert!(!String::from_utf8_lossy(&output.stdout).contains("private-"));
@@ -460,14 +485,14 @@ sys.exit(int(os.environ.get('NEKOSTREAM_TEST_PLAYER_EXIT','0')))
             "private-session-marker"
         );
         assert_eq!(captured["contextMode"], 0o600);
-        assert_eq!(captured["debug"], "0");
+        assert_eq!(captured["context"]["debug"], false);
+        assert!(captured["legacyStream"].is_null());
+        assert!(captured["legacyContext"].is_null());
+        assert!(captured["legacyDebug"].is_null());
         assert!(captured["runAsNode"].is_null());
-        assert!(
-            captured["argv"][0]
-                .as_str()
-                .unwrap()
-                .ends_with("player-main.js")
-        );
+        assert_eq!(captured["argv"][0], "--context-file");
+        assert_eq!(captured["argv"][2], "--cef-dir");
+        assert_eq!(captured["argv"][3], player.join("cef").to_str().unwrap());
         assert!(
             !Path::new(captured["contextPath"].as_str().unwrap()).exists(),
             "temporary context must be removed after player exits"
@@ -482,9 +507,9 @@ sys.exit(int(os.environ.get('NEKOSTREAM_TEST_PLAYER_EXIT','0')))
             &origin.base,
             &["watch", "fixture-a1", "--episode", "2", "--server", "HDX"],
         )
-        .env("NEKOSTREAM_ELECTRON_PATH", &runtime)
+        .env("NEKOSTREAM_PLAYER_PATH", &runtime)
         .env("NEKOSTREAM_PLAYER_DIR", &player)
-        .env("NEKOSTREAM_TEST_CAPTURE", capture)
+        .env("NEKOSTREAM_TEST_CAPTURE", &capture)
         .env("NEKOSTREAM_TEST_PLAYER_EXIT", "7")
         .output()
         .unwrap(),
@@ -495,6 +520,20 @@ sys.exit(int(os.environ.get('NEKOSTREAM_TEST_PLAYER_EXIT','0')))
         "101",
         "failed child must not overwrite completed history"
     );
+    let failed: Value = serde_json::from_slice(&std::fs::read(&capture).unwrap()).unwrap();
+    assert!(!Path::new(failed["contextPath"].as_str().unwrap()).exists());
+    let overridden = command(
+        temp.path(),
+        &origin.base,
+        &["runtime", "status", "--player-dir"],
+    )
+    .arg(temp.path().join("explicit missing player"))
+    .env("NEKOSTREAM_PLAYER_PATH", &runtime)
+    .output()
+    .unwrap();
+    let status = ok(overridden);
+    assert_eq!(status["playerStatus"], "missing");
+    assert!(status["nativePlayer"].is_null());
 }
 
 #[test]

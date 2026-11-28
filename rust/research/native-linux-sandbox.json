@@ -1,0 +1,758 @@
+{
+  "schemaVersion": 1,
+  "measuredAtUtc": "2026-11-28T09:29:46+00:00",
+  "scope": "Linux local H.264/AAC direct fixture with native Rust/CEF debug helper",
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-44-generic"
+  },
+  "artifacts": {
+    "harnessSha256": "9d0f38e1824b8d27b2c0607a5b66531ee3ec54823d708cb6213922768df24493",
+    "helperSha256": "efac059234d9a8ec2832b8b88547c8aaef3cb1112f6b6ebff5098b3ffc6e610e",
+    "fixtureReport": "target/linux-sandbox-fixture.json",
+    "cefBundle": "cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_linux64_minimal"
+  },
+  "launch": {
+    "defaultSandboxRequested": true,
+    "chromeDevelSandboxEnvironmentPresent": false,
+    "noSandboxDiagnosticEnvironmentPresent": false,
+    "localNetworkAccessChecksDisabledForFixture": true,
+    "testName": "native_fixture_direct"
+  },
+  "method": {
+    "processDiscovery": "recursive children files for all threads of the owned harness and observed descendants; never a system-wide command-line scan",
+    "samplingIntervalTargetMs": 120,
+    "sampleCount": 97,
+    "identityProtection": "kernel process ID plus start-time identity retained in memory, omitted from artifact",
+    "recordedProcessData": "sanitized role and security status only; no command lines, URLs, environment values, usernames, cookies, tokens or session data",
+    "settleAfterHarnessExitMs": 7295
+  },
+  "baselineHarnessSecurity": {
+    "state": "R",
+    "noNewPrivs": 1,
+    "seccomp": 0,
+    "seccompFilterCount": 0,
+    "capEffective": "0000000000000000",
+    "namespacePidDepth": 1,
+    "namespaceRelativeToHarness": {
+      "user": "same",
+      "pid": "same",
+      "mnt": "same",
+      "net": "same",
+      "ipc": "same",
+      "uts": "same",
+      "cgroup": "same"
+    }
+  },
+  "observedProcesses": [
+    {
+      "label": "helper-1",
+      "role": "helper",
+      "firstObservedMs": 127,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 19,
+          "firstObservedMs": 128,
+          "lastObservedMs": 9553
+        },
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 32,
+          "firstObservedMs": 251,
+          "lastObservedMs": 9036
+        },
+        {
+          "observation": {
+            "state": "Z",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "unreadable",
+              "net": "unreadable",
+              "ipc": "unreadable",
+              "uts": "unreadable",
+              "cgroup": "unreadable"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 9683,
+          "lastObservedMs": 9683
+        }
+      ],
+      "lastObservedMs": 9683,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-1",
+      "role": "zygote",
+      "firstObservedMs": 252,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 2,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 255,
+          "lastObservedMs": 255
+        },
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000200000",
+            "namespacePidDepth": 2,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 384,
+          "lastObservedMs": 384
+        },
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 2,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 49,
+          "firstObservedMs": 512,
+          "lastObservedMs": 9682
+        },
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 2,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "unreadable",
+              "net": "unreadable",
+              "ipc": "unreadable",
+              "uts": "unreadable",
+              "cgroup": "unreadable"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 9806,
+          "lastObservedMs": 9806
+        }
+      ],
+      "lastObservedMs": 9806,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-2",
+      "role": "zygote",
+      "firstObservedMs": 256,
+      "sandboxDisableSwitches": [
+        "--no-zygote-sandbox"
+      ],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 3,
+          "firstObservedMs": 256,
+          "lastObservedMs": 9680
+        },
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 48,
+          "firstObservedMs": 383,
+          "lastObservedMs": 9522
+        }
+      ],
+      "lastObservedMs": 9680,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-3",
+      "role": "zygote",
+      "firstObservedMs": 515,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000200000",
+            "namespacePidDepth": 2,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 48,
+          "firstObservedMs": 516,
+          "lastObservedMs": 9521
+        },
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000200000",
+            "namespacePidDepth": 2,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 9680,
+          "lastObservedMs": 9680
+        }
+      ],
+      "lastObservedMs": 9680,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-4",
+      "role": "zygote",
+      "firstObservedMs": 914,
+      "sandboxDisableSwitches": [
+        "--no-zygote-sandbox"
+      ],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 13,
+          "firstObservedMs": 914,
+          "lastObservedMs": 8844
+        },
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 31,
+          "firstObservedMs": 1660,
+          "lastObservedMs": 9337
+        },
+        {
+          "observation": {
+            "state": "Z",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "unreadable",
+              "net": "unreadable",
+              "ipc": "unreadable",
+              "uts": "unreadable",
+              "cgroup": "unreadable"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 9514,
+          "lastObservedMs": 9514
+        }
+      ],
+      "lastObservedMs": 9514,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "utility-1",
+      "role": "utility",
+      "firstObservedMs": 935,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 44,
+          "firstObservedMs": 936,
+          "lastObservedMs": 9328
+        }
+      ],
+      "lastObservedMs": 9328,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-5",
+      "role": "zygote",
+      "firstObservedMs": 1089,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 43,
+          "firstObservedMs": 1090,
+          "lastObservedMs": 9326
+        }
+      ],
+      "lastObservedMs": 9326,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-6",
+      "role": "zygote",
+      "firstObservedMs": 1863,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 1865,
+          "lastObservedMs": 1865
+        },
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 38,
+          "firstObservedMs": 2069,
+          "lastObservedMs": 9322
+        },
+        {
+          "observation": {
+            "state": "Z",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "unreadable",
+              "net": "unreadable",
+              "ipc": "unreadable",
+              "uts": "unreadable",
+              "cgroup": "unreadable"
+            }
+          },
+          "samples": 3,
+          "firstObservedMs": 9513,
+          "lastObservedMs": 9806
+        }
+      ],
+      "lastObservedMs": 9806,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-7",
+      "role": "zygote",
+      "firstObservedMs": 1872,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 32,
+          "firstObservedMs": 1873,
+          "lastObservedMs": 9170
+        },
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 5,
+          "firstObservedMs": 2236,
+          "lastObservedMs": 8476
+        },
+        {
+          "observation": {
+            "state": "D",
+            "noNewPrivs": 1,
+            "seccomp": 2,
+            "seccompFilterCount": 1,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 2420,
+          "lastObservedMs": 2420
+        }
+      ],
+      "lastObservedMs": 9170,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "utility-2",
+      "role": "utility",
+      "firstObservedMs": 2921,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 2,
+          "firstObservedMs": 2921,
+          "lastObservedMs": 3070
+        },
+        {
+          "observation": {
+            "state": "S",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "same",
+              "net": "same",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 33,
+          "firstObservedMs": 3304,
+          "lastObservedMs": 9320
+        },
+        {
+          "observation": {
+            "state": "Z",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 1,
+            "namespaceRelativeToHarness": {
+              "user": "same",
+              "pid": "same",
+              "mnt": "unreadable",
+              "net": "unreadable",
+              "ipc": "unreadable",
+              "uts": "unreadable",
+              "cgroup": "unreadable"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 9512,
+          "lastObservedMs": 9512
+        }
+      ],
+      "lastObservedMs": 9512,
+      "presentAfterFiveSecondSettle": false
+    },
+    {
+      "label": "zygote-8",
+      "role": "zygote",
+      "firstObservedMs": 4891,
+      "sandboxDisableSwitches": [],
+      "securityStates": [
+        {
+          "observation": {
+            "state": "R",
+            "noNewPrivs": 1,
+            "seccomp": 0,
+            "seccompFilterCount": 0,
+            "capEffective": "0000000000000000",
+            "namespacePidDepth": 3,
+            "namespaceRelativeToHarness": {
+              "user": "different",
+              "pid": "different",
+              "mnt": "same",
+              "net": "different",
+              "ipc": "same",
+              "uts": "same",
+              "cgroup": "same"
+            }
+          },
+          "samples": 1,
+          "firstObservedMs": 4891,
+          "lastObservedMs": 4891
+        }
+      ],
+      "lastObservedMs": 4891,
+      "presentAfterFiveSecondSettle": false
+    }
+  ],
+  "rendererSteadyStates": [],
+  "result": {
+    "harnessExitCode": 0,
+    "timedOut": false,
+    "fixturePassed": true,
+    "trustedShellCloseAndCleanExitReported": true,
+    "renderersObserved": 0,
+    "renderersHaveNoNewPrivsSeccompFilterAndZeroEffectiveCapabilities": false,
+    "noSandboxDisableSwitchObserved": false,
+    "remainingObservedDescendantsAfterSettle": [],
+    "observedProcessTreeGoneAfterTrustedClose": true,
+    "effectiveRendererSandboxObserved": false,
+    "passed": false
+  },
+  "limitations": [
+    "One Linux synthetic direct playback run does not complete live AnimeVietsub/authenticated Anime47 or Windows acceptance.",
+    "Proc status demonstrates active renderer seccomp filtering, no-new-privileges and effective capabilities; it does not audit the filter policy or prove exploit resistance.",
+    "Namespace symlinks may be unreadable after sandbox setup; unreadable namespaces are not claimed as isolated.",
+    "Sampling can miss a process born and reparented between observations; leak evidence covers the complete descendant set actually observed.",
+    "Debug helper binary was measured by SHA-256; release-package equivalence requires a packaged run.",
+    "The media harness sandboxEffectivenessVerified flag remains false because independent OS evidence is kept in this companion report."
+  ]
+}

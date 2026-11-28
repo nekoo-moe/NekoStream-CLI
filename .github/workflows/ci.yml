@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -13,16 +16,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: player/package-lock.json
+          components: rustfmt
 
-      - name: Install dependencies
+      - name: Check committed Rust source snapshots and formatting
         run: |
-          npm ci --prefix player --ignore-scripts --include=optional
-
-      - name: Run quality checks
-        run: npm run check --prefix player
+          cargo xtask verify-ports
+          cargo fmt --check

@@ -1,0 +1,48 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/heiznerd/Documents/NekoStream-CLI",
+  "unit": "player/adblock-policy.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "player-adblock-rs",
+  "exports": [
+    {
+      "name": "isIntrusiveAdHost",
+      "file": "player/adblock-policy.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "hostname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAdUrl",
+      "file": "player/adblock-policy.ts",
+      "line": 127,
+      "params": [
+        {
+          "name": "urlText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}
