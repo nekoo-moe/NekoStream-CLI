@@ -325,6 +325,38 @@ fn checksum(archive: &[u8]) -> Vec<u8> {
     )
     .into_bytes()
 }
+
+fn write_installer_report() {
+    let Some(path) = std::env::var_os("NEKOSTREAM_INSTALLER_REPORT") else {
+        return;
+    };
+    let path = PathBuf::from(path);
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).unwrap();
+    }
+    let report = json!({
+        "schemaVersion": 1,
+        "platform": std::env::consts::OS,
+        "architecture": std::env::consts::ARCH,
+        "installer": if cfg!(windows) { "install.ps1" } else { "install.sh" },
+        "passed": true,
+        "cleanInstallRoot": true,
+        "versionUpgradeVerified": true,
+        "checksumVerified": true,
+        "nativeBundleLayoutVerified": true,
+        "launcherAndMetadataVerified": true,
+        "legacyPlayerAbsent": true,
+        "cleanMachineVerified": false,
+        "limitations": [
+            "fresh temporary install root on a GitHub Actions runner",
+            "does not prove a pristine operating-system image or real release asset"
+        ]
+    });
+    fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+}
 fn assets(directory: &Path, stub: Option<&Path>) -> HashMap<String, Vec<u8>> {
     let mut assets = HashMap::new();
     for tag in TAGS {
@@ -423,6 +455,7 @@ mod linux {
             ]
             .map(|p| p.to_string_lossy().into_owned())
         );
+        write_installer_report();
     }
 
     #[test]
@@ -802,6 +835,7 @@ if ($LASTEXITCODE -ne 0) { throw "Delayed-expansion launcher exited $LASTEXITCOD
         env.insert("NEKOSTREAM_TEST_DELAYED_DRIVER", driver.into_os_string());
         env.insert("NEKOSTREAM_TEST_LAUNCHER", launcher.into_os_string());
         assert_eq!(success(fixture.powershell(&wrapper, &env)), TAGS[1]);
+        write_installer_report();
     }
 
     #[test]

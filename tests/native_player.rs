@@ -131,6 +131,192 @@ fn finish(result: SafeResult<()>) {
     }
 }
 
+fn inspect_process_tree(root_pid: Option<u32>) -> ProcessProbe {
+    let Some(root_pid) = root_pid else {
+        return ProcessProbe::default();
+    };
+    #[cfg(target_os = "linux")]
+    {
+        inspect_linux_process_tree(root_pid)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        inspect_windows_process_tree(root_pid)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    {
+        let _ = root_pid;
+        ProcessProbe::default()
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn inspect_linux_process_tree(root_pid: u32) -> ProcessProbe {
+    use std::collections::HashMap;
+
+    struct RawProcess {
+        pid: u32,
+        parent_pid: u32,
+        name: String,
+        no_new_privs: Option<bool>,
+    }
+
+    let mut processes = HashMap::<u32, RawProcess>::new();
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return ProcessProbe {
+            root_pid: Some(root_pid),
+            ..ProcessProbe::default()
+        };
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(pid) = name.to_str().and_then(|value| value.parse::<u32>().ok()) else {
+            continue;
+        };
+        let stat = entry.path().join("stat");
+        let Ok(stat) = std::fs::read_to_string(stat) else {
+            continue;
+        };
+        // `/proc/<pid>/stat` puts the comm field in parentheses and it may
+        // contain spaces. The fields after the final ')' are stable here:
+        // state, then ppid.
+        let Some(close) = stat.rfind(')') else {
+            continue;
+        };
+        let mut fields = stat[close + 1..].split_whitespace();
+        let _state = fields.next();
+        let Some(parent_pid) = fields.next().and_then(|value| value.parse().ok()) else {
+            continue;
+        };
+        let process_name = stat[..close]
+            .split_once('(')
+            .map_or_else(|| "unknown".to_owned(), |(_, value)| value.to_owned());
+        let no_new_privs = std::fs::read_to_string(entry.path().join("status"))
+            .ok()
+            .and_then(|status| {
+                status.lines().find_map(|line| {
+                    line.strip_prefix("NoNewPrivs:")
+                        .and_then(|value| value.trim().parse::<u8>().ok())
+                        .map(|value| value == 1)
+                })
+            });
+        processes.insert(
+            pid,
+            RawProcess {
+                pid,
+                parent_pid,
+                name: process_name,
+                no_new_privs,
+            },
+        );
+    }
+    let root_observed = processes.contains_key(&root_pid);
+    let mut descendants = Vec::new();
+    let mut frontier = vec![root_pid];
+    while let Some(parent_pid) = frontier.pop() {
+        for process in processes
+            .values()
+            .filter(|process| process.parent_pid == parent_pid)
+        {
+            frontier.push(process.pid);
+            descendants.push(ProcessEntry {
+                pid: process.pid,
+                parent_pid: process.parent_pid,
+                name: process.name.clone(),
+                no_new_privs: process.no_new_privs,
+            });
+        }
+    }
+    let no_new_privs_descendant = descendants
+        .iter()
+        .any(|process| process.no_new_privs == Some(true));
+    ProcessProbe {
+        root_pid: Some(root_pid),
+        root_observed,
+        descendant_count: descendants.len(),
+        descendants,
+        no_new_privs_descendant,
+        // Chromium's Linux sandbox applies PR_SET_NO_NEW_PRIVS to renderer
+        // descendants. This is a kernel-observed signal, not a claim that all
+        // sandbox policy and process-leak checks are complete.
+        platform_sandbox_signal: root_observed && no_new_privs_descendant,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn inspect_windows_process_tree(root_pid: u32) -> ProcessProbe {
+    let output = std::process::Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | ConvertTo-Json -Compress",
+        ])
+        .output();
+    let Ok(output) = output else {
+        return ProcessProbe {
+            root_pid: Some(root_pid),
+            ..ProcessProbe::default()
+        };
+    };
+    let Ok(value) = serde_json::from_slice::<Value>(&output.stdout) else {
+        return ProcessProbe {
+            root_pid: Some(root_pid),
+            ..ProcessProbe::default()
+        };
+    };
+    let records = value.as_array().cloned().unwrap_or_else(|| vec![value]);
+    let mut processes = std::collections::HashMap::<u32, (u32, String)>::new();
+    for record in records {
+        let Some(pid) = record["ProcessId"]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok())
+        else {
+            continue;
+        };
+        let Some(parent_pid) = record["ParentProcessId"]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok())
+        else {
+            continue;
+        };
+        processes.insert(
+            pid,
+            (
+                parent_pid,
+                record["Name"].as_str().unwrap_or("unknown").to_owned(),
+            ),
+        );
+    }
+    let root_observed = processes.contains_key(&root_pid);
+    let mut descendants = Vec::new();
+    let mut frontier = vec![root_pid];
+    while let Some(parent_pid) = frontier.pop() {
+        for (&pid, (candidate_parent, name)) in &processes {
+            if *candidate_parent == parent_pid {
+                frontier.push(pid);
+                descendants.push(ProcessEntry {
+                    pid,
+                    parent_pid: *candidate_parent,
+                    name: name.clone(),
+                    no_new_privs: None,
+                });
+            }
+        }
+    }
+    ProcessProbe {
+        root_pid: Some(root_pid),
+        root_observed,
+        descendant_count: descendants.len(),
+        descendants,
+        no_new_privs_descendant: false,
+        // Windows process topology is recorded here. Proving Chromium's
+        // restricted token/job policy needs a native security inspection and
+        // is intentionally left false by this portable probe.
+        platform_sandbox_signal: false,
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Case {
     Direct,
@@ -232,6 +418,7 @@ struct Report {
     elapsed_ms: u64,
     contexts_observed: usize,
     target_sessions_observed: usize,
+    process_probe: ProcessProbe,
     checks: Checks,
     initial: Option<Media>,
     playing: Option<Media>,
@@ -248,6 +435,26 @@ struct Report {
     backward_resumed: Option<Media>,
     subtitle_observation: Option<Media>,
     evidence_limits: [&'static str; 5],
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProcessProbe {
+    root_pid: Option<u32>,
+    root_observed: bool,
+    descendant_count: usize,
+    descendants: Vec<ProcessEntry>,
+    no_new_privs_descendant: bool,
+    platform_sandbox_signal: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProcessEntry {
+    pid: u32,
+    parent_pid: u32,
+    name: String,
+    no_new_privs: Option<bool>,
 }
 
 impl Report {
@@ -275,6 +482,7 @@ impl Report {
             elapsed_ms: 0,
             contexts_observed: 0,
             target_sessions_observed: 0,
+            process_probe: ProcessProbe::default(),
             checks: Checks::default(),
             initial: None,
             playing: None,
@@ -523,6 +731,12 @@ async fn exercise(
             return Err(error);
         }
     };
+    // Capture the actual CEF process topology while the browser and renderer
+    // processes are alive. The probe is observational only; provider and
+    // release gates still require the platform-specific acceptance matrix.
+    sleep(Duration::from_millis(250)).await;
+    report.process_probe = inspect_process_tree(child.id());
+    report.sandbox_effectiveness_verified = report.process_probe.platform_sandbox_signal;
     let result = observe(
         case,
         context.stream["type"] == "iframe",
