@@ -150,7 +150,14 @@ wrap_app! {
         fn render_process_handler(&self) -> Option<RenderProcessHandler> { Some(self.renderer.clone()) }
         fn on_register_custom_schemes(&self, registrar: Option<&mut SchemeRegistrar>) {
             if let Some(registrar) = registrar {
-                let flags = (SchemeOptions::STANDARD.get_raw() | SchemeOptions::SECURE.get_raw() | SchemeOptions::CORS_ENABLED.get_raw() | SchemeOptions::FETCH_ENABLED.get_raw()) as i32;
+                let raw_flags = SchemeOptions::STANDARD.get_raw()
+                    | SchemeOptions::SECURE.get_raw()
+                    | SchemeOptions::CORS_ENABLED.get_raw()
+                    | SchemeOptions::FETCH_ENABLED.get_raw();
+                #[cfg(windows)]
+                let flags = raw_flags;
+                #[cfg(not(windows))]
+                let flags = raw_flags as i32;
                 for scheme in ["nekostream-app", "nekostream-media"] {
                     registrar.add_custom_scheme(Some(&CefString::from(scheme)), flags);
                 }

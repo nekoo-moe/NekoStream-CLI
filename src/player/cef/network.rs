@@ -147,7 +147,11 @@ impl NetworkState {
         // It prevents recursion without sending an identifying header upstream.
         // The document resource-type check independently excludes URLrequest.
         let internal = request.is_some_and(|r| {
-            r.flags() & sys::cef_urlrequest_flags_t::UR_FLAG_STOP_ON_REDIRECT.0 as i32 != 0
+            #[cfg(windows)]
+            let stop_on_redirect = sys::cef_urlrequest_flags_t::UR_FLAG_STOP_ON_REDIRECT.0;
+            #[cfg(not(windows))]
+            let stop_on_redirect = sys::cef_urlrequest_flags_t::UR_FLAG_STOP_ON_REDIRECT.0 as i32;
+            r.flags() & stop_on_redirect != 0
         });
         PlayerResourcePolicy::new(
             self.clone(),
@@ -800,7 +804,11 @@ fn start_document(bridge: Arc<Bridge>, source: Source) {
     let flags = sys::cef_urlrequest_flags_t::UR_FLAG_ALLOW_STORED_CREDENTIALS
         | sys::cef_urlrequest_flags_t::UR_FLAG_STOP_ON_REDIRECT
         | sys::cef_urlrequest_flags_t::UR_FLAG_NO_RETRY_ON_5XX;
-    request.set_flags(flags.0 as i32);
+    #[cfg(windows)]
+    let raw_flags = flags.0;
+    #[cfg(not(windows))]
+    let raw_flags = flags.0 as i32;
+    request.set_flags(raw_flags);
     let mut context = bridge
         .network
         .request_context
