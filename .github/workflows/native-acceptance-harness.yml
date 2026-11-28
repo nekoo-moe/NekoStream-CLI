@@ -1,0 +1,46 @@
+name: Portable Windows acceptance harness
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Immutable runtime source revision to test on an actual Windows machine'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile the actual native acceptance executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test --locked --test native_player --no-run
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tests = @(Get-ChildItem target/debug/deps/native_player-*.exe)
+          if ($tests.Count -ne 1) { throw 'Expected one freshly compiled native acceptance executable' }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item -LiteralPath $tests[0].FullName out/native-acceptance.exe
+          @{
+            schemaVersion = 1
+            sourceCommit = (git rev-parse HEAD).Trim()
+            target = 'win32-x64'
+            source = 'compiled-native-player-test-harness'
+            executableSha256 = (Get-FileHash out/native-acceptance.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+            productionHelperIncluded = $false
+            instructions = 'Run with the same-source packaged helper, NEKOSTREAM_PLAYER_PATH, NEKOSTREAM_CEF_DIR and NEKOSTREAM_NATIVE_REPORT. Actual live playback and sandbox predicates remain mandatory.'
+          } | ConvertTo-Json | Set-Content out/harness-build.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-acceptance-harness-win32-x64
+          path: out/*
+          retention-days: 7
