@@ -75,13 +75,15 @@ PACKAGE_DIR="$TMP_DIR/nekostream-${TARGET}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 INSTALL_DIR="${NEKOSTREAM_INSTALL_DIR:-$DATA_HOME/nekostream}"
 BIN_DIR="${NEKOSTREAM_BIN_DIR:-$HOME/.local/bin}"
+mkdir -p "$INSTALL_DIR/releases" "$BIN_DIR" || fail 'Could not create the installation directories.'
+INSTALL_DIR=$(CDPATH= cd -- "$INSTALL_DIR" && pwd -P) || fail 'Could not resolve the installation directory.'
+BIN_DIR=$(CDPATH= cd -- "$BIN_DIR" && pwd -P) || fail 'Could not resolve the command directory.'
 RELEASES_DIR="$INSTALL_DIR/releases"
 RELEASE_DIR="$RELEASES_DIR/$VERSION"
 STAGING_DIR="$RELEASES_DIR/.${VERSION}.staging.$$"
 BACKUP_DIR="$RELEASES_DIR/.${VERSION}.backup.$$"
 LAUNCHER="$BIN_DIR/nekostream"
 
-mkdir -p "$RELEASES_DIR" "$BIN_DIR" || fail 'Could not create the installation directories.'
 if [ -e "$LAUNCHER" ] && ! grep -q 'Managed by the NekoStream installer' "$LAUNCHER"; then
   fail "A different command already exists at $LAUNCHER. Choose another NEKOSTREAM_BIN_DIR or remove that command first."
 fi
@@ -110,6 +112,9 @@ LAUNCHER_TMP="$BIN_DIR/.nekostream.$$"
 {
   printf '#!/bin/sh\n# Managed by the NekoStream installer.\n'
   printf 'app_root=%s\n' "$(shell_quote "$INSTALL_DIR")"
+  printf 'bin_root=%s\n' "$(shell_quote "$BIN_DIR")"
+  printf 'export NEKOSTREAM_INSTALL_DIR="$app_root"\n'
+  printf 'export NEKOSTREAM_BIN_DIR="$bin_root"\n'
   printf 'export NEKOSTREAM_PLAYER_DIR="${NEKOSTREAM_PLAYER_DIR:-$app_root/current/player}"\n'
   printf 'exec "$app_root/current/nekostream" "$@"\n'
 } > "$LAUNCHER_TMP"

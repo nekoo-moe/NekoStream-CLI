@@ -29,7 +29,13 @@ try {
     const release = path.join(temp, version)
     const packageDir = path.join(release, 'nekostream-linux-x64')
     await mkdir(path.join(packageDir, 'player'), { recursive: true })
-    await writeFile(path.join(packageDir, 'nekostream'), `#!/bin/sh\nprintf '%s\\n' '${version}'\n`, { mode: 0o755 })
+    await writeFile(path.join(packageDir, 'nekostream'), `#!/bin/sh
+if [ "\${1:-}" = --install-metadata ]; then
+  printf '%s\\n' "$NEKOSTREAM_INSTALL_DIR" "$NEKOSTREAM_BIN_DIR" "$NEKOSTREAM_PLAYER_DIR"
+else
+  printf '%s\\n' '${version}'
+fi
+`, { mode: 0o755 })
     await writeFile(path.join(packageDir, 'player/player-main.js'), '// Installer fixture only.\n')
     const archivePath = path.join(release, 'nekostream-linux-x64.tar.gz')
     execFileSync('tar', ['-czf', archivePath, '-C', release, 'nekostream-linux-x64'])
@@ -60,6 +66,10 @@ try {
     await run('sh', [path.join(root, 'install.sh')], { ...env, NEKOSTREAM_VERSION: version })
     assert.equal(await readlink(path.join(installDir, 'current')), `releases/${version}`)
     assert.equal(await run(launcher, ['--version'], env), version)
+    const metadataEnv = { ...env, NEKOSTREAM_INSTALL_DIR: '/inherited/other-install', NEKOSTREAM_BIN_DIR: '/inherited/other-bin', NEKOSTREAM_PLAYER_DIR: '' }
+    assert.deepEqual((await run(launcher, ['--install-metadata'], metadataEnv)).split('\n'), [installDir, binDir, path.join(installDir, 'current/player')])
+    const overridePlayer = path.join(temp, "caller's custom player")
+    assert.deepEqual((await run(launcher, ['--install-metadata'], { ...metadataEnv, NEKOSTREAM_PLAYER_DIR: overridePlayer })).split('\n'), [installDir, binDir, overridePlayer])
   }
 
   const mockBin = path.join(temp, 'mock commands')
@@ -111,7 +121,11 @@ if (args[0] === 'auth') {
   })
   assert.equal((await readFile(ghLog, 'utf8')).trim().split('\n').length, 3)
   assert.equal(await run(path.join(ghEnv.NEKOSTREAM_BIN_DIR, 'nekostream'), ['--version'], ghEnv), 'v1.0.0')
-  console.log('linux-installer-check: quoted global paths, release upgrades, authenticated gh downloads and custom curl endpoints pass')
+  const relativeInstall = "relative app with ' quote", relativeBin = "relative bin with ' quote"
+  await run('sh', [path.join(root, 'install.sh')], { ...env, NEKOSTREAM_VERSION: 'v1.0.0', NEKOSTREAM_INSTALL_DIR: relativeInstall, NEKOSTREAM_BIN_DIR: relativeBin })
+  const relativeMetadata = await run(path.join(temp, relativeBin, 'nekostream'), ['--install-metadata'], { ...env, NEKOSTREAM_PLAYER_DIR: '' })
+  assert.deepEqual(relativeMetadata.split('\n'), [path.join(temp, relativeInstall), path.join(temp, relativeBin), path.join(temp, relativeInstall, 'current/player')])
+  console.log('linux-installer-check: quoted paths, upgrades, managed update metadata, player override, authenticated gh and custom curl endpoints pass')
 } finally {
   if (server) await new Promise(resolve => server.close(resolve))
   await rm(temp, { recursive: true, force: true })

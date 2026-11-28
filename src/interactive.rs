@@ -58,6 +58,12 @@ pub async fn run(
 ) -> Result<(), String> {
     let mut settings = initial.clone();
     let mut client = client;
+    let update_store = store.clone();
+    let mut update_check = Some(tokio::spawn(async move {
+        crate::update::check(&update_store, false).await
+    }));
+    let mut update_available = None;
+    let mut restarted = false;
     loop {
         presence.browsing("Menu chính", client.id());
         let status = client.auth_status().await;
@@ -69,7 +75,18 @@ pub async fn run(
         } else {
             "chưa đăng nhập"
         };
-        terminal::home(client.id(), identity);
+        if update_check.as_ref().is_some_and(|task| task.is_finished())
+            && let Some(task) = update_check.take()
+            && let Ok(value) = task.await
+            && value["available"] == true
+        {
+            update_available = value["latestVersion"].as_str().map(str::to_owned);
+        }
+        let identity = update_available.as_ref().map_or_else(
+            || identity.to_owned(),
+            |version| format!("{identity} · Có bản cập nhật {version}"),
+        );
+        terminal::home(client.id(), &identity);
         let actions: Vec<_> = [
             ("Tìm anime", "tìm theo tên phim", "khám phá"),
             ("Đang thịnh hành", "nổi bật từ provider", "khám phá"),
@@ -86,6 +103,7 @@ pub async fn run(
                 "khám phá",
             ),
             ("Sắp ra mắt", "các phim sắp chiếu", "khám phá"),
+            ("Cập nhật", "kiểm tra, cài đặt và tự mở lại CLI", "hệ thống"),
             ("Thoát", "hẹn gặp lại ~ meow", "hệ thống"),
         ]
         .into_iter()
@@ -93,7 +111,20 @@ pub async fn run(
         .collect();
         let choices: Vec<_> = actions
             .iter()
-            .map(|(title, description, section)| Choice::new(*title, *description, *section))
+            .map(|(title, description, section)| {
+                let update_description = if *title == "Cập nhật" {
+                    update_available
+                        .as_ref()
+                        .map(|version| format!("Có {version} · cài đặt và tự mở lại"))
+                } else {
+                    None
+                };
+                Choice::new(
+                    *title,
+                    update_description.as_deref().unwrap_or(description),
+                    *section,
+                )
+            })
             .collect();
         let action = match terminal::select("trang chủ", &choices) {
             Ok(index) => actions[index].0,
@@ -104,6 +135,26 @@ pub async fn run(
         };
         let result: Result<(), String> = async {
             match action {
+                "Cập nhật" => {
+                    match terminal::loading(
+                        "đang tải và xác minh bản cập nhật…",
+                        crate::update::apply(store),
+                    )
+                    .await?
+                    {
+                        Some(installed) => {
+                            client.shutdown().await;
+                            presence.clear();
+                            crate::update::restart(&installed, store, client.id())?;
+                            restarted = true;
+                        }
+                        None => {
+                            terminal::notice("Đang dùng phiên bản mới nhất");
+                            let _ = terminal::text("Enter để trở lại menu");
+                        }
+                    }
+                    Ok(())
+                }
                 "Tìm anime" => {
                     let query = terminal::text("nhập tên anime cần tìm")?;
                     if query.is_empty() {
@@ -253,7 +304,7 @@ pub async fn run(
             }
         }
         .await;
-        if action == "Thoát" {
+        if action == "Thoát" || restarted {
             client.shutdown().await;
             return Ok(());
         }

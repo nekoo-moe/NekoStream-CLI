@@ -1,20 +1,884 @@
-//! Version checks never install npm packages or gate playback.
+//! Checksummed native updates, installed beside the running version.
+use futures_util::StreamExt;
 use nekostream::storage::{Storage, now_ms};
 use serde_json::{Value, json};
-use std::time::Duration;
-pub async fn check(store: &Storage) -> Value {
-    let cached = store.read_json("rust-update-cache.json");
-    if let Some(value) = cached.filter(|v| {
-        now_ms().saturating_sub(v["checkedAt"].as_u64().unwrap_or(0)) < 12 * 60 * 60 * 1000
-    }) {
+use sha2::{Digest, Sha256};
+use std::{
+    io::{IsTerminal, Write},
+    path::{Path, PathBuf},
+    process::Stdio,
+    time::Duration,
+};
+use tokio::process::Command;
+
+const REPOSITORY: &str = "nekoo-moe/NekoStream-CLI";
+const MAX_ARCHIVE: u64 = 256 * 1024 * 1024;
+const MAX_EXTRACTED: u64 = 768 * 1024 * 1024;
+#[derive(Debug)]
+struct Release {
+    tag: String,
+    url: String,
+}
+#[derive(Debug)]
+pub struct Installed {
+    pub version: String,
+    pub binary: PathBuf,
+    pub player: PathBuf,
+    pub root: PathBuf,
+    pub bin: PathBuf,
+    previous: Option<Selection>,
+}
+#[derive(Debug)]
+struct Selection {
+    launcher: PathBuf,
+    contents: Option<(Vec<u8>, std::fs::Permissions)>,
+    #[cfg(unix)]
+    current: Option<PathBuf>,
+}
+fn version(value: &str) -> Option<[u64; 3]> {
+    let parts: Vec<_> = value.trim_start_matches('v').split('.').collect();
+    if parts.len() != 3
+        || parts
+            .iter()
+            .any(|p| p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
+    }
+    Some([
+        parts[0].parse().ok()?,
+        parts[1].parse().ok()?,
+        parts[2].parse().ok()?,
+    ])
+}
+fn repository() -> String {
+    std::env::var("NEKOSTREAM_REPOSITORY").unwrap_or_else(|_| REPOSITORY.into())
+}
+fn endpoint() -> String {
+    std::env::var("NEKOSTREAM_UPDATE_API_URL").unwrap_or_else(|_| {
+        format!(
+            "https://api.github.com/repos/{}/releases/latest",
+            repository()
+        )
+    })
+}
+fn validate_endpoint(value: &str) -> Result<(), String> {
+    let url = url::Url::parse(value).map_err(|_| "update: địa chỉ release không hợp lệ")?;
+    let local = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || !(url.scheme() == "https" || (local && url.scheme() == "http"))
+    {
+        return Err("update: release cần HTTPS (HTTP chỉ dùng cho kiểm thử loopback)".into());
+    }
+    Ok(())
+}
+fn client(timeout: u64) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent("nekostream-native-updater")
+        .timeout(Duration::from_secs(timeout))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 8 || validate_endpoint(attempt.url().as_str()).is_err() {
+                attempt.error("unsafe or excessive release redirect")
+            } else {
+                attempt.follow()
+            }
+        }))
+        .build()
+        .map_err(|_| "update: không tạo được HTTP client".into())
+}
+fn gh_allowed() -> bool {
+    std::env::var_os("NEKOSTREAM_UPDATE_API_URL").is_none()
+        && std::env::var_os("NEKOSTREAM_RELEASE_BASE_URL").is_none()
+}
+async fn gh(args: &[&str], timeout: u64) -> Result<Vec<u8>, String> {
+    let mut command = Command::new("gh");
+    command
+        .args(args)
+        .env("GH_HOST", "github.com")
+        .stdin(Stdio::null())
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(Duration::from_secs(timeout), command.output())
+        .await
+        .map_err(|_| "update: GitHub CLI quá thời gian")?
+        .map_err(
+            |_| "update: không truy cập được release; kiểm tra kết nối hoặc phiên GitHub CLI",
+        )?;
+    if !output.status.success() {
+        return Err(
+            "update: không truy cập được release; kiểm tra kết nối hoặc quyền truy cập GitHub CLI"
+                .into(),
+        );
+    }
+    Ok(output.stdout)
+}
+async fn latest() -> Result<Release, String> {
+    let endpoint = endpoint();
+    validate_endpoint(&endpoint)?;
+    let public = async {
+        let response = client(4)
+            .ok()?
+            .get(&endpoint)
+            .send()
+            .await
+            .ok()?
+            .error_for_status()
+            .ok()?;
+        if response
+            .content_length()
+            .is_some_and(|n| n > 2 * 1024 * 1024)
+        {
+            return None;
+        }
+        response.json::<Value>().await.ok()
+    }
+    .await;
+    let value = match public {
+        Some(value) => value,
+        None if gh_allowed() => {
+            let repo = format!("github.com/{}", repository());
+            let bytes = gh(
+                &[
+                    "release",
+                    "view",
+                    "--repo",
+                    &repo,
+                    "--json",
+                    "tagName,url,isDraft,isPrerelease",
+                ],
+                8,
+            )
+            .await?;
+            let value: Value = serde_json::from_slice(&bytes)
+                .map_err(|_| "update: GitHub trả dữ liệu không hợp lệ")?;
+            json!({"tag_name":value["tagName"],"html_url":value["url"],"draft":value["isDraft"],"prerelease":value["isPrerelease"]})
+        }
+        None => return Err("update: không tải được thông tin release".into()),
+    };
+    let tag = value["tag_name"]
+        .as_str()
+        .filter(|v| version(v).is_some())
+        .ok_or("update: version release không hợp lệ")?;
+    if value["draft"] == true || value["prerelease"] == true {
+        return Err("update: bỏ qua release thử nghiệm".into());
+    }
+    Ok(Release {
+        tag: tag.into(),
+        url: value["html_url"].as_str().unwrap_or("").into(),
+    })
+}
+fn report(release: &Release) -> Value {
+    json!({"currentVersion":env!("CARGO_PKG_VERSION"),"latestVersion":release.tag,"url":release.url,"available":version(&release.tag)>version(env!("CARGO_PKG_VERSION")),"automaticInstall":true,"checkedAt":now_ms(),"source":endpoint()})
+}
+pub async fn check(store: &Storage, force: bool) -> Value {
+    if !force
+        && let Some(value) = store.read_json("rust-update-cache.json").filter(|v| {
+            v["currentVersion"] == env!("CARGO_PKG_VERSION")
+                && v["source"] == endpoint()
+                && now_ms().saturating_sub(v["checkedAt"].as_u64().unwrap_or(0))
+                    < 6 * 60 * 60 * 1000
+        })
+    {
         return value;
     }
-    let result=async{
-  let client=reqwest::Client::builder().timeout(Duration::from_secs(2)).user_agent("nekostream-rust").build().ok()?;
-  let value:Value=client.get("https://api.github.com/repos/nekoo-moe/NekoStream-CLI/releases/latest").send().await.ok()?.error_for_status().ok()?.json().await.ok()?;
-  Some(json!({"currentVersion":env!("CARGO_PKG_VERSION"),"latestVersion":value["tag_name"],"url":value["html_url"],"checkedAt":now_ms(),"automaticInstall":false}))
- }.await;
-    let result=result.unwrap_or_else(||json!({"currentVersion":env!("CARGO_PKG_VERSION"),"latestVersion":null,"checkedAt":now_ms(),"available":false}));
-    let _ = store.write_json("rust-update-cache.json", &result);
+    let result = match latest().await {
+        Ok(release) => report(&release),
+        Err(_) => {
+            json!({"currentVersion":env!("CARGO_PKG_VERSION"),"latestVersion":null,"available":false,"automaticInstall":true,"checkedAt":now_ms(),"checkFailed":true})
+        }
+    };
+    if result["checkFailed"] != true {
+        let _ = store.write_json("rust-update-cache.json", &result);
+    }
     result
+}
+fn target() -> Result<&'static str, String> {
+    if !cfg!(target_arch = "x86_64") {
+        return Err("update: chưa có bản phát hành cho kiến trúc này".into());
+    }
+    if cfg!(windows) {
+        Ok("win32-x64")
+    } else if cfg!(target_os = "linux") {
+        Ok("linux-x64")
+    } else {
+        Err("update: chưa có bản phát hành cho hệ điều hành này".into())
+    }
+}
+async fn download(url: &str, destination: &Path, limit: u64) -> Result<(), String> {
+    validate_endpoint(url)?;
+    let response = client(180)?
+        .get(url)
+        .send()
+        .await
+        .map_err(|_| "update: tải release thất bại")?
+        .error_for_status()
+        .map_err(|_| "update: không tải được release asset")?;
+    if response.content_length().is_some_and(|n| n > limit) {
+        return Err("update: release asset quá lớn".into());
+    }
+    let mut file = std::fs::File::create(destination).map_err(|e| format!("update: {e}"))?;
+    let mut stream = response.bytes_stream();
+    let mut size = 0;
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|_| "update: download bị ngắt")?;
+        size += chunk.len() as u64;
+        if size > limit {
+            return Err("update: release asset quá lớn".into());
+        }
+        file.write_all(&chunk).map_err(|e| format!("update: {e}"))?;
+    }
+    file.sync_all().map_err(|e| format!("update: {e}"))
+}
+fn checked_path(name: &str, package: &str) -> bool {
+    let name = name
+        .strip_prefix("./")
+        .unwrap_or(name)
+        .trim_end_matches('/');
+    !name.contains('\\')
+        && !name.starts_with('/')
+        && name.split('/').next() == Some(package)
+        && name
+            .split('/')
+            .all(|p| !p.is_empty() && p != ".." && p != ".")
+}
+fn unpack(archive: &Path, directory: &Path, package: &str) -> Result<(), String> {
+    if cfg!(windows) {
+        let file = std::fs::File::open(archive).map_err(|e| format!("update: {e}"))?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|_| "update: archive ZIP không hợp lệ")?;
+        let mut total = 0u64;
+        for index in 0..zip.len() {
+            let mut entry = zip
+                .by_index(index)
+                .map_err(|_| "update: archive ZIP bị lỗi")?;
+            total = total
+                .checked_add(entry.size())
+                .ok_or("update: archive quá lớn")?;
+            if total > MAX_EXTRACTED
+                || !checked_path(entry.name(), package)
+                || entry.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000)
+            {
+                return Err("update: archive chứa đường dẫn hoặc kiểu file không an toàn".into());
+            }
+            let path = directory.join(
+                entry
+                    .enclosed_name()
+                    .ok_or("update: đường dẫn ZIP không hợp lệ")?,
+            );
+            if entry.is_dir() {
+                std::fs::create_dir_all(path).map_err(|e| format!("update: {e}"))?;
+            } else {
+                if let Some(parent) = path.parent() {
+                    std::fs::create_dir_all(parent).map_err(|e| format!("update: {e}"))?;
+                }
+                let mut out = std::fs::File::create(path).map_err(|e| format!("update: {e}"))?;
+                std::io::copy(&mut entry, &mut out).map_err(|e| format!("update: {e}"))?;
+            }
+        }
+    } else {
+        let list = std::process::Command::new("tar")
+            .args(["-tzf"])
+            .arg(archive)
+            .output()
+            .map_err(|_| "update: cần tar để giải nén release")?;
+        let verbose = std::process::Command::new("tar")
+            .arg("-tvzf")
+            .arg(archive)
+            .arg("--numeric-owner")
+            .output()
+            .map_err(|_| "update: không đọc được archive")?;
+        if !list.status.success()
+            || !verbose.status.success()
+            || !String::from_utf8_lossy(&list.stdout)
+                .lines()
+                .all(|p| checked_path(p, package))
+            || !String::from_utf8_lossy(&verbose.stdout)
+                .lines()
+                .all(|p| p.starts_with('-') || p.starts_with('d'))
+        {
+            return Err("update: archive chứa đường dẫn hoặc kiểu file không an toàn".into());
+        }
+        let expanded_size = String::from_utf8_lossy(&verbose.stdout)
+            .lines()
+            .try_fold(0u64, |total, line| {
+                total.checked_add(line.split_whitespace().nth(2)?.parse::<u64>().ok()?)
+            });
+        if expanded_size.is_none_or(|size| size > MAX_EXTRACTED) {
+            return Err("update: archive giải nén quá lớn".into());
+        }
+        let status = std::process::Command::new("tar")
+            .arg("-xzf")
+            .arg(archive)
+            .arg("--no-same-owner")
+            .arg("--no-same-permissions")
+            .arg("-C")
+            .arg(directory)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(|_| "update: giải nén thất bại")?;
+        if !status.success() {
+            return Err("update: giải nén thất bại".into());
+        }
+    }
+    Ok(())
+}
+fn package_valid(directory: &Path) -> bool {
+    let binary = if cfg!(windows) {
+        "nekostream.exe"
+    } else {
+        "nekostream"
+    };
+    [
+        binary,
+        "player/player-main.js",
+        "player/player-context.cjs",
+        "player/player-proxy.cjs",
+        "player/player.html",
+        "player/webview-preload.js",
+        "player/isolate.js",
+        "player/isolate.css",
+        "player/player-runtime/player-policy.cjs",
+        "player/player-runtime/adblock-policy.cjs",
+        "player/node_modules/artplayer/dist/artplayer.js",
+        "player/node_modules/hls.js/dist/hls.min.js",
+        "player/node_modules/eruda/eruda.js",
+    ]
+    .iter()
+    .all(|p| directory.join(p).is_file())
+}
+fn absolute(path: PathBuf) -> Result<PathBuf, String> {
+    std::path::absolute(path).map_err(|e| format!("update: {e}"))
+}
+fn install_paths() -> Result<(PathBuf, PathBuf), String> {
+    let existing = std::env::current_exe().ok().and_then(|p| {
+        let release = p.parent()?;
+        (release.parent()?.file_name()? == "releases")
+            .then(|| release.parent()?.parent().map(Path::to_owned))
+            .flatten()
+    });
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .ok_or("update: không tìm được thư mục người dùng")?;
+    let root = std::env::var_os("NEKOSTREAM_INSTALL_DIR")
+        .map(PathBuf::from)
+        .or(existing)
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                std::env::var_os("LOCALAPPDATA")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| home.join("AppData/Local"))
+                    .join("Programs/NekoStream")
+            } else {
+                std::env::var_os("XDG_DATA_HOME")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| home.join(".local/share"))
+                    .join("nekostream")
+            }
+        });
+    let bin = std::env::var_os("NEKOSTREAM_BIN_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                root.join("bin")
+            } else {
+                home.join(".local/bin")
+            }
+        });
+    if cfg!(windows) {
+        // Relative launcher paths preserve Unicode without embedding user
+        // directory names in a batch file's code page.
+        std::fs::create_dir_all(root.join("bin")).map_err(|e| format!("update: {e}"))?;
+        let actual = std::fs::canonicalize(&bin)
+            .map_err(|_| "update: Windows cần launcher trong thư mục install/bin")?;
+        let expected =
+            std::fs::canonicalize(root.join("bin")).map_err(|e| format!("update: {e}"))?;
+        if actual != expected {
+            return Err("update: Windows cần launcher trong thư mục install/bin".into());
+        }
+    }
+    Ok((absolute(root)?, absolute(bin)?))
+}
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+fn selection(installed: &Installed) -> Result<Selection, String> {
+    let launcher = installed.bin.join(if cfg!(windows) {
+        "nekostream.cmd"
+    } else {
+        "nekostream"
+    });
+    let contents = match std::fs::read(&launcher) {
+        Ok(bytes) => Some((
+            bytes,
+            std::fs::metadata(&launcher)
+                .map_err(|e| format!("update: {e}"))?
+                .permissions(),
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(format!("update: không đọc được launcher hiện tại: {error}")),
+    };
+    #[cfg(unix)]
+    let current = match std::fs::symlink_metadata(installed.root.join("current")) {
+        Ok(metadata) if metadata.file_type().is_symlink() => Some(
+            std::fs::read_link(installed.root.join("current"))
+                .map_err(|e| format!("update: {e}"))?,
+        ),
+        Ok(_) => return Err("update: current phải là symlink do installer quản lý".into()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(format!("update: {error}")),
+    };
+    Ok(Selection {
+        launcher,
+        contents,
+        #[cfg(unix)]
+        current,
+    })
+}
+fn remove_if_present(path: &Path) -> Result<(), String> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("update rollback: {error}")),
+    }
+}
+fn restore(installed: &Installed) -> Result<(), String> {
+    let previous = installed
+        .previous
+        .as_ref()
+        .ok_or("update rollback: thiếu trạng thái cài đặt trước")?;
+    #[cfg(unix)]
+    {
+        let current = installed.root.join("current");
+        if let Some(target) = &previous.current {
+            let temporary = installed
+                .root
+                .join(format!(".rollback-current.{}", std::process::id()));
+            remove_if_present(&temporary)?;
+            std::os::unix::fs::symlink(target, &temporary)
+                .map_err(|e| format!("update rollback: {e}"))?;
+            std::fs::rename(temporary, current).map_err(|e| format!("update rollback: {e}"))?;
+        } else {
+            remove_if_present(&current)?;
+        }
+    }
+    if let Some((bytes, permissions)) = &previous.contents {
+        let mut temporary = tempfile::NamedTempFile::new_in(&installed.bin)
+            .map_err(|e| format!("update rollback: {e}"))?;
+        temporary
+            .write_all(bytes)
+            .map_err(|e| format!("update rollback: {e}"))?;
+        temporary
+            .as_file()
+            .set_permissions(permissions.clone())
+            .map_err(|e| format!("update rollback: {e}"))?;
+        temporary
+            .as_file()
+            .sync_all()
+            .map_err(|e| format!("update rollback: {e}"))?;
+        temporary
+            .persist(&previous.launcher)
+            .map_err(|e| format!("update rollback: {}", e.error))?;
+    } else {
+        remove_if_present(&previous.launcher)?;
+    }
+    Ok(())
+}
+fn rolled_back(installed: &Installed, error: String) -> String {
+    match restore(installed) {
+        Ok(()) => format!("{error}; đã khôi phục global command trước cập nhật"),
+        Err(rollback) => format!("{error}; không khôi phục hoàn toàn được: {rollback}"),
+    }
+}
+fn select(installed: &mut Installed) -> Result<(), String> {
+    select_with(installed, |temporary, launcher| {
+        temporary
+            .persist(launcher)
+            .map(|_| ())
+            .map_err(|e| format!("update: không thay được global command: {}", e.error))
+    })
+}
+fn select_with(
+    installed: &mut Installed,
+    finish: impl FnOnce(tempfile::NamedTempFile, &Path) -> Result<(), String>,
+) -> Result<(), String> {
+    let previous = selection(installed)?;
+    if previous.contents.as_ref().is_some_and(|(bytes, _)| {
+        !String::from_utf8_lossy(bytes).contains("Managed by the NekoStream installer")
+    }) {
+        return Err("update: global command hiện tại không thuộc installer NekoStream".into());
+    }
+    installed.previous = Some(previous);
+    activate(installed, finish).map_err(|error| rolled_back(installed, error))
+}
+fn activate(
+    installed: &Installed,
+    finish: impl FnOnce(tempfile::NamedTempFile, &Path) -> Result<(), String>,
+) -> Result<(), String> {
+    std::fs::create_dir_all(&installed.bin).map_err(|e| format!("update: {e}"))?;
+    let launcher = installed.bin.join(if cfg!(windows) {
+        "nekostream.cmd"
+    } else {
+        "nekostream"
+    });
+    if launcher.exists()
+        && !std::fs::read_to_string(&launcher)
+            .is_ok_and(|text| text.contains("Managed by the NekoStream installer"))
+    {
+        return Err("update: global command hiện tại không thuộc installer NekoStream".into());
+    }
+    let relative = installed
+        .binary
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|s| s.to_str())
+        .ok_or("update: đường dẫn cài đặt không hợp lệ")?;
+    let text = if cfg!(windows) {
+        format!(
+            "@echo off\r\nsetlocal DisableDelayedExpansion\r\nrem Managed by the NekoStream installer.\r\nset \"NEKOSTREAM_INSTALL_DIR=%~dp0..\"\r\nset \"NEKOSTREAM_BIN_DIR=%~dp0\"\r\nif not defined NEKOSTREAM_PLAYER_DIR set \"NEKOSTREAM_PLAYER_DIR=%~dp0..\\releases\\{relative}\\player\"\r\n\"%~dp0..\\releases\\{relative}\\nekostream.exe\" %*\r\nexit /b %errorlevel%\r\n"
+        )
+    } else {
+        format!(
+            "#!/bin/sh\n# Managed by the NekoStream installer.\napp_root={}\nexport NEKOSTREAM_INSTALL_DIR=\"$app_root\"\nexport NEKOSTREAM_BIN_DIR={}\nexport NEKOSTREAM_PLAYER_DIR=\"${{NEKOSTREAM_PLAYER_DIR:-$app_root/current/player}}\"\nexec \"$app_root/current/nekostream\" \"$@\"\n",
+            shell_quote(&installed.root.to_string_lossy()),
+            shell_quote(&installed.bin.to_string_lossy())
+        )
+    };
+    let mut temporary =
+        tempfile::NamedTempFile::new_in(&installed.bin).map_err(|e| format!("update: {e}"))?;
+    temporary
+        .write_all(text.as_bytes())
+        .map_err(|e| format!("update: {e}"))?;
+    temporary
+        .as_file()
+        .sync_all()
+        .map_err(|e| format!("update: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        temporary
+            .as_file()
+            .set_permissions(std::fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("update: {e}"))?;
+        let new_link = installed
+            .root
+            .join(format!(".current.{}", std::process::id()));
+        let _ = std::fs::remove_file(&new_link);
+        std::os::unix::fs::symlink(Path::new("releases").join(relative), &new_link)
+            .map_err(|e| format!("update: {e}"))?;
+        std::fs::rename(new_link, installed.root.join("current"))
+            .map_err(|e| format!("update: {e}"))?;
+    }
+    finish(temporary, &launcher)
+}
+pub async fn apply(store: &Storage) -> Result<Option<Installed>, String> {
+    let release = latest().await?;
+    if version(&release.tag) <= version(env!("CARGO_PKG_VERSION")) {
+        return Ok(None);
+    }
+    let target = target()?;
+    let (root, bin) = install_paths()?;
+    let releases = root.join("releases");
+    std::fs::create_dir_all(&releases).map_err(|e| format!("update: {e}"))?;
+    let temporary = tempfile::tempdir_in(&releases).map_err(|e| format!("update: {e}"))?;
+    let asset = format!(
+        "nekostream-{target}.{}",
+        if cfg!(windows) { "zip" } else { "tar.gz" }
+    );
+    let archive = temporary.path().join(&asset);
+    let sums = temporary.path().join(format!("{asset}.sha256"));
+    let base = std::env::var("NEKOSTREAM_RELEASE_BASE_URL")
+        .unwrap_or_else(|_| format!("https://github.com/{}/releases", repository()));
+    let base = format!("{}/download/{}", base.trim_end_matches('/'), release.tag);
+    let direct = async {
+        download(&format!("{base}/{asset}.sha256"), &sums, 65536).await?;
+        download(&format!("{base}/{asset}"), &archive, MAX_ARCHIVE).await
+    }
+    .await;
+    if direct.is_err() && gh_allowed() {
+        let _ = std::fs::remove_file(&archive);
+        let _ = std::fs::remove_file(&sums);
+        let repo = format!("github.com/{}", repository());
+        let directory = temporary
+            .path()
+            .to_str()
+            .ok_or("update: đường dẫn cài đặt không phải Unicode")?;
+        gh(
+            &[
+                "release",
+                "download",
+                &release.tag,
+                "--repo",
+                &repo,
+                "--pattern",
+                &asset,
+                "--pattern",
+                &format!("{asset}.sha256"),
+                "--dir",
+                directory,
+            ],
+            180,
+        )
+        .await?;
+    } else {
+        direct?;
+    }
+    if std::fs::metadata(&archive)
+        .map_err(|e| format!("update: {e}"))?
+        .len()
+        > MAX_ARCHIVE
+    {
+        return Err("update: archive quá lớn".into());
+    }
+    let checksum = std::fs::read_to_string(&sums).map_err(|e| format!("update: {e}"))?;
+    let expected = checksum
+        .split_whitespace()
+        .next()
+        .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or("update: SHA-256 không hợp lệ")?;
+    let bytes = std::fs::read(&archive).map_err(|e| format!("update: {e}"))?;
+    let hash = hex::encode(Sha256::digest(&bytes));
+    if !hash.eq_ignore_ascii_case(expected) {
+        return Err("update: SHA-256 không khớp; giữ nguyên phiên bản hiện tại".into());
+    }
+    let unpacked = temporary.path().join("unpacked");
+    std::fs::create_dir(&unpacked).map_err(|e| format!("update: {e}"))?;
+    let package = format!("nekostream-{target}");
+    unpack(&archive, &unpacked, &package)?;
+    let package = unpacked.join(package);
+    if !package_valid(&package) {
+        return Err(
+            "update: archive thiếu binary hoặc player assets; giữ nguyên phiên bản hiện tại".into(),
+        );
+    }
+    let executable = package.join(if cfg!(windows) {
+        "nekostream.exe"
+    } else {
+        "nekostream"
+    });
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("update: {e}"))?;
+    }
+    let probe = tokio::time::timeout(
+        Duration::from_secs(10),
+        Command::new(&executable)
+            .arg("--version")
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await
+    .map_err(|_| "update: binary mới không phản hồi")?
+    .map_err(|_| "update: không chạy được binary mới")?;
+    let wanted = format!("nekostream v{}", release.tag.trim_start_matches('v'));
+    if !probe.status.success() || String::from_utf8_lossy(&probe.stdout).trim() != wanted {
+        return Err("update: version binary không khớp release".into());
+    }
+    let destination = releases.join(format!(
+        "{}-{}-{}",
+        release.tag,
+        &hash[..12],
+        std::process::id()
+    ));
+    if destination.exists() {
+        return Err("update: thư mục phiên bản mới đã tồn tại; hãy thử lại".into());
+    }
+    std::fs::rename(package, &destination).map_err(|e| format!("update: {e}"))?;
+    let mut installed = Installed {
+        version: release.tag,
+        binary: destination.join(if cfg!(windows) {
+            "nekostream.exe"
+        } else {
+            "nekostream"
+        }),
+        player: destination.join("player"),
+        root,
+        bin,
+        previous: None,
+    };
+    select(&mut installed)?;
+    let _ = store.write_json(
+        "rust-update-cache.json",
+        &json!({"currentVersion":installed.version.trim_start_matches('v'),"checkedAt":now_ms()}),
+    );
+    Ok(Some(installed))
+}
+pub fn restart(installed: &Installed, store: &Storage, provider: &str) -> Result<(), String> {
+    let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let mut command = std::process::Command::new(&installed.binary);
+    command
+        .env("NEKOSTREAM_PLAYER_DIR", &installed.player)
+        .env("NEKOSTREAM_INSTALL_DIR", &installed.root)
+        .env("NEKOSTREAM_BIN_DIR", &installed.bin)
+        .args(["--provider", provider, "--data-dir"])
+        .arg(absolute(store.data_dir().to_owned()).map_err(|error| rolled_back(installed, error))?);
+    if !interactive {
+        command
+            .arg("doctor")
+            .arg("--json")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+    }
+    #[cfg(unix)]
+    if interactive {
+        use std::os::unix::process::CommandExt;
+        return Err(rolled_back(
+            installed,
+            format!("update: khởi động lại thất bại: {}", command.exec()),
+        ));
+    }
+    let status = command
+        .status()
+        .map_err(|e| rolled_back(installed, format!("update: không khởi động lại được: {e}")))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(rolled_back(
+            installed,
+            "update: phiên bản mới thoát với lỗi".into(),
+        ))
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn selection_and_spawn_failures_restore_the_previous_managed_install() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("installed");
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(root.join("releases/old")).unwrap();
+        let launcher = bin.join(if cfg!(windows) {
+            "nekostream.cmd"
+        } else {
+            "nekostream"
+        });
+        let old = "# Managed by the NekoStream installer.\nprevious launcher bytes\n";
+        std::fs::write(&launcher, old).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("releases/old", root.join("current")).unwrap();
+        let mut installed = Installed {
+            version: "v9999.1.0".into(),
+            binary: root.join("releases/new").join(if cfg!(windows) {
+                "nekostream.exe"
+            } else {
+                "nekostream"
+            }),
+            player: root.join("releases/new/player"),
+            root,
+            bin,
+            previous: None,
+        };
+        #[cfg(unix)]
+        let current = installed.root.join("current");
+        let error = select_with(&mut installed, |_, _| {
+            // This is the actual activation point immediately after switching
+            // current and before committing the prepared launcher.
+            #[cfg(unix)]
+            assert_eq!(
+                std::fs::read_link(&current).unwrap(),
+                Path::new("releases/new")
+            );
+            Err("fixture: launcher commit failed".into())
+        })
+        .unwrap_err();
+        assert!(error.contains("đã khôi phục"));
+        assert_eq!(std::fs::read_to_string(&launcher).unwrap(), old);
+        #[cfg(unix)]
+        assert_eq!(
+            std::fs::read_link(installed.root.join("current")).unwrap(),
+            Path::new("releases/old")
+        );
+        select(&mut installed).unwrap();
+        assert_ne!(std::fs::read_to_string(&launcher).unwrap(), old);
+        let store = Storage::new(directory.path().join("data"));
+        assert!(
+            restart(&installed, &store, "anime47")
+                .unwrap_err()
+                .contains("đã khôi phục")
+        );
+        assert_eq!(std::fs::read_to_string(&launcher).unwrap(), old);
+        #[cfg(unix)]
+        assert_eq!(
+            std::fs::read_link(installed.root.join("current")).unwrap(),
+            Path::new("releases/old")
+        );
+    }
+    #[test]
+    fn stable_versions_are_ordered_numerically() {
+        assert!(version("v2026.11.10") > version("2026.11.2"));
+        for bad in [
+            "v../evil",
+            "v2026.11.3-beta",
+            "2026.11",
+            "-1.2.3",
+            "1.2.3/evil",
+        ] {
+            assert!(version(bad).is_none());
+        }
+    }
+    #[test]
+    fn archives_cannot_escape_package_or_create_links() {
+        assert!(checked_path(
+            "nekostream-linux-x64/player/player.html",
+            "nekostream-linux-x64"
+        ));
+        for bad in [
+            "/nekostream-linux-x64/file",
+            "nekostream-linux-x64/../outside",
+            "nekostream-linux-x64/./file",
+            "other/file",
+            "nekostream-linux-x64/..\\outside",
+        ] {
+            assert!(!checked_path(bad, "nekostream-linux-x64"));
+        }
+        assert!(validate_endpoint("http://127.0.0.1:1234/test").is_ok());
+        assert!(validate_endpoint("http://example.com/test").is_err());
+        assert!(validate_endpoint("https://token@example.com/test").is_err());
+    }
+    #[tokio::test]
+    async fn redirects_cannot_downgrade_to_remote_http() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = [0; 2048];
+            let _ = stream.read(&mut request).await;
+            stream.write_all(b"HTTP/1.1 302 Found\r\nLocation: http://example.invalid/unsigned\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
+        });
+        let result = client(2)
+            .unwrap()
+            .get(format!("http://{address}/release"))
+            .send()
+            .await;
+        assert!(result.unwrap_err().is_redirect());
+        server.await.unwrap();
+    }
+    #[cfg(unix)]
+    #[test]
+    fn linked_tar_entries_are_rejected_before_extraction() {
+        let source = tempfile::tempdir().unwrap();
+        let output = tempfile::tempdir().unwrap();
+        let package = "nekostream-linux-x64";
+        std::fs::create_dir(source.path().join(package)).unwrap();
+        std::os::unix::fs::symlink("/tmp", source.path().join(package).join("escape")).unwrap();
+        let archive = source.path().join("linked.tar.gz");
+        assert!(
+            std::process::Command::new("tar")
+                .arg("-czf")
+                .arg(&archive)
+                .arg("-C")
+                .arg(source.path())
+                .arg(package)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert!(unpack(&archive, output.path(), package).is_err());
+        assert_eq!(std::fs::read_dir(output.path()).unwrap().count(), 0);
+    }
 }

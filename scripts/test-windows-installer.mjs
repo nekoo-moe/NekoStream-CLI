@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdtemp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -75,7 +75,7 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
 `)
   const baseEnv = { ...process.env }
   for (const key of Object.keys(baseEnv)) if (key.toUpperCase().startsWith('NEKOSTREAM_')) delete baseEnv[key]
-  const installRoot = path.join(temp, "Ứng dụng with spaces and ' quote")
+  const installRoot = path.join(temp, "Ứng dụng with spaces and ' quote !bang!")
   const env = {
     ...baseEnv,
     NEKOSTREAM_TEST_INSTALLER: path.join(root, 'install.ps1'),
@@ -102,9 +102,40 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
   for (const file of ['player-main.js', 'player-context.cjs']) await writeFile(path.join(overridePlayer, file), '// Override fixture.\n')
   const doctor = JSON.parse(await invoke(launcher, ['doctor', '--json'], { NEKOSTREAM_PLAYER_DIR: overridePlayer })).data
   assert.equal(path.resolve(doctor.playerDir), overridePlayer)
+  // Use a fixture child to observe the environment passed by the actual generated launcher.
+  const installedBinary = path.join(installRoot, 'releases/v1.0.1/nekostream.exe')
+  const savedBinary = `${installedBinary}.fixture-backup`
+  const metadataScript = path.join(temp, 'capture-install-metadata.cjs')
+  await writeFile(metadataScript, 'console.log(JSON.stringify({installDir:process.env.NEKOSTREAM_INSTALL_DIR,binDir:process.env.NEKOSTREAM_BIN_DIR,playerDir:process.env.NEKOSTREAM_PLAYER_DIR}))\n')
+  await rename(installedBinary, savedBinary)
+  try {
+    await copyFile(process.execPath, installedBinary)
+    const metadata = JSON.parse(await invoke(launcher, [metadataScript], {
+      NEKOSTREAM_INSTALL_DIR: path.join(temp, 'inherited other install'),
+      NEKOSTREAM_BIN_DIR: path.join(temp, 'inherited other bin'),
+      NEKOSTREAM_PLAYER_DIR: overridePlayer
+    }))
+    assert.equal(path.resolve(metadata.installDir), installRoot)
+    assert.equal(path.resolve(metadata.binDir), path.join(installRoot, 'bin'))
+    assert.equal(metadata.playerDir, overridePlayer)
+  } finally {
+    await rm(installedBinary, { force: true })
+    await rename(savedBinary, installedBinary)
+  }
   const parentCommand = path.join(temp, 'check-launcher-environment.cmd')
   await writeFile(parentCommand, '@echo off\r\nset "NEKOSTREAM_PLAYER_DIR="\r\ncall "%NEKOSTREAM_TEST_REAL_LAUNCHER%" --version\r\nif errorlevel 1 exit /b 90\r\nif defined NEKOSTREAM_PLAYER_DIR exit /b 91\r\nexit /b 0\r\n')
   assert.equal(await invoke(parentCommand, [], { NEKOSTREAM_TEST_REAL_LAUNCHER: launcher }), binaryVersion)
+  const delayedExpansionDriver = path.join(temp, 'delayed-expansion-driver.cmd')
+  await writeFile(delayedExpansionDriver, '@echo off\r\n"!NEKOSTREAM_TEST_LAUNCHER!" --version\r\n')
+  const delayedExpansionWrapper = path.join(temp, 'invoke-delayed-expansion.ps1')
+  await writeFile(delayedExpansionWrapper, `$ErrorActionPreference = 'Stop'
+# The driver expands the launcher with !VAR!, whose value is not scanned again;
+# the actual launcher then starts with delayed expansion inherited from /V:ON.
+$commandLine = 'call "%NEKOSTREAM_TEST_DELAYED_DRIVER%"'
+& $env:ComSpec /d /v:on /c $commandLine
+if ($LASTEXITCODE -ne 0) { throw "Delayed-expansion launcher exited $LASTEXITCODE" }
+`)
+  assert.equal(await runPowerShell(delayedExpansionWrapper, { ...env, NEKOSTREAM_TEST_LAUNCHER: launcher, NEKOSTREAM_TEST_DELAYED_DRIVER: delayedExpansionDriver }), binaryVersion)
 
   const mockBin = path.join(temp, 'mock commands')
   const ghLog = path.join(temp, 'gh-calls.jsonl')
@@ -141,7 +172,7 @@ if (args[0] === 'auth') {
   assert.equal(await invoke(path.join(ghEnv.NEKOSTREAM_INSTALL_DIR, 'bin/nekostream.cmd'), ['--version']), binaryVersion)
   const calls = (await readFile(ghLog, 'utf8')).trim().split('\n').map(line => JSON.parse(line))
   assert.deepEqual(calls.map(args => args.slice(0, 2)), [['auth', 'status'], ['release', 'view'], ['release', 'download']])
-  console.log('windows-installer-check: latest API, ZIP/checksum, upgrades, quoted Unicode paths, caller player override and authenticated gh downloads pass')
+  console.log('windows-installer-check: latest API, ZIP/checksum, upgrades, Unicode paths, managed update metadata, player override and authenticated gh downloads pass')
 } finally {
   if (server) await new Promise(resolve => server.close(resolve))
   await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })

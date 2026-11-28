@@ -86,8 +86,9 @@ pub enum Commands {
         #[command(subcommand)]
         command: RuntimeCommand,
     },
+    /// Install the latest native release and restart; --check only checks availability.
     Update {
-        #[arg(long)]
+        #[arg(long, alias = "check-only")]
         check: bool,
     },
 }

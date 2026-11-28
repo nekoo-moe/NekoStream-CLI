@@ -18,8 +18,33 @@ use std::{
     process::ExitCode,
     sync::Arc,
 };
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    // Windows starts executables with a smaller main-thread stack. The native
+    // provider futures can exceed it even before a network operation starts.
+    match std::thread::Builder::new()
+        .name("nekostream-cli".into())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(|| {
+            match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .thread_stack_size(8 * 1024 * 1024)
+                .build()
+            {
+                Ok(runtime) => runtime.block_on(async_main()),
+                Err(error) => {
+                    eprintln!("runtime: {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }) {
+        Ok(thread) => thread.join().unwrap_or(ExitCode::FAILURE),
+        Err(error) => {
+            eprintln!("runtime: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+async fn async_main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // Report zero business fallbacks to the Rust Anything replay harness.
     if let Some(path) = std::env::var_os("RUST_ANYTHING_FALLBACK_LOG") {
@@ -214,7 +239,27 @@ async fn run(mut options: Cli) -> Result<(), String> {
         Some(Commands::Settings { command }) => {
             return settings_command(&store, command, options.json);
         }
-        Some(Commands::Update { .. }) => return output(update::check(&store).await, options.json),
+        Some(Commands::Update { check }) => {
+            if *check {
+                return output(update::check(&store, true).await, options.json);
+            }
+            if !options.json {
+                eprintln!("Đang tải và xác minh bản cập nhật…");
+            }
+            return match update::apply(&store).await? {
+                Some(installed) => {
+                    update::restart(&installed, &store, &options.provider)?;
+                    output(
+                        json!({"updated":true,"version":installed.version,"restarted":true,"installDir":installed.root}),
+                        options.json,
+                    )
+                }
+                None => output(
+                    json!({"updated":false,"currentVersion":env!("CARGO_PKG_VERSION"),"message":"Đang dùng phiên bản mới nhất"}),
+                    options.json,
+                ),
+            };
+        }
         _ => {}
     }
     let client = Arc::new(ProviderClient::new(

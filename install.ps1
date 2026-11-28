@@ -92,7 +92,7 @@ try {
     }
     $launcherTemp = Join-Path $binDir ".nekostream.$PID.cmd"
     $relativeRelease = "..\releases\$version"
-    $launcherContent = "@echo off`r`nsetlocal`r`nrem Managed by the NekoStream installer.`r`nif not defined NEKOSTREAM_PLAYER_DIR set `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n`"%~dp0$relativeRelease\nekostream.exe`" %*`r`nexit /b %errorlevel%`r`n"
+    $launcherContent = "@echo off`r`nsetlocal DisableDelayedExpansion`r`nrem Managed by the NekoStream installer.`r`nset `"NEKOSTREAM_INSTALL_DIR=%~dp0..`"`r`nset `"NEKOSTREAM_BIN_DIR=%~dp0`"`r`nif not defined NEKOSTREAM_PLAYER_DIR set `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n`"%~dp0$relativeRelease\nekostream.exe`" %*`r`nexit /b %errorlevel%`r`n"
     [System.IO.File]::WriteAllText($launcherTemp, $launcherContent, [System.Text.Encoding]::ASCII)
     Move-Item -LiteralPath $launcherTemp -Destination $launcher -Force
 
