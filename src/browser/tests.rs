@@ -262,8 +262,12 @@ async fn live_login_preview_has_native_adblocking_without_credentials() {
     let png = base64::engine::general_purpose::STANDARD
         .decode(capture["data"].as_str().unwrap())
         .unwrap();
-    let path = std::env::var("NEKOSTREAM_TEST_BROWSER_SCREENSHOT")
-        .unwrap_or_else(|_| "/tmp/nekostream-native-browser-login.png".into());
+    let path = std::env::var("NEKOSTREAM_TEST_BROWSER_SCREENSHOT").unwrap_or_else(|_| {
+        std::env::temp_dir()
+            .join("nekostream-native-browser-login.png")
+            .to_string_lossy()
+            .into_owned()
+    });
     std::fs::write(&path, png).unwrap();
     println!(
         "{}",
