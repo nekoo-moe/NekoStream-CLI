@@ -77,6 +77,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $updateReport = Join-Path $PWD 'target/native-acceptance/update-isolated-install.json'
+          New-Item -ItemType Directory -Force (Split-Path -Parent $updateReport) | Out-Null
+          $env:NEKOSTREAM_UPDATE_REPORT = $updateReport
           if ($IsWindows) {
             $listed = cargo test --locked --test installers -- --list | Out-String
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -189,12 +192,102 @@ jobs:
             cargo test --locked --test native_player native_fixture_nested -- --ignored --exact --nocapture
           }
           exit $LASTEXITCODE
+      - name: Record packaged CEF codec runtime evidence
+        if: always()
+        id: codec_evidence
+        shell: pwsh
+        run: |
+          $reports = Join-Path $PWD 'target/native-acceptance'
+          New-Item -ItemType Directory -Force $reports | Out-Null
+          $directPath = Join-Path $reports 'fixture-direct.json'
+          $direct = if (Test-Path -LiteralPath $directPath) { Get-Content -Raw -LiteralPath $directPath | ConvertFrom-Json } else { $null }
+          $helperPresent = [bool]($env:NEKOSTREAM_PLAYER_PATH -and (Test-Path -LiteralPath $env:NEKOSTREAM_PLAYER_PATH))
+          $cefName = if ($IsWindows) { 'libcef.dll' } else { 'libcef.so' }
+          $cefBinary = if ($env:NEKOSTREAM_CEF_DIR) { Join-Path $env:NEKOSTREAM_CEF_DIR $cefName } else { '' }
+          $cefPresent = [bool]($cefBinary -and (Test-Path -LiteralPath $cefBinary))
+          $cefHash = if ($cefPresent) { (Get-FileHash -LiteralPath $cefBinary -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null }
+          $runtimeDecoded = [bool]($direct -and $direct.passed -and $direct.runtime -eq 'rust-cef' -and $direct.checks.decodedVideoAndAudio -and $direct.initial.decodedFrames -gt 0 -and $direct.playing.audioBytes -gt 0)
+          $pin = $null
+          try { $pin = cargo xtask cef-info --target $env:NEKOSTREAM_PACKAGE_TARGET | ConvertFrom-Json } catch { }
+          $evidence = [ordered]@{
+            schemaVersion = 1
+            platform = $env:NEKOSTREAM_PACKAGE_TARGET
+            source = 'packaged-rust-cef-helper'
+            helperPresent = $helperPresent
+            cefBinaryPresent = $cefPresent
+            cefBinarySha256 = $cefHash
+            cefArchiveSha256 = if ($pin) { $pin.sha256 } else { $null }
+            fixtureReport = if ($direct) { 'fixture-direct.json' } else { $null }
+            decodedVideoAndAudio = $runtimeDecoded
+            provesCefDecoder = [bool]($helperPresent -and $cefPresent -and $runtimeDecoded)
+            codecBundleProvenanceVerified = $false
+            limitations = @(
+              'The fixture is synthetic H.264/AAC; this is runtime decode evidence only.',
+              'Publisher codec flags and checksums are recorded, but the native CEF build is not independently reproduced.',
+              'Live provider codec and physical speaker output remain outside this job.'
+            )
+          }
+          $evidence | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $reports 'cef-codec-runtime.json')
+      - name: Record sandbox and process lifecycle evidence
+        if: always()
+        id: sandbox_evidence
+        shell: pwsh
+        run: |
+          $reports = Join-Path $PWD 'target/native-acceptance'
+          New-Item -ItemType Directory -Force $reports | Out-Null
+          function Read-Report($name) {
+            $path = Join-Path $reports $name
+            if (Test-Path -LiteralPath $path) { return (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json) }
+            return $null
+          }
+          $direct = Read-Report 'fixture-direct.json'
+          $nested = Read-Report 'fixture-nested.json'
+          $requested = [bool]($direct -and $nested -and $direct.sandboxRequested -and $nested.sandboxRequested)
+          $diagnostic = [bool]($direct -and $nested -and ($direct.sandboxDisableDiagnostic -or $nested.sandboxDisableDiagnostic))
+          $cleanExit = [bool]($direct -and $nested -and $direct.checks.cleanExit -and $nested.checks.cleanExit)
+          $linuxSandbox = $null
+          if ($IsLinux -and $env:NEKOSTREAM_CEF_DIR) {
+            $sandboxPath = Join-Path $env:NEKOSTREAM_CEF_DIR 'chrome-sandbox'
+            if (Test-Path -LiteralPath $sandboxPath) {
+              $stat = & stat -c '%a %u %g' -- $sandboxPath
+              if ($LASTEXITCODE -eq 0) { $linuxSandbox = $stat.Trim() }
+            }
+          }
+          $windowsBootstrap = $null
+          if ($IsWindows -and $env:NEKOSTREAM_CEF_DIR) {
+            $windowsBootstrap = [ordered]@{
+              bootstrap = Test-Path -LiteralPath (Join-Path $env:NEKOSTREAM_CEF_DIR 'nekostream-player.exe')
+              clientDll = Test-Path -LiteralPath (Join-Path $env:NEKOSTREAM_CEF_DIR 'nekostream-player.dll')
+              manifest = Test-Path -LiteralPath (Join-Path $env:NEKOSTREAM_CEF_DIR 'nekostream-player.exe.manifest')
+            }
+          }
+          $evidence = [ordered]@{
+            schemaVersion = 1
+            platform = $env:NEKOSTREAM_PACKAGE_TARGET
+            sandboxRequested = $requested
+            sandboxDisableDiagnostic = $diagnostic
+            helperClosedCleanly = $cleanExit
+            linuxSandboxStat = $linuxSandbox
+            windowsBootstrap = $windowsBootstrap
+            sandboxEffectivenessVerified = $false
+            processTreeLeakFreeVerified = $false
+            limitations = @(
+              'The fixture requests the platform sandbox and verifies a clean helper exit.',
+              'This job does not inspect privileged Chromium child tokens or prove the full process tree is sandboxed.',
+              'Sandbox effectiveness and process-tree leak freedom require dedicated host inspection.'
+            )
+          }
+          $evidence | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $reports 'sandbox-process.json')
       - name: Record the limited CI acceptance result
         if: always()
         shell: pwsh
         run: |
           $reports = Join-Path $PWD 'target/native-acceptance'
           New-Item -ItemType Directory -Force $reports | Out-Null
+          $codec = Get-Content -Raw -LiteralPath (Join-Path $reports 'cef-codec-runtime.json') | ConvertFrom-Json
+          $sandbox = Get-Content -Raw -LiteralPath (Join-Path $reports 'sandbox-process.json') | ConvertFrom-Json
+          $updatePath = Join-Path $reports 'update-isolated-install.json'
+          $update = if (Test-Path -LiteralPath $updatePath) { Get-Content -Raw -LiteralPath $updatePath | ConvertFrom-Json } else { $null }
           $result = @{
             schemaVersion = 1
             commit = '${{ github.sha }}'
@@ -206,6 +299,9 @@ jobs:
             fixtureGenerationOutcome = '${{ steps.media.outcome }}'
             directOutcome = '${{ steps.direct.outcome }}'
             nestedOutcome = '${{ steps.nested.outcome }}'
+            codecRuntimeEvidenceObserved = [bool]$codec.provesCefDecoder
+            sandboxProcessEvidenceObserved = [bool]($sandbox.sandboxRequested -and $sandbox.helperClosedCleanly)
+            isolatedUpdaterEvidenceObserved = [bool]($update -and $update.passed -and $update.isolatedInstallRoot)
             providerPlaybackVerified = $false
             sandboxEffectivenessVerified = $false
             releaseReady = $false
@@ -231,3 +327,9 @@ jobs:
             $report = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json
             if (-not $report.passed -or -not $report.sandboxRequested -or $report.sandboxDisableDiagnostic) { throw "Native $case fixture did not pass with sandbox requested" }
           }
+          $codec = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/cef-codec-runtime.json') | ConvertFrom-Json
+          if (-not $codec.provesCefDecoder) { throw 'Packaged CEF codec runtime evidence is missing or did not observe decoded video and audio' }
+          $sandbox = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/sandbox-process.json') | ConvertFrom-Json
+          if (-not $sandbox.sandboxRequested -or $sandbox.sandboxDisableDiagnostic -or -not $sandbox.helperClosedCleanly) { throw 'Sandbox/process lifecycle evidence is incomplete' }
+          $update = Get-Content -Raw -LiteralPath (Join-Path $PWD 'target/native-acceptance/update-isolated-install.json') | ConvertFrom-Json
+          if (-not $update.passed -or -not $update.isolatedInstallRoot -or $update.cleanMachineVerified) { throw 'Isolated updater evidence is missing or incorrectly marked as clean-machine verified' }

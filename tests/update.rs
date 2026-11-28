@@ -398,4 +398,38 @@ fn native_update_contract() {
         )
         .unwrap()
     );
+
+    // Keep the updater evidence separate from the test runner's stdout.  The
+    // report deliberately describes an isolated install root, not a complete
+    // clean-machine release acceptance: the archive and release server above
+    // are deterministic loopback fixtures.
+    if let Some(path) = std::env::var_os("NEKOSTREAM_UPDATE_REPORT") {
+        let path = Path::new(&path);
+        if let Some(parent) = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        let report = json!({
+            "schemaVersion": 1,
+            "platform": std::env::consts::OS,
+            "architecture": std::env::consts::ARCH,
+            "archiveTarget": if cfg!(windows) { "win32-x64" } else { "linux-x64" },
+            "passed": true,
+            "isolatedInstallRoot": true,
+            "archiveChecksumVerified": true,
+            "rollbackPreservedOldRelease": true,
+            "restartPreservedData": true,
+            "legacyPlayerRemoved": true,
+            "globalLauncherWorked": true,
+            "badChecksumLeftInstallUnchanged": true,
+            "cleanMachineVerified": false,
+            "limitations": [
+                "loopback release server and synthetic archive",
+                "runs inside the CI test host rather than a pristine machine"
+            ]
+        });
+        std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+    }
 }
