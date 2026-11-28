@@ -1,0 +1,64 @@
+name: Public provider network diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - name: Probe public provider roots and numeric episode endpoint
+        shell: python
+        run: |
+          import json, os, pathlib, time, urllib.request, urllib.error, urllib.parse
+          agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+          observations = []
+          for origin in ['https://animevietsub.site', 'https://animevietsub.zone']:
+              for kind in ['root', 'numeric-backup']:
+                  start = time.monotonic()
+                  result = {'origin': origin, 'kind': kind}
+                  data = b'episodeId=115723&backup=1' if kind == 'numeric-backup' else None
+                  headers = {'User-Agent': agent, 'Referer': origin + '/'}
+                  if data:
+                      headers.update({'Origin': origin, 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded'})
+                  request = urllib.request.Request(origin + ('/ajax/player' if data else '/'), data=data, headers=headers)
+                  try:
+                      with urllib.request.urlopen(request, timeout=15) as response:
+                          body = response.read(2 * 1024 * 1024).decode('utf-8', 'replace')
+                          final = urllib.parse.urlsplit(response.url)
+                          lower = body.lower()
+                          result.update({'status': response.status, 'finalOrigin': final.scheme + '://' + final.netloc, 'bodyBytes': len(body.encode('utf-8')), 'providerSignature': len(body) >= 2000 and '/phim/' in lower and 'tpost' in lower, 'challenge': any(marker in lower for marker in ['_cf_chl_opt', 'cf-chl-', 'just a moment...', 'verify you are human'])})
+                          if data:
+                              try:
+                                  value = json.loads(body)
+                                  result['jsonObject'] = isinstance(value, dict)
+                                  result['successType'] = type(value.get('success')).__name__ if isinstance(value, dict) else None
+                                  result['hdxMarker'] = 'hdx' in lower
+                                  result['duMarker'] = '>du<' in lower or '>du ' in lower
+                              except ValueError:
+                                  result['jsonObject'] = False
+                  except urllib.error.HTTPError as error:
+                      result.update({'status': error.code, 'errorCategory': 'http'})
+                  except urllib.error.URLError as error:
+                      result['errorCategory'] = type(error.reason).__name__
+                  except Exception as error:
+                      result['errorCategory'] = type(error).__name__
+                  result['elapsedMs'] = round((time.monotonic() - start) * 1000)
+                  observations.append(result)
+          report = {'schemaVersion': 1, 'platform': os.environ['RUNNER_OS'], 'source': 'public-network-diagnostics-only', 'observations': observations, 'provesPlayback': False}
+          pathlib.Path('reports').mkdir()
+          pathlib.Path('reports/provider-network.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+          print(json.dumps(report))
+      - uses: actions/upload-artifact@v7
+        with:
+          name: provider-network-${{ runner.os }}
+          path: reports/provider-network.json
+          retention-days: 7
