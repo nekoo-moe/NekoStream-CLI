@@ -1,29 +1,52 @@
 # Playback runtime
 
-Electron hiện là runtime ngoài tiến trình, được cài bằng `nekostream runtime install` hoặc chọn qua `NEKOSTREAM_ELECTRON_PATH`. Archive CLI chứa binary Rust và assets player, không chứa Electron. Runtime được ghim version trong `src/playback.rs`; player không có auto-updater Electron.
+Mục tiêu hiện hành: **thay toàn bộ host Electron bằng Rust**, giữ HDX/DU iframe
+và playback AnimeVietsub/Anime47. Kế hoạch chi tiết:
+[PLAYER_MIGRATION_PLAN](../rust/PLAYER_MIGRATION_PLAN.md),
+[nghiên cứu engine/crates](../rust/research/rust-player-webview.md),
+[ADR-010/011](../rust/DECISIONS.md#adr-010-bỏ-electron-giữ-iframe).
 
-Có thể thay Electron, nhưng phải port player. Code hiện tại dùng session/cookie import, chặn quảng cáo ở tầng request, policy cho request/response headers, custom protocol media streaming, script trong iframe con, IPC/window controls và đọc assets bằng Node. Đổi executable sang WebView khác sẽ không giữ các chức năng này.
+## Runtime hiện có
 
-## Lựa chọn
+Source hiện vẫn gọi Electron ngoài tiến trình qua `nekostream runtime install`
+hoặc `NEKOSTREAM_ELECTRON_PATH`. `src/playback.rs` lo discovery, private session
+handoff, download và launch; `player-main.js` giữ session/network/window logic.
+Chưa có backend CEF mới được triển khai hoặc kiểm thử playback.
 
-| Runtime | Phù hợp với dự án | Việc cần kiểm chứng |
-| --- | --- | --- |
-| Chrome/Chromium do Rust điều khiển qua CDP | Tận dụng adapter Chromium và adblock native hiện có; giữ cùng họ engine trên Linux/Windows, có thể bỏ dependency Electron riêng. | Port giao diện bỏ Node/Electron APIs, session handoff, media transport và lifecycle cửa sổ; kiểm tra iframe con, fullscreen và stream thật. |
-| Wry hoặc Tauri | Rust điều khiển WebView hệ thống; Wry đủ cho một cửa sổ playback, Tauri bổ sung framework app. | Windows dùng WebView2/Chromium, Linux dùng WebKitGTK. Cần tích hợp network policy theo nền tảng và kiểm tra media/iframe trên cả hai engine. |
-| CEF | Chromium nhúng với frame, request interception và custom scheme APIs. | Thêm bindings/build/package runtime Chromium; không mặc định giúp giảm dung lượng hoặc thời gian khởi động. |
+Đây là baseline để ghi nhận hành vi. Những báo cáo phát phim Electron đã có không
+chứng minh Rust host thay thế đã hoạt động.
 
-[Tauri xác nhận WebView2 trên Windows và WebKitGTK trên Linux](https://v2.tauri.app/reference/webview-versions/). [Wry](https://docs.rs/wry/latest/wry/struct.WebViewBuilder.html) cung cấp initialization scripts, custom protocols, IPC, navigation và popup hooks; [WebView API](https://docs.rs/wry/latest/wry/struct.WebView.html) có cookie import. API portable này không có một hook tổng quát tương đương toàn bộ `session.webRequest` của Electron; network policy hiện tại cần thiết kế lại hoặc dùng API engine từng nền tảng.
+## Target trong kế hoạch
 
-Chrome hỗ trợ [network rules qua extension](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest) và [content scripts trong các frame phù hợp](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts). CDP đã có trong CLI nên có thể tiếp tục dùng adblock native thay vì bắt người dùng cài extension. [CEF](https://chromiumembedded.github.io/cef/general_usage) có network/request interception và custom scheme APIs nhưng vẫn là runtime Chromium nhiều tiến trình.
+Ưu tiên crate [`cef`](https://github.com/tauri-apps/cef-rs) cùng matching Chromium
+bundle. Rust quản lý cửa sổ, session, policy, adblock, media và lifecycle. Installer
+và updater cài nguyên bundle; không yêu cầu người dùng cài Electron/Node/CEF thủ công.
+CEF/Chromium vẫn là engine native C++, iframe vẫn chạy JavaScript của provider;
+không gọi toàn bộ browser engine là Rust hoặc hứa một binary tự chứa mọi thứ.
 
-## Hướng triển khai
+Không giới hạn số packages. Dùng các crate phù hợp như `adblock`, `m3u8-rs`,
+`bytes`/`tokio-util`, `interprocess`, `tracing` thay vì tự viết các thư viện tương
+đương. Giữ CLI và helper player trong root Cargo project; không tạo desktop catalog
+hoặc local website.
 
-Ưu tiên thử backend **Chromium CDP do Rust điều khiển**, tận dụng phần browser hiện có và giữ Electron cho đến khi backend mới được kiểm chứng. Nếu mục tiêu chính là WebView hệ thống và cửa sổ native, thử Wry bằng một nhánh riêng; không coi kết quả WebView2 trên Windows là bằng chứng WebKitGTK trên Linux cũng phát được.
+Wry/WebView hệ thống đã được nghiên cứu nhưng không ưu tiên vì gap response-header
+handling/bindings trên Linux. CDP Chromium cho scraper/login là subsystem riêng;
+không coi việc đổi launcher sang Chrome là đã port player sang Rust.
 
-1. Tách contract stream/session và lifecycle player khỏi launcher Electron, giữ nguyên URL, headers và phạm vi host được phép nhận thông tin đăng nhập.
-2. Port frontend bỏ `require('electron')`, Node filesystem và `<webview>`; giữ **iframe thật cho HDX/DU** cùng provider session. Không thay iframe bằng yêu cầu phải trích luồng trực tiếp.
-3. Port media transport, chặn quảng cáo/popup, trạng thái loading/error và window controls. Không dựng lại desktop catalog hoặc website local.
-4. Chạy kiểm thử trên Linux và Windows: HDX/DU iframe, Anime47 đã đăng nhập, HLS/MP4, audio, phụ đề, pause/seek/resume, fullscreen, đóng player và lưu history. Bao gồm stream thật ngoài fixture.
-5. Đo thời gian mở đến frame video đầu tiên, cold/warm startup và memory trên cùng máy/nguồn; chỉ chuyển mặc định sau khi chức năng và kết quả đo đạt yêu cầu.
+## Điều kiện chuyển runtime
 
-Chưa có benchmark giữa các runtime cho dự án này. Bỏ Electron không tự chứng minh playback nhanh hơn: Chrome, CEF và WebView2 vẫn chạy Chromium; thời gian mạng/provider và việc tái sử dụng tiến trình cũng ảnh hưởng kết quả.
+1. Có codec-enabled CEF bundle thực sự decode H.264/AAC trên Linux và Windows;
+   bindings/engine/API hash, sandbox và resources được đóng gói đúng.
+2. `ResourceHandler` trả response theo original URL, async Read/Skip/Cancel,
+   cookie/referrer/redirect semantics đúng. `OnResourceResponse` là read-only,
+   không phải thay thế trực tiếp cho Electron `onHeadersReceived`.
+3. Giữ parent provider page + iframe HDX/DU, document-start storage và nested
+   cross-origin frames; không ép direct extraction/mpv.
+4. Phát thật HDX/DU và Anime47 NF/FE, có video/audio, phụ đề, pause/seek/resume,
+   fullscreen, close/history; chạy matrix Linux/Windows bằng native package.
+5. Rust Anything pure-unit diff/gate, package/update/restart tests và benchmark cùng
+   workload pass. Không coi fixture/HTTP 200/cargo build là bằng chứng playback thật.
+
+Sau các gate mới cutover và xóa Electron host, dependency, installer/discovery và
+tooling liên quan. Bản cuối không fallback Electron. Nếu codec/network/iframe còn
+lỗi, backend giữ trạng thái blocked và không được phát hành như đã hoàn thành.

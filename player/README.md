@@ -1,5 +1,9 @@
 # CLI iframe player
 
+Đang lập kế hoạch thay host Electron bằng Rust theo yêu cầu mới:
+[PLAYER_MIGRATION_PLAN](../rust/PLAYER_MIGRATION_PLAN.md). Các lệnh bên dưới mô tả
+runtime hiện có; chưa phải hướng dẫn chạy backend Rust player mới.
+
 Thư mục này chứa giao diện phát phim và tooling frontend riêng của CLI Rust. `package.json` là package **private**, chỉ để build policy/assets và kiểm thử player; không cung cấp lệnh npm CLI. Phiên bản CLI npm cũ được giữ ở branch `npm-version`.
 
 CLI production nằm ở `Cargo.toml` và `src/` tại root repository. Chạy các lệnh dưới đây từ root:

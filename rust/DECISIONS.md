@@ -67,3 +67,33 @@ Status: implemented (2026-11-27).
 Context: Rust Anything app_lift chỉ copy app và các wired crates; path includes tới các harness khác không được copy, dù app local build pass.
 Decision: exact source snapshots của gated parser/ranking/codec nằm tại app/src/compat, script sync/check ngăn drift. Giữ nguyên harness/corpus của port cũ, không đổi recorded outputs. Test fixtures app cũng tự chứa.
 Consequences: không có NAPI hoặc JS bridge trong production business app; cần sync sau khi thay unit và chạy lại gate/app tests. Player remains external.
+
+## ADR-010: Bỏ Electron, giữ iframe
+Status: yêu cầu trực tiếp của người dùng (2026-11-28); supersedes phần giữ Electron
+của ADR-003/007/008, không thay đổi contract iframe.
+Context: người dùng không muốn cài thêm Electron runtime và yêu cầu đưa toàn bộ
+stream host sang Rust; cả AnimeVietsub và Anime47 phải phát phim tốt.
+Decision: chuyển window/session/network/media/adblock/lifecycle sang Rust; release
+cuối không cài/chạy/fallback Electron hoặc Node. HDX/DU giữ iframe thật, parent
+bootstrap và nested cross-origin frames. Không ép direct extraction/mpv.
+Consequences: build thành công chưa đủ; bắt buộc live decode/audio/seek/subtitle
+acceptance trên Linux và Windows. Cửa sổ playback không trở thành desktop catalog
+hoặc local website. Application host Rust vẫn dùng engine web để chạy iframe.
+
+## ADR-011: Rust CEF host phải qua feasibility gate
+Status: lựa chọn kỹ thuật trong kế hoạch (2026-11-28); chưa xác nhận runtime pass.
+Context: người dùng cho phép thêm Rust crates phù hợp, không giới hạn số package.
+Wry còn gap response handling/bindings trên Linux. CEF Rust bindings có resource
+handler cho original-URL responses và incremental reads, gần contract Electron hơn;
+engine CEF/Chromium native vẫn không phải Rust.
+Decision: ưu tiên crate `cef` + matching codec-enabled CEF bundle, Rust host dùng
+CEF Views và helper tại root package. Không yêu cầu user cài Electron/Node/CEF thủ
+công sau installer. Tách native engine khỏi CLI commands; engine loop ở main thread.
+Dùng thêm adblock/HLS/IPC/streaming/diagnostics crates phù hợp. P0 chứng minh codec,
+origin/headers/session/streaming và playback HDX/DU + NF/FE trên hai OS, rồi mới
+freeze backend và port từng unit bằng Rust Anything.
+Consequences: không giả định CEF OnResourceResponse sửa được headers (read-only);
+phải kiểm ResourceHandler và async transport. Thiếu codec-enabled bundle hoặc
+iframe compatibility thì blocked, không publish/dùng Electron ngầm. DOM/HLS assets
+và bundled C++ engine được khai rõ. Root Cargo project và nhánh npm-version giữ nguyên.
+Chi tiết, nguồn và matrix: [PLAYER_MIGRATION_PLAN](PLAYER_MIGRATION_PLAN.md).

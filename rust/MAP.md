@@ -1,5 +1,31 @@
 # Bản đồ CLI Rust / AnimeVietsub + Anime47
 
+## Migration player mới — 2026-11-28
+
+Yêu cầu mới **bỏ Electron hoàn toàn**, vẫn giữ HDX/DU iframe và cả hai provider.
+[PLAYER_MIGRATION_PLAN](PLAYER_MIGRATION_PLAN.md) là kế hoạch hiện hành cho player;
+[ADR-010/011](DECISIONS.md#adr-010-bỏ-electron-giữ-iframe) thay thế các quyết định
+giữ Electron cũ. Những kết quả bên dưới là bằng chứng của CLI/player cũ, không
+chứng minh CEF host mới đã được triển khai hoặc phát phim thành công.
+
+| Unit mới | Trạng thái | Gate tiếp theo |
+| --- | --- | --- |
+| P0 CEF feasibility | open; root đã phân tích, runtime_research nghiên cứu | codec-enabled bundle, HDX/DU + NF/FE thật trên Linux/Windows; response/origin/streaming |
+| P1 player characterization | open; inventory đã có | snapshot original + deterministic recordings và browser assertions |
+| P2A policy/session | open | Rust Anything bridge/record/diff/bench/gate |
+| P2B media transport | open | pure transform gates + native streaming/Range/FE tests |
+| P2C window/frame/UI | open | document-start/dynamic-frame/window fixture trên hai OS |
+| P3 provider integration | open | Rust watch cho AVS HDX/DU và authenticated Anime47 NF/FE |
+| P4 live/hardening/update | open | matrix và soak trên native package, update/restart |
+| P5 Electron removal/release | open; phụ thuộc P4 | Cargo-only package, không Electron/Node process hoặc fallback |
+
+Không có unit player mới nào đã gate; chưa thay runtime production trong lượt lập
+kế hoạch này. CEF qua Rust bindings là hướng ưu tiên, bị chặn cutover nếu P0 chưa pass.
+Không giới hạn số crates; dùng library phù hợp cho adblock/HLS/IPC/streaming thay vì
+tự viết lại để giữ dependency count thấp.
+
+## Kết quả migration CLI trước đó
+
 Yêu cầu và thứ tự kế hoạch: [CLI_MIGRATION_PLAN](CLI_MIGRATION_PLAN.md). Quyết định: [DECISIONS](DECISIONS.md), rules giữ iframe: [RULES](RULES.md). Người dùng đã yêu cầu thực hiện toàn bộ plan với đội agent (2026-11-27).
 
 | Đơn vị | Trạng thái implementation | Bằng chứng |

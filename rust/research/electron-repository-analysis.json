@@ -1,0 +1,1314 @@
+{
+  "schema": "rust-anything/analyze@1",
+  "language": "ts",
+  "summary": {
+    "packages": 2,
+    "source_files": 27,
+    "test_files": 0,
+    "ui_files": 0,
+    "loc": 4257,
+    "units": 14,
+    "ready": 12,
+    "caution": 2,
+    "blocked": 0,
+    "keep": 0,
+    "parse_errors": 0
+  },
+  "packages": [
+    {
+      "name": "NekoStream-CLI",
+      "dir": "",
+      "order": 1,
+      "runtime": "portable",
+      "workspace_deps": [],
+      "test_files": 0,
+      "units": [
+        "rust/reference/",
+        "rust/reference/cli-contract/",
+        "rust/reference/storage-codec/",
+        "scripts/",
+        "src/browser/"
+      ]
+    },
+    {
+      "name": "nekostream-iframe-player",
+      "dir": "player",
+      "order": 2,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 0,
+      "units": [
+        "player/adblock-policy.ts",
+        "player/checks/",
+        "player/isolate.js",
+        "player/player-context.cjs",
+        "player/player-main.js",
+        "player/player-proxy.cjs",
+        "player/policy.ts",
+        "player/scripts/",
+        "player/webview-preload.js"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "player/adblock-policy.ts",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/adblock-policy.ts"
+      ],
+      "loc": 162,
+      "wave": 0,
+      "readiness": 94,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 0,
+      "priority": 57,
+      "exports": 2,
+      "bridgeable": 2,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/checks/",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/checks/player-check.mts",
+        "player/checks/player-context-check.mjs",
+        "player/checks/player-proxy-check.mjs"
+      ],
+      "loc": 306,
+      "wave": 2,
+      "readiness": 74,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 25,
+          "samples": [
+            "player/checks/player-check.mts:166",
+            "player/checks/player-check.mts:167",
+            "player/checks/player-context-check.mjs:9"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "player/checks/player-check.mts:71",
+            "player/checks/player-check.mts:74",
+            "player/checks/player-check.mts:84"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "player/checks/player-check.mts:77",
+            "player/checks/player-check.mts:92",
+            "player/checks/player-check.mts:96"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "player/checks/player-context-check.mjs:11",
+            "player/checks/player-proxy-check.mjs:35"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "player/player-context.cjs",
+        "player/player-proxy.cjs",
+        "player/policy.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 2.9,
+      "priority": 53,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `player/player-context.cjs`, `player/player-proxy.cjs`, `player/policy.ts`: port them first, or port them together.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/isolate.js",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/isolate.js"
+      ],
+      "loc": 155,
+      "wave": 0,
+      "readiness": 96,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 4.5,
+      "priority": 67,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/player-context.cjs",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/player-context.cjs"
+      ],
+      "loc": 12,
+      "wave": 0,
+      "readiness": 95,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "player/player-context.cjs:8",
+            "player/player-context.cjs:11"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "player/player-context.cjs:9"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 2,
+      "density": 0,
+      "priority": 49,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/player-main.js",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/player-main.js"
+      ],
+      "loc": 550,
+      "wave": 1,
+      "readiness": 56,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "player/player-main.js:174",
+            "player/player-main.js:441"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "player/player-main.js:412"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 9,
+          "samples": [
+            "player/player-main.js:263",
+            "player/player-main.js:329",
+            "player/player-main.js:464"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "player/player-main.js:187",
+            "player/player-main.js:194",
+            "player/player-main.js:395"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 12,
+          "samples": [
+            "player/player-main.js:39",
+            "player/player-main.js:51",
+            "player/player-main.js:88"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "player/player-main.js:167",
+            "player/player-main.js:452"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "player/player-main.js:710"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "player/player-context.cjs",
+        "player/player-proxy.cjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "electron"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 2,
+      "priority": 42,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependencies not in the crate table: check them by hand.",
+        "1 imports use aliases or virtual modules and were not followed.",
+        "Imports `player/player-context.cjs`, `player/player-proxy.cjs`: port them first, or port them together.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/player-proxy.cjs",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/player-proxy.cjs"
+      ],
+      "loc": 109,
+      "wave": 0,
+      "readiness": 80,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "player/player-proxy.cjs:98",
+            "player/player-proxy.cjs:113"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "player/player-proxy.cjs:51",
+            "player/player-proxy.cjs:74",
+            "player/player-proxy.cjs:81"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "player/player-proxy.cjs:11",
+            "player/player-proxy.cjs:50",
+            "player/player-proxy.cjs:54"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 2,
+      "density": 6.4,
+      "priority": 63,
+      "exports": 4,
+      "bridgeable": 4,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/policy.ts",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/policy.ts"
+      ],
+      "loc": 155,
+      "wave": 1,
+      "readiness": 78,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "player/policy.ts:151",
+            "player/policy.ts:155"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "player/policy.ts:38",
+            "player/policy.ts:140",
+            "player/policy.ts:143"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "player/policy.ts:169",
+            "player/policy.ts:178"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 8,
+          "samples": [
+            "player/policy.ts:43",
+            "player/policy.ts:53",
+            "player/policy.ts:100"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "player/policy.ts:142"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "player/adblock-policy.ts"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 1.9,
+      "priority": 53,
+      "exports": 8,
+      "bridgeable": 8,
+      "notes": [
+        "Imports `player/adblock-policy.ts`: port it first, or port them together.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/scripts/",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/scripts/build-player-policy.mjs",
+        "player/scripts/clean.mjs",
+        "player/scripts/test-anime47-live-player.mjs",
+        "player/scripts/test-iframe-player.mjs",
+        "player/scripts/test-live-iframe-player.mjs"
+      ],
+      "loc": 506,
+      "wave": 0,
+      "readiness": 44,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "player/scripts/test-anime47-live-player.mjs:31",
+            "player/scripts/test-iframe-player.mjs:21",
+            "player/scripts/test-iframe-player.mjs:84"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 152,
+          "samples": [
+            "player/scripts/test-anime47-live-player.mjs:20",
+            "player/scripts/test-anime47-live-player.mjs:30",
+            "player/scripts/test-anime47-live-player.mjs:79"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "player/scripts/test-anime47-live-player.mjs:35",
+            "player/scripts/test-anime47-live-player.mjs:163",
+            "player/scripts/test-live-iframe-player.mjs:19"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 31,
+          "samples": [
+            "player/scripts/test-anime47-live-player.mjs:37",
+            "player/scripts/test-anime47-live-player.mjs:86",
+            "player/scripts/test-anime47-live-player.mjs:96"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 22,
+          "samples": [
+            "player/scripts/test-anime47-live-player.mjs:66",
+            "player/scripts/test-anime47-live-player.mjs:92",
+            "player/scripts/test-anime47-live-player.mjs:101"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 16,
+          "samples": [
+            "player/scripts/test-anime47-live-player.mjs:25",
+            "player/scripts/test-anime47-live-player.mjs:153",
+            "player/scripts/test-anime47-live-player.mjs:154"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 4.9,
+      "priority": 42,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "player/webview-preload.js",
+      "package": "nekostream-iframe-player",
+      "files": [
+        "player/webview-preload.js"
+      ],
+      "loc": 457,
+      "wave": 0,
+      "readiness": 65,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "player/webview-preload.js:32"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "player/webview-preload.js:260"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "player/webview-preload.js:181",
+            "player/webview-preload.js:337",
+            "player/webview-preload.js:338"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "player/webview-preload.js:56",
+            "player/webview-preload.js:59"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "player/webview-preload.js:319"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 24,
+          "samples": [
+            "player/webview-preload.js:39",
+            "player/webview-preload.js:52",
+            "player/webview-preload.js:57"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "player/webview-preload.js:463"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.8,
+      "priority": 46,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "rust/reference/",
+      "package": "NekoStream-CLI",
+      "files": [
+        "rust/reference/avs-parsers.ts"
+      ],
+      "loc": 1297,
+      "wave": 0,
+      "readiness": 22,
+      "status": "caution",
+      "bridge": "wasm-bindgen",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 14,
+          "samples": [
+            "rust/reference/avs-parsers.ts:297",
+            "rust/reference/avs-parsers.ts:430",
+            "rust/reference/avs-parsers.ts:464"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "rust/reference/avs-parsers.ts:275",
+            "rust/reference/avs-parsers.ts:491",
+            "rust/reference/avs-parsers.ts:493"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "rust/reference/avs-parsers.ts:156",
+            "rust/reference/avs-parsers.ts:359",
+            "rust/reference/avs-parsers.ts:701"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "rust/reference/avs-parsers.ts:206",
+            "rust/reference/avs-parsers.ts:249",
+            "rust/reference/avs-parsers.ts:1587"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 23,
+          "samples": [
+            "rust/reference/avs-parsers.ts:32",
+            "rust/reference/avs-parsers.ts:182",
+            "rust/reference/avs-parsers.ts:190"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "rust/reference/avs-parsers.ts:229",
+            "rust/reference/avs-parsers.ts:564",
+            "rust/reference/avs-parsers.ts:973"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "rust/reference/avs-parsers.ts:565",
+            "rust/reference/avs-parsers.ts:974",
+            "rust/reference/avs-parsers.ts:1574"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "rust/reference/avs-parsers.ts:825"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "cheerio"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1,
+      "priority": 18,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first.",
+        "Portable code: wasm-bindgen keeps it running in browsers and Node. It needs the wasm32-unknown-unknown target and wasm-bindgen; `bridge --kind napi` runs with what Node already has."
+      ]
+    },
+    {
+      "id": "rust/reference/cli-contract/",
+      "package": "NekoStream-CLI",
+      "files": [
+        "rust/reference/cli-contract/generate-inputs.mjs",
+        "rust/reference/cli-contract/index.ts"
+      ],
+      "loc": 24,
+      "wave": 0,
+      "readiness": 97,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "rust/reference/cli-contract/generate-inputs.mjs:3",
+            "rust/reference/cli-contract/index.ts:7",
+            "rust/reference/cli-contract/index.ts:18"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "rust/reference/cli-contract/index.ts:7",
+            "rust/reference/cli-contract/index.ts:13"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 8.3,
+      "priority": 68,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "rust/reference/storage-codec/",
+      "package": "NekoStream-CLI",
+      "files": [
+        "rust/reference/storage-codec/generate-inputs.mjs",
+        "rust/reference/storage-codec/index.ts"
+      ],
+      "loc": 62,
+      "wave": 0,
+      "readiness": 95,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "rust/reference/storage-codec/generate-inputs.mjs:5",
+            "rust/reference/storage-codec/generate-inputs.mjs:12",
+            "rust/reference/storage-codec/generate-inputs.mjs:25"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "rust/reference/storage-codec/index.ts:8",
+            "rust/reference/storage-codec/index.ts:23"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 6.5,
+      "priority": 68,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "1 imports use aliases or virtual modules and were not followed.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "scripts/",
+      "package": "NekoStream-CLI",
+      "files": [
+        "scripts/package-rust.mjs",
+        "scripts/sync-rust-ports.mjs",
+        "scripts/test-linux-installer.mjs",
+        "scripts/test-native-package.mjs",
+        "scripts/test-windows-installer.mjs"
+      ],
+      "loc": 379,
+      "wave": 0,
+      "readiness": 60,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "scripts/test-linux-installer.mjs:114",
+            "scripts/test-windows-installer.mjs:163"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 85,
+          "samples": [
+            "scripts/test-linux-installer.mjs:14",
+            "scripts/test-linux-installer.mjs:17",
+            "scripts/test-linux-installer.mjs:22"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "scripts/sync-rust-ports.mjs:14",
+            "scripts/test-linux-installer.mjs:15",
+            "scripts/test-windows-installer.mjs:17"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "scripts/package-rust.mjs:31",
+            "scripts/test-linux-installer.mjs:113",
+            "scripts/test-native-package.mjs:19"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "scripts/package-rust.mjs:13",
+            "scripts/package-rust.mjs:14",
+            "scripts/package-rust.mjs:15"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 3.7,
+      "priority": 47,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "src/browser/",
+      "package": "NekoStream-CLI",
+      "files": [
+        "src/browser/adblock.js",
+        "src/browser/login-state.js"
+      ],
+      "loc": 83,
+      "wave": 0,
+      "readiness": 82,
+      "status": "ready",
+      "bridge": "wasm-bindgen",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "src/browser/adblock.js:6",
+            "src/browser/adblock.js:7",
+            "src/browser/adblock.js:8"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "src/browser/login-state.js:3",
+            "src/browser/login-state.js:4",
+            "src/browser/login-state.js:9"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "src/browser/adblock.js:10",
+            "src/browser/login-state.js:11"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "src/browser/login-state.js:11"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.2,
+      "priority": 54,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first.",
+        "Portable code: wasm-bindgen keeps it running in browsers and Node. It needs the wasm32-unknown-unknown target and wasm-bindgen; `bridge --kind napi` runs with what Node already has."
+      ]
+    }
+  ],
+  "start_here": [
+    "rust/reference/cli-contract/",
+    "rust/reference/storage-codec/",
+    "player/player-proxy.cjs",
+    "player/adblock-policy.ts",
+    "player/policy.ts"
+  ],
+  "dependencies": [
+    {
+      "name": "electron",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "cheerio",
+      "used_by": 1,
+      "crates": "scraper",
+      "fit": "partial",
+      "note": ""
+    },
+    {
+      "name": "playwright",
+      "used_by": 1,
+      "crates": "chromiumoxide",
+      "fit": "partial",
+      "note": "drives Chrome over CDP; the page API differs"
+    }
+  ],
+  "whole_app": {
+    "shape": "server",
+    "entry_points": [
+      {
+        "kind": "server",
+        "path": "player/scripts/test-anime47-live-player.mjs",
+        "evidence": "`createServer(` at player/scripts/test-anime47-live-player.mjs:133"
+      },
+      {
+        "kind": "server",
+        "path": "player/scripts/test-iframe-player.mjs",
+        "evidence": "`createServer(` at player/scripts/test-iframe-player.mjs:66"
+      },
+      {
+        "kind": "server",
+        "path": "player/scripts/test-live-iframe-player.mjs",
+        "evidence": "`createServer(` at player/scripts/test-live-iframe-player.mjs:37"
+      },
+      {
+        "kind": "server",
+        "path": "scripts/test-linux-installer.mjs",
+        "evidence": "`createServer(` at scripts/test-linux-installer.mjs:49"
+      },
+      {
+        "kind": "server",
+        "path": "scripts/test-native-package.mjs",
+        "evidence": "`createServer(` at scripts/test-native-package.mjs:23"
+      },
+      {
+        "kind": "server",
+        "path": "scripts/test-windows-installer.mjs",
+        "evidence": "`createServer(` at scripts/test-windows-installer.mjs:50"
+      }
+    ],
+    "dependencies": [
+      {
+        "name": "electron",
+        "names": [
+          "electron"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "artplayer",
+        "names": [
+          "artplayer"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "eruda",
+        "names": [
+          "eruda"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "hls.js",
+        "names": [
+          "hls.js"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "cheerio",
+        "names": [
+          "cheerio"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": "scraper",
+        "fit": "partial",
+        "note": ""
+      },
+      {
+        "name": "playwright",
+        "names": [
+          "playwright"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": "chromiumoxide",
+        "fit": "partial",
+        "note": "drives Chrome over CDP; the page API differs"
+      }
+    ],
+    "pieces": [
+      {
+        "wave": 0,
+        "units": [
+          "player/adblock-policy.ts"
+        ],
+        "loc": 162,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "player/isolate.js"
+        ],
+        "loc": 155,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "player/player-context.cjs"
+        ],
+        "loc": 12,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "player/player-proxy.cjs"
+        ],
+        "loc": 109,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "player/scripts/"
+        ],
+        "loc": 506,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "player/webview-preload.js"
+        ],
+        "loc": 457,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "rust/reference/"
+        ],
+        "loc": 1297,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "rust/reference/cli-contract/"
+        ],
+        "loc": 24,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "rust/reference/storage-codec/"
+        ],
+        "loc": 62,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "scripts/"
+        ],
+        "loc": 379,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "src/browser/"
+        ],
+        "loc": 83,
+        "tangled": false
+      },
+      {
+        "wave": 1,
+        "units": [
+          "player/player-main.js"
+        ],
+        "loc": 550,
+        "tangled": false
+      },
+      {
+        "wave": 1,
+        "units": [
+          "player/policy.ts"
+        ],
+        "loc": 155,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "player/checks/"
+        ],
+        "loc": 306,
+        "tangled": false
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D1",
+        "topic": "shape",
+        "question": "The app is a server, entered through player/scripts/test-anime47-live-player.mjs, player/scripts/test-iframe-player.mjs, player/scripts/test-live-iframe-player.mjs, scripts/test-linux-installer.mjs, scripts/test-native-package.mjs, scripts/test-windows-installer.mjs. Port every entry point, in that shape?",
+        "recommendation": "Yes: an axum front door (`app front-door`) takes the server over first"
+      },
+      {
+        "id": "D2",
+        "topic": "dependency electron",
+        "question": "Which crate replaces electron (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/electron.md before porting what uses it"
+      },
+      {
+        "id": "D3",
+        "topic": "dependency artplayer",
+        "question": "Which crate replaces artplayer (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/artplayer.md before porting what uses it"
+      },
+      {
+        "id": "D4",
+        "topic": "dependency eruda",
+        "question": "Which crate replaces eruda (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/eruda.md before porting what uses it"
+      },
+      {
+        "id": "D5",
+        "topic": "dependency hls.js",
+        "question": "Which crate replaces hls.js (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/hls.js.md before porting what uses it"
+      },
+      {
+        "id": "D6",
+        "topic": "dependency cheerio",
+        "question": "cheerio maps to scraper only in part (used by 1 unit). Use it?",
+        "recommendation": "Use scraper, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D7",
+        "topic": "dependency playwright",
+        "question": "playwright maps to chromiumoxide only in part (used by 1 unit; drives Chrome over CDP; the page API differs). Use it?",
+        "recommendation": "Use chromiumoxide, and record cases for the behavior it does not cover"
+      }
+    ]
+  }
+}

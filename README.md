@@ -58,7 +58,7 @@ nekostream doctor --json
 nekostream
 ```
 
-Electron hiện là runtime trình phát riêng, được tải bởi `runtime install`; HDX và DU tiếp tục chạy bằng iframe. Các hướng thay runtime được ghi tại [player/RUNTIME.md](player/RUNTIME.md).
+Electron hiện là runtime trình phát riêng, được tải bởi `runtime install`; HDX và DU tiếp tục chạy bằng iframe. [Kế hoạch thay toàn bộ host Electron bằng Rust](rust/PLAYER_MIGRATION_PLAN.md) đã được tách riêng; backend mới đang ở giai đoạn thiết kế và kiểm chứng.
 
 ## Chạy từ source
 
@@ -135,6 +135,22 @@ nekostream history list --json
 | `130` | Đã hủy |
 
 ## Runtime và cấu hình
+
+### Cập nhật trong app
+
+Menu chính kiểm tra phiên bản mới ở nền; thông báo xuất hiện khi menu được hiển thị
+lại. Chọn **Cập nhật** để tải, xác minh SHA-256, cài và tự mở lại CLI. Provider,
+thư mục dữ liệu, history và phiên đăng nhập được giữ lại.
+
+```sh
+nekostream update
+nekostream update --check --json
+```
+
+`--check` chỉ kiểm tra; `update` cài bản mới và tự khởi động lại, không cần chạy lại
+installer. Chưa có bản mới thì CLI báo đang dùng phiên bản mới nhất.
+
+### Tùy chọn runtime
 
 | Tùy chọn | Mục đích |
 |---|---|

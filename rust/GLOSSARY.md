@@ -19,3 +19,7 @@
 | manual domain override | lựa chọn người dùng luôn thắng probe | DomainOverride |
 | reference | implementation TS để record/diff/rollback trong migration | ReferenceHarness |
 | business fallback | lệnh/nghiệp vụ còn giao cho TS | FallbackMetrics |
+| Rust player host | window/session/policy/media/lifecycle thay Electron | player::{window,context,policy,media,state} |
+| CEF adapter | tích hợp browser/context/resource callbacks qua Rust bindings | player::cef::{network,frames,context} |
+| DOM adapter | browser script tối thiểu cho iframe/video, không có Node hoặc quyền host tổng quát | embedded player assets |
+| P0 feasibility | phát thật và network/codec/ABI trên hai OS trước khi chốt backend | Rust player acceptance gate |

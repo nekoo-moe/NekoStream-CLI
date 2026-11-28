@@ -1,4 +1,25 @@
-> Cập nhật cấu trúc 2026-11-28: production crate đã chuyển lên root (`Cargo.toml`, `src/`, `tests/`); tooling và assets trình phát ở `player/`. Phiên bản npm đầy đủ nằm trên nhánh `npm-version`. Các lệnh npm/check và đường dẫn dưới đây mô tả lần kiểm migration lịch sử; hướng dẫn hiện hành ở README và TEST_INFRA. Release hiện tại theo Cargo version `2026.11.2`.
+> Yêu cầu mới 2026-11-28: bỏ Electron, Rust sở hữu toàn bộ player host, giữ iframe
+> HDX/DU và AnimeVietsub/Anime47. Đọc [PLAYER_MIGRATION_PLAN](PLAYER_MIGRATION_PLAN.md),
+> ADR-010/011 và phần đầu MAP trước khi tiếp tục. Rust Anything đã analyze player
+> và root; ưu tiên crate `cef` cùng codec-enabled Chromium bundle qua P0,
+> **chưa có backend mới hoặc gate mới**. Người dùng cho phép thêm crate phù hợp,
+> không giới hạn dependency count; không tự viết engine/parser/IPC khi có library tốt.
+> Các kết quả playback Electron phía dưới chỉ là baseline lịch sử.
+>
+> Production crate ở root (`Cargo.toml`, `src/`, `tests/`); tooling/assets hiện tại
+> ở `player/`, npm CLI đầy đủ ở `npm-version`. Cargo version `2026.11.2` chưa đồng
+> nghĩa đã phát hành bản Rust player. Không tag/release như thể đã bỏ Electron.
+
+## Updater checkpoint — 2026-11-28
+
+`update` và menu Cập nhật đã có download/checksum/stage/switch/restart bằng Rust;
+`update --check` chỉ kiểm tra. Giữ provider/data/history/session, không replay lệnh
+update và không giữ asset path của bản cũ. Launcher export đúng install/bin metadata.
+Local fmt/Clippy/tests và Linux installer pass; test từ managed release cũ xác minh
+switch/restart, checksum rejection và rollback sau activation/child lỗi. Unix TTY
+dùng exec: rollback khi exec thất bại, không giám sát crash sau exec thành công.
+Thông báo background hiện khi menu render lại. Windows stack startup đã được sửa;
+Windows executable/installer/update validation phải lấy từ CI của commit mới.
 
 # Handoff — CLI Rust / AnimeVietsub + Anime47
 
