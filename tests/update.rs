@@ -211,6 +211,17 @@ fn package(temp: &Path) -> (Vec<u8>, String) {
 }
 #[test]
 fn native_update_checks_installs_restarts_and_preserves_data() {
+    // Keep the platform archive/restart fixture on the same bounded stack size
+    // as the native CLI, rather than the test runner's smaller default stack.
+    thread::Builder::new()
+        .name("native-update-contract".into())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(native_update_contract)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+fn native_update_contract() {
     if !cfg!(target_arch = "x86_64") || !(cfg!(windows) || cfg!(target_os = "linux")) {
         return;
     }
