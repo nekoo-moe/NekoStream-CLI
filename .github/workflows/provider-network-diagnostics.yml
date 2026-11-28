@@ -46,7 +46,8 @@ jobs:
                               except ValueError:
                                   result['jsonObject'] = False
                   except urllib.error.HTTPError as error:
-                      result.update({'status': error.code, 'errorCategory': 'http'})
+                      lower = error.read(65536).decode('utf-8', 'replace').lower()
+                      result.update({'status': error.code, 'errorCategory': 'http', 'serverHeader': error.headers.get('Server'), 'networkBlockReason': error.headers.get('X-Mitmproxy-Blocked-Reason'), 'cloudflareHeader': bool(error.headers.get('CF-Ray')), 'challenge': any(marker in lower for marker in ['_cf_chl_opt', 'cf-chl-', 'just a moment...', 'verify you are human']), 'accessDeniedMarker': 'access denied' in lower or 'forbidden' in lower, 'bodyBytesSampled': len(lower.encode('utf-8'))})
                   except urllib.error.URLError as error:
                       result['errorCategory'] = type(error.reason).__name__
                   except Exception as error:
