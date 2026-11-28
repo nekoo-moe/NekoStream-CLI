@@ -17,10 +17,10 @@ serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "
 tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"
 reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "gzip", "brotli", "rustls-tls", "stream"] }
-tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
 futures-util = "0.3"
 url = "2"
-scraper = "0.27"
+scraper = "0.29"
 regex = "1"
 unicode-normalization = "0.1"
 chrono = "0.4"
@@ -28,17 +28,17 @@ inquire = "0.9"
 crossterm = "0.29"
 unicode-width = "0.2"
 discord-rich-presence = "1.1"
-base64 = "0.22"
-aes-gcm = "0.10"
-aes = "0.8"
-cbc = { version = "0.1", features = ["alloc"] }
-sha2 = "0.10"
+base64 = "0.23"
+aes-gcm = "0.11"
+aes = "0.9"
+cbc = { version = "0.2", features = ["alloc"] }
+sha2 = "0.11"
 hex = "0.4"
-rand = "0.8"
+rand = "0.10"
 hostname = "0.4"
-whoami = "1"
+whoami = "2"
 tempfile = "3"
-zip = { version = "4", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 cli-contract-rs = { path = "rust/cli-contract-rs" }
 
 [dev-dependencies]
