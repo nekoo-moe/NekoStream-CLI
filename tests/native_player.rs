@@ -505,7 +505,10 @@ ConvertTo-Json -InputObject $records -Compress -Depth 4
                 parent_pid,
                 name: record["Name"].as_str().unwrap_or("unknown").to_owned(),
                 renderer: renderer_pids.contains(&pid),
-                start_identity: record["StartIdentity"].as_str().map(str::to_owned),
+                start_identity: record["StartIdentity"]
+                    .as_str()
+                    .filter(|identity| identity.parse::<u64>().is_ok_and(|value| value > 0))
+                    .map(str::to_owned),
                 token_restricted: security.as_ref().and_then(|value| value.token_restricted),
                 in_job: security.as_ref().and_then(|value| value.in_job),
                 integrity_rid: security.as_ref().and_then(|value| value.integrity_rid),
@@ -516,20 +519,7 @@ ConvertTo-Json -InputObject $records -Compress -Depth 4
     }
     let root = processes.get(&root_pid).cloned();
     let root_observed = root.is_some();
-    let mut descendants = Vec::new();
-    let mut visited = HashSet::from([root_pid]);
-    let mut frontier = vec![root_pid];
-    while let Some(parent_pid) = frontier.pop() {
-        for process in processes
-            .values()
-            .filter(|process| process.parent_pid == parent_pid)
-        {
-            if visited.insert(process.pid) {
-                frontier.push(process.pid);
-                descendants.push(process.clone());
-            }
-        }
-    }
+    let descendants = windows_process_tree_descendants(root_pid, &processes);
     let renderers: Vec<_> = descendants
         .iter()
         .filter(|process| process.renderer)
@@ -564,6 +554,41 @@ ConvertTo-Json -InputObject $records -Compress -Depth 4
         descendants,
         ..ProcessProbe::default()
     }
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn windows_process_tree_descendants(
+    root_pid: u32,
+    processes: &HashMap<u32, ProcessEntry>,
+) -> Vec<ProcessEntry> {
+    let mut descendants = Vec::new();
+    let mut visited = HashSet::from([root_pid]);
+    let mut frontier = vec![root_pid];
+    while let Some(parent_pid) = frontier.pop() {
+        let Some(parent) = processes.get(&parent_pid) else {
+            continue;
+        };
+        for process in processes.values().filter(|process| {
+            if process.parent_pid != parent_pid {
+                return false;
+            }
+            // Windows retains the numeric ParentProcessId after a parent exits.
+            // That ID can later belong to CEF, so an older process is not its
+            // child even when the stored parent PID matches. Unknown identities
+            // remain in the sample, where exit verification fails closed.
+            let identity =
+                |entry: &ProcessEntry| entry.start_identity.as_deref()?.parse::<u64>().ok();
+            !identity(process)
+                .zip(identity(parent))
+                .is_some_and(|(child, parent)| child < parent)
+        }) {
+            if visited.insert(process.pid) {
+                frontier.push(process.pid);
+                descendants.push(process.clone());
+            }
+        }
+    }
+    descendants
 }
 
 // Compare process creation identity as well as PID; a reused PID is not a leak
@@ -726,6 +751,36 @@ fn process_exit_check_distinguishes_running_process_and_reused_pid() {
 }
 
 #[test]
+fn windows_process_tree_excludes_older_process_with_reused_parent_pid() {
+    let entry = |pid, parent_pid, identity: &str| ProcessEntry {
+        pid,
+        parent_pid,
+        start_identity: Some(identity.into()),
+        ..ProcessEntry::default()
+    };
+    // Actual CI failure: the compiler daemon retained an exited parent's ID,
+    // which was then reused for a new CEF utility process minutes later.
+    let root = entry(3704, 5616, "639314738114919120");
+    let child = entry(2736, 3704, "639314738160441320");
+    let compiler = entry(860, 2736, "639314735617468620");
+    let grandchild = entry(9000, 2736, "639314738170441320");
+    let mut unknown = entry(9001, 2736, "");
+    unknown.start_identity = None;
+    let processes = [root, child, compiler, grandchild, unknown]
+        .into_iter()
+        .map(|process| (process.pid, process))
+        .collect();
+    let descendants = windows_process_tree_descendants(3704, &processes);
+    let ids: HashSet<_> = descendants.iter().map(|process| process.pid).collect();
+    assert_eq!(ids, HashSet::from([2736, 9000, 9001]));
+    let uncertain = descendants
+        .iter()
+        .find(|process| process.pid == 9001)
+        .unwrap();
+    assert!(sampled_processes_remaining(&[uncertain]).is_err());
+}
+
+#[test]
 fn windows_renderer_requires_restrictions_on_the_same_process() {
     let root = ProcessEntry {
         integrity_rid: Some(8192),
@@ -846,6 +901,8 @@ struct Report {
     architecture: &'static str,
     synthetic: bool,
     provider: Option<&'static str>,
+    provider_discovery: Option<Value>,
+    provider_origin: Option<String>,
     server: Option<&'static str>,
     fresh_stream_resolved: bool,
     source_type: Option<&'static str>,
@@ -937,6 +994,8 @@ impl Report {
             architecture: std::env::consts::ARCH,
             synthetic: case.synthetic(),
             provider: None,
+            provider_discovery: None,
+            provider_origin: None,
             server: None,
             fresh_stream_resolved: false,
             source_type: None,
@@ -1092,6 +1151,14 @@ async fn run_live() -> SafeResult<()> {
         )
         .map_err(|_| "provider_client_failed")?;
         let operation = async {
+            if provider == "animevietsub" {
+                report.provider_discovery = Some(client.discover(false).await);
+            }
+            // This is the configured public origin only, with all path/query
+            // data stripped. No playback or signed media URL reaches reports.
+            report.provider_origin = url::Url::parse(&client.base_url().await)
+                .ok()
+                .map(|origin| origin.origin().ascii_serialization());
             let servers = timeout(Duration::from_secs(90), client.servers(&episode))
                 .await
                 .map_err(|_| "server_resolution_timed_out")?

@@ -1,5 +1,5 @@
 //! AnimeVietsub identity, explicit override, and independently persisted discovery.
-use crate::transport::{Transport, is_challenge, is_origin_down};
+use crate::transport::{Document, ErrorKind, Transport, is_challenge, is_origin_down};
 use futures_util::{StreamExt, stream};
 use serde_json::{Value, json};
 use std::{path::PathBuf, time::Duration};
@@ -13,7 +13,7 @@ pub struct Domains {
     current: RwLock<String>,
     manual: bool,
     data_dir: PathBuf,
-    verified_at: Option<chrono::DateTime<chrono::Utc>>,
+    verified_at: RwLock<Option<chrono::DateTime<chrono::Utc>>>,
 }
 pub fn matches_label(host: &str) -> bool {
     let parts: Vec<_> = host.trim_end_matches('.').split('.').collect();
@@ -100,7 +100,7 @@ impl Domains {
                 current: RwLock::new(normalize(value)?),
                 manual: true,
                 data_dir,
-                verified_at: None,
+                verified_at: RwLock::new(None),
             });
         }
         let cache = std::fs::read(data_dir.join("domain-cache.json"))
@@ -137,7 +137,7 @@ impl Domains {
             })),
             manual: false,
             data_dir,
-            verified_at,
+            verified_at: RwLock::new(verified_at),
         })
     }
     pub async fn base_url(&self) -> String {
@@ -184,6 +184,7 @@ impl Domains {
             return false;
         }
         *self.current.write().await = origin.clone();
+        *self.verified_at.write().await = Some(chrono::Utc::now());
         let path = self.data_dir.join("domain-cache.json");
         let mut cache = std::fs::read(&path)
             .ok()
@@ -210,6 +211,8 @@ impl Domains {
         if !force
             && self
                 .verified_at
+                .read()
+                .await
                 .is_some_and(|at| chrono::Utc::now().signed_duration_since(at).num_hours() < 24)
         {
             return json!({"baseUrl":self.base_url().await,"source":"verified","verified":true});
@@ -230,42 +233,117 @@ impl Domains {
             return json!({"baseUrl":self.base_url().await,"source":"cached","verified":false,"cooldown":true});
         }
         let candidates = self.candidates().await;
-        // Try current origin first. Fan-out is bounded and is only paid on failure.
+        let mut diagnostics = Vec::new();
+        // Prefer the current origin. Other candidates are bounded to four
+        // in flight, but the first content-verified origin can return without
+        // waiting for stale/parked domains. A 1.5s total-body deadline can reject
+        // healthy cross-region origins during cold DNS/TLS negotiation.
         for wave in [candidates[..1].to_vec(), candidates[1..].to_vec()] {
-            let results: Vec<_> = stream::iter(wave.into_iter().map(|candidate| async move {
-                let result = transport
-                    .get(
-                        &format!("{candidate}/"),
-                        Default::default(),
-                        Duration::ZERO,
-                        Duration::from_millis(1500),
-                        0,
-                    )
-                    .await;
-                result.ok().filter(|d| verify_for(&d.body, self.provider))
-            }))
-            .buffered(4)
-            .collect()
-            .await;
-            for doc in results.into_iter().flatten() {
-                if self.remember(&doc.final_url, &doc.body).await {
+            let probes = stream::iter(
+                wave.into_iter()
+                    .map(|candidate| probe_origin(transport, self.provider, candidate)),
+            )
+            .buffer_unordered(4);
+            tokio::pin!(probes);
+            while let Some((doc, diagnostic)) = probes.next().await {
+                diagnostics.push(diagnostic);
+                if let Some(doc) = doc
+                    && self.remember(&doc.final_url, &doc.body).await
+                {
                     if let Some(map) = cooldown.as_object_mut() {
                         map.remove(self.provider);
                     }
                     let _ = std::fs::write(&cooldown_path, cooldown.to_string());
-                    return json!({"baseUrl":self.base_url().await,"source":"verified","verified":true});
+                    return json!({"baseUrl":self.base_url().await,"source":"verified",
+                        "verified":true,"probes":diagnostics});
                 }
             }
         }
         cooldown[self.provider] = json!(chrono::Utc::now().timestamp_millis());
         let _ = std::fs::create_dir_all(&self.data_dir);
         let _ = std::fs::write(cooldown_path, cooldown.to_string());
-        json!({"baseUrl":self.base_url().await,"source":"seed","verified":false})
+        json!({"baseUrl":self.base_url().await,"source":"seed","verified":false,"probes":diagnostics})
     }
+}
+async fn probe_origin(
+    transport: &Transport,
+    provider: &str,
+    candidate: String,
+) -> (Option<Document>, Value) {
+    let started = tokio::time::Instant::now();
+    let result = transport
+        .get(
+            &format!("{candidate}/"),
+            Default::default(),
+            Duration::ZERO,
+            Duration::from_secs(5),
+            0,
+        )
+        .await;
+    // Only public candidate origins and static error categories
+    // are diagnostic data; never return bodies, credentials,
+    // redirect paths or a transport's raw URL-bearing error.
+    let (outcome, status) = match &result {
+        Ok(doc) if verify_for(&doc.body, provider) => ("content_verified", Some(doc.status)),
+        Ok(doc) => ("content_rejected", Some(doc.status)),
+        Err(error) => (
+            match error.kind {
+                ErrorKind::Cancelled => "cancelled",
+                ErrorKind::Timeout => "timeout",
+                ErrorKind::Blocked => "blocked",
+                ErrorKind::Network => "network",
+                ErrorKind::Http => "http",
+            },
+            None,
+        ),
+    };
+    let diagnostic = json!({"origin": candidate, "outcome": outcome,
+        "httpStatus": status, "elapsedMs": started.elapsed().as_millis() as u64});
+    (
+        result.ok().filter(|doc| verify_for(&doc.body, provider)),
+        diagnostic,
+    )
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn discovery_allows_cold_origin_response_and_sanitizes_probe_diagnostics() {
+        use tokio::{
+            io::{AsyncReadExt, AsyncWriteExt},
+            net::TcpListener,
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = [0u8; 4096];
+            assert!(stream.read(&mut request).await.unwrap() > 0);
+            tokio::time::sleep(Duration::from_millis(1700)).await;
+            let body = format!("TPost /phim/ private-body-marker {}", "x".repeat(2100));
+            stream
+                .write_all(
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                        body.len(),
+                        body
+                    )
+                    .as_bytes(),
+                )
+                .await
+                .unwrap();
+        });
+        let transport = Transport::new(tokio_util::sync::CancellationToken::new()).unwrap();
+        let (document, diagnostic) = probe_origin(&transport, "animevietsub", origin.clone()).await;
+        assert!(document.is_some());
+        assert_eq!(diagnostic["origin"], origin);
+        assert_eq!(diagnostic["outcome"], "content_verified");
+        assert_eq!(diagnostic["httpStatus"], 200);
+        assert!(diagnostic["elapsedMs"].as_u64().unwrap() >= 1700);
+        assert!(!diagnostic.to_string().contains("private-body-marker"));
+        server.await.unwrap();
+    }
+
     #[test]
     fn identity_and_overrides() {
         assert!(matches_label("cdn.animevietsub.site"));
@@ -306,6 +384,11 @@ mod tests {
         assert!(!data.path().join("domain-cache.json").exists());
         let valid = format!("TPost /phim/ {}", "x".repeat(2100));
         assert!(domains.remember("https://animevietsub.zone/", &valid).await);
+        let transport = Transport::new(tokio_util::sync::CancellationToken::new()).unwrap();
+        let fresh = domains.discover(&transport, false).await;
+        assert_eq!(fresh["verified"], true);
+        assert_eq!(fresh["baseUrl"], "https://animevietsub.zone");
+        assert!(fresh.get("probes").is_none());
         let restored = Domains::new(&json!({}), data.path().to_owned()).unwrap();
         assert_eq!(restored.base_url().await, "https://animevietsub.zone");
     }
