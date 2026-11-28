@@ -15,6 +15,7 @@ crate-type = ["cdylib"]
 nekostream = { path = "../.." }
 cef = { version = "=154.5.0" }
 bytes = "1"
+chrono = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "gzip", "brotli", "rustls-tls", "stream"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 tokio = { version = "1", features = ["full"] }

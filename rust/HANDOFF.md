@@ -22,6 +22,7 @@
   định: direct media, nested iframe và live-provider. Linux sandbox acceptance đã chạy
   direct H.264/AAC + VTT và nested cross-origin iframe, cả hai pass video/audio,
   pause/seek/resume và trusted close. Live HDX và Anime47 FE đã pass trên Linux; DU đang kiểm chứng security verification phía upstream. Direct fixture còn pass khi không đặt `CHROME_DEVEL_SANDBOX`. Counters không chứng minh âm thanh ra loa hoặc subtitle pixels; Windows vẫn cần CI/runtime evidence.
+- Harness hiện yêu cầu rewind 15 giây sau forward-seek/resume để kiểm tra qua cửa sổ segment. Các live report hiện có được tạo trước assertion này và phải chạy lại trước khi dùng làm evidence release.
 - `rust/cef-bundle.json` giữ CEF 154.0.34 pin/hash Linux và Windows. Cả hai target còn
   `runtimeAcceptance: unverified`; file này chặn release cho tới khi có evidence.
 - Cargo packaging xác thực bytes từng file CEF staged với archive pinned, streaming và chặn symlink/tamper. Windows dùng official CEF bootstrap + DLL Rust + manifest, truyền sandbox context vào CEF. Workflow native acceptance kiểm package direct/nested và installer/updater trên hai OS, không tự đánh dấu live-provider hoặc sandbox effectiveness đã đạt.

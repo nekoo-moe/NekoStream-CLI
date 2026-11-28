@@ -93,6 +93,16 @@ pub fn run_with_sandbox(sandbox_info: *mut u8) -> Result<i32, String> {
         persist_session_cookies: 1,
         ..Default::default()
     };
+    // Use the negotiated playback identity consistently in both navigator and
+    // network requests. Setting only a request header leaves Chromium's default
+    // navigator.userAgent visible, which makes iframe security checks see two
+    // different browsers (notably DU's player bootstrap).
+    if let Some(agent) = options.network.context.stream["headers"]["User-Agent"]
+        .as_str()
+        .filter(|agent| !agent.is_empty() && !agent.contains(['\r', '\n', '\0']))
+    {
+        settings.user_agent = CefString::from(agent);
+    }
     // Developer builds can use the same immutable CEF bundle as packaged builds.
     if let Some(bundle) = argument("cef-dir") {
         let bundle = std::fs::canonicalize(bundle).map_err(|e| format!("player_bundle: {e}"))?;

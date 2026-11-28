@@ -240,39 +240,46 @@ fn checked_path(name: &str, package: &str) -> bool {
             .split('/')
             .all(|p| !p.is_empty() && p != ".." && p != ".")
 }
+fn unpack_zip(archive: &Path, directory: &Path, package: &str) -> Result<(), String> {
+    let file = std::fs::File::open(archive).map_err(|e| format!("update: {e}"))?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|_| "update: archive ZIP không hợp lệ")?;
+    let mut total = 0u64;
+    for index in 0..zip.len() {
+        let mut entry = zip
+            .by_index(index)
+            .map_err(|_| "update: archive ZIP bị lỗi")?;
+        total = total
+            .checked_add(entry.size())
+            .ok_or("update: archive quá lớn")?;
+        let name = entry
+            .name()
+            .map_err(|_| "update: tên file ZIP không hợp lệ")?;
+        if total > MAX_EXTRACTED
+            || !checked_path(name.as_ref(), package)
+            || entry.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000)
+        {
+            return Err("update: archive chứa đường dẫn hoặc kiểu file không an toàn".into());
+        }
+        let path = directory.join(
+            entry
+                .enclosed_name()
+                .ok_or("update: đường dẫn ZIP không hợp lệ")?,
+        );
+        if entry.is_dir() {
+            std::fs::create_dir_all(path).map_err(|e| format!("update: {e}"))?;
+        } else {
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| format!("update: {e}"))?;
+            }
+            let mut out = std::fs::File::create(path).map_err(|e| format!("update: {e}"))?;
+            std::io::copy(&mut entry, &mut out).map_err(|e| format!("update: {e}"))?;
+        }
+    }
+    Ok(())
+}
 fn unpack(archive: &Path, directory: &Path, package: &str) -> Result<(), String> {
     if cfg!(windows) {
-        let file = std::fs::File::open(archive).map_err(|e| format!("update: {e}"))?;
-        let mut zip = zip::ZipArchive::new(file).map_err(|_| "update: archive ZIP không hợp lệ")?;
-        let mut total = 0u64;
-        for index in 0..zip.len() {
-            let mut entry = zip
-                .by_index(index)
-                .map_err(|_| "update: archive ZIP bị lỗi")?;
-            total = total
-                .checked_add(entry.size())
-                .ok_or("update: archive quá lớn")?;
-            if total > MAX_EXTRACTED
-                || !checked_path(entry.name(), package)
-                || entry.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000)
-            {
-                return Err("update: archive chứa đường dẫn hoặc kiểu file không an toàn".into());
-            }
-            let path = directory.join(
-                entry
-                    .enclosed_name()
-                    .ok_or("update: đường dẫn ZIP không hợp lệ")?,
-            );
-            if entry.is_dir() {
-                std::fs::create_dir_all(path).map_err(|e| format!("update: {e}"))?;
-            } else {
-                if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent).map_err(|e| format!("update: {e}"))?;
-                }
-                let mut out = std::fs::File::create(path).map_err(|e| format!("update: {e}"))?;
-                std::io::copy(&mut entry, &mut out).map_err(|e| format!("update: {e}"))?;
-            }
-        }
+        unpack_zip(archive, directory, package)?;
     } else {
         let list = std::process::Command::new("tar")
             .args(["-tzf"])
@@ -867,6 +874,63 @@ mod tests {
         assert!(validate_endpoint("http://127.0.0.1:1234/test").is_ok());
         assert!(validate_endpoint("http://example.com/test").is_err());
         assert!(validate_endpoint("https://token@example.com/test").is_err());
+    }
+    #[test]
+    fn zip_unpack_accepts_package_files_and_rejects_traversal_and_links() {
+        use zip::{ZipWriter, write::SimpleFileOptions};
+
+        let directory = tempfile::tempdir().unwrap();
+        let package = "nekostream-win32-x64";
+        let safe_archive = directory.path().join("safe.zip");
+        let mut writer = ZipWriter::new(std::fs::File::create(&safe_archive).unwrap());
+        writer
+            .start_file(
+                format!("{package}/nekostream.exe"),
+                SimpleFileOptions::default(),
+            )
+            .unwrap();
+        writer.write_all(b"native binary fixture").unwrap();
+        writer.finish().unwrap();
+
+        let output = directory.path().join("safe-output");
+        std::fs::create_dir(&output).unwrap();
+        unpack_zip(&safe_archive, &output, package).unwrap();
+        assert_eq!(
+            std::fs::read(output.join(package).join("nekostream.exe")).unwrap(),
+            b"native binary fixture"
+        );
+
+        let traversal_archive = directory.path().join("traversal.zip");
+        let mut writer = ZipWriter::new(std::fs::File::create(&traversal_archive).unwrap());
+        writer
+            .start_file(
+                format!("{package}/../outside"),
+                SimpleFileOptions::default(),
+            )
+            .unwrap();
+        writer.write_all(b"must not escape").unwrap();
+        writer.finish().unwrap();
+        let output = directory.path().join("traversal-output");
+        std::fs::create_dir(&output).unwrap();
+        assert!(unpack_zip(&traversal_archive, &output, package).is_err());
+        assert!(!directory.path().join("outside").exists());
+
+        let link_archive = directory.path().join("link.zip");
+        let mut writer = ZipWriter::new(std::fs::File::create(&link_archive).unwrap());
+        writer
+            .start_file(
+                format!("{package}/link"),
+                SimpleFileOptions::default()
+                    .system(zip::System::Unix)
+                    .external_attributes(0o120777 << 16),
+            )
+            .unwrap();
+        writer.write_all(b"../outside").unwrap();
+        writer.finish().unwrap();
+        let output = directory.path().join("link-output");
+        std::fs::create_dir(&output).unwrap();
+        assert!(unpack_zip(&link_archive, &output, package).is_err());
+        assert!(!directory.path().join("outside").exists());
     }
     #[tokio::test]
     async fn redirects_cannot_downgrade_to_remote_http() {

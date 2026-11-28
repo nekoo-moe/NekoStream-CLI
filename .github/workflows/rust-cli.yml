@@ -86,6 +86,13 @@ jobs:
       - name: Check and build the feature-gated helper
         shell: pwsh
         run: |
+          if (-not $IsWindows) {
+            $env:LD_LIBRARY_PATH = if ($env:LD_LIBRARY_PATH) {
+              "$env:CEF_PATH$([System.IO.Path]::PathSeparator)$env:LD_LIBRARY_PATH"
+            } else {
+              $env:CEF_PATH
+            }
+          }
           if ($IsWindows) {
             cargo clippy --locked -p nekostream-player-windows --all-targets -- -D warnings
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -192,8 +192,10 @@ struct Checks {
     decoded_video_and_audio: bool,
     pause_stable: bool,
     seek_forward_35_seconds: bool,
+    forward_seek_preserved_pause: bool,
     resume_after_forward_seek: bool,
     seek_backward: bool,
+    backward_seek_preserved_pause: bool,
     resume_after_backward_seek: bool,
     subtitles_required: bool,
     subtitle_track_and_cues: bool,
@@ -850,7 +852,7 @@ const OBSERVE: &str = r#"(() => {
           v.requestVideoFrameCallback(observe);
         }
       }
-      const tracks = [...v.textTracks];
+      const tracks = [...v.textTracks].filter(t=>t.kind==='subtitles'||t.kind==='captions');
       return {index,time:Number.isFinite(v.currentTime)?v.currentTime:0,
         duration:Number.isFinite(v.duration)?v.duration:null,width:v.videoWidth,height:v.videoHeight,
         readyState:v.readyState,paused:v.paused,seeking:v.seeking,
@@ -980,6 +982,10 @@ async fn observe(
     if !report.checks.seek_forward_35_seconds {
         return Err("forward_35_second_seek_failed");
     }
+    report.checks.forward_seek_preserved_pause = forward_seek.paused;
+    if !report.checks.forward_seek_preserved_pause {
+        return Err("forward_seek_did_not_preserve_pause");
+    }
     cdp.control(
         &selected,
         "try{await v.play();return true;}catch{return false;}",
@@ -987,14 +993,29 @@ async fn observe(
     .await?;
     let forward_resumed = wait_advancing(cdp, &selected, &forward_seek).await?;
     report.checks.resume_after_forward_seek = true;
+    let forward_resumed_time = forward_resumed.time;
     report.forward_resumed = Some(forward_resumed);
 
     cdp.control(&selected, "v.pause();return true;").await?;
-    let backward = seek(cdp, &selected, (paused_end.time - 1.).max(0.)).await?;
-    report.checks.seek_backward = backward.time + 20. < target;
+    // Exercise a real backward seek after the forward seek/resume path. A
+    // one-second rewind often stays in the same HLS segment and can therefore
+    // pass without proving that the media pipeline can seek across segments.
+    // The fixture and live acceptance sources are at least 75 seconds long,
+    // so fifteen seconds gives us a meaningful cross-segment rewind while
+    // leaving room for the target to remain above the start of the stream.
+    let backward_target = (forward_resumed_time - 15.).max(0.);
+    if forward_resumed_time - backward_target < 10. {
+        return Err("source_too_short_for_backward_seek_window");
+    }
+    let backward = seek(cdp, &selected, backward_target).await?;
+    report.checks.seek_backward = (backward.time - backward_target).abs() <= 1.;
     report.backward_seek = Some(backward.clone());
     if !report.checks.seek_backward {
         return Err("backward_seek_failed");
+    }
+    report.checks.backward_seek_preserved_pause = backward.paused;
+    if !report.checks.backward_seek_preserved_pause {
+        return Err("backward_seek_did_not_preserve_pause");
     }
     cdp.control(
         &selected,
@@ -1053,7 +1074,7 @@ async fn subtitles(
 ) -> SafeResult<()> {
     let deadline = Instant::now() + Duration::from_secs(if required { 20 } else { 2 });
     let observation = loop {
-        cdp.control(selected, "const ts=[...v.textTracks];const t=ts.find(t=>t.language==='vi')||ts[0];if(t)t.mode='showing';return true;").await?;
+        cdp.control(selected, "const ts=[...v.textTracks].filter(t=>t.kind==='subtitles'||t.kind==='captions');const t=ts.find(t=>t.language==='vi')||ts[0];if(t)t.mode='showing';return true;").await?;
         let observation = cdp.sample(selected).await?;
         if observation.cues > 0 || Instant::now() >= deadline {
             break observation;
@@ -1071,7 +1092,7 @@ async fn subtitles(
     }
     // Return numeric timing only; cue text, labels and source URLs never leave
     // the renderer. A showing active cue is stronger than a track load alone.
-    let target = cdp.control(selected, "const t=[...v.textTracks].find(t=>t.mode==='showing'&&t.cues?.length);const c=t&&[...t.cues].find(c=>Number.isFinite(c.startTime)&&Number.isFinite(c.endTime)&&c.endTime-c.startTime>.3&&(!Number.isFinite(v.duration)||c.endTime<v.duration));return c?c.startTime+Math.min(.15,(c.endTime-c.startTime)/2):null;").await?;
+    let target = cdp.control(selected, "const t=[...v.textTracks].find(t=>(t.kind==='subtitles'||t.kind==='captions')&&t.mode==='showing'&&t.cues?.length);const c=t&&[...t.cues].find(c=>Number.isFinite(c.startTime)&&Number.isFinite(c.endTime)&&c.endTime-c.startTime>.3&&(!Number.isFinite(v.duration)||c.endTime<v.duration));return c?c.startTime+Math.min(.15,(c.endTime-c.startTime)/2):null;").await?;
     if let Some(target) = target.as_f64() {
         cdp.control(selected, "v.pause();return true;").await?;
         seek(cdp, selected, target).await?;

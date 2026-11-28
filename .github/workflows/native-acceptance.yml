@@ -71,6 +71,9 @@ jobs:
         run: choco install ninja ffmpeg --no-progress -y
       - name: Run platform installer and updater behavior tests
         id: installers
+        # Keep collecting native playback evidence after an installer failure;
+        # the final step still fails the job on this step's original outcome.
+        continue-on-error: true
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

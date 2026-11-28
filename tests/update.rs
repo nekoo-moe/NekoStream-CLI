@@ -348,17 +348,27 @@ fn native_update_contract() {
         } else {
             "nekostream"
         });
-    let output = if cfg!(windows) {
+    #[cfg(windows)]
+    let output = {
+        use std::os::windows::process::CommandExt;
+        // CMD's /c string has its own quoting rules. Do not feed the path
+        // through ordinary argv quoting: the fixture deliberately contains &.
+        // The command string is fixed; the actual path travels via the env.
         Command::new("cmd.exe")
-            .args(["/d", "/c"])
-            .arg(global)
-            .arg("--version")
+            .raw_arg("/d /c call \"%NEKOSTREAM_TEST_GLOBAL_COMMAND%\" --version")
+            .env("NEKOSTREAM_TEST_GLOBAL_COMMAND", &global)
             .output()
             .unwrap()
-    } else {
-        Command::new(global).arg("--version").output().unwrap()
     };
-    assert!(output.status.success());
+    #[cfg(not(windows))]
+    let output = Command::new(global).arg("--version").output().unwrap();
+    assert!(
+        output.status.success(),
+        "global launcher exited {:?}: stdout={} stderr={}",
+        output.status.code(),
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(
         String::from_utf8(output.stdout).unwrap().trim(),
         "nekostream v9999.1.0"
