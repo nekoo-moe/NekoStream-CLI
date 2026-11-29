@@ -349,6 +349,19 @@ fn toggle_fullscreen(browser: &Browser, window: &Window) {
     }
 }
 
+fn event_flag_bits(flag: sys::cef_event_flags_t) -> u32 {
+    // CEF's C enum is signed on MSVC and unsigned on Linux, while
+    // cef_key_event_t.modifiers is uint32_t on both platforms.
+    #[cfg(windows)]
+    {
+        flag.0 as u32
+    }
+    #[cfg(not(windows))]
+    {
+        flag.0
+    }
+}
+
 fn text(value: CefStringUserfree) -> String {
     CefString::from(&value).to_string()
 }
@@ -485,14 +498,14 @@ wrap_keyboard_handler! {
         fn on_pre_key_event(&self, browser: Option<&mut Browser>, event: Option<&KeyEvent>, _os_event: Option<&mut NativeKeyEvent>, _shortcut: Option<&mut i32>) -> i32 {
             let (Some(browser), Some(event)) = (browser, event) else { return 0; };
             if event.type_ != KeyEventType::RAWKEYDOWN { return 0; }
-            let modifiers = sys::cef_event_flags_t::EVENTFLAG_CONTROL_DOWN.0
-                | sys::cef_event_flags_t::EVENTFLAG_ALT_DOWN.0
-                | sys::cef_event_flags_t::EVENTFLAG_COMMAND_DOWN.0;
+            let modifiers = event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_CONTROL_DOWN)
+                | event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_ALT_DOWN)
+                | event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_COMMAND_DOWN);
             if event.modifiers & modifiers != 0 { return 0; }
             let Some(window) = native_window(browser) else { return 0; };
             let fullscreen = window.is_fullscreen() != 0 || browser.host().is_some_and(|host| host.is_fullscreen() != 0);
             if event.windows_key_code == 0x7a || (event.windows_key_code == 0x1b && fullscreen) {
-                if event.modifiers & sys::cef_event_flags_t::EVENTFLAG_IS_REPEAT.0 == 0 {
+                if event.modifiers & event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_IS_REPEAT) == 0 {
                     if event.windows_key_code == 0x1b { leave_fullscreen(browser, &window); }
                     else { toggle_fullscreen(browser, &window); }
                 }
