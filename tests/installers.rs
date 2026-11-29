@@ -680,7 +680,7 @@ fn main() {
                 &installer_wrapper,
                 r#"$ErrorActionPreference = 'Stop'
 $savedUserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-try { & $env:NEKOSTREAM_TEST_INSTALLER }
+try { Get-Content -LiteralPath $env:NEKOSTREAM_TEST_INSTALLER -Raw | Invoke-Expression }
 finally { [Environment]::SetEnvironmentVariable('Path', $savedUserPath, 'User') }
 "#,
             )
@@ -706,7 +706,10 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
             self.temp.path()
         }
         fn powershell(&self, script: &Path, env: &Environment) -> Output {
-            let mut command = clean_command("pwsh", self.path(), env);
+            self.powershell_using("pwsh", script, env)
+        }
+        fn powershell_using(&self, shell: &str, script: &Path, env: &Environment) -> Output {
+            let mut command = clean_command(shell, self.path(), env);
             command
                 .args([
                     "-NoLogo",
@@ -720,12 +723,15 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
             run(command)
         }
         fn install(&self, env: &Environment) -> Output {
+            self.install_using("pwsh", env)
+        }
+        fn install_using(&self, shell: &str, env: &Environment) -> Output {
             let mut env = env.clone();
             env.insert(
                 "NEKOSTREAM_TEST_INSTALLER",
                 root().join("install.ps1").into_os_string(),
             );
-            self.powershell(&self.installer_wrapper, &env)
+            self.powershell_using(shell, &self.installer_wrapper, &env)
         }
         fn invoke(&self, launcher: &Path, env: &Environment, args: &[&str]) -> String {
             let mut env = env.clone();
@@ -768,10 +774,15 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
         env.insert("NEKOSTREAM_VERSION", "latest".into());
         for tag in TAGS {
             server.select(tag);
-            assert!(
-                success(fixture.install(&env)).contains(&format!("Installed NekoStream {tag}"))
-            );
-            assert_eq!(fixture.invoke(&launcher, &env, &["--version"]), tag);
+            // Exercise the documented `irm ... | iex` entry point in both the
+            // built-in Windows PowerShell 5.1 and PowerShell 7, not only pwsh.
+            for shell in ["powershell.exe", "pwsh"] {
+                assert!(
+                    success(fixture.install_using(shell, &env))
+                        .contains(&format!("Installed NekoStream {tag}"))
+                );
+                assert_eq!(fixture.invoke(&launcher, &env, &["--version"]), tag);
+            }
             let player = install_dir.join("releases").join(tag).join("player");
             assert_metadata(
                 &fixture.metadata(&launcher, &env),
@@ -809,6 +820,20 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
             let metadata = fixture.metadata(&launcher, &inherited);
             assert_metadata(&metadata, &install_dir, &bin_dir, &override_player);
             assert_eq!(metadata[2], override_player.to_str().unwrap());
+        }
+
+        // A 32-bit shell on x64 must still select the x64 package. An ARM64
+        // native OS must not be mistaken for the emulated x86 process.
+        let mut architecture_env = env.clone();
+        architecture_env.insert("PROCESSOR_ARCHITECTURE", "x86".into());
+        architecture_env.insert("PROCESSOR_ARCHITEW6432", "AMD64".into());
+        for shell in ["powershell.exe", "pwsh"] {
+            success(fixture.install_using(shell, &architecture_env));
+            architecture_env.insert("PROCESSOR_ARCHITEW6432", "ARM64".into());
+            let failed = fixture.install_using(shell, &architecture_env);
+            assert!(!failed.status.success());
+            assert!(String::from_utf8_lossy(&failed.stderr).contains("Windows ARM64"));
+            architecture_env.insert("PROCESSOR_ARCHITEW6432", "AMD64".into());
         }
 
         let parent = fixture.path().join("check-launcher-environment.cmd");

@@ -2,8 +2,10 @@ $ErrorActionPreference = 'Stop'
 
 $repository = if ($env:NEKOSTREAM_REPOSITORY) { $env:NEKOSTREAM_REPOSITORY } else { 'nekoo-moe/NekoStream-CLI' }
 $version = if ($env:NEKOSTREAM_VERSION) { $env:NEKOSTREAM_VERSION } else { 'latest' }
-$architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
-if ($architecture -eq 'X64') {
+# Windows PowerShell 5.1 can resolve RuntimeInformation without OSArchitecture.
+# W6432 reports the native OS when this script runs in a 32-bit process.
+$architecture = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+if ($architecture -eq 'AMD64') {
     $target = 'win32-x64'
 } else {
     throw "NekoStream does not publish a Rust CLI for Windows $architecture yet."
@@ -108,7 +110,7 @@ try {
         $newUserPath = if ($userPath) { "$userPath;$binDir" } else { $binDir }
         [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
     }
-    if (-not (($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $binDir.TrimEnd('\') })) {
+    if (-not (($env:Path -split ';') | Where-Object { $_ -and $_.TrimEnd('\') -ieq $binDir.TrimEnd('\') })) {
         $env:Path = "$binDir;$env:Path"
     }
 
