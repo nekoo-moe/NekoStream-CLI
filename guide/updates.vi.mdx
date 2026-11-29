@@ -1,0 +1,57 @@
+---
+title: "Cập nhật"
+description: "Kiểm tra phiên bản mới và cập nhật bundle native đầy đủ."
+---
+
+## Kiểm tra bản mới
+
+```sh
+nekostream update --check --json
+```
+
+Lệnh chỉ kiểm tra, không cài đặt. Đọc `data.available`, `data.latestVersion` và
+`data.checkFailed`. Lỗi mạng khác với trạng thái đang dùng bản mới nhất, kể cả
+khi lệnh vẫn trả envelope thành công.
+
+## Cập nhật từ menu
+
+Mở `nekostream` sẽ thực hiện kiểm tra mới trước menu chính. Nếu có phiên bản mới,
+chọn:
+
+- **Cập nhật ngay**: tải, xác minh, cài và tự mở lại CLI.
+- **Để sau**: tiếp tục dùng bản đã cài.
+
+Nếu để sau, menu giữ thông báo phiên bản và mục **Cập nhật**. Nếu kiểm tra thất
+bại, mục này cho phép thử lại.
+
+## Cập nhật bằng lệnh
+
+```sh
+nekostream update
+```
+
+Updater xác minh checksum, cài CLI cùng bundle player phù hợp rồi khởi động lại
+CLI. Cấu hình, lịch sử, phiên đăng nhập, provider đang chọn và thư mục dữ liệu
+được giữ lại. Nếu chưa có bản mới hơn, lệnh báo đang dùng phiên bản hiện tại mới
+nhất.
+
+Sau khi khởi động lại:
+
+```sh
+nekostream --version
+nekostream doctor --json
+```
+
+Xem [ghi chú phát hành](https://github.com/nekoo-moe/NekoStream-CLI/releases) để
+biết phạm vi playback và các giới hạn của phiên bản đã cài.
+
+## Cài cập nhật thất bại
+
+Updater cần quyền ghi vào nơi cài ứng dụng và launcher được quản lý. Nếu không
+cập nhật được, dùng [installer](./installation.vi.mdx) để cài bundle đầy đủ đúng
+phiên bản rồi kiểm tra môi trường. Với checkout source, cập nhật và build source
+thay vì giả định đã có cấu trúc cài đặt do installer quản lý.
+
+`runtime install` không nâng cấp NekoStream hoặc tải player riêng. Nó chỉ kiểm
+tra bundle native đã có. Xem [khắc phục sự cố](./troubleshooting.vi.mdx) cho lỗi
+bundle và checksum.
