@@ -9,7 +9,7 @@ CLI viết bằng Rust dành cho AnimeVietsub và Anime47, với menu tương t�
 [![Rust](https://img.shields.io/badge/Rust-1.97%2B-555555?logo=rust)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b8c85)](LICENSE)
 
-[Cài đặt](#cài-đặt) · [Chạy từ source](#chạy-từ-source) · [Sử dụng](#sử-dụng) · [Phát triển](#phát-triển)
+[Cài đặt](#cài-đặt) · [Chạy từ source](#chạy-từ-source) · [Sử dụng](#sử-dụng) · [Benchmark](#benchmark-npm-và-rust) · [Phát triển](#phát-triển)
 
 </div>
 
@@ -22,8 +22,8 @@ NekoStream kết hợp tìm kiếm, danh mục phân trang, metadata, quản lý
 
 | Provider | Trạng thái |
 |---|---|
-| AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server; HDX native đã qua kiểm thử Linux, DU còn kiểm chứng |
-| Anime47 | Danh mục phân trang, metadata, tài khoản và stream resolution; cần đăng nhập cho API được bảo vệ; FE native đã qua kiểm thử Linux, matrix còn mở |
+| AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server; HDX/DU native đã qua kiểm thử playback Linux; Windows còn kiểm chứng |
+| Anime47 | Danh mục phân trang, metadata, tài khoản và stream resolution; cần đăng nhập cho API được bảo vệ; FE native đã qua kiểm thử playback Linux; HY còn thiếu subtitle acceptance, Windows còn kiểm chứng |
 | AnimeHay | Tạm hoãn cập nhật |
 
 Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. Asset iframe được nhúng trực tiếp tại `src/player/assets/`; các recording/reference của migration nằm tại các thư mục `*-rs/`, `reference/` và `research/` ở root.
@@ -31,9 +31,10 @@ Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được gi
 ## Cài đặt
 
 Installer cho các bản native Linux x64 và Windows x64 xác minh SHA-256, giữ bundle cạnh
-binary và cài lệnh `nekostream` cho tài khoản hiện tại. **Native CEF release chưa được
-publish** vì playback/codec/sandbox acceptance trên Linux và Windows còn mở; link
-`releases/latest` chỉ dùng được sau khi artifact native được phát hành.
+binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản native hiện tại là
+[v2026.11.5](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.5),
+gồm CLI Rust và CEF player. Xem release notes để biết phạm vi kiểm chứng playback
+và các phần còn mở trên Linux/Windows.
 
 ### Linux
 
@@ -53,8 +54,8 @@ Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có 
 
 ### Mở CLI lần đầu
 
-Cài sẵn Chrome/Chromium nếu cần đăng nhập hoặc browser fallback. Archive native khi
-được publish sẽ chứa CEF/Chromium player bundle; không cần cài Electron, Node hoặc một
+Cài sẵn Chrome/Chromium nếu cần đăng nhập hoặc browser fallback. Archive native
+chứa CEF/Chromium player bundle; không cần cài Electron, Node hoặc một
 runtime player riêng. Kiểm tra môi trường rồi mở menu:
 
 ```sh
@@ -176,6 +177,39 @@ login có bộ lọc quảng cáo tích hợp. AniList enrichment và Discord Pr
 Chạy `nekostream doctor --json` để kiểm tra bundle native hoặc
 `nekostream settings show --json` để xem cấu hình.
 
+## Benchmark npm và Rust
+
+Đo ngày **29/11/2026** trên Linux Mint 22.3 x86_64, Intel Core i3-6100
+(2 core / 4 thread), Node **22.23.4**. So sánh npm **2026.11.1**
+(`npm-version`, commit `f64ec3e`) với binary Linux x64 của Rust **2026.11.5**
+(commit `ed44907`, đúng artifact release).
+
+Mỗi bài có **5 lượt warmup**, sau đó **50 mẫu thời gian và 50 mẫu RAM riêng biệt**
+cho mỗi implementation; luân phiên thứ tự chạy npm/Rust. Thời gian tính cả khởi tạo
+process và kết thúc lệnh, không tính build/cài dependency. Đơn vị thời gian là **ms**;
+RAM là **median của peak RSS process**, đơn vị **MiB**.
+
+| Tác vụ | npm median / p95 (ms) | Rust median / p95 (ms) | Tỉ lệ median npm/Rust | Peak RSS npm / Rust (MiB) |
+|---|---:|---:|---:|---:|
+| `--version` | 580.88 / 671.34 | 6.09 / 9.75 | 95.34× | 81.76 / 6.45 |
+| `--help` | 582.52 / 717.78 | 5.85 / 9.90 | 99.52× | 81.88 / 6.45 |
+| AVS: danh sách 48 phim | 641.49 / 728.27 | 30.90 / 43.03 | 20.76× | 83.64 / 12.81 |
+| AVS: danh sách 500 tập | 564.36 / 707.03 | 37.51 / 43.41 | 15.05× | 78.12 / 13.53 |
+
+Hai bài AVS dùng cùng HTML tổng hợp qua localhost, kiểm tra **toàn bộ JSON kết quả
+bằng nhau**, đủ 48 phim / 500 tập và đúng một HTTP request mỗi process. Bản npm
+chưa có subcommand lấy dữ liệu nên dùng adapter gọi API provider đã compile;
+Rust chạy command `--json` đầy đủ. Đây là phép đo **process mới + tác vụ**, với
+filesystem cache nóng và cache provider trong RAM mới ở mỗi process.
+
+Startup/import chiếm phần lớn chi phí npm. Các tỉ lệ trên chỉ áp dụng cho bốn bài
+đo này trên máy đo; **không đại diện tốc độ scraping Internet, Anime47, playback,
+FPS hay hiệu năng Windows**. Không tái sử dụng số liệu ranking/migration lịch sử.
+
+[Phương pháp và lệnh tái lập](tools/benchmarks/README.md) ·
+[Script benchmark](tools/benchmarks/npm-vs-rust.py) ·
+[Toàn bộ mẫu đo, lệnh, hash và môi trường](research/benchmarks/npm-vs-rust-v2026.11.5-linux-x64.json)
+
 ## Phát triển
 
 ```text
@@ -207,9 +241,10 @@ cargo xtask package --cef-dir /absolute/path/to/pinned-cef
 Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong
 `Cargo.toml`, xác minh CEF archive theo checksum ghim, build từng nền tảng và xuất
 archive native lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
-Bản player CEF đang được kiểm chứng: publish bị chặn cho tới khi codec, sandbox và
-playback cả hai provider đạt matrix Linux/Windows. Các báo cáo Electron cũ là baseline
-lịch sử, không phải acceptance native.
+Workflow release tự động vẫn yêu cầu đủ native acceptance. Bản v2026.11.5 được
+publish thủ công theo yêu cầu maintainer, bỏ qua `cargo xtask verify-release`; full
+playback acceptance Windows và subtitle HY trên Linux còn mở. Các báo cáo Electron
+cũ là baseline lịch sử, không phải acceptance native.
 
 Các kiểm thử browser/live là opt-in. Kết quả fixture, playback thực tế và benchmark có phạm vi riêng; xem [hạ tầng kiểm thử](TEST_INFRA.md) và [migration evidence](HANDOFF.md) để tái lập và đọc các giới hạn.
 
