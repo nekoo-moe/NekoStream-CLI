@@ -1,0 +1,19 @@
+{
+  "title": "User guide",
+  "pages": [
+    "---Getting started---",
+    "index",
+    "installation",
+    "quick-start",
+    "---Using NekoStream---",
+    "browsing",
+    "playback",
+    "accounts-and-history",
+    "configuration",
+    "---Reference & help---",
+    "automation",
+    "updates",
+    "troubleshooting",
+    "cli-reference"
+  ]
+}
