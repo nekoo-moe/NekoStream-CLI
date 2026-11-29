@@ -1,0 +1,119 @@
+---
+title: "Tham chiếu CLI"
+description: "Các lệnh, flag toàn cục, giá trị mặc định và mã thoát của CLI Rust."
+---
+
+## Cú pháp và trợ giúp
+
+```text
+nekostream [GLOBAL_OPTIONS] [COMMAND]
+nekostream help
+nekostream COMMAND --help
+```
+
+Không có lệnh trong terminal tương tác sẽ mở menu. Không có tham số và đầu vào
+không tương tác sẽ in phần giới thiệu cũ. Dùng `nekostream help` để xem danh
+sách lệnh đầy đủ; `--help` ở root giữ bố cục tương thích bản cũ. `--version` và
+`-v` in phiên bản đã cài.
+
+Các giá trị viết hoa bên dưới như `ANIME_ID`, `EPISODE_ID_OR_URL`, `GENRE_ID`,
+`PATH`, `KEY` và `VALUE` là chỗ giữ chỗ. Dùng ID từ đúng provider đã chọn.
+
+## Flag toàn cục
+
+| Flag | Mặc định | Mục đích |
+| --- | --- | --- |
+| `--json` | Tắt | Đầu ra có cấu trúc với `schemaVersion: 1` |
+| `--provider PROVIDER` | `animevietsub` | Chọn `animevietsub` hoặc `anime47` |
+| `--data-dir PATH` | Biến môi trường, sau đó thư mục dữ liệu mặc định | Ghi đè vị trí lưu dữ liệu |
+| `--player-dir PATH` | Biến môi trường, sau đó dò bundle | Chọn bundle player native phù hợp |
+| `--base-url ORIGIN` | Origin đã lưu/cơ chế dò | Ghi đè origin cho lần chạy này |
+
+Flag toàn cục có thể đặt trước hoặc sau lệnh con. `defaultProvider` đã lưu được
+dùng cho menu, không làm mặc định cho từng lệnh. Xem
+[cấu hình](./configuration.vi.mdx) để biết biến môi trường và thứ tự ưu tiên.
+
+## Tìm phim và playback
+
+| Lệnh | Tùy chọn và hành vi |
+| --- | --- |
+| `search QUERY` | Tìm trên provider đang chọn |
+| `catalog` | `--section latest\|trending\|upcoming` (mặc định `latest`); `--page N` (mặc định `1`, tối thiểu `1`) |
+| `detail ANIME_ID` | `--enrich` yêu cầu metadata bổ sung |
+| `episodes ANIME_ID` | Liệt kê tập |
+| `servers EPISODE_ID_OR_URL` | Liệt kê server khả dụng |
+| `resolve EPISODE_ID_OR_URL` | `--server SELECTOR` (mặc định `HDX`); resolve mà không mở cửa sổ |
+| `watch ANIME_ID` | `--episode N`, `--server SELECTOR`, `--quality LABEL` |
+
+`SELECTOR` là tên server khớp không phân biệt hoa/thường hoặc vị trí tính từ 1.
+Truyền cả `--episode` và `--server` khi `watch` không tương tác hoặc dùng
+`--json`. Playback vẫn mở cửa sổ desktop. Xem [xem phim](./playback.vi.mdx) để
+biết nguồn khả dụng và cách chọn chất lượng.
+
+## Thu thập dữ liệu
+
+| Lệnh | Tùy chọn |
+| --- | --- |
+| `scrape home` | `--section latest\|trending\|upcoming` (mặc định `latest`), `--page N` (mặc định `1`, tối thiểu `1`) |
+| `scrape schedule` | Lịch tổng; Anime47 không hỗ trợ |
+| `scrape genres` | Liệt kê thể loại |
+| `scrape genre GENRE_ID` | `--page N` (mặc định `1`, tối thiểu `1`) |
+| `scrape catalog` | Các tùy chọn bên dưới |
+
+| Flag xuất danh mục | Mặc định | Giới hạn |
+| --- | --- | --- |
+| `--section SECTION` | `latest` | `latest`, `trending`, `upcoming` |
+| `--start-page N` | `1` | Tối thiểu `1` |
+| `--max-pages N` | `5` | `1`–`1000` |
+| `--concurrency N` | `2` | `1`–`4` |
+| `--jsonl` | Tắt | Xuất một envelope phim trên mỗi dòng |
+
+Xem [tự động hóa](./automation.vi.mdx) cho cấu trúc đầu ra, kết quả một phần và
+cách tiếp tục.
+
+## Tài khoản và dữ liệu trên máy
+
+| Lệnh | Tùy chọn và hành vi |
+| --- | --- |
+| `auth login` | Mở đăng nhập tương tác trong trình duyệt |
+| `auth status` | Kiểm tra trạng thái phiên đã lưu của provider đang chọn |
+| `auth logout` | Xóa phiên trên máy của provider đó |
+| `account KIND` | `--page N` (mặc định `1`, tối thiểu `1`), `--all` (tối đa 100 trang) |
+| `history list` | Đọc lịch sử xem trên máy |
+| `history clear` | `--yes` xác nhận xóa mà không hỏi lại |
+| `settings show` | Đọc cấu hình đang dùng |
+| `settings set KEY VALUE` | Đổi tùy chọn được hỗ trợ |
+| `settings reset` | `--yes` xác nhận đặt lại mà không hỏi lại |
+
+`KIND` nhận `favorites`, `history`, `following`, `watching`, `completed`,
+`plan_to_watch`, `on_hold`, `dropped` và `notifications`; khả năng hỗ trợ tùy
+provider. Xem [tài khoản và lịch sử](./accounts-and-history.vi.mdx) cùng
+[cấu hình](./configuration.vi.mdx) để biết danh sách và khóa có thể đổi.
+
+## Chẩn đoán và cập nhật
+
+| Lệnh | Tùy chọn và hành vi |
+| --- | --- |
+| `domains` | `--refresh` yêu cầu dò lại |
+| `doctor` | Báo phiên bản, thư mục dữ liệu, trình duyệt và kết quả dò bundle native |
+| `runtime status` | Báo môi trường giống doctor |
+| `runtime install` | Kiểm tra bundle native đang có; không tải xuống |
+| `update` | Cài bản native mới nhất và khởi động lại |
+| `update --check` | Chỉ kiểm tra; tên tương đương `--check-only` |
+
+Đọc `playerStatus` để kiểm tra runtime và `checkFailed` cho kiểm tra cập nhật.
+Xem [khắc phục sự cố](./troubleshooting.vi.mdx) để diễn giải các trường này.
+
+## Mã thoát
+
+| Mã | Ý nghĩa |
+| --- | --- |
+| `0` | Lệnh hoàn tất |
+| `1` | Lỗi runtime hoặc mạng |
+| `2` | Tham số không hợp lệ hoặc provider tạm hoãn |
+| `3` | Cần đăng nhập |
+| `4` | Không tìm thấy phim, tập hoặc nguồn phát |
+| `130` | Đã hủy |
+
+Dữ liệu ghi ra stdout. Chẩn đoán, tiến độ và lỗi ghi ra stderr. Xem
+[tự động hóa](./automation.vi.mdx) cho định dạng JSON.
