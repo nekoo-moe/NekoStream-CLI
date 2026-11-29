@@ -1,0 +1,100 @@
+---
+title: "Cấu hình"
+description: "Đặt tùy chọn, chọn provider và thay đổi nơi NekoStream lưu dữ liệu."
+---
+
+## Xem và đổi tùy chọn
+
+```sh
+nekostream settings show --json
+nekostream settings set defaultProvider anime47
+nekostream settings set discordRpcEnabled false
+nekostream settings set autoPlayNext false
+```
+
+Thay đổi được lưu trong thư mục dữ liệu đang dùng. Menu tương tác cũng có các
+tùy chọn này trong **Cài đặt**.
+
+| Khóa có thể đổi | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `defaultProvider` | `animevietsub` | Provider khi mở menu mà không truyền flag provider |
+| `defaultQuality` | `1080p` | Chất lượng ưu tiên đã lưu; dùng `watch --quality` hoặc điều khiển player để chọn mức khả dụng |
+| `autoPlayNext` | `false` | Mở tập tiếp theo sau khi player thoát thành công |
+| `discordRpcEnabled` | `true` | Bật Discord Presence khi kết nối được |
+| `debugMode` | `false` | Bật chẩn đoán player |
+| `providerDomains.animevietsub` | Chưa đặt | Origin AnimeVietsub ghi đè đã lưu |
+| `providerDomains.anime47` | Chưa đặt | Origin Anime47 ghi đè đã lưu |
+
+Giá trị boolean phải là `true` hoặc `false`. Các lệnh riêng vẫn mặc định dùng
+AnimeVietsub dù `defaultProvider` là Anime47; hãy truyền `--provider anime47` cho
+những lệnh đó. Chất lượng ưu tiên đã lưu không đảm bảo nguồn có mức tương ứng.
+
+Đặt lại tùy chọn bằng lệnh có hỏi xác nhận, hoặc xác nhận trực tiếp:
+
+```sh
+nekostream settings reset
+nekostream settings reset --yes --json
+```
+
+Đặt lại cấu hình không xóa lịch sử hoặc phiên đăng nhập đã lưu.
+
+## Thư mục dữ liệu
+
+Mặc định là `~/.nekostream-cli/` trên Linux và `%USERPROFILE%\.nekostream-cli\`
+trên Windows. Thư mục chứa cấu hình, lịch sử trên máy, phiên provider được mã hóa
+và cache. Nó tách biệt với bundle cài đặt ứng dụng.
+
+Dùng cùng thư mục khi đăng nhập và chạy lệnh provider sau đó:
+
+```sh
+nekostream --data-dir ./my-neko-data --provider anime47 auth login
+nekostream --data-dir ./my-neko-data --provider anime47 auth status --json
+```
+
+`--data-dir` ưu tiên hơn `NEKOSTREAM_DATA_DIR`; biến môi trường ưu tiên hơn vị trí
+mặc định. Đường dẫn tương đối được tính từ thư mục làm việc hiện tại.
+
+## Domain provider
+
+```sh
+nekostream domains --json
+nekostream --provider anime47 domains --refresh --json
+```
+
+Lệnh dò domain báo các địa chỉ đã biết và origin đang chọn. Để dùng origin hiện
+tại đã xác minh của provider cho một lần chạy, thay `PROVIDER_ORIGIN` bằng origin
+HTTPS, chẳng hạn `https://provider.example`:
+
+```sh
+nekostream --provider anime47 --base-url "PROVIDER_ORIGIN" search "one piece" --json
+```
+
+Flag này không được lưu. Để lưu địa chỉ ghi đè hoặc xóa nó:
+
+```sh
+nekostream settings set providerDomains.anime47 "PROVIDER_ORIGIN"
+nekostream settings set providerDomains.anime47 ""
+```
+
+`--base-url` của lần chạy ưu tiên hơn origin đã lưu. Nếu không ghi đè,
+NekoStream dùng cơ chế dò domain và cache.
+
+## Biến môi trường
+
+| Biến | Mục đích |
+| --- | --- |
+| `NEKOSTREAM_DATA_DIR` | Thư mục dữ liệu người dùng |
+| `NEKOSTREAM_CHROMIUM` | Đường dẫn Chrome/Chromium dùng đăng nhập và truy cập dự phòng |
+| `NEKOSTREAM_PLAYER_DIR` | Thư mục bundle player native phù hợp |
+| `NEKOSTREAM_PLAYER_PATH` | File thực thi helper cụ thể, chủ yếu dùng khi chạy từ source |
+| `NEKOSTREAM_CEF_DIR` | Tài nguyên CEF đúng phiên bản khi chọn helper cụ thể |
+| `NO_COLOR` | Tắt màu terminal |
+| `TERM=dumb` | Dùng định dạng terminal tối giản |
+
+`--player-dir` ưu tiên hơn các biến môi trường player. Nếu không có flag,
+`NEKOSTREAM_PLAYER_PATH` ưu tiên hơn `NEKOSTREAM_PLAYER_DIR`, sau đó mới dò bundle
+cạnh CLI. Đường dẫn bundle được chỉ định nhưng không hợp lệ sẽ báo lỗi thay vì
+âm thầm chọn bản cài khác.
+
+Thông thường installer tự chọn player phù hợp. Xem
+[khắc phục sự cố](./troubleshooting.vi.mdx) trước khi đổi đường dẫn player.
