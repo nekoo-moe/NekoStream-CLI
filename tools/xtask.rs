@@ -162,7 +162,7 @@ struct TargetPin {
 
 impl BundlePin {
     fn load() -> Result<Self> {
-        let pin: Self = serde_json::from_str(include_str!("../rust/cef-bundle.json"))?;
+        let pin: Self = serde_json::from_str(include_str!("../cef-bundle.json"))?;
         if pin.schema_version != 1 {
             return Err("unsupported CEF bundle pin schema".into());
         }
@@ -287,7 +287,7 @@ fn run(cli: Cli) -> Result<()> {
 
 fn verify_ports(root: &Path, sync: bool, json: bool) -> Result<()> {
     for (source, destination) in PORTS {
-        let source = root.join("rust").join(source);
+        let source = root.join(source);
         let destination = root.join("src/compat").join(destination);
         let bytes = fs::read(&source)?;
         if sync {
@@ -318,7 +318,7 @@ fn verify_release(root: &Path, pin: &BundlePin) -> Result<()> {
         .collect();
     if !pin.release_ready || !pending.is_empty() {
         return Err(format!(
-            "publication blocked by rust/cef-bundle.json acceptance gate. {}",
+            "publication blocked by cef-bundle.json acceptance gate. {}",
             pending.join(" ")
         )
         .into());

@@ -49,7 +49,7 @@ và checks `.mts`; `ui_files: 0` không có nghĩa player iframe đã bị xóa.
 Bằng chứng: [cli-migration-analysis.json](research/cli-migration-analysis.json),
 [scope-analysis-comparison.json](research/scope-analysis-comparison.json).
 
-Ranking Rust đã có tại `rust/rank-search-results-rs`; report cũ ghi 319/319 cases và
+Ranking Rust đã có tại `rank-search-results-rs`; report cũ ghi 319/319 cases và
 1,2× ở ranh giới gọi addon. Đây là bằng chứng lịch sử của ranking, không phải số đo
 scrape/playback mới. Giữ nguyên source, corpus, loader và tests của công việc có sẵn.
 
@@ -255,13 +255,13 @@ Lệnh mẫu sau khi W0 chuẩn bị wrappers/corpus; **chưa chạy các bướ
 rust-anything analyze . --whole-app --json
 rust-anything rules .
 rust-anything bridge . <unit-id-tu-analyze> --name avs-parsers-rs
-RUST_ANYTHING_MODE=old rust-anything record rust/avs-parsers-rs \
-  --node-arg=--import=tsx --inputs rust/avs-parsers-rs/reference-inputs.jsonl
-rust-anything build rust/avs-parsers-rs
-rust-anything diff rust/avs-parsers-rs
-rust-anything bench rust/avs-parsers-rs
-rust-anything gate rust/avs-parsers-rs
-rust-anything shadow rust/avs-parsers-rs
+RUST_ANYTHING_MODE=old rust-anything record avs-parsers-rs \
+  --node-arg=--import=tsx --inputs avs-parsers-rs/reference-inputs.jsonl
+rust-anything build avs-parsers-rs
+rust-anything diff avs-parsers-rs
+rust-anything bench avs-parsers-rs
+rust-anything gate avs-parsers-rs
+rust-anything shadow avs-parsers-rs
 rust-anything map . --write
 ```
 

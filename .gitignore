@@ -12,6 +12,7 @@ player-runtime/
 # Native release archives
 /release/
 /native/
+/native-package-*.zip
 
 # Private runtime state and local diagnostics
 .data/

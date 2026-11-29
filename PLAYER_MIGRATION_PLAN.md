@@ -104,7 +104,7 @@ Các hiệu chỉnh bắt buộc khi đọc report tự động:
 - HLS/Artplayer trong `player.html` không được dependency parser nhận diện đầy đủ.
   Không coi các thư viện DOM là đã có Rust replacement.
 - Root đã `lifted=true` cho CLI cũ. Không chạy lại `app_front_door`/`app_lift` để
-  tạo `rust/app`, không ghi đè process recordings hoặc config lift hiện có.
+  tạo `app`, không ghi đè process recordings hoặc config lift hiện có.
 
 Mỗi pure unit: đọc `rules` -> claim trong MAP -> `bridge` với unit ID của root ->
 `record` original (cả inputs thực và errors) -> viết `port.rs` -> `build` -> `diff`
@@ -145,7 +145,7 @@ cookie và signed URL vào báo cáo chia sẻ.
 | Node browser/package test scripts | Rust integration harness và platform playback jobs | assertions tương đương, báo cáo pass/fail/skip tách biệt |
 
 Root Cargo package build `nekostream` và helper Rust `nekostream-player` từ
-`src/bin/nekostream-player.rs`; không tạo lại project `rust/app` hoặc npm launcher.
+`src/bin/nekostream-player.rs`; không tạo lại project `app` hoặc npm launcher.
 CLI chỉ gọi helper thuộc cùng release bundle, giữ commands không cần browser nhẹ.
 P0 phải audit native dependencies của CLI để không load CEF khi chỉ chạy help/search.
 CEF-only modules thuộc helper, không được kéo vào public CLI library. Giữ

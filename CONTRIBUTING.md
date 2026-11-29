@@ -10,7 +10,7 @@ giữ iframe để playback HDX/DU.
 - HDX/DU iframe và giao diện player: sửa các asset và policy trong `src/player/`.
   Không chuyển hai server này sang luồng direct video. Native host phải
   giữ nguyên origin, cookie, header và frame semantics của provider.
-- Rust Anything migration records và gate harnesses nằm dưới `rust/`; không sửa
+- Rust Anything migration records và gate harnesses nằm tại các thư mục `*-rs/`, `reference/` và `research/` ở root; không sửa
   recordings để ép kết quả khớp.
 - Không khôi phục desktop app, local website, watch party hoặc TypeScript CLI.
 

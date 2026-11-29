@@ -56,7 +56,7 @@ zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 tar = "0.4"
 flate2 = "1"
 bzip2 = "0.6"
-cli-contract-rs = { path = "rust/cli-contract-rs" }
+cli-contract-rs = { path = "cli-contract-rs" }
 cef = { version = "=154.5.0", optional = true }
 bytes = "1"
 m3u8-rs = "6"
@@ -73,11 +73,12 @@ strip = true
 members = ["tools/player-windows"]
 default-members = ["."]
 exclude = [
-    "rust/avs-parsers-rs",
-    "rust/cli-contract-rs",
-    "rust/parsers-rs",
-    "rust/rank-search-results-rs",
-    "rust/storage-codec-rs",
-    "rust/player-media-rs",
-    "rust/player-policy-rs",
+    "avs-parsers-rs",
+    "cli-contract-rs",
+    "parsers-rs",
+    "rank-search-results-rs",
+    "storage-codec-rs",
+    "player-media-rs",
+    "player-policy-rs",
+    "player-adblock-rs",
 ]

@@ -24,12 +24,22 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          cargo test --locked --test native_player --no-run
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $tests = @(Get-ChildItem target/debug/deps/native_player-*.exe)
-          if ($tests.Count -ne 1) { throw 'Expected one freshly compiled native acceptance executable' }
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item -LiteralPath $tests[0].FullName out/native-acceptance.exe
+          $artifactLog = Join-Path $env:RUNNER_TEMP 'native-player-cargo-artifacts.jsonl'
+          cargo test --locked --test native_player --no-run --message-format=json > $artifactLog
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tests = @(
+            Get-Content -LiteralPath $artifactLog | ForEach-Object {
+              $message = ConvertFrom-Json $_
+              if ($message.reason -eq 'compiler-artifact' -and
+                  $message.target.name -eq 'native_player' -and
+                  $message.executable) {
+                $message.executable
+              }
+            }
+          )
+          if ($tests.Count -ne 1) { throw 'Expected one freshly compiled native acceptance executable' }
+          Copy-Item -LiteralPath $tests[0] out/native-acceptance.exe
           @{
             schemaVersion = 1
             sourceCommit = (git rev-parse HEAD).Trim()

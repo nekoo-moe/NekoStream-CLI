@@ -33,7 +33,7 @@ the bootstrap with the raw `nekostream-player.exe` Cargo binary.
 The native acceptance workflow tests this extracted package using a generated
 95-second H.264/AAC fixture and nested cross-origin iframe. Passing those tests
 does not establish sandbox effectiveness, live provider playback or release
-readiness; `rust/cef-bundle.json` keeps those gates separate.
+readiness; `cef-bundle.json` keeps those gates separate.
 
 Primary contracts used by this implementation:
 

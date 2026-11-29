@@ -6,9 +6,9 @@
 
 | Unit | Crate | In Rust | Kept in the original | Cases | Last diff | Original |
 | --- | --- | --- | --- | ---: | ---: | --- |
-| `rust/reference/cli-contract/` | `rust/cli-contract-rs` | `legacy_cli_contract` | - | 250 | 250/250 | unchanged |
-| `rust/reference/storage-codec/` | `rust/storage-codec-rs` | `storageCodec` | - | 313 | 313/313 | unchanged |
-| `scrapers/search-utils.ts` | `rust/rank-search-results-rs` | `rankSearchResults` | `cleanSearchQuery` | 319 | 319/319 | unchanged |
+| `reference/cli-contract/` | `cli-contract-rs` | `legacy_cli_contract` | - | 250 | 250/250 | unchanged |
+| `reference/storage-codec/` | `storage-codec-rs` | `storageCodec` | - | 313 | 313/313 | unchanged |
+| `scrapers/search-utils.ts` | `rank-search-results-rs` | `rankSearchResults` | `cleanSearchQuery` | 319 | 319/319 | unchanged |
 
 ## Whole app
 
@@ -32,7 +32,7 @@ In the order `analyze` suggests.
 | `cli/flows/` | ready | 404 | 6 | 71 |
 | `bin/` | ready | 31 | 0 | 97 |
 | `isolate.js` | ready | 155 | 0 | 100 |
-| `rust/research/` | ready | 45 | 0 | 99 |
+| `research/` | ready | 45 | 0 | 99 |
 | `index.ts` | ready | 18 | 0 | 100 |
 | `player-context.cjs` | ready | 12 | 1 | 99 |
 | `logger.ts` | ready | 26 | 6 | 91 |
@@ -49,7 +49,7 @@ In the order `analyze` suggests.
 | `cli/` | ready | 497 | 26 | 51 |
 | `scrapers/providers/animevietsub/parsers/` | caution | 629 | 8 | 47 |
 | `scrapers/auth/anime47/` | caution | 687 | 11 | 46 |
-| `rust/reference/` | caution | 1297 | 1 | 26 |
+| `reference/` | caution | 1297 | 1 | 26 |
 | `checks/` | caution | 1329 | 0 | 20 |
 | `prompts-wrapper.ts` | caution | 1102 | 1 | 19 |
 | `scrapers/providers/` | caution | 1605 | 5 | 0 |

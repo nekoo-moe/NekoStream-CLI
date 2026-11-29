@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "target": "linux-x64",
+  "source": "actual-native-package-update",
+  "passed": true,
+  "checks": {
+    "installAndWorkingDirectoryOutsideCheckout": true,
+    "isolatedHomeAndNoCefEnvironment": true,
+    "cleanInstallActualPreviousPackage": true,
+    "realVersionIncreaseDetected": true,
+    "badChecksumPreservedSelection": true,
+    "actualUpdaterApplied": true,
+    "actualUpdatedCliRestartedSuccessfully": true,
+    "globalLauncherUsesCurrentVersion": true,
+    "historySessionSettingsBytesPreserved": true,
+    "providerDataAndPackagedRuntimeAvailable": true,
+    "oldReleaseStillAvailable": true
+  },
+  "cleanMachineVerified": true,
+  "postSwitchFailureRollbackVerified": false,
+  "limitations": [
+    "Release archives are served over a loopback endpoint; no public release is created.",
+    "Post-switch forced restart failure is covered by tests/update.rs, not this actual-package run.",
+    "Successful restart is observed through the real updater result; provider/data/runtime are additionally checked with the updated CLI doctor."
+  ],
+  "versions": {
+    "previous": "2026.11.2",
+    "current": "2026.11.3"
+  },
+  "sourceCommits": {
+    "previous": "2354590920a3d550822952ea23050d0ae657edf0",
+    "current": "6d7ace999b4b570f4bbc52a3068e8efd8829f184"
+  },
+  "archiveSha256": {
+    "previous": "230ec9f58fbf0a24bdf660ead525d4501def6e727ce57ba5a0a6ef62314ce2df",
+    "current": "e45fed3c83e4ef24ad64fd80782fd29637b205c1afa54e856dded2ca18e85f41"
+  }
+}

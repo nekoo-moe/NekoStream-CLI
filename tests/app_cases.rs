@@ -3,7 +3,7 @@ fn recorded_cases() {
     // The original recordings stay frozen. Only the release banner differs
     // intentionally; compare every other byte using disposable snapshots.
     let snapshots = tempfile::tempdir().unwrap();
-    let original = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("rust/app-cases");
+    let original = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("app-cases");
     let legacy_banner = format!("nekostream v{}", cli_contract_rs::port::legacy_version());
     let current_banner = format!("nekostream v{}", env!("CARGO_PKG_VERSION"));
     let mut normalized = 0;

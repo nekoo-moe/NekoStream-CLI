@@ -14,7 +14,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-Rust Anything harnesses, recordings và gate evidence nằm trong `rust/*-rs`.
+Rust Anything harnesses, recordings và gate evidence nằm trong `*-rs`.
 `cargo xtask verify-ports` kiểm tra byte equality của các snapshot trong `src/compat`.
 Không chỉnh recordings để ép port khớp.
 
@@ -28,7 +28,7 @@ Không chỉnh recordings để ép port khớp.
 
 ## Native CEF helper
 
-Dùng CEF archive đúng phiên bản và SHA-256 trong `rust/cef-bundle.json`. Xem thông tin
+Dùng CEF archive đúng phiên bản và SHA-256 trong `cef-bundle.json`. Xem thông tin
 bằng `cargo xtask cef-info --target linux-x64` hoặc `--target win32-x64`. Sau khi tải,
 kiểm tra archive trước khi giải nén:
 
@@ -109,8 +109,8 @@ Workflow `.github/workflows/native-acceptance.yml` chạy installer/updater và 
 
 ## Đọc bằng chứng
 
-Kết quả trong `rust/research/` phân biệt fixture, browser local, provider-live và
+Kết quả trong `research/` phân biệt fixture, browser local, provider-live và
 media-playback. Các báo cáo Electron là baseline lịch sử. Fixture network CEF tại
-`rust/research/cef-network-fixture.md` chứng minh network contract trong phạm vi test,
+`research/cef-network-fixture.md` chứng minh network contract trong phạm vi test,
 không chứng minh remote video/audio decode. Không gộp chúng thành tốc độ hoặc độ ổn
 định chung cho mọi phim/server.

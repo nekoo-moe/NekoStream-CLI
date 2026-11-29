@@ -41,7 +41,7 @@ Yêu cầu và thứ tự kế hoạch: [CLI_MIGRATION_PLAN](CLI_MIGRATION_PLAN.
 | U05 CDP/auth/lists | implemented/tested | Reused real Chromium, account pagination local tests; saved real Anime47 session works for API; fresh interactive login/account-list acceptance remains separate |
 | U06 AVS engine/scrape | implemented/tested | Home/search/detail/episodes/servers/DU resolve live; bounded catalog/JSONL/resume cursor |
 | U07 Rust CLI/player handoff | lifted/tested | CLI-contract gate250/250 before pure Rust lift, replay5/5fallback0; local executable contracts; iframe runtime external |
-| U09 Anime47 | gated parsers + native API integration | rust/parsers-rs gate2357/2357; current API/JWT refresh/metadata/episodes/account; filter catalog/upcoming với totals/pagination; pre-CEF Rust CLI watch3/3mẫu NF/FE1080p, phụ đề Việt, pause/seek/resume/close/history; không phải native acceptance/long soak/toàn catalog |
+| U09 Anime47 | gated parsers + native API integration | parsers-rs gate2357/2357; current API/JWT refresh/metadata/episodes/account; filter catalog/upcoming với totals/pagination; pre-CEF Rust CLI watch3/3mẫu NF/FE1080p, phụ đề Việt, pause/seek/resume/close/history; không phải native acceptance/long soak/toàn catalog |
 | U10 Native browser adblock / terminal / player UI | implemented/tested | Native CDP filtering/cosmetics, sessionStorage replay, paginated catalog/full-metadata PTY smoke, compact Material3 player, HDX numeric-success fix; Linux CEF direct+nested playback fixtures pass, live provider and Windows remain open |
 | U08 metadata/presence/distribution | implemented; final evidence in HANDOFF | Optional services unit tests, native launcher, release packaging, CI Linux+Windows; platform/live limits explicit |
 

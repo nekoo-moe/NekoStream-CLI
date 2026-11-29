@@ -439,8 +439,13 @@ wrap_display_handler! {
 wrap_load_handler! {
     struct PlayerLoad;
     impl LoadHandler {
-        fn on_load_error(&self,browser:Option<&mut Browser>,_frame:Option<&mut Frame>,error:Errorcode,_text:Option<&CefString>,_url:Option<&CefString>) {
-            if error!=Errorcode::ABORTED && let Some(browser)=browser {set_state(browser,PlayerState::Error{code:"network".into(),retryable:true});}
+        fn on_load_error(&self,browser:Option<&mut Browser>,frame:Option<&mut Frame>,error:Errorcode,_text:Option<&CefString>,_url:Option<&CefString>) {
+            // Provider pages can contain failing ad/telemetry/nested frames
+            // while the video is usable. A subframe failure is not a failure
+            // of the shell; media failures arrive through the scoped bridge.
+            if error!=Errorcode::ABORTED
+                && frame.is_some_and(|frame|frame.is_main()!=0)
+                && let Some(browser)=browser {set_state(browser,PlayerState::Error{code:"network".into(),retryable:true});}
         }
     }
 }

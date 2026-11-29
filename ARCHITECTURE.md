@@ -44,6 +44,6 @@ Rust encodes StreamInfo and writes a version-1 session snapshot to a private tem
 
 The app, native player helper and embedded iframe assets are built directly with Cargo. Main has no Node/npm build path, CLI package or Electron runtime. `cargo xtask package` creates an archive containing the Rust binaries and matching CEF resources, without a local server. Rust Anything harnesses and migration references are verification materials; production CLI and playback orchestration run in Rust.
 
-See [TEST_INFRA.md](TEST_INFRA.md), [MAP](rust/MAP.md) and [HANDOFF](rust/HANDOFF.md) for evidence and remaining acceptance gaps. A successful compilation, fixture test or configured CI target alone does not prove remote playback or platform support.
+See [TEST_INFRA.md](TEST_INFRA.md), [MAP](MAP.md) and [HANDOFF](HANDOFF.md) for evidence and remaining acceptance gaps. A successful compilation, fixture test or configured CI target alone does not prove remote playback or platform support.
 
-Các source TypeScript tối thiểu trong `rust/reference/` chỉ là đầu vào kiểm chứng Rust Anything; chúng không chứa launcher npm hoặc runtime fallback. Mã npm CLI đầy đủ nằm trên nhánh `npm-version`. Asset iframe được nhúng tại `src/player/assets/`, còn helper native và packaging nằm trong Cargo project. Chi tiết CEF bundle và các gate còn mở: [TEST_INFRA.md](TEST_INFRA.md).
+Các source TypeScript tối thiểu trong `reference/` chỉ là đầu vào kiểm chứng Rust Anything; chúng không chứa launcher npm hoặc runtime fallback. Mã npm CLI đầy đủ nằm trên nhánh `npm-version`. Asset iframe được nhúng tại `src/player/assets/`, còn helper native và packaging nằm trong Cargo project. Chi tiết CEF bundle và các gate còn mở: [TEST_INFRA.md](TEST_INFRA.md).

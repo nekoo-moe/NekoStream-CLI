@@ -31,7 +31,7 @@ on:
       - 'tests/update.rs'
       - 'install.sh'
       - 'install.ps1'
-      - 'rust/cef-bundle.json'
+      - 'cef-bundle.json'
       - 'tools/xtask.rs'
       - 'tools/player-windows/**'
   pull_request:
@@ -46,7 +46,7 @@ on:
       - 'tests/update.rs'
       - 'install.sh'
       - 'install.ps1'
-      - 'rust/cef-bundle.json'
+      - 'cef-bundle.json'
       - 'tools/xtask.rs'
       - 'tools/player-windows/**'
 

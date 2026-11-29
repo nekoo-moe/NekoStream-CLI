@@ -1,6 +1,6 @@
 //! Linux CEF network characterization fixture. Uses synthetic loopback data.
 //! This development-only harness explicitly disables the sandbox.
-#[path = "../../../../src/player/cef/network.rs"]
+#[path = "../../../src/player/cef/network.rs"]
 mod network;
 use cef::*;
 use std::{

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "target": "win32-x64",
+  "source": "actual-native-package-update",
+  "passed": true,
+  "checks": {
+    "installAndWorkingDirectoryOutsideCheckout": true,
+    "isolatedHomeAndNoCefEnvironment": true,
+    "cleanInstallActualPreviousPackage": true,
+    "realVersionIncreaseDetected": true,
+    "badChecksumPreservedSelection": true,
+    "actualUpdaterApplied": true,
+    "actualUpdatedCliRestartedSuccessfully": true,
+    "globalLauncherUsesCurrentVersion": true,
+    "historySessionSettingsBytesPreserved": true,
+    "providerDataAndPackagedRuntimeAvailable": true,
+    "oldReleaseStillAvailable": true
+  },
+  "cleanMachineVerified": true,
+  "postSwitchFailureRollbackVerified": false,
+  "limitations": [
+    "Release archives are served over a loopback endpoint; no public release is created.",
+    "Post-switch forced restart failure is covered by tests/update.rs, not this actual-package run.",
+    "Successful restart is observed through the real updater result; provider/data/runtime are additionally checked with the updated CLI doctor."
+  ],
+  "versions": {
+    "previous": "2026.11.2",
+    "current": "2026.11.3"
+  },
+  "sourceCommits": {
+    "previous": "2354590920a3d550822952ea23050d0ae657edf0",
+    "current": "6d7ace999b4b570f4bbc52a3068e8efd8829f184"
+  },
+  "archiveSha256": {
+    "previous": "c9598ef3587d2797805ea534c1647b40f174a2d1b66794f80fa8526afc69154d",
+    "current": "033485f50ebd4504bc2187b94835c8ac23ea2fc77f4ee6d72a6f791ec2572d31"
+  }
+}

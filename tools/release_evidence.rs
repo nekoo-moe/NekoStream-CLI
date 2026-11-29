@@ -64,7 +64,7 @@ fn provenance(commit: &str, run: &str) -> Result<()> {
 fn read_report(root: &Path, reference: &ReportRef) -> Result<Value> {
     let relative = Path::new(&reference.path);
     require(
-        reference.path.starts_with("rust/research/native-release/")
+        reference.path.starts_with("research/native-release/")
             && relative
                 .components()
                 .all(|part| matches!(part, Component::Normal(_)))
@@ -373,7 +373,7 @@ fn update(report: &Value, target: &str, commit: &str, release_version: &str) -> 
 
 pub(super) fn verify(root: &Path, pin: &BundlePin, release_version: &str) -> Result<()> {
     let index: Index =
-        serde_json::from_slice(&fs::read(root.join("rust/native-release-evidence.json"))?)?;
+        serde_json::from_slice(&fs::read(root.join("native-release-evidence.json"))?)?;
     require(
         index.schema_version == 1
             && index.release_version == release_version
@@ -490,9 +490,8 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let pin = BundlePin::load().unwrap();
         assert!(verify(root.path(), &pin, env!("CARGO_PKG_VERSION")).is_err());
-        fs::create_dir(root.path().join("rust")).unwrap();
         fs::write(
-            root.path().join("rust/native-release-evidence.json"),
+            root.path().join("native-release-evidence.json"),
             serde_json::to_vec(
                 &json!({"schemaVersion":1,"releaseVersion":env!("CARGO_PKG_VERSION"),"targets":{}}),
             )
@@ -504,12 +503,12 @@ mod tests {
     #[test]
     fn digest_and_report_path_prevent_substitution() {
         let root = tempfile::tempdir().unwrap();
-        let directory = root.path().join("rust/research/native-release/linux");
+        let directory = root.path().join("research/native-release/linux");
         fs::create_dir_all(&directory).unwrap();
         let path = directory.join("report.json");
         fs::write(&path, b"{}").unwrap();
         let reference = ReportRef {
-            path: "rust/research/native-release/linux/report.json".into(),
+            path: "research/native-release/linux/report.json".into(),
             sha256: format!("{:x}", Sha256::digest(b"{}")),
         };
         assert!(read_report(root.path(), &reference).is_ok());
@@ -519,7 +518,7 @@ mod tests {
             read_report(
                 root.path(),
                 &ReportRef {
-                    path: "rust/research/native-release/../outside.json".into(),
+                    path: "research/native-release/../outside.json".into(),
                     sha256: reference.sha256
                 }
             )

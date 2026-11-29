@@ -20,5 +20,5 @@ for(const file of ['home-latest','detail','episodes']) samples.push(readFileSync
 const inputs=[]
 for(const [index,html] of samples.entries()) for(const kind of kinds) inputs.push({fn:'parseAvs',args:[kind,html,index%2?'tap-01-123':'https://animevietsub.news/phim/test/tap-01-123.html',base,1700000000000]})
 for(const embedUrl of ['https://abyss.to/embed','//playhydrax.test/x','https://storage.example/embed','https://storage.googleapis.com/file.mp4','https://cdn.test/v.m3u8','https://cdn.test/playlist/token','https://other.test/player','https://cdn.test/UPPER.M3U8']) for(const fromApi of [false,true]) for(const name of ['HDX','DU','Generic']) inputs.push({fn:'parseAvs',args:['stream',JSON.stringify({embedUrl,name,type:'iframe',fromApi}), 'UA Test',base,0]})
-writeFileSync('rust/avs-parsers-rs/reference-inputs.jsonl' ,inputs.map(x=>JSON.stringify(x)).join('\n')+'\n')
+writeFileSync('avs-parsers-rs/reference-inputs.jsonl' ,inputs.map(x=>JSON.stringify(x)).join('\n')+'\n')
 console.log(`${inputs.length} structured parser inputs`)

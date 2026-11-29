@@ -58,11 +58,32 @@ pub async fn run(
 ) -> Result<(), String> {
     let mut settings = initial.clone();
     let mut client = client;
-    let update_store = store.clone();
-    let mut update_check = Some(tokio::spawn(async move {
-        crate::update::check(&update_store, false).await
-    }));
-    let mut update_available = None;
+    // Finish a fresh check before entering the blocking terminal menu. A
+    // background task cannot redraw that menu when the request completes.
+    let update = terminal::loading("đang kiểm tra bản cập nhật…", async {
+        Ok(crate::update::check(store, true).await)
+    })
+    .await?;
+    let mut update_failed = update["checkFailed"] == true;
+    let mut update_available = update["latestVersion"]
+        .as_str()
+        .filter(|_| update["available"] == true)
+        .map(str::to_owned);
+    let mut install_requested = if let Some(version) = &update_available {
+        match terminal::select(
+            &format!("Có bản cập nhật {version}"),
+            &[
+                Choice::new("Cập nhật ngay", "tải, xác minh và tự mở lại CLI", ""),
+                Choice::new("Để sau", "tiếp tục dùng phiên bản hiện tại", ""),
+            ],
+        ) {
+            Ok(index) => index == 0,
+            Err(error) if cancelled(&error) => false,
+            Err(error) => return Err(error),
+        }
+    } else {
+        false
+    };
     let mut restarted = false;
     loop {
         presence.browsing("Menu chính", client.id());
@@ -75,15 +96,14 @@ pub async fn run(
         } else {
             "chưa đăng nhập"
         };
-        if update_check.as_ref().is_some_and(|task| task.is_finished())
-            && let Some(task) = update_check.take()
-            && let Ok(value) = task.await
-            && value["available"] == true
-        {
-            update_available = value["latestVersion"].as_str().map(str::to_owned);
-        }
         let identity = update_available.as_ref().map_or_else(
-            || identity.to_owned(),
+            || {
+                if update_failed {
+                    format!("{identity} · Chưa kiểm tra được cập nhật")
+                } else {
+                    identity.to_owned()
+                }
+            },
             |version| format!("{identity} · Có bản cập nhật {version}"),
         );
         terminal::home(client.id(), &identity);
@@ -116,6 +136,9 @@ pub async fn run(
                     update_available
                         .as_ref()
                         .map(|version| format!("Có {version} · cài đặt và tự mở lại"))
+                        .or_else(|| {
+                            update_failed.then(|| "Không kiểm tra được · chọn để thử lại".into())
+                        })
                 } else {
                     None
                 };
@@ -126,11 +149,15 @@ pub async fn run(
                 )
             })
             .collect();
-        let action = match terminal::select("trang chủ", &choices) {
-            Ok(index) => actions[index].0,
-            Err(_) => {
-                client.shutdown().await;
-                return Ok(());
+        let action = if std::mem::take(&mut install_requested) {
+            "Cập nhật"
+        } else {
+            match terminal::select("trang chủ", &choices) {
+                Ok(index) => actions[index].0,
+                Err(_) => {
+                    client.shutdown().await;
+                    return Ok(());
+                }
             }
         };
         let result: Result<(), String> = async {
@@ -149,6 +176,8 @@ pub async fn run(
                             restarted = true;
                         }
                         None => {
+                            update_available = None;
+                            update_failed = false;
                             terminal::notice("Đang dùng phiên bản mới nhất");
                             let _ = terminal::text("Enter để trở lại menu");
                         }

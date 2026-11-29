@@ -6,6 +6,8 @@
   const find = (id) => document.getElementById(id);
   const feedback = find('feedback');
   const viewport = find('viewport');
+  const embedded = source.type === 'iframe';
+  feedback.dataset.mode = embedded ? 'embedded' : 'direct';
   let hls = null;
   let slowTimer;
   let media;
@@ -20,7 +22,7 @@
     if (event.key === 'Escape') command('close');
   });
   const showState = (state) => {
-    if (state.kind === 'playing') {
+    if (state.kind === 'playing' || (embedded && state.kind === 'loading')) {
       hideFeedback();
       return;
     }
@@ -36,13 +38,17 @@
     feedback.hidden = true;
   };
   window.__nekoSetState = showState;
-  find('reveal').addEventListener('click', hideFeedback);
   const startLoading = () => {
     showState({kind: 'loading'});
     clearTimeout(slowTimer);
+    // The provider owns loading, autoplay and play-button UI inside its frame.
+    // Its load event can wait forever on an unrelated image or nested frame;
+    // neither load nor cross-origin media events may gate access to that UI.
+    if (embedded) return;
     slowTimer = setTimeout(() => {
+      feedback.dataset.kind = 'slow';
       find('feedback-title').textContent = 'Nguồn phát phản hồi chậm';
-      find('feedback-detail').textContent = 'Bạn có thể thử lại hoặc hiện trình phát để thao tác.';
+      find('feedback-detail').textContent = 'Bạn có thể thao tác trực tiếp trên video hoặc thử lại.';
       find('recovery').hidden = false;
     }, 15000);
   };
@@ -72,6 +78,9 @@
     media.autoplay = true;
     media.playsInline = true;
     media.volume = .5;
+    // Metadata is enough to expose native controls, including when autoplay
+    // is paused by the source. Do not hide those controls behind a spinner.
+    media.addEventListener('loadedmetadata', () => { hideFeedback(); report(); });
     media.addEventListener('loadeddata', () => { showState({kind: 'playing'}); report(); });
     media.addEventListener('playing', () => { showState({kind: 'playing'}); report(); });
     media.addEventListener('error', () => { showState({kind: 'error'}); report(); });
@@ -124,17 +133,17 @@
     viewport.replaceChildren();
     networkRetries = mediaRetries = 0;
     startLoading();
-    if (source.type === 'iframe') {
+    if (embedded) {
       const iframe = document.createElement('iframe');
       iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
       iframe.allowFullscreen = true;
       iframe.referrerPolicy = 'unsafe-url';
-      iframe.src = config.embedUrl || source.url;
-      // Cross-origin video elements cannot be observed by the shell. A loaded
-      // provider page is ready for viewing even when it cannot report playback.
+      // Bind before navigation; even error recovery must never cover a player
+      // that has already become usable behind the shell.
       iframe.addEventListener('load', () => {
-        if (feedback.dataset.kind !== 'error') hideFeedback();
-      }, {once: true});
+        hideFeedback();
+      });
+      iframe.src = config.embedUrl || source.url;
       viewport.appendChild(iframe);
     } else initDirect();
   };

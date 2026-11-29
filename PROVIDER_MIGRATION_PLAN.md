@@ -37,7 +37,7 @@ Bằng chứng: [`research/provider-migration-analysis.json`](research/provider-
 
 - Có 41 file TypeScript dưới `scrapers/`, khoảng 7.176 LOC theo bộ phân tích;
   thêm `provider-types.ts` và `providers.ts` ở ranh giới công khai.
-- Unit đã port: `rust/rank-search-results-rs`, export `rankSearchResults`;
+- Unit đã port: `rank-search-results-rs`, export `rankSearchResults`;
   map hiện ghi nhận last diff **319/319**. `cleanSearchQuery` vẫn ở TypeScript.
   Giữ nguyên bằng chứng và adapter CommonJS/object identity của unit này trong giai đoạn đầu.
 - API provider gồm `search`, `getAnimeDetail`, `getEpisodes`, `getVideoServers`,
@@ -167,17 +167,17 @@ Ví dụ cho U01 **sau khi đã tạo module tách biệt** `scrapers/core/html-
 rust-anything analyze . --json
 rust-anything rules .
 rust-anything bridge . scrapers/core/html-utils/ --name provider-html-utils-rs
-RUST_ANYTHING_MODE=old rust-anything record rust/provider-html-utils-rs \
+RUST_ANYTHING_MODE=old rust-anything record provider-html-utils-rs \
   --node-arg=--import=tsx \
-  --inputs rust/provider-html-utils-rs/reference-inputs.jsonl \
+  --inputs provider-html-utils-rs/reference-inputs.jsonl \
   --from-tests -- node --import tsx checks/scraping-check.mts
-rust-anything build rust/provider-html-utils-rs
-rust-anything diff rust/provider-html-utils-rs
-rust-anything fuzz rust/provider-html-utils-rs --cases 2000 --seed 20261127
-rust-anything bench rust/provider-html-utils-rs
-rust-anything gate rust/provider-html-utils-rs
-rust-anything shadow rust/provider-html-utils-rs
-rust-anything report rust/provider-html-utils-rs
+rust-anything build provider-html-utils-rs
+rust-anything diff provider-html-utils-rs
+rust-anything fuzz provider-html-utils-rs --cases 2000 --seed 20261127
+rust-anything bench provider-html-utils-rs
+rust-anything gate provider-html-utils-rs
+rust-anything shadow provider-html-utils-rs
+rust-anything report provider-html-utils-rs
 rust-anything map . --write
 ```
 

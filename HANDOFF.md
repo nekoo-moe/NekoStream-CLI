@@ -23,7 +23,7 @@
   direct H.264/AAC + VTT và nested cross-origin iframe, cả hai pass video/audio,
   pause/seek/resume và trusted close. Live HDX và Anime47 FE đã pass trên Linux; DU đang kiểm chứng security verification phía upstream. Direct fixture còn pass khi không đặt `CHROME_DEVEL_SANDBOX`. Counters không chứng minh âm thanh ra loa hoặc subtitle pixels; Windows vẫn cần CI/runtime evidence.
 - Harness hiện yêu cầu rewind 15 giây sau forward-seek/resume để kiểm tra qua cửa sổ segment. Các live report hiện có được tạo trước assertion này và phải chạy lại trước khi dùng làm evidence release.
-- `rust/cef-bundle.json` giữ CEF 154.0.34 pin/hash Linux và Windows. Cả hai target còn
+- `cef-bundle.json` giữ CEF 154.0.34 pin/hash Linux và Windows. Cả hai target còn
   `runtimeAcceptance: unverified`; file này chặn release cho tới khi có evidence.
 - Cargo packaging xác thực bytes từng file CEF staged với archive pinned, streaming và chặn symlink/tamper. Windows dùng official CEF bootstrap + DLL Rust + manifest, truyền sandbox context vào CEF. Workflow native acceptance kiểm package direct/nested và installer/updater trên hai OS, không tự đánh dấu live-provider hoặc sandbox effectiveness đã đạt.
 - CEF adapter để Chromium sở hữu `Origin` của browser requests; ép Origin provider lên tài nguyên khác origin từng gây `ERR_INVALID_ARGUMENT` và làm HDX không tải được asset thiết yếu. Header của Rust MediaProxy giữ nguyên contract.
@@ -45,7 +45,7 @@ Windows executable/installer/update validation phải lấy từ CI của commit
 
 ## Implementation
 
-- Native app `Cargo.toml` tại root có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint, TypeScript nghiệp vụ hay Node/npm build path; npm-version giữ phiên bản cũ. Rust Anything recordings và pure reference units tiếp tục lưu dưới `rust/`.
+- Native app `Cargo.toml` tại root có command API và menu: search/catalog/detail/episodes/servers/resolve/watch, scrape home/schedule/genres/genre/catalog, auth/account, history/settings/domains/doctor/runtime/update. `main` không còn npm CLI entrypoint, TypeScript nghiệp vụ hay Node/npm build path; npm-version giữ phiên bản cũ. Rust Anything recordings và pure reference units tiếp tục lưu tại các thư mục `*-rs/`, `reference/` và `research/` ở root.
 - HTTP pool, atomic350ms/host pacing, cache/singleflight, deadlines/body bounds/cancel; native Rust CDP reuse external Chromium. Fresh-default domain fallback xác minh chuyển `.fan`→`.zone`, không cần override.
 - AVS parser/iframe classification và ranking gọi Rust trực tiếp. Exact source snapshots dưới src/compat, cargo xtask verify-ports kiểm byte equality với gated harnesses. Production scraper0.27 khớp parser harness.
 - Storage JSON/schema, GCM encryption/CBC legacy read, key derivation giữ tương thích qua synthetic TS↔Rust vectors. Atomic writes/private permissions; giữ dữ liệu provider hoãn. History100dedup, chỉ lưu sau player exit0. Metadata deadline/cache/confidence và Discord bounded best-effort worker.
@@ -54,7 +54,7 @@ Windows executable/installer/update validation phải lấy từ CI của commit
 - Explicit player-dir lỗi không âm thầm dùng asset khác; runtime discovery kiểm execute permission. `runtime install` là command tương thích để kiểm native bundle, không tải runtime riêng. Catalog bounded concurrency, dedup/stop, JSONL, resume cursor và partial output khi lỗi/Ctrl+C (exit130).
 - Anime47 catalog dùng `/anime/filter`, trả tổng/trang thật qua `catalog --section latest|trending|upcoming --page N`; menu có danh mục/sắp ra mắt, trang tiếp/trước/đến trang. Runtime giữ synopsis, genres/themes, số tập, ngôn ngữ, type/season/views/airdates/studios và canonical URL; ID `/phim/slug-number` được chấp nhận. Metadata đầy đủ có màn hình cuộn; age classification không còn bị hiểu thành điểm review. Không fetch detail riêng cho từng card.
 - Anime47 server discovery gọi `/anime/watch/episode/{episodeId}` bằng phiên CLI đã lưu; `player_type` xác định HLS/direct/iframe. HLS và phụ đề đi qua validated media proxy; HDX/DU vẫn iframe. Provider stream handling được phát triển trước native cutover: các report Electron cũ cho thấy NF/FE từng phát video/audio, phụ đề Việt và seek qua segment, nhưng không chứng minh hiện tại trong CEF.
-- Desktop shell, Vue web frontend/local API/watch party và workflow/deps riêng đã xóa; iframe player assets nhúng trong `src/player/assets/` giữ lại. Anime47 Rust dùng API hiện tại `animevui.com/api`, site/login `anime47.best`; AnimeHay tiếp tục hoãn. TypeScript Anime47 giữ làm reference dưới `rust/reference/`. Preexisting ranking work/corpus được bảo toàn.
+- Desktop shell, Vue web frontend/local API/watch party và workflow/deps riêng đã xóa; iframe player assets nhúng trong `src/player/assets/` giữ lại. Anime47 Rust dùng API hiện tại `animevui.com/api`, site/login `anime47.best`; AnimeHay tiếp tục hoãn. TypeScript Anime47 giữ làm reference dưới `reference/`. Preexisting ranking work/corpus được bảo toàn.
 
 ## Historical CLI / Electron verification
 
@@ -77,7 +77,7 @@ dùng chúng để mở native release gate. Kết quả native hiện hành n�
 | Current Material3/synthetic player | 4/4: HDX/DU iframe, direct video không subtitle và authenticated Anime47 iframe; video/audio, pause/seek/resume,close; direct404 hiện error và Retry phát lại; controls nằm trong viewport. research/iframe-player-material3-current.json. Không phải remote Anime47 acceptance |
 | Live DU playback | Remoteiframe1920×1080,22decodedframes,17794audioBytes,readyState4,errornull; ~10.9s afterCDP observation start |
 | Live HDX | Đã sửa numeric `success: 1`; Dandadan offered HDX và decode video/audio remote trong iframe; research/iframe-player-hdx-current.json |
-| Anime47 parsers | Rust Anything gate2357/2357; compat source snapshot khớp harness rust/parsers-rs |
+| Anime47 parsers | Rust Anything gate2357/2357; compat source snapshot khớp harness parsers-rs |
 | Chrome adblock | Native CDP request/cosmetic/popup policy; explicit browser acceptance4/4; AVS/Anime47 login previews không nhập credentials. Timings trong research/browser-adblock-smoke.json là từng lượt riêng |
 | Current live HDX/DU | Cả hai iframe decode video/audio và time/frame/audio tăng; research/iframe-player-avs-current.json. Một lượt remote, không phải long soak |
 | Anime47 Rust watch (historical fixture) | Encrypted session → authenticated API → Electron → protected iframe decode; research/iframe-player-ui-synthetic.json là local fixture trước khi discovery đổi sang stream API |

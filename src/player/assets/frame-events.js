@@ -37,9 +37,9 @@
       iframe.src = __streamInfo.url;
       document.body.appendChild(iframe);
     }
-    document.addEventListener('playing', report, true);
-    document.addEventListener('error', report, true);
-    document.addEventListener('timeupdate', report, true);
+    for (const event of ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'error', 'timeupdate']) {
+      document.addEventListener(event, report, true);
+    }
     document.addEventListener('ended', () => {
       if (typeof window.__nekoSend === 'function') window.__nekoSend(JSON.stringify({event: 'ended'}));
     }, true);

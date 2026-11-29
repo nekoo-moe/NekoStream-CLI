@@ -28,10 +28,20 @@ button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px
 #feedback p { margin: 0; color: var(--md-sys-color-on-surface-variant); text-align: center; max-width: 48ch; }
 .hint { position: absolute; bottom: 16px; color: var(--md-sys-color-on-surface-variant); font-size: 12px; }
 .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--md-sys-color-outline-variant); border-top-color: var(--md-sys-color-primary); animation: spin .9s linear infinite; }
-#feedback[data-kind="error"] .spinner { display: none; }
+#feedback[data-kind="error"] .spinner, #feedback[data-kind="slow"] .spinner { display: none; }
+/* Provider frames must remain visible and clickable even if an error arrives
+   from the native host. Direct-stream timeouts also leave video controls usable. */
+#feedback[data-mode="embedded"], #feedback[data-kind="slow"] {
+  inset: auto auto 16px 16px; max-width: min(400px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px); align-items: flex-start; gap: 8px;
+  padding: 16px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 12px;
+  pointer-events: none;
+}
+#feedback[data-mode="embedded"] button, #feedback[data-kind="slow"] button { pointer-events: auto; }
+#feedback[data-mode="embedded"] p, #feedback[data-kind="slow"] p { text-align: left; }
+#feedback[data-mode="embedded"] .hint, #feedback[data-kind="slow"] .hint { display: none; }
 #recovery { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 #recovery button, .settings-content button { min-height: 40px; padding: 8px 20px; border: 1px solid transparent; border-radius: 20px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-#recovery .outlined { background: transparent; color: var(--md-sys-color-primary); border-color: var(--md-sys-color-outline); }
 #settings { position: absolute; right: 16px; bottom: 16px; z-index: 2; }
 #settings summary { padding: 8px 16px; border-radius: 4px; background: var(--md-sys-color-surface-container-high); }
 .settings-content { position: absolute; bottom: 48px; right: 0; width: 240px; max-height: calc(100vh - 180px); overflow: auto; padding: 16px; background: var(--md-sys-color-surface-container-high); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; }

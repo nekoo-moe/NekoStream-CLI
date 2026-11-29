@@ -26,7 +26,7 @@ NekoStream kết hợp tìm kiếm, danh mục phân trang, metadata, quản lý
 | Anime47 | Danh mục phân trang, metadata, tài khoản và stream resolution; cần đăng nhập cho API được bảo vệ; FE native đã qua kiểm thử Linux, matrix còn mở |
 | AnimeHay | Tạm hoãn cập nhật |
 
-Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. Asset iframe được nhúng trực tiếp tại `src/player/assets/`; các recording/reference của migration nằm dưới `rust/`.
+Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. Asset iframe được nhúng trực tiếp tại `src/player/assets/`; các recording/reference của migration nằm tại các thư mục `*-rs/`, `reference/` và `research/` ở root.
 
 ## Cài đặt
 
@@ -87,7 +87,7 @@ cargo run --release -- doctor --json
 ```
 
 Search/catalog và các lệnh không cần cửa sổ phát chạy trực tiếp từ checkout. Playback
-cần native helper và CEF bundle đúng phiên bản theo `rust/cef-bundle.json`; xem hướng
+cần native helper và CEF bundle đúng phiên bản theo `cef-bundle.json`; xem hướng
 dẫn build/package trong [TEST_INFRA.md](TEST_INFRA.md). `cargo xtask cef-info` hiển thị
 archive và checksum được ghim.
 
@@ -146,8 +146,10 @@ nekostream history list --json
 
 ### Cập nhật trong app
 
-Menu chính kiểm tra phiên bản mới ở nền; thông báo xuất hiện khi menu được hiển thị
-lại. Chọn **Cập nhật** để tải, xác minh SHA-256, cài và tự mở lại CLI. Provider,
+Khi mở app, CLI kiểm tra phiên bản mới trực tiếp, không dùng lại cache của lần mở
+trước. Nếu có bản mới, chọn **Cập nhật ngay** để tải, xác minh SHA-256, cài và tự mở
+lại CLI, hoặc **Để sau** để vào menu. Menu vẫn giữ thông báo có bản mới và mục
+**Cập nhật**. Nếu không kiểm tra được, menu báo lỗi và cho phép thử lại. Provider,
 thư mục dữ liệu, history và phiên đăng nhập được giữ lại.
 
 ```sh
@@ -182,7 +184,7 @@ src/                     CLI, provider, browser, storage, native playback host
 tests/                   Rust unit/integration fixtures và command contracts
 src/player/              CEF host, policy, media transport và iframe assets nhúng
 tools/                   Kiểm tra source, CEF pin và đóng gói archive native
-rust/                    Rust Anything harnesses, recordings và migration evidence
+*-rs/, reference/, research/  Rust Anything harnesses, recordings và migration evidence
 ```
 
 Kiểm tra CLI và player:
@@ -209,9 +211,9 @@ Bản player CEF đang được kiểm chứng: publish bị chặn cho tới kh
 playback cả hai provider đạt matrix Linux/Windows. Các báo cáo Electron cũ là baseline
 lịch sử, không phải acceptance native.
 
-Các kiểm thử browser/live là opt-in. Kết quả fixture, playback thực tế và benchmark có phạm vi riêng; xem [hạ tầng kiểm thử](TEST_INFRA.md) và [migration evidence](rust/HANDOFF.md) để tái lập và đọc các giới hạn.
+Các kiểm thử browser/live là opt-in. Kết quả fixture, playback thực tế và benchmark có phạm vi riêng; xem [hạ tầng kiểm thử](TEST_INFRA.md) và [migration evidence](HANDOFF.md) để tái lập và đọc các giới hạn.
 
-[Kiến trúc](ARCHITECTURE.md) · [Đóng góp](CONTRIBUTING.md) · [Kế hoạch migration](rust/CLI_MIGRATION_PLAN.md)
+[Kiến trúc](ARCHITECTURE.md) · [Đóng góp](CONTRIBUTING.md) · [Kế hoạch migration](CLI_MIGRATION_PLAN.md)
 
 ## Giấy phép
 

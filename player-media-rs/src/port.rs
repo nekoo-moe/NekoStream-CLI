@@ -1,6 +1,6 @@
 //! Characterization wrapper around the same pure transformations as production.
 #![forbid(unsafe_code)]
-#[path = "../../../src/player/playlist.rs"]
+#[path = "../../src/player/playlist.rs"]
 mod playlist;
 use serde_json::{Value, json};
 use url::Url;

@@ -1,11 +1,11 @@
 # Native release evidence index
 
 `cargo xtask verify-release` requires both reviewed acceptance flags in
-`rust/cef-bundle.json` **and** the digest-bound evidence index below. It reads
+`cef-bundle.json` **and** the digest-bound evidence index below. It reads
 reports from the checkout, with no network access. Do not generate passing
 reports or edit an observed failure to satisfy this gate.
 
-Create `rust/native-release-evidence.json` only after the actual acceptance jobs
+Create `native-release-evidence.json` only after the actual acceptance jobs
 pass. Its complete schema is:
 
 ```json
@@ -18,20 +18,20 @@ pass. Its complete schema is:
         "testedCommit": "FULL_40_CHARACTER_SOURCE_COMMIT",
         "workflowRun": "https://github.com/nekoo-moe/NekoStream-CLI/actions/runs/RUN_ID",
         "reports": {
-          "summary": {"path": "rust/research/native-release/linux/ci-summary.json", "sha256": "SHA256_OF_EXACT_FILE_BYTES"},
-          "codec": {"path": "rust/research/native-release/linux/cef-codec-runtime.json", "sha256": "..."},
-          "direct": {"path": "rust/research/native-release/linux/fixture-direct.json", "sha256": "..."},
-          "nested": {"path": "rust/research/native-release/linux/fixture-nested.json", "sha256": "..."},
-          "hdx": {"path": "rust/research/native-release/linux/live-animevietsub-hdx.json", "sha256": "..."},
-          "du": {"path": "rust/research/native-release/linux/live-animevietsub-du.json", "sha256": "..."},
-          "nf": {"path": "rust/research/native-release/linux/live-anime47-nf.json", "sha256": "..."},
-          "fe": {"path": "rust/research/native-release/linux/live-anime47-fe.json", "sha256": "..."}
+          "summary": {"path": "research/native-release/linux/ci-summary.json", "sha256": "SHA256_OF_EXACT_FILE_BYTES"},
+          "codec": {"path": "research/native-release/linux/cef-codec-runtime.json", "sha256": "..."},
+          "direct": {"path": "research/native-release/linux/fixture-direct.json", "sha256": "..."},
+          "nested": {"path": "research/native-release/linux/fixture-nested.json", "sha256": "..."},
+          "hdx": {"path": "research/native-release/linux/live-animevietsub-hdx.json", "sha256": "..."},
+          "du": {"path": "research/native-release/linux/live-animevietsub-du.json", "sha256": "..."},
+          "nf": {"path": "research/native-release/linux/live-anime47-nf.json", "sha256": "..."},
+          "fe": {"path": "research/native-release/linux/live-anime47-fe.json", "sha256": "..."}
         }
       },
       "update": {
         "testedCommit": "FULL_40_CHARACTER_CURRENT_SOURCE_COMMIT",
         "workflowRun": "https://github.com/nekoo-moe/NekoStream-CLI/actions/runs/RUN_ID",
-        "report": {"path": "rust/research/native-release/linux/native-update-linux-x64.json", "sha256": "..."}
+        "report": {"path": "research/native-release/linux/native-update-linux-x64.json", "sha256": "..."}
       }
     },
     "win32-x64": {"playback": "SAME_PLAYBACK_OBJECT_FOR_WINDOWS_REPORTS", "update": "SAME_UPDATE_OBJECT_FOR_WINDOWS_REPORT"}
@@ -42,7 +42,7 @@ pass. Its complete schema is:
 The abbreviated Windows and digest placeholders above are documentation, not a
 valid index. Both targets require all eight playback report keys and a separate
 actual-package updater report. Paths must be regular JSON files under
-`rust/research/native-release/` without symlinks or traversal. Hash exact artifact
+`research/native-release/` without symlinks or traversal. Hash exact artifact
 bytes before any reformatting; UTF-8 BOMs are accepted for JSON parsing.
 
 The playback CI summary binds platform/source commit and successful package,

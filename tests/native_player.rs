@@ -78,6 +78,138 @@ async fn native_live_provider() {
 }
 
 #[tokio::test]
+#[ignore = "requires a desktop and a freshly built native CEF helper"]
+async fn native_iframe_ui_never_waits_for_load_or_manual_reveal() {
+    finish(check_iframe_visibility().await);
+}
+
+async fn check_iframe_visibility() -> SafeResult<()> {
+    let private = tempfile::tempdir().map_err(|_| "private_directory_failed")?;
+    // No media/codec is needed: this reproduces a usable provider UI whose
+    // image never finishes loading, plus an unrelated failed nested frame.
+    let fixture = Fixture::start(private.path().join("unused.mp4")).await?;
+    for provider in ["animevietsub", "anime47"] {
+        let context = PlayerContext::new(
+            &json!({"url":format!("{}/pending-player", fixture.first),
+                "type":"iframe","provider":provider}),
+            None,
+            private.path(),
+            false,
+        )
+        .map_err(|_| "fixture_context_invalid")?;
+        let handoff = PreparedContext::new(&context).map_err(|_| "private_handoff_failed")?;
+        let port = TcpListener::bind("127.0.0.1:0")
+            .await
+            .map_err(|_| "debug_port_reservation_failed")?;
+        let number = port
+            .local_addr()
+            .map_err(|_| "debug_port_reservation_failed")?
+            .port();
+        let helper = std::env::var_os("NEKOSTREAM_PLAYER_PATH")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("target/debug/nekostream-player"));
+        let mut command = tokio::process::Command::new(helper);
+        command
+            .arg("--context-file")
+            .arg(handoff.path())
+            .arg("--profile-dir")
+            .arg(private.path().join(provider))
+            .arg(format!("--remote-debugging-port={number}"))
+            .arg("--remote-debugging-address=127.0.0.1")
+            .arg("--disable-features=LocalNetworkAccessChecks")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true);
+        if let Some(bundle) = std::env::var_os("NEKOSTREAM_CEF_DIR") {
+            command.arg("--cef-dir").arg(&bundle);
+            #[cfg(target_os = "linux")]
+            command.env("LD_LIBRARY_PATH", &bundle);
+        }
+        drop(port);
+        let mut child = command.spawn().map_err(|_| "native_helper_launch_failed")?;
+        let mut cdp = Cdp::connect(number, &mut child).await?;
+        let deadline = Instant::now() + Duration::from_secs(12);
+        let player = loop {
+            let mut found = None;
+            for (context, _) in cdp.documents().await? {
+                if cdp
+                    .evaluate(&context, "!!document.getElementById('fixture-play')".into())
+                    .await
+                    .unwrap_or_default()
+                    == true
+                {
+                    found = Some(context);
+                    break;
+                }
+            }
+            if let Some(context) = found {
+                break context;
+            }
+            if Instant::now() >= deadline {
+                return Err("provider_ui_not_created");
+            }
+            sleep(Duration::from_millis(100)).await;
+        };
+        let shell = cdp.shell.clone().ok_or("trusted_shell_not_found")?;
+        let visible = "document.getElementById('feedback').hidden && document.elementFromPoint(innerWidth/2,innerHeight/2)?.tagName==='IFRAME'";
+        if cdp.evaluate(&shell, visible.into()).await? != true {
+            return Err("provider_ui_covered_before_load");
+        }
+        // Exercise the real pointer route through the shell and cross-site
+        // iframe instead of clicking the button through Runtime.evaluate.
+        cdp.command(
+            "Input.dispatchMouseEvent",
+            json!({"type":"mousePressed","x":100,"y":100,"button":"left","clickCount":1}),
+            &shell.session,
+        )
+        .await?;
+        cdp.command(
+            "Input.dispatchMouseEvent",
+            json!({"type":"mouseReleased","x":100,"y":100,"button":"left","clickCount":1}),
+            &shell.session,
+        )
+        .await?;
+        if cdp
+            .evaluate(&player, "document.body.dataset.clicked==='yes'".into())
+            .await?
+            != true
+        {
+            return Err("provider_ui_not_clickable");
+        }
+        // The 15s shell deadline must not re-cover an iframe with pending load.
+        sleep(Duration::from_secs(16)).await;
+        if cdp.evaluate(&shell, visible.into()).await? != true {
+            return Err("provider_ui_covered_after_timeout");
+        }
+        if cdp
+            .evaluate(&player, "document.readyState!=='complete'".into())
+            .await?
+            != true
+        {
+            return Err("fixture_did_not_hold_iframe_load");
+        }
+        let nonmodal = "window.__nekoSetState({kind:'error'}); document.elementFromPoint(innerWidth/2,innerHeight/2)?.tagName==='IFRAME'";
+        if cdp.evaluate(&shell, nonmodal.into()).await? != true {
+            return Err("error_banner_covered_provider_ui");
+        }
+        cdp.close_shell().await?;
+        if !timeout(Duration::from_secs(10), child.wait())
+            .await
+            .map_err(|_| "native_close_timed_out")?
+            .map_err(|_| "native_wait_failed")?
+            .success()
+        {
+            return Err("native_close_failed");
+        }
+        eprintln!(
+            "{provider}: pending iframe visible and clickable before/after timeout; errors remain nonmodal"
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn fixture_transport_contract() {
     let private = tempfile::tempdir().unwrap();
     let media = private.path().join("transport-only.mp4");
@@ -873,6 +1005,7 @@ struct DocumentObservation {
 #[serde(rename_all = "camelCase")]
 struct Checks {
     initial_play_requested: bool,
+    shell_viewport_uncovered: bool,
     decoded_video_and_audio: bool,
     pause_stable: bool,
     seek_forward_35_seconds: bool,
@@ -1087,9 +1220,10 @@ async fn run_live() -> SafeResult<()> {
         {
             Ok("NF") => "NF",
             Ok("FE") => "FE",
+            Ok("HY") => "HY",
             Ok("HDX") => "HDX",
             Ok("DU") => "DU",
-            _ => return Err("server_must_be_nf_fe_hdx_or_du"),
+            _ => return Err("server_must_be_nf_fe_hy_hdx_or_du"),
         };
         report.provider = Some(provider);
         report.server = Some(server);
@@ -1866,6 +2000,12 @@ async fn observe(
     report.checks.nested_frame_observed = initial.depth >= 3 && initial.cross_origin_parent;
     report.checks.iframe_video_observed = initial.depth > 0 && initial.cross_origin_parent;
     report.initial = Some(initial.clone());
+    let shell = cdp.shell.clone().ok_or("trusted_shell_not_found")?;
+    report.checks.shell_viewport_uncovered = cdp.evaluate(&shell,
+        "document.getElementById('feedback').hidden && ['IFRAME','VIDEO'].includes(document.elementFromPoint(innerWidth/2,innerHeight/2)?.tagName)".into()).await? == true;
+    if !report.checks.shell_viewport_uncovered {
+        return Err("shell_overlay_covers_ready_video");
+    }
     if source_is_iframe && !report.checks.iframe_video_observed {
         return Err("iframe_source_video_not_observed_inside_iframe");
     }
@@ -2155,6 +2295,12 @@ async fn fixture_request(mut stream: TcpStream, routes: &FixtureRoutes) -> SafeR
     let mut parts = first_line.split_whitespace();
     let method = parts.next().ok_or("fixture_request_invalid")?;
     let path = parts.next().ok_or("fixture_request_invalid")?;
+    if path == "/pending-image" {
+        // Do not complete until the browser closes this pending request.
+        let mut byte = [0];
+        let _ = stream.read(&mut byte).await;
+        return Ok(());
+    }
     let headers: HashMap<_, _> = lines
         .filter_map(|line| line.split_once(':'))
         .map(|(key, value)| (key.to_ascii_lowercase(), value.trim()))
@@ -2212,13 +2358,18 @@ async fn fixture_request(mut stream: TcpStream, routes: &FixtureRoutes) -> SafeR
         return Ok(());
     }
     let (content_type,body) = match path {
+        "/pending-player" => ("text/html",format!("<!doctype html><style>html,body,iframe{{margin:0;width:100%;height:100%;border:0}}</style><iframe src='{}/pending-controls'></iframe>",routes.second)),
+        "/pending-controls" => ("text/html","<!doctype html><style>html,body,button{margin:0;width:100%;height:100%;border:0}</style><button id='fixture-play' onclick=\"document.body.dataset.clicked='yes'\">Play</button><img src='/pending-image'><iframe src='http://127.0.0.1:1/unrelated-frame'></iframe>".to_owned()),
         "/outer" => ("text/html",format!("<!doctype html><iframe allow='autoplay' src='{}/middle'></iframe>",routes.second)),
         "/middle" => ("text/html",format!("<!doctype html><script>setTimeout(()=>{{let f=document.createElement('iframe');f.allow='autoplay';f.src='{}/video';document.body.appendChild(f)}},20)</script>",routes.first)),
         "/video" => ("text/html","<!doctype html><video autoplay controls crossorigin='anonymous' src='/media.mp4'><track kind='subtitles' srclang='vi' label='Fixture' src='/captions.vtt' default></video><script>const v=document.querySelector('video');v.volume=.5;v.play().catch(()=>{})</script>".to_owned()),
         "/captions.vtt" => ("text/vtt","WEBVTT\n\n00:00:00.000 --> 00:10:00.000\nNative fixture subtitle\n".to_owned()),
         _ => ("text/plain","fixture route unavailable".to_owned()),
     };
-    let status = if matches!(path, "/outer" | "/middle" | "/video" | "/captions.vtt") {
+    let status = if matches!(
+        path,
+        "/outer" | "/middle" | "/video" | "/captions.vtt" | "/pending-player" | "/pending-controls"
+    ) {
         "200 OK"
     } else {
         "404 Not Found"

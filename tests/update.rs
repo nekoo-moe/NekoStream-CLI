@@ -15,6 +15,26 @@ use std::{
     time::Duration,
 };
 const NEW_TAG: &str = "v9999.1.0";
+
+#[cfg(unix)]
+#[test]
+fn startup_checks_fresh_release_and_prompts_before_home() {
+    let result = Command::new("python3")
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tools/acceptance/startup_update.py"
+        ))
+        .args(["--binary", env!("CARGO_BIN_EXE_nekostream")])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
 struct ReleaseServer {
     url: String,
     stop: Arc<AtomicBool>,
