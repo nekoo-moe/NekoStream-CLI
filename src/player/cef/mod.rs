@@ -429,8 +429,9 @@ wrap_display_handler! {
         // Remote console output may contain provider credentials; never mirror it.
         fn on_console_message(&self, _browser:Option<&mut Browser>,_level:LogSeverity,_message:Option<&CefString>,_source:Option<&CefString>,_line:i32)->i32 {1}
         fn on_fullscreen_mode_change(&self, browser:Option<&mut Browser>, fullscreen:i32) {
-            if let Some(browser)=browser {
-                if let Some(window)=native_window(browser){window.set_fullscreen(fullscreen);}
+            if let Some(browser)=browser
+                && let Some(window)=native_window(browser) {
+                    window.set_fullscreen(fullscreen);
             }
         }
     }
