@@ -1,0 +1,91 @@
+---
+title: "Cài đặt"
+description: "Cài bundle native cho Linux hoặc Windows và kiểm tra môi trường."
+---
+
+## Yêu cầu
+
+- Linux x64 hoặc Windows x64 để dùng bundle native được phát hành.
+- Kết nối Internet để tải ứng dụng và truy cập provider.
+- Phiên desktop để mở player và cửa sổ đăng nhập.
+- Chrome hoặc Chromium cho đăng nhập và truy cập dự phòng bằng trình duyệt.
+
+Bản phát hành gồm CLI Rust, player native và tài nguyên CEF/Chromium đúng phiên
+bản. Giữ nguyên bundle đầy đủ. Không cần Node.js, npm hoặc Electron để chạy bản
+phát hành. macOS và ARM chưa nằm trong danh sách nền tảng phát hành hiện tại.
+
+## Linux
+
+Chạy trong shell đã có `curl` và `tar`:
+
+```sh
+curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh | sh
+```
+
+Installer xác minh SHA-256 của archive và tạo lệnh tại
+`~/.local/bin/nekostream`. Bundle ứng dụng nằm trong `$XDG_DATA_HOME/nekostream`,
+hoặc `~/.local/share/nekostream` nếu chưa đặt `XDG_DATA_HOME`.
+
+Nếu không tìm thấy lệnh, thêm dòng sau vào cấu hình shell rồi mở lại terminal:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Để chọn phiên bản, tải installer rồi truyền tag cho shell chạy file đó. Ví dụ sau
+chọn phiên bản được mô tả trong hướng dẫn này:
+
+```sh
+curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh -o install-nekostream.sh
+NEKOSTREAM_VERSION=v2026.11.6 sh install-nekostream.sh
+```
+
+## Windows
+
+Chạy trong PowerShell:
+
+```powershell
+irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
+```
+
+Installer xác minh SHA-256, đặt các bản phát hành tại
+`%LOCALAPPDATA%\Programs\NekoStream` và thêm thư mục `bin` vào `PATH` của tài khoản
+cũng như terminal hiện tại.
+
+Để chọn phiên bản cho lần cài đặt này:
+
+```powershell
+$env:NEKOSTREAM_VERSION = 'v2026.11.6'
+irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
+Remove-Item Env:NEKOSTREAM_VERSION
+```
+
+## Kiểm tra sau khi cài
+
+```sh
+nekostream --version
+nekostream doctor --json
+```
+
+Trong kết quả doctor, kiểm tra `data.playerStatus` và `data.chromium`.
+`playerStatus: "available"` nghĩa là tìm thấy bundle phù hợp. Thiếu trình duyệt có
+thể khiến đăng nhập hoặc truy cập dự phòng thất bại dù bundle player đã có.
+Xem [khắc phục sự cố](./troubleshooting.vi.mdx) nếu thiếu một trong hai.
+
+## Chạy từ source
+
+Build từ source cần Rust `1.97+`:
+
+```sh
+git clone https://github.com/nekoo-moe/NekoStream-CLI.git
+cd NekoStream-CLI
+cargo run --release -- help
+cargo run --release -- search "one piece" --json
+```
+
+Tìm kiếm và các lệnh không mở cửa sổ phát có thể chạy trực tiếp từ checkout.
+Playback cần thêm helper native và bundle CEF đúng phiên bản đã ghim. Làm theo
+[hướng dẫn build native](https://github.com/nekoo-moe/NekoStream-CLI/blob/main/TEST_INFRA.md)
+trong repository để chuẩn bị môi trường này.
+
+Tiếp tục với [bắt đầu nhanh](./quick-start.vi.mdx).
