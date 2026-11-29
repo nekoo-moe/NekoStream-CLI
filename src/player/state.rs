@@ -6,11 +6,41 @@ pub const SHELL_ORIGIN: &str = "nekostream-app://player";
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "command", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum WindowCommand {
-    Minimize,
-    ToggleMaximize,
     Fullscreen,
     Close,
     Retry,
+}
+
+pub fn window_title(stream: &serde_json::Value) -> String {
+    let clean = |value: Option<&str>| {
+        value
+            .unwrap_or_default()
+            .trim()
+            .chars()
+            .filter(|character| !character.is_control())
+            .take(72)
+            .collect::<String>()
+    };
+    let title = clean(stream["title"].as_str());
+    let title = if title.is_empty() {
+        "NekoStream"
+    } else {
+        &title
+    };
+    let episode = clean(stream["episodeTitle"].as_str());
+    let provider = match stream["provider"].as_str() {
+        Some("anime47") => "Anime47",
+        Some("animevietsub") => "AnimeVietsub",
+        _ => "",
+    };
+    let mut parts = vec![title.to_owned()];
+    if !episode.is_empty() {
+        parts.push(episode);
+    }
+    if !provider.is_empty() {
+        parts.push(provider.to_owned());
+    }
+    parts.join(" · ").chars().take(160).collect()
 }
 
 impl WindowCommand {
@@ -77,5 +107,19 @@ mod tests {
             .is_err()
         );
         assert!(WindowCommand::from_shell(r#"{"command":"update"}"#, SHELL_ORIGIN, true).is_err());
+    }
+
+    #[test]
+    fn native_title_keeps_playback_context_on_one_line() {
+        assert_eq!(
+            window_title(&serde_json::json!({
+                "title": "Dược Sư Tự Sự 3",
+                "episodeTitle": "Tập 07",
+                "provider": "animevietsub"
+            })),
+            "Dược Sư Tự Sự 3 · Tập 07 · AnimeVietsub"
+        );
+        assert_eq!(window_title(&serde_json::json!({})), "NekoStream");
+        assert!(!window_title(&serde_json::json!({"title":"Bad\nTitle"})).contains('\n'));
     }
 }

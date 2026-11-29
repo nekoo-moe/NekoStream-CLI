@@ -10,15 +10,6 @@
   <script defer src="player.js"></script>
 </head>
 <body>
-  <header id="app-bar">
-    <div class="now-playing"><h1 id="title">NekoStream</h1><p id="subtitle">Trình phát anime</p></div>
-    <span id="source" aria-label="Nguồn phát"></span>
-    <nav aria-label="Điều khiển cửa sổ">
-      <button data-command="minimize" aria-label="Thu nhỏ" title="Thu nhỏ"><svg viewBox="0 0 24 24"><path d="M6 16h12"/></svg></button>
-      <button data-command="toggle-maximize" aria-label="Phóng to hoặc khôi phục" title="Phóng to / khôi phục"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
-      <button data-command="close" class="close" aria-label="Đóng, trở về CLI" title="Đóng · Esc"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
-    </nav>
-  </header>
   <main id="viewport" aria-label="Video"></main>
   <section id="feedback" role="status" aria-live="polite" aria-atomic="true">
     <span class="spinner" aria-hidden="true"></span>

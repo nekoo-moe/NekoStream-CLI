@@ -21,19 +21,22 @@
   });
   const showState = (state) => {
     if (state.kind === 'playing') {
-      clearTimeout(slowTimer);
-      feedback.hidden = true;
+      hideFeedback();
       return;
     }
+    if (state.kind !== 'loading') clearTimeout(slowTimer);
     feedback.hidden = false;
     feedback.dataset.kind = state.kind;
     find('feedback-title').textContent = state.kind === 'error' ? 'Không phát được video' : 'Đang tải video';
     find('feedback-detail').textContent = state.kind === 'error' ? 'Nguồn phát gặp lỗi. Thử kết nối lại hoặc chọn server khác trong CLI.' : 'Đang kết nối nguồn phát.';
     find('recovery').hidden = state.kind !== 'error';
   };
+  const hideFeedback = () => {
+    clearTimeout(slowTimer);
+    feedback.hidden = true;
+  };
   window.__nekoSetState = showState;
-  window.__nekoSetWindowState = (state) => document.body.classList.toggle('is-fullscreen', Boolean(state.fullscreen));
-  find('reveal').addEventListener('click', () => { feedback.hidden = true; });
+  find('reveal').addEventListener('click', hideFeedback);
   const startLoading = () => {
     showState({kind: 'loading'});
     clearTimeout(slowTimer);
@@ -127,14 +130,15 @@
       iframe.allowFullscreen = true;
       iframe.referrerPolicy = 'unsafe-url';
       iframe.src = config.embedUrl || source.url;
+      // Cross-origin video elements cannot be observed by the shell. A loaded
+      // provider page is ready for viewing even when it cannot report playback.
+      iframe.addEventListener('load', () => {
+        if (feedback.dataset.kind !== 'error') hideFeedback();
+      }, {once: true});
       viewport.appendChild(iframe);
     } else initDirect();
   };
-  const provider = source.provider === 'anime47' ? 'Anime47' : 'AnimeVietsub';
   const episode = source.episodeTitle || (source.episodeNumber ? `Tập ${source.episodeNumber}` : 'Trình phát anime');
-  find('title').textContent = source.title || 'NekoStream';
-  find('subtitle').textContent = `${episode} · ${provider}`;
-  find('source').textContent = source.serverName || source.quality || '';
   document.title = `${source.title || 'NekoStream'} · ${episode}`;
   find('retry').addEventListener('click', () => { startLoading(); command('retry'); });
   window.addEventListener('unload', () => { clearTimeout(slowTimer); hls?.destroy(); });

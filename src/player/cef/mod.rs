@@ -6,7 +6,7 @@ use cef::*;
 use nekostream::player::{
     context::read_context,
     policy,
-    state::{PlayerState, SHELL_ORIGIN, WindowCommand},
+    state::{PlayerState, SHELL_ORIGIN, WindowCommand, window_title},
 };
 use serde_json::{Value, json};
 use std::{
@@ -239,7 +239,8 @@ fn create_window(options: Arc<Options>, mut context: RequestContext) {
         quit_message_loop();
         return;
     }
-    let mut delegate = PlayerWindow::new(RefCell::new(browser_view));
+    let title = window_title(&options.network.context.stream);
+    let mut delegate = PlayerWindow::new(RefCell::new(browser_view), title);
     window_create_top_level(Some(&mut delegate));
     if options.network.context.debug {
         eprintln!("[player] native window request complete");
@@ -255,7 +256,7 @@ wrap_browser_view_delegate! {
 }
 
 wrap_window_delegate! {
-    struct PlayerWindow { browser_view: RefCell<Option<BrowserView>> }
+    struct PlayerWindow { browser_view: RefCell<Option<BrowserView>>, title: String }
     impl ViewDelegate {
         fn preferred_size(&self, _view: Option<&mut View>) -> Size { Size {width:1280,height:776} }
         fn minimum_size(&self, _view: Option<&mut View>) -> Size { Size {width:560,height:360} }
@@ -266,7 +267,7 @@ wrap_window_delegate! {
             if let (Some(window), Some(browser_view)) = (window,self.browser_view.borrow().as_ref()) {
                 let mut view = View::from(browser_view);
                 window.add_child_view(Some(&mut view));
-                window.set_title(Some(&CefString::from("NekoStream")));
+                window.set_title(Some(&CefString::from(self.title.as_str())));
                 window.show();
             }
         }
@@ -314,14 +315,6 @@ fn handle_message(options: &Options, browser: &mut Browser, frame: &Frame, paylo
                 if let Some(window) = native_window(browser) {
                     match command {
                         WindowCommand::Close => window.close(),
-                        WindowCommand::Minimize => window.minimize(),
-                        WindowCommand::ToggleMaximize => {
-                            if window.is_maximized() != 0 {
-                                window.restore()
-                            } else {
-                                window.maximize()
-                            }
-                        }
                         WindowCommand::Fullscreen => {
                             window.set_fullscreen(i32::from(window.is_fullscreen() == 0))
                         }
@@ -438,7 +431,6 @@ wrap_display_handler! {
         fn on_fullscreen_mode_change(&self, browser:Option<&mut Browser>, fullscreen:i32) {
             if let Some(browser)=browser {
                 if let Some(window)=native_window(browser){window.set_fullscreen(fullscreen);}
-                shell_script(browser,&format!("window.__nekoSetWindowState?.({{fullscreen:{}}});",fullscreen!=0));
             }
         }
     }
