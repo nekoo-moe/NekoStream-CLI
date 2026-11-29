@@ -49,7 +49,7 @@ Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này ch
 irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
 ```
 
-Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.4`, trước khi chạy installer.
+Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.5`, trước khi chạy installer.
 
 ### Mở CLI lần đầu
 

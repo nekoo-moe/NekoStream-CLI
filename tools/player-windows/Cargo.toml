@@ -1,6 +1,6 @@
 [package]
 name = "nekostream-player-windows"
-version = "2026.11.4"
+version = "2026.11.5"
 edition = "2024"
 rust-version = "1.97"
 publish = false
