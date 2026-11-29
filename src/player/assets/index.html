@@ -5,12 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self' blob: https: http: nekostream-media:; connect-src 'self' https: http: nekostream-media:; frame-src https: http:; worker-src blob:; object-src 'none'; base-uri 'none'">
   <title>NekoStream</title>
+  <link rel="icon" type="image/svg+xml" href="icons/neko.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/neko-32.png">
   <link rel="stylesheet" href="player.css">
   <script defer src="vendor/hls.min.js"></script>
   <script defer src="player.js"></script>
 </head>
 <body>
   <main id="viewport" aria-label="Video"></main>
+  <button id="fullscreen" data-command="fullscreen" aria-label="Toàn màn hình" aria-keyshortcuts="F11" aria-pressed="false" title="Toàn màn hình (F11)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="fullscreen-glyph" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
+  </button>
   <section id="feedback" role="status" aria-live="polite" aria-atomic="true">
     <span class="spinner" aria-hidden="true"></span>
     <h2 id="feedback-title">Đang tải video</h2>
@@ -24,7 +29,6 @@
       <label id="quality-label" hidden>Chất lượng<select id="quality" aria-label="Chất lượng"></select></label>
       <label id="audio-label" hidden>Âm thanh<select id="audio" aria-label="Âm thanh"></select></label>
       <label id="subtitle-label" hidden>Phụ đề<select id="subtitles" aria-label="Phụ đề"></select></label>
-      <button data-command="fullscreen">Toàn màn hình</button>
     </div>
   </details>
 </body>

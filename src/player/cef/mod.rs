@@ -9,6 +9,10 @@ use nekostream::player::{
     state::{PlayerState, SHELL_ORIGIN, WindowCommand, window_title},
 };
 use serde_json::{Value, json};
+#[cfg(target_os = "linux")]
+type NativeKeyEvent = sys::XEvent;
+#[cfg(windows)]
+type NativeKeyEvent = sys::MSG;
 use std::{
     cell::RefCell,
     path::PathBuf,
@@ -268,7 +272,26 @@ wrap_window_delegate! {
                 let mut view = View::from(browser_view);
                 window.add_child_view(Some(&mut view));
                 window.set_title(Some(&CefString::from(self.title.as_str())));
+                set_window_icons(window);
                 window.show();
+            }
+        }
+        // The Rust CEF delegate defaults these callbacks to false, disabling
+        // resize and removing the native maximize/restore caption button.
+        fn can_resize(&self, _window: Option<&mut Window>) -> i32 { 1 }
+        fn can_maximize(&self, _window: Option<&mut Window>) -> i32 { 1 }
+        fn can_minimize(&self, _window: Option<&mut Window>) -> i32 { 1 }
+        fn on_window_bounds_changed(&self, window: Option<&mut Window>, _bounds: Option<&Rect>) {
+            if let Some(window) = window
+                && let Some(browser) = self.browser_view.borrow().as_ref().and_then(|view| view.browser()) {
+                    publish_window_state(&browser, window);
+            }
+        }
+        fn on_window_fullscreen_transition(&self, window: Option<&mut Window>, completed: i32) {
+            if completed != 0
+                && let Some(window) = window
+                && let Some(browser) = self.browser_view.borrow().as_ref().and_then(|view| view.browser()) {
+                    publish_window_state(&browser, window);
             }
         }
         fn on_window_destroyed(&self, _window: Option<&mut Window>) { self.browser_view.replace(None); }
@@ -276,6 +299,53 @@ wrap_window_delegate! {
             self.browser_view.borrow().as_ref().and_then(|v|v.browser()).and_then(|b|b.host()).map_or(1,|h|h.try_close_browser())
         }
         fn window_runtime_style(&self) -> RuntimeStyle { RuntimeStyle::ALLOY }
+    }
+}
+
+fn set_window_icons(window: &Window) {
+    if let Some(mut icon) = image_create() {
+        icon.add_png(1.0, Some(include_bytes!("../assets/icons/neko-16.png")));
+        icon.add_png(2.0, Some(include_bytes!("../assets/icons/neko-32.png")));
+        window.set_window_icon(Some(&mut icon));
+    }
+    if let Some(mut icon) = image_create() {
+        icon.add_png(1.0, Some(include_bytes!("../assets/icons/neko-32.png")));
+        icon.add_png(2.0, Some(include_bytes!("../assets/icons/neko-64.png")));
+        icon.add_png(4.0, Some(include_bytes!("../assets/icons/neko-128.png")));
+        icon.add_png(8.0, Some(include_bytes!("../assets/icons/neko-256.png")));
+        window.set_window_app_icon(Some(&mut icon));
+    }
+}
+
+fn publish_window_state(browser: &Browser, window: &Window) {
+    let state = json!({"fullscreen": window.is_fullscreen() != 0,
+        "maximized": window.is_maximized() != 0});
+    shell_script(
+        browser,
+        &format!(
+            "window.__nekoWindowState={state};window.__nekoSetWindowState?.(window.__nekoWindowState);"
+        ),
+    );
+}
+
+fn leave_fullscreen(browser: &Browser, window: &Window) {
+    // Clear Chromium's DOM fullscreen as well as the OS window state. Merely
+    // restoring the window leaves a provider iframe believing it is fullscreen.
+    if let Some(host) = browser.host()
+        && host.is_fullscreen() != 0
+    {
+        host.exit_fullscreen(1);
+    }
+    if window.is_fullscreen() != 0 {
+        window.set_fullscreen(0);
+    }
+}
+
+fn toggle_fullscreen(browser: &Browser, window: &Window) {
+    if window.is_fullscreen() != 0 || browser.host().is_some_and(|host| host.is_fullscreen() != 0) {
+        leave_fullscreen(browser, window);
+    } else {
+        window.set_fullscreen(1);
     }
 }
 
@@ -315,8 +385,16 @@ fn handle_message(options: &Options, browser: &mut Browser, frame: &Frame, paylo
                 if let Some(window) = native_window(browser) {
                     match command {
                         WindowCommand::Close => window.close(),
-                        WindowCommand::Fullscreen => {
-                            window.set_fullscreen(i32::from(window.is_fullscreen() == 0))
+                        WindowCommand::Fullscreen => toggle_fullscreen(browser, &window),
+                        WindowCommand::WindowState => publish_window_state(browser, &window),
+                        WindowCommand::Escape => {
+                            if window.is_fullscreen() != 0
+                                || browser.host().is_some_and(|host| host.is_fullscreen() != 0)
+                            {
+                                leave_fullscreen(browser, &window);
+                            } else {
+                                window.close();
+                            }
                         }
                         WindowCommand::Retry => {}
                     }
@@ -386,6 +464,7 @@ wrap_client! {
     impl Client {
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {Some(PlayerLifespan::new(self.options.clone()))}
         fn display_handler(&self) -> Option<DisplayHandler> {Some(PlayerDisplay::new())}
+        fn keyboard_handler(&self) -> Option<KeyboardHandler> {Some(PlayerKeyboard::new())}
         fn load_handler(&self) -> Option<LoadHandler> {Some(PlayerLoad::new())}
         fn request_handler(&self) -> Option<RequestHandler> {Some(network::request_handler(self.options.network.clone()))}
         fn on_process_message_received(&self, browser: Option<&mut Browser>, frame: Option<&mut Frame>, source: ProcessId, message: Option<&mut ProcessMessage>) -> i32 {
@@ -397,6 +476,29 @@ wrap_client! {
             let payload=text(arguments.string(0));
             if payload.len()<=64*1024 {handle_message(&self.options,browser,frame,&payload);}
             1
+        }
+    }
+}
+wrap_keyboard_handler! {
+    struct PlayerKeyboard;
+    impl KeyboardHandler {
+        fn on_pre_key_event(&self, browser: Option<&mut Browser>, event: Option<&KeyEvent>, _os_event: Option<&mut NativeKeyEvent>, _shortcut: Option<&mut i32>) -> i32 {
+            let (Some(browser), Some(event)) = (browser, event) else { return 0; };
+            if event.type_ != KeyEventType::RAWKEYDOWN { return 0; }
+            let modifiers = sys::cef_event_flags_t::EVENTFLAG_CONTROL_DOWN.0
+                | sys::cef_event_flags_t::EVENTFLAG_ALT_DOWN.0
+                | sys::cef_event_flags_t::EVENTFLAG_COMMAND_DOWN.0;
+            if event.modifiers & modifiers != 0 { return 0; }
+            let Some(window) = native_window(browser) else { return 0; };
+            let fullscreen = window.is_fullscreen() != 0 || browser.host().is_some_and(|host| host.is_fullscreen() != 0);
+            if event.windows_key_code == 0x7a || (event.windows_key_code == 0x1b && fullscreen) {
+                if event.modifiers & sys::cef_event_flags_t::EVENTFLAG_IS_REPEAT.0 == 0 {
+                    if event.windows_key_code == 0x1b { leave_fullscreen(browser, &window); }
+                    else { toggle_fullscreen(browser, &window); }
+                }
+                return 1;
+            }
+            0
         }
     }
 }

@@ -73,6 +73,34 @@ subtitle pixels, codec provenance, leak freedom hoặc toàn bộ matrix Linux/W
 `NEKOSTREAM_NATIVE_NO_SANDBOX_DIAGNOSTIC=1` chỉ cho fixture và không bao giờ tính là
 acceptance.
 
+### Window controls và icon của native player
+
+Linux/X11 cần một window manager thật (ví dụ Metacity dưới Xvfb), `wmctrl`, Python
+và `python3-xlib`. Không cần file video hoặc đăng nhập provider:
+
+```sh
+NEKOSTREAM_PLAYER_PATH="$PWD/target/debug/nekostream-player" \
+NEKOSTREAM_CEF_DIR="$CEF_PATH" \
+  cargo test --locked --test native_player native_window_maximize_fullscreen_and_icon -- --ignored --nocapture
+```
+
+Case này kiểm WM resize/maximize/restore, native window icon, favicon và nút fullscreen;
+gửi phím X11 F11/Esc thật khi iframe khác origin có focus; kiểm fullscreen từ iframe,
+thoát fullscreen không đóng player và giữ trạng thái maximized trước đó. Cả hai
+provider dùng fixture có tài nguyên treo để không phụ thuộc `iframe.load`.
+Đây là kiểm chứng Linux, không thay cho chạy playback/window acceptance trên Windows.
+
+Logo chữ N có source vector tại `src/player/assets/icons/neko.svg`. Khi sửa source:
+
+```sh
+python3 tools/generate-player-icon.py
+python3 tools/generate-player-icon.py --check
+```
+
+PNG 16/32/64/128/256 px được nhúng vào native helper; favicon SVG/PNG được phục vụ
+qua local scheme. Script chỉ dùng Python standard library; build/runtime Rust không
+cần Python hoặc một dependency tạo ảnh.
+
 ## Browser và provider opt-in
 
 ```sh

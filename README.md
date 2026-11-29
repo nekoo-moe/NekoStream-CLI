@@ -32,7 +32,7 @@ Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được gi
 
 Installer cho các bản native Linux x64 và Windows x64 xác minh SHA-256, giữ bundle cạnh
 binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản native hiện tại là
-[v2026.11.5](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.5),
+[v2026.11.6](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.6),
 gồm CLI Rust và CEF player. Xem release notes để biết phạm vi kiểm chứng playback
 và các phần còn mở trên Linux/Windows.
 
@@ -50,7 +50,7 @@ Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này ch
 irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
 ```
 
-Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.5`, trước khi chạy installer.
+Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.6`, trước khi chạy installer.
 
 ### Mở CLI lần đầu
 
@@ -107,6 +107,10 @@ nekostream watch "ANIME_ID" --episode 1 --server HDX
 Thay các giá trị viết hoa bằng ID hoặc URL trả về từ provider. Với AnimeVietsub, chọn `--server DU` để dùng iframe DU. Chạy `nekostream` trong terminal để chọn phim, tập và server bằng menu.
 
 Menu hỗ trợ phím ↑/↓, Enter, Esc, tìm không dấu và chuyển provider. `NO_COLOR` hoặc `TERM=dumb` tắt màu.
+
+Cửa sổ player hỗ trợ resize và maximize/restore bằng nút native. Dùng **F11** hoặc
+nút fullscreen ở góc phải để bật/tắt toàn màn hình, kể cả khi iframe có focus.
+**Esc** thoát fullscreen trước và giữ trạng thái cửa sổ trước đó.
 
 ### Anime47
 
@@ -241,7 +245,7 @@ cargo xtask package --cef-dir /absolute/path/to/pinned-cef
 Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong
 `Cargo.toml`, xác minh CEF archive theo checksum ghim, build từng nền tảng và xuất
 archive native lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
-Workflow release tự động vẫn yêu cầu đủ native acceptance. Bản v2026.11.5 được
+Workflow release tự động vẫn yêu cầu đủ native acceptance. Bản v2026.11.6 được
 publish thủ công theo yêu cầu maintainer, bỏ qua `cargo xtask verify-release`; full
 playback acceptance Windows và subtitle HY trên Linux còn mở. Các báo cáo Electron
 cũ là baseline lịch sử, không phải acceptance native.

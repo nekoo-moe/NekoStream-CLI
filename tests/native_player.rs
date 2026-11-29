@@ -83,6 +83,277 @@ async fn native_iframe_ui_never_waits_for_load_or_manual_reveal() {
     finish(check_iframe_visibility().await);
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+#[ignore = "requires X11 + a window manager, wmctrl, Python Xlib and a freshly built native CEF helper"]
+async fn native_window_maximize_fullscreen_and_icon() {
+    finish(check_native_window_controls().await);
+}
+
+#[cfg(target_os = "linux")]
+async fn check_native_window_controls() -> SafeResult<()> {
+    let private = tempfile::tempdir().map_err(|_| "private_directory_failed")?;
+    let fixture = Fixture::start(private.path().join("unused.mp4")).await?;
+    for provider in ["animevietsub", "anime47"] {
+        let title = format!("NekoStream window fixture {provider}");
+        let context = PlayerContext::new(
+            &json!({"url":format!("{}/pending-player", fixture.first),
+                "type":"iframe","provider":provider,"title":title}),
+            None,
+            private.path(),
+            false,
+        )
+        .map_err(|_| "fixture_context_invalid")?;
+        let handoff = PreparedContext::new(&context).map_err(|_| "private_handoff_failed")?;
+        let port = TcpListener::bind("127.0.0.1:0")
+            .await
+            .map_err(|_| "debug_port_reservation_failed")?;
+        let number = port
+            .local_addr()
+            .map_err(|_| "debug_port_reservation_failed")?
+            .port();
+        let helper = std::env::var_os("NEKOSTREAM_PLAYER_PATH")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("target/debug/nekostream-player"));
+        let mut command = tokio::process::Command::new(helper);
+        command
+            .arg("--context-file")
+            .arg(handoff.path())
+            .arg("--profile-dir")
+            .arg(private.path().join(provider))
+            .arg(format!("--remote-debugging-port={number}"))
+            .arg("--remote-debugging-address=127.0.0.1")
+            .arg("--disable-features=LocalNetworkAccessChecks")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true);
+        if let Some(bundle) = std::env::var_os("NEKOSTREAM_CEF_DIR") {
+            command
+                .arg("--cef-dir")
+                .arg(&bundle)
+                .env("LD_LIBRARY_PATH", &bundle);
+        }
+        drop(port);
+        let mut child = command.spawn().map_err(|_| "native_helper_launch_failed")?;
+        let mut cdp = Cdp::connect(number, &mut child).await?;
+        let deadline = Instant::now() + Duration::from_secs(12);
+        let (shell, player) = loop {
+            let mut player = None;
+            for (context, _) in cdp.documents().await? {
+                if cdp
+                    .evaluate(&context, "!!document.getElementById('fixture-play')".into())
+                    .await
+                    .unwrap_or_default()
+                    == true
+                {
+                    player = Some(context);
+                }
+            }
+            if let (Some(shell), Some(player)) = (cdp.shell.clone(), player) {
+                break (shell, player);
+            }
+            if Instant::now() >= deadline {
+                return Err("window_fixture_not_ready");
+            }
+            sleep(Duration::from_millis(100)).await;
+        };
+        let windows = std::process::Command::new("wmctrl")
+            .args(["-lp"])
+            .output()
+            .map_err(|_| "wmctrl_required")?;
+        let listing = String::from_utf8_lossy(&windows.stdout);
+        let window = listing
+            .lines()
+            .find_map(|line| {
+                let fields: Vec<_> = line.split_whitespace().collect();
+                (line.contains(&title)
+                    && fields.get(2).and_then(|pid| pid.parse::<u32>().ok()) == child.id())
+                .then(|| fields.first().map(|id| id.to_string()))
+                .flatten()
+            })
+            .ok_or("native_window_not_found")?;
+        // Read the actual WM capabilities/icon, not a JS approximation. This
+        // fails on v2026.11.5 because its CEF delegate disables resize/maximize.
+        native_x11(&window, "inspect")?;
+        eprintln!("{provider}: native capabilities and icon present");
+        wait_window(
+            &mut cdp,
+            &shell,
+            "!window.__nekoWindowState?.fullscreen && window.__nekoWindowState?.maximized===false",
+        )
+        .await?;
+        if cdp.evaluate(&shell, "(async()=>{const icon=await fetch('icons/neko.svg');return !document.getElementById('fullscreen').hidden && document.getElementById('fullscreen').getAttribute('aria-label')==='Toàn màn hình' && document.querySelector('link[rel=icon]').href.endsWith('icons/neko.svg') && icon.ok && (await icon.text()).includes('<title>NekoStream</title>');})()".into()).await? != true {
+            return Err("fullscreen_control_or_favicon_missing");
+        }
+        eprintln!("{provider}: fullscreen button and favicon present");
+        for action in ["maximize", "restore"] {
+            native_x11(&window, action)?;
+            let expected = if action == "maximize" {
+                "true"
+            } else {
+                "false"
+            };
+            wait_window(&mut cdp, &shell, &format!("window.__nekoWindowState?.maximized==={expected} && !window.__nekoWindowState.fullscreen")).await?;
+        }
+        // A real X11 key must reach the browser while its cross-site frame has
+        // focus; dispatching a DOM KeyboardEvent would not exercise native CEF.
+        cdp.evaluate(
+            &player,
+            "document.getElementById('fixture-play').focus();true".into(),
+        )
+        .await?;
+        native_x11(&window, "F11")?;
+        wait_window(&mut cdp, &shell, "window.__nekoWindowState?.fullscreen && document.getElementById('fullscreen').getAttribute('aria-pressed')==='true'").await?;
+        native_x11(&window, "Escape")?;
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.fullscreen===false",
+        )
+        .await?;
+
+        eprintln!("{provider}: maximize/restore and native F11/Esc passed");
+        // The floating shell button is available even when the iframe never
+        // completes loading. Use real CDP pointer routing to click it.
+        let point = cdp.evaluate(&shell, "(()=>{const r=document.getElementById('fullscreen').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()".into()).await?;
+        for kind in ["mousePressed", "mouseReleased"] {
+            cdp.command(
+                "Input.dispatchMouseEvent",
+                json!({"type":kind,"x":point["x"],"y":point["y"],"button":"left","clickCount":1}),
+                &shell.session,
+            )
+            .await?;
+        }
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.fullscreen===true",
+        )
+        .await?;
+        native_x11(&window, "F11")?;
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.fullscreen===false",
+        )
+        .await?;
+
+        eprintln!("{provider}: pointer fullscreen button and F11 exit passed");
+        // Provider HTML fullscreen and F11 must share one native window state;
+        // Esc must clear the DOM fullscreen element without closing the app.
+        cdp.evaluate(
+            &player,
+            "document.getElementById('fixture-play').requestFullscreen().then(()=>true)".into(),
+        )
+        .await
+        .map_err(|_| "provider_fullscreen_request_failed")?;
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.fullscreen===true",
+        )
+        .await?;
+        native_x11(&window, "Escape")?;
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.fullscreen===false",
+        )
+        .await?;
+        wait_window(&mut cdp, &player, "document.fullscreenElement===null").await?;
+        native_x11(&window, "maximize")?;
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.maximized===true",
+        )
+        .await?;
+        native_x11(&window, "F11")?;
+        wait_window(
+            &mut cdp,
+            &shell,
+            "window.__nekoWindowState?.fullscreen===true",
+        )
+        .await?;
+        native_x11(&window, "Escape")?;
+        wait_window(&mut cdp, &shell, "window.__nekoWindowState?.fullscreen===false && window.__nekoWindowState.maximized===true").await?;
+        if child
+            .try_wait()
+            .map_err(|_| "native_wait_failed")?
+            .is_some()
+        {
+            return Err("escape_closed_fullscreen_player");
+        }
+        cdp.close_shell().await?;
+        if !timeout(Duration::from_secs(10), child.wait())
+            .await
+            .map_err(|_| "native_close_timed_out")?
+            .map_err(|_| "native_wait_failed")?
+            .success()
+        {
+            return Err("native_close_failed");
+        }
+        eprintln!(
+            "{provider}: native resize/maximize/restore, N icon, F11, button/iframe fullscreen, Esc and maximized restore passed"
+        );
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+async fn wait_window(cdp: &mut Cdp, context: &Context, expression: &str) -> SafeResult<()> {
+    let deadline = Instant::now() + Duration::from_secs(6);
+    loop {
+        if cdp.evaluate(context, expression.into()).await? == true {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            eprintln!("window assertion: {expression}");
+            return Err("native_window_state_timeout");
+        }
+        sleep(Duration::from_millis(80)).await;
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn native_x11(window: &str, action: &str) -> SafeResult<()> {
+    let script = r#"
+import subprocess, sys, time
+from Xlib import X, XK, display
+from Xlib.ext import xtest
+window_id, action = sys.argv[1:]
+d = display.Display()
+w = d.create_resource_object('window', int(window_id, 16))
+if action == 'inspect':
+    allowed = w.get_full_property(d.intern_atom('_NET_WM_ALLOWED_ACTIONS'), X.AnyPropertyType)
+    names = {d.get_atom_name(int(a)) for a in allowed.value} if allowed else set()
+    assert {'_NET_WM_ACTION_RESIZE','_NET_WM_ACTION_MAXIMIZE_HORZ','_NET_WM_ACTION_MAXIMIZE_VERT'}.issubset(names), names
+    icon = w.get_full_property(d.intern_atom('_NET_WM_ICON'), X.AnyPropertyType)
+    assert icon is not None and len(icon.value) > 1024, 'native icon missing'
+elif action in ('maximize','restore'):
+    op = 'add' if action == 'maximize' else 'remove'
+    subprocess.run(['wmctrl','-ir',window_id,'-b',op+',maximized_vert,maximized_horz'],check=True)
+else:
+    subprocess.run(['wmctrl','-ia',window_id],check=True)
+    time.sleep(.15)
+    code = d.keysym_to_keycode(XK.string_to_keysym(action))
+    xtest.fake_input(d, X.KeyPress, code)
+    xtest.fake_input(d, X.KeyRelease, code)
+    d.sync()
+d.close()
+"#;
+    let result = std::process::Command::new("python3")
+        .args(["-c", script, window, action])
+        .output()
+        .map_err(|_| "x11_test_tools_required")?;
+    if !result.status.success() {
+        eprintln!("X11 {action}: {}", String::from_utf8_lossy(&result.stderr));
+        return Err("native_window_capability_or_action_failed");
+    }
+    Ok(())
+}
+
 async fn check_iframe_visibility() -> SafeResult<()> {
     let private = tempfile::tempdir().map_err(|_| "private_directory_failed")?;
     // No media/codec is needed: this reproduces a usable provider UI whose
@@ -2358,7 +2629,7 @@ async fn fixture_request(mut stream: TcpStream, routes: &FixtureRoutes) -> SafeR
         return Ok(());
     }
     let (content_type,body) = match path {
-        "/pending-player" => ("text/html",format!("<!doctype html><style>html,body,iframe{{margin:0;width:100%;height:100%;border:0}}</style><iframe src='{}/pending-controls'></iframe>",routes.second)),
+        "/pending-player" => ("text/html",format!("<!doctype html><style>html,body,iframe{{margin:0;width:100%;height:100%;border:0}}</style><iframe allow='fullscreen' allowfullscreen src='{}/pending-controls'></iframe>",routes.second)),
         "/pending-controls" => ("text/html","<!doctype html><style>html,body,button{margin:0;width:100%;height:100%;border:0}</style><button id='fixture-play' onclick=\"document.body.dataset.clicked='yes'\">Play</button><img src='/pending-image'><iframe src='http://127.0.0.1:1/unrelated-frame'></iframe>".to_owned()),
         "/outer" => ("text/html",format!("<!doctype html><iframe allow='autoplay' src='{}/middle'></iframe>",routes.second)),
         "/middle" => ("text/html",format!("<!doctype html><script>setTimeout(()=>{{let f=document.createElement('iframe');f.allow='autoplay';f.src='{}/video';document.body.appendChild(f)}},20)</script>",routes.first)),

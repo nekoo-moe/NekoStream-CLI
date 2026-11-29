@@ -7,6 +7,8 @@ pub const SHELL_ORIGIN: &str = "nekostream-app://player";
 #[serde(tag = "command", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum WindowCommand {
     Fullscreen,
+    Escape,
+    WindowState,
     Close,
     Retry,
 }
@@ -107,6 +109,19 @@ mod tests {
             .is_err()
         );
         assert!(WindowCommand::from_shell(r#"{"command":"update"}"#, SHELL_ORIGIN, true).is_err());
+        for (name, command) in [
+            ("fullscreen", WindowCommand::Fullscreen),
+            ("escape", WindowCommand::Escape),
+            ("window-state", WindowCommand::WindowState),
+        ] {
+            let message = format!(r#"{{"command":"{name}"}}"#);
+            assert_eq!(
+                WindowCommand::from_shell(&message, SHELL_ORIGIN, true).unwrap(),
+                command
+            );
+            assert!(WindowCommand::from_shell(&message, SHELL_ORIGIN, false).is_err());
+            assert!(WindowCommand::from_shell(&message, "https://anime47.best", true).is_err());
+        }
     }
 
     #[test]

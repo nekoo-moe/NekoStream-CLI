@@ -17,9 +17,25 @@
     if (typeof window.__nekoSend === 'function') window.__nekoSend(JSON.stringify(packet));
   };
   const command = (value) => send({command: value});
+  window.__nekoSetWindowState = (state) => {
+    const fullscreen = !!state.fullscreen;
+    const button = find('fullscreen');
+    const label = fullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+    button.setAttribute('aria-pressed', String(fullscreen));
+    button.setAttribute('aria-label', label);
+    button.title = `${label} (F11${fullscreen ? ' / Esc' : ''})`;
+    find('fullscreen-glyph').setAttribute('d', fullscreen
+      ? 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5'
+      : 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5');
+  };
+  window.__nekoSetWindowState(window.__nekoWindowState || {});
+  // Do not wait for the main load event: an embedded provider can keep it open.
+  command('window-state');
   document.querySelectorAll('[data-command]').forEach((button) => button.addEventListener('click', () => command(button.dataset.command)));
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') command('close');
+    // Native F11/Esc handling also works when a cross-origin frame has focus.
+    // Route shell Esc through the host so it exits fullscreen before closing.
+    if (event.key === 'Escape') { event.preventDefault(); command('escape'); }
   });
   const showState = (state) => {
     if (state.kind === 'playing' || (embedded && state.kind === 'loading')) {

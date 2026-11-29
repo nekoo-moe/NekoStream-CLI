@@ -22,6 +22,8 @@ pub fn asset(path: &str) -> Option<Asset> {
             "text/javascript; charset=utf-8",
             include_bytes!("assets/player.js"),
         ),
+        "icons/neko.svg" => ("image/svg+xml", include_bytes!("assets/icons/neko.svg")),
+        "icons/neko-32.png" => ("image/png", include_bytes!("assets/icons/neko-32.png")),
         "vendor/hls.min.js" => (
             "text/javascript; charset=utf-8",
             include_bytes!("assets/vendor/hls.min.js"),

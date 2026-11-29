@@ -23,6 +23,10 @@ button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px
 #viewport, #feedback { position: absolute; inset: 0; }
 #viewport > video, #viewport > iframe { width: 100%; height: 100%; border: 0; display: block; background: #000; }
 #viewport > video { object-fit: contain; }
+#fullscreen { position: absolute; top: 8px; right: 8px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 8px; border: 0; border-radius: 8px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-low); opacity: .72; }
+#fullscreen:hover, #fullscreen:focus-visible { opacity: 1; background: var(--md-sys-color-surface-container-high); }
+#fullscreen:active { background: var(--md-sys-color-outline-variant); }
+#fullscreen svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 #feedback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 24px 48px; background: var(--md-sys-color-surface); overflow: auto; }
 #feedback h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
 #feedback p { margin: 0; color: var(--md-sys-color-on-surface-variant); text-align: center; max-width: 48ch; }
