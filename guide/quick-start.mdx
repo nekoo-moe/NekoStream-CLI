@@ -1,0 +1,85 @@
+---
+title: "Quick start"
+description: "Open the interactive menu or find and watch your first episode with commands."
+---
+
+## Use the interactive menu
+
+```sh
+nekostream
+```
+
+The menu checks for an update before opening. If an update is available, choose
+**Cập nhật ngay** to install it or **Để sau** to continue.
+
+| Label | Meaning |
+| --- | --- |
+| Tìm anime | Search for anime |
+| Mới cập nhật | Recently updated titles |
+| Đang thịnh hành | Trending titles |
+| Toàn bộ anime | Paginated catalog |
+| Sắp ra mắt | Upcoming titles |
+| Cài đặt | Settings |
+| Đổi provider | Switch provider |
+| Thoát | Exit |
+
+Use the up/down arrow keys to move, Enter to select, and Esc to go back or cancel.
+Searchable menus accept text without Vietnamese accents. Choose an anime, an
+episode, and then a playback server. Close the player window to return to the CLI.
+
+To open the menu with Anime47:
+
+```sh
+nekostream --provider anime47
+```
+
+## Use individual commands
+
+Start with a search:
+
+```sh
+nekostream search "one piece" --json
+```
+
+Replace `ANIME_ID` below with an `id` from the search result. Replace
+`EPISODE_ID_OR_URL` with an episode's `id` or `href` from `episodes`. Placeholders
+in this guide must be replaced before running their commands.
+
+```sh
+nekostream detail "ANIME_ID" --json
+nekostream episodes "ANIME_ID" --json
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream watch "ANIME_ID" --episode 1 --server HDX
+```
+
+Choose a server listed for that episode. If HDX is unavailable, use a returned
+server name or its one-based position, such as `--server 1`.
+
+## Choose a provider explicitly
+
+Individual commands default to AnimeVietsub. Add `--provider anime47` to every
+command in an Anime47 workflow, including login:
+
+```sh
+nekostream --provider anime47 auth login
+nekostream --provider anime47 search "one piece" --json
+nekostream --provider anime47 episodes "ANIME_ID" --json
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server 1
+```
+
+IDs belong to the provider that returned them. A saved `defaultProvider` preference
+selects the provider for the interactive menu; use the flag for individual commands.
+
+## Discover more commands
+
+```sh
+nekostream help
+nekostream watch --help
+nekostream scrape catalog --help
+```
+
+`nekostream help` lists the full Rust command interface. The root `--help` output
+preserves the legacy introduction and can be less complete.
+
+Next, learn about [browsing](./browsing.mdx) or [playback](./playback.mdx).
