@@ -1,0 +1,135 @@
+---
+title: "Khắc phục sự cố"
+description: "Chẩn đoán lỗi cài đặt, đăng nhập, mạng và phát phim."
+---
+
+## Bắt đầu bằng chẩn đoán
+
+```sh
+nekostream --version
+nekostream doctor --json
+nekostream settings show --json
+```
+
+Kiểm tra `data.playerStatus`, `data.playerError`, `data.playerFix`,
+`data.chromium` và `data.dataDir` trong kết quả doctor. Doctor báo kết quả dò môi
+trường; mã thoát 0 hoặc `status: "ok"` không chứng minh phát phim thành công.
+Đặc biệt, đọc `playerStatus` thay vì chỉ kiểm envelope.
+
+## Không tìm thấy lệnh
+
+Trên Linux, kiểm tra `~/.local/bin` có trong `PATH`. Trên Windows, mở lại
+terminal sau khi cài và kiểm tra user `PATH` có
+`%LOCALAPPDATA%\Programs\NekoStream\bin`. Vị trí cài tùy chỉnh có thể khác.
+Xem [cài đặt](./installation.vi.mdx).
+
+## Thiếu player hoặc sai phiên bản
+
+Cài lại bản native đầy đủ. CLI, file thực thi player, manifest, thư viện CEF,
+tài nguyên và locales phải nằm đúng cấu trúc và khớp phiên bản. Chỉ sao chép
+binary CLI hoặc player không cung cấp đủ runtime.
+
+```sh
+nekostream runtime status --json
+nekostream runtime install --json
+```
+
+Cả hai lệnh kiểm tra runtime đang có; `runtime install` không tải file còn thiếu.
+Xóa biến đường dẫn player đã cũ hoặc trỏ `--player-dir` tới bundle đầy đủ phù
+hợp. Khi build từ source, chuẩn bị helper native và CEF theo
+[hướng dẫn build](https://github.com/nekoo-moe/NekoStream-CLI/blob/main/TEST_INFRA.md)
+trong repository.
+
+## Không tìm thấy Chrome hoặc Chromium
+
+Cài Chrome/Chromium hoặc đặt `NEKOSTREAM_CHROMIUM` thành đường dẫn file thực thi.
+Các đường dẫn sau chỉ là ví dụ; dùng đường dẫn có thật trên máy bạn:
+
+```sh
+export NEKOSTREAM_CHROMIUM=/usr/bin/chromium
+nekostream doctor --json
+```
+
+```powershell
+$env:NEKOSTREAM_CHROMIUM = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+nekostream doctor --json
+```
+
+Trình duyệt này phục vụ đăng nhập và yêu cầu dự phòng. Trình duyệt phát phim
+được bundle không thay thế bước chuẩn bị đó.
+
+## Cần đăng nhập
+
+```sh
+nekostream --provider anime47 auth status --json
+nekostream --provider anime47 auth login
+```
+
+Dùng cùng provider và thư mục dữ liệu khi đăng nhập và chạy lệnh sau đó. Hoàn
+tất các bước đăng nhập của provider trong trình duyệt. Nếu phiên được sao chép
+từ máy hoặc người dùng khác, đăng nhập lại. Khi provider báo cần đăng nhập, lỗi
+xác thực dùng mã thoát 3.
+
+## Lỗi mạng hoặc đổi domain
+
+```sh
+nekostream --provider anime47 domains --refresh --json
+```
+
+Kiểm tra kết nối rồi thử lại. Nếu provider đổi origin, dùng địa chỉ hiện tại đã
+xác minh với `--base-url` hoặc cấu hình domain đã lưu như trong
+[cấu hình](./configuration.vi.mdx). Dò mới domain không ghi đè origin thủ công
+đã lưu. Xóa địa chỉ ghi đè hết hiệu lực trước khi dựa vào cơ chế dò tự động.
+
+## Không có tập, server hoặc nguồn phát
+
+Lấy lại danh sách tập và server bằng ID từ provider đang chọn:
+
+```sh
+nekostream --provider anime47 episodes "ANIME_ID" --json
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server 1
+```
+
+Thay các chỗ giữ chỗ bằng giá trị trả về. Server dạng số là vị trí danh sách tính
+từ 1. Phim sắp chiếu có thể chưa có tập; yêu cầu đăng nhập, server, chất lượng và
+phụ đề phụ thuộc provider. HDX và DU nên mở qua player của NekoStream để giữ
+đúng hành vi iframe.
+
+Dùng **Thử lại** khi nút xuất hiện, hoặc đóng cửa sổ và chạy lại tập để lấy nguồn
+mới. Việc kiểm chứng playback native chưa hoàn tất trên toàn bộ server và nền
+tảng; xem [ghi chú phát hành](https://github.com/nekoo-moe/NekoStream-CLI/releases)
+của phiên bản đang dùng.
+
+## Lỗi menu hoặc tự động hóa
+
+Menu cần terminal tương tác. Trong script, dùng lệnh con với `--json`, hoặc
+`scrape catalog --jsonl`. Truyền tập/server cho `watch` và `--yes` cho lệnh cần
+xác nhận. Đặt `NO_COLOR=1` hoặc `TERM=dumb` nếu định dạng hiển thị không đúng.
+
+Khi xuất dữ liệu bị gián đoạn, dùng `nextPage` trong tổng kết và giữ file dữ
+liệu riêng với chẩn đoán. Xem [tự động hóa](./automation.vi.mdx).
+
+## Kiểm tra cập nhật thất bại
+
+Đọc `data.checkFailed` từ `nekostream update --check --json`; tiến trình thoát
+thành công chưa đủ để kết luận đã kết nối GitHub. Thử lại sau khi kiểm tra mạng.
+Nếu xác minh checksum thất bại, giữ bản hiện tại và chạy lại installer hoặc
+updater chính thức với lượt tải mới.
+
+## Chuẩn bị báo lỗi
+
+Gửi phiên bản CLI, hệ điều hành/kiến trúc, provider, lệnh, thông báo lỗi và cho
+biết vấn đề nằm ở tìm kiếm, đăng nhập hay phát phim. Có thể bật chẩn đoán player
+tạm thời:
+
+```sh
+nekostream settings set debugMode true
+nekostream watch "ANIME_ID" --episode 1 --server 1
+nekostream settings set debugMode false
+```
+
+Thay `ANIME_ID` và chọn provider khi cần. Kiểm tra đầu ra trước khi chia sẻ:
+loại bỏ cookie, access/refresh token, file phiên đăng nhập và URL nguồn phát có
+chữ ký. Gửi lỗi tại
+[issue tracker của dự án](https://github.com/nekoo-moe/NekoStream-CLI/issues).
