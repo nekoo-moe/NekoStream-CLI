@@ -6,10 +6,9 @@ surfaces, rounded controls, and responsive layouts in light and dark modes.
 The pixel N logo and favicon reuse the native player's artwork in
 `../src/player/assets/icons/`.
 
-The landing page's `PixelOcean` canvas renders flowing monochrome dot ribbons.
-It respects reduced motion, offers a pause control, and stops animating while
-hidden or offscreen. Theme, shape, typography, and motion tokens live in
-`app/global.css`; the animation is isolated in `components/pixel-ocean.tsx`.
+The landing page contains installation commands and links to the main guides.
+Theme tokens and responsive spacing live in `app/global.css`. The site header
+and documentation layout share `--site-header-height` for sticky positioning.
 
 ## Run locally
 
