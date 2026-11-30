@@ -2,7 +2,7 @@
 
 Behavior the port must keep exactly, learned from corrections. Every agent prompt rust-anything writes includes these rules. Edit them by hand, or add one with `rust-anything rules --add`.
 
-- Migration scope is the standalone CLI with AnimeVietsub and Anime47 (Anime47 enabled by the user's latest request); AnimeHay remains deferred. Neither provider may silently fall back through Node in the final Rust CLI.
+- Current scope is the standalone CLI with AnimeVietsub, Anime47 and AnimeHay (AnimeHay enabled by the user's request on 2026-11-30). No provider may silently fall back through Node in the Rust CLI.
 - Remove the standalone desktop shell and local website; retain the CLI iframe player as a supported external playback runtime in the final Rust CLI.
 - Preserve existing Rust search-ranking implementation, recordings, tests, and reports; never claim a new port or scrape speedup from its historical ranking benchmark.
 - Preserve AnimeVietsub iframe and nekostream-media proxy URLs, headers, localStorage state, host policy and the existing player handoff. Do not pass iframe or custom-scheme URLs to mpv.

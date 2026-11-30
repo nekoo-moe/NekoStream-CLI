@@ -154,6 +154,8 @@ pub fn detail_text(value: &Value) -> String {
         ("Nhà sản xuất", "producers"),
         ("Bản quyền", "licensors"),
         ("Điểm", "rating"),
+        ("Lượt đánh giá", "ratingCount"),
+        ("Tập đã có", "availableEpisodeCount"),
         ("Thời lượng", "duration"),
         ("Mùa phát", "premiered"),
         ("Mùa", "season"),

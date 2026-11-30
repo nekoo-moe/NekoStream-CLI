@@ -1,7 +1,7 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 #[derive(Parser, Debug)]
-#[command(name="nekostream", version=env!("CARGO_PKG_VERSION"), about="Tìm, scrape và xem AnimeVietsub/Anime47; HDX/DU giữ iframe.", after_help="Ví dụ:\n  nekostream search \"one piece\" --json\n  nekostream watch <anime-id> --episode 1 --server HDX\n  nekostream scrape catalog --max-pages 5 --jsonl\n\nExit: 0 OK, 1 runtime/network, 2 usage/provider deferred, 3 login required, 4 not found, 130 cancelled.")]
+#[command(name="nekostream", version=env!("CARGO_PKG_VERSION"), about="Tìm, scrape và xem AnimeVietsub/Anime47/AnimeHay; giữ iframe provider.", after_help="Ví dụ:\n  nekostream search \"one piece\" --json\n  nekostream watch <anime-id> --episode 1 --server HDX\n  nekostream --provider animehay watch <anime-id> --episode-id <id> --server AHS\n  nekostream scrape catalog --max-pages 5 --jsonl\n\nExit: 0 OK, 1 runtime/network, 2 usage/provider deferred, 3 login required, 4 not found, 130 cancelled.")]
 pub struct Cli {
     #[arg(long, global = true)]
     pub json: bool,
@@ -48,6 +48,9 @@ pub enum Commands {
         id: String,
         #[arg(long)]
         episode: Option<u32>,
+        /// Select an exact episode ID, including fractional episodes and specials.
+        #[arg(long, conflicts_with = "episode")]
+        episode_id: Option<String>,
         #[arg(long)]
         server: Option<String>,
         #[arg(long)]
@@ -61,8 +64,18 @@ pub enum Commands {
         #[command(subcommand)]
         command: AuthCommand,
     },
+    /// Check or update an AnimeHay follow; repeated updates are idempotent.
+    Follow {
+        id: String,
+        #[arg(long, conflicts_with_all = ["remove", "dry_run"])]
+        check: bool,
+        #[arg(long)]
+        remove: bool,
+        #[arg(long)]
+        dry_run: bool,
+    },
     Account {
-        #[arg(value_parser=["favorites","history","following","watching","completed","plan_to_watch","on_hold","dropped","notifications"])]
+        #[arg(value_parser=["favorites","history","following","watching","continue-watching","completed","plan_to_watch","on_hold","dropped","notifications"])]
         kind: String,
         #[arg(long,default_value_t=1,value_parser=clap::value_parser!(u32).range(1..))]
         page: u32,
@@ -122,7 +135,13 @@ pub enum ScrapeCommand {
 }
 #[derive(Subcommand, Debug)]
 pub enum AuthCommand {
-    Login,
+    Login {
+        /// AnimeHay account email; the password is read only from a private file.
+        #[arg(long, requires = "password_file")]
+        email: Option<String>,
+        #[arg(long, requires = "email")]
+        password_file: Option<PathBuf>,
+    },
     Status,
     Logout,
 }

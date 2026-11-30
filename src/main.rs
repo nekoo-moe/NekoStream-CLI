@@ -197,9 +197,9 @@ async fn run(mut options: Cli) -> Result<(), String> {
     }) {
         options.player_dir = None;
     }
-    if !["animevietsub", "anime47"].contains(&options.provider.as_str()) {
+    if !ProviderClient::SUPPORTED.contains(&options.provider.as_str()) {
         return Err(format!(
-            "provider_deferred: {} chưa nằm trong bản Rust này; dùng --provider animevietsub hoặc anime47",
+            "provider_deferred: {} chưa được hỗ trợ; dùng --provider animevietsub, anime47 hoặc animehay",
             options.provider
         ));
     }
@@ -209,7 +209,7 @@ async fn run(mut options: Cli) -> Result<(), String> {
         && !std::env::args().any(|a| a == "--provider" || a.starts_with("--provider="))
         && let Some(p) = settings["defaultProvider"]
             .as_str()
-            .filter(|p| ["animevietsub", "anime47"].contains(p))
+            .filter(|p| ProviderClient::SUPPORTED.contains(p))
     {
         options.provider = p.into();
     }
@@ -225,7 +225,7 @@ async fn run(mut options: Cli) -> Result<(), String> {
             let runtime = playback::native_runtime(options.player_dir.as_deref());
             let player = runtime.as_ref().ok();
             return output(
-                json!({"cliVersion":env!("CARGO_PKG_VERSION"),"engine":"rust","provider":options.provider,"supportedProviders":["animevietsub","anime47"],"deferredProviders":["animehay"],"dataDir":store.data_dir(),"playerDir":player.map(|p| &p.directory),"iframePlayer":"cef","electron":null,"nativePlayer":player.map(|p| &p.executable),"cefDir":player.map(|p| &p.cef_directory),"cefVersion":playback::CEF_VERSION,"cefBindingVersion":playback::CEF_BINDING_VERSION,"playerStatus":if runtime.is_ok() {"available"} else {"missing"},"playerError":runtime.as_ref().err(),"playerFix":runtime.as_ref().err().map(|_| "Reinstall the complete matching native release bundle, then run nekostream doctor --json"),"chromium":nekostream::browser::executable(),"desktopApp":false,"localWebsite":false}),
+                json!({"cliVersion":env!("CARGO_PKG_VERSION"),"engine":"rust","provider":options.provider,"supportedProviders":ProviderClient::SUPPORTED,"deferredProviders":[],"dataDir":store.data_dir(),"playerDir":player.map(|p| &p.directory),"iframePlayer":"cef","electron":null,"nativePlayer":player.map(|p| &p.executable),"cefDir":player.map(|p| &p.cef_directory),"cefVersion":playback::CEF_VERSION,"cefBindingVersion":playback::CEF_BINDING_VERSION,"playerStatus":if runtime.is_ok() {"available"} else {"missing"},"playerError":runtime.as_ref().err(),"playerFix":runtime.as_ref().err().map(|_| "Reinstall the complete matching native release bundle, then run nekostream doctor --json"),"chromium":nekostream::browser::executable(),"desktopApp":false,"localWebsite":false}),
                 options.json,
             );
         }
@@ -324,10 +324,10 @@ fn settings_command(
         SettingsCommand::Set { key, value } => {
             let value=match key.as_str(){
   "autoPlayNext"|"debugMode"|"discordRpcEnabled"=>json!(value.parse::<bool>().map_err(|_|"usage: giá trị phải là true hoặc false")?),
-  "defaultProvider" if !["animevietsub", "anime47"].contains(&value.as_str())=>return Err("provider_deferred: chọn animevietsub hoặc anime47".into()),
+   "defaultProvider" if !ProviderClient::SUPPORTED.contains(&value.as_str())=>return Err("provider_deferred: chọn animevietsub, anime47 hoặc animehay".into()),
   "defaultProvider"|"defaultQuality"=>json!(value),
-  "providerDomains.animevietsub"|"providerDomains.anime47"=>{let provider=key.trim_start_matches("providerDomains.");let mut settings=store.settings();if value.is_empty(){if let Some(map)=settings["providerDomains"].as_object_mut(){map.remove(provider);}}else{settings["providerDomains"][provider]=json!(nekostream::domains::normalize(value)?);}return output(store.save_settings(&settings)?,structured)},
-  _=>return Err("usage: key hỗ trợ defaultProvider/defaultQuality/autoPlayNext/debugMode/discordRpcEnabled/providerDomains.animevietsub/providerDomains.anime47".into())};
+   "providerDomains.animevietsub"|"providerDomains.anime47"|"providerDomains.animehay"=>{let provider=key.trim_start_matches("providerDomains.");let mut settings=store.settings();if value.is_empty(){if let Some(map)=settings["providerDomains"].as_object_mut(){map.remove(provider);}}else{settings["providerDomains"][provider]=json!(nekostream::domains::normalize(value)?);}return output(store.save_settings(&settings)?,structured)},
+   _=>return Err("usage: key hỗ trợ defaultProvider/defaultQuality/autoPlayNext/debugMode/discordRpcEnabled/providerDomains.animevietsub/providerDomains.anime47/providerDomains.animehay".into())};
             output(store.save_settings(&json!({key:value}))?, structured)
         }
     }
@@ -372,6 +372,7 @@ async fn dispatch(
         Commands::Watch {
             id,
             episode,
+            episode_id,
             server,
             quality,
         } => {
@@ -383,6 +384,7 @@ async fn dispatch(
                 presence,
                 id,
                 *episode,
+                episode_id.as_deref(),
                 server.as_deref(),
                 quality.as_deref(),
             )
@@ -421,13 +423,43 @@ async fn dispatch(
                 client.set_session(None).await;
                 json!({"authenticated":false})
             }
-            AuthCommand::Login => {
+            AuthCommand::Login {
+                email,
+                password_file,
+            } => {
                 eprintln!("Đăng nhập trong cửa sổ provider; tự đóng sau khi hoàn tất.");
-                let session = client.login().await?;
+                let session = if let (Some(email), Some(path)) = (email, password_file) {
+                    let bytes =
+                        std::fs::read(path).map_err(|_| "usage: không đọc được --password-file")?;
+                    if bytes.len() > 16384 {
+                        return Err("usage: password file quá lớn".into());
+                    }
+                    let password = String::from_utf8(bytes)
+                        .map_err(|_| "usage: password file phải là UTF-8")?;
+                    let password = password.trim_end_matches(['\r', '\n']);
+                    if password.is_empty() {
+                        return Err("usage: password file rỗng".into());
+                    }
+                    client.login_credentials(email, password).await?
+                } else {
+                    client.login().await?
+                };
                 store.save_auth_session(client.id(), session)?;
                 client.auth_status().await
             }
         },
+        Commands::Follow {
+            id,
+            check,
+            remove,
+            dry_run,
+        } => {
+            if *check {
+                client.follow_state(id).await?
+            } else {
+                client.set_follow(id, !remove, *dry_run).await?
+            }
+        }
         Commands::Account { kind, page, all } => {
             if client.auth_status().await["authenticated"] != true {
                 return Err("auth_required: chạy nekostream auth login".into());
@@ -478,6 +510,16 @@ pub(crate) fn select_server(
         .filter(|s| !s.is_empty())
         .ok_or("stream_not_found: không có server phát")?;
     if let Some(selector) = selector {
+        if let Some(server) = items.iter().find(|s| {
+            s["id"]
+                .as_str()
+                .is_some_and(|id| id.eq_ignore_ascii_case(selector))
+                || s["name"]
+                    .as_str()
+                    .is_some_and(|name| name.eq_ignore_ascii_case(selector))
+        }) {
+            return Ok(server.clone());
+        }
         if let Ok(index) = selector.parse::<usize>() {
             if index == 0 {
                 return Err("stream_not_found: server index bắt đầu từ 1".into());
@@ -508,13 +550,17 @@ pub(crate) async fn watch(
     presence: &Presence,
     id: &str,
     requested_episode: Option<u32>,
+    requested_episode_id: Option<&str>,
     server_name: Option<&str>,
     quality: Option<&str>,
 ) -> Result<(), String> {
     let interactive = std::io::stdin().is_terminal() && !options.json;
-    if !interactive && (requested_episode.is_none() || server_name.is_none()) {
+    if !interactive
+        && ((requested_episode.is_none() && requested_episode_id.is_none())
+            || server_name.is_none())
+    {
         return Err(
-            "usage: watch cần --episode <n> --server HDX|DU khi chạy không tương tác".into(),
+            "usage: watch cần --episode <n> hoặc --episode-id <id>, cùng --server <name> khi chạy không tương tác".into(),
         );
     }
     let (detail, episodes) =
@@ -532,7 +578,13 @@ pub(crate) async fn watch(
         .as_array()
         .filter(|e| !e.is_empty())
         .ok_or("not_found: không có tập phim")?;
-    let mut episode = if let Some(number) = requested_episode {
+    let mut episode = if let Some(id) = requested_episode_id {
+        episodes
+            .iter()
+            .find(|episode| episode["id"].as_str() == Some(id))
+            .cloned()
+            .ok_or("not_found: không có episode-id đã chọn")?
+    } else if let Some(number) = requested_episode {
         episodes
             .iter()
             .find(|e| episode_number(&e["number"]) == Some(number))
@@ -590,9 +642,23 @@ pub(crate) async fn watch(
         )
         .await?;
         store.save_history_entry(json!({"provider":client.id(),"animeId":id,"animeTitle":title,"episodeId":episode["id"],"episodeTitle":episode_title}))?;
+        if let Err(error) = client.record_watch(id, &episode).await {
+            eprintln!("{error}; lịch sử trên máy đã được lưu");
+        }
         presence.browsing("Đang duyệt anime", client.id());
         if settings["autoPlayNext"] != true {
             break;
+        }
+        if client.id() == "animehay" {
+            let Some(next) = episodes
+                .iter()
+                .position(|item| item["id"] == episode["id"])
+                .and_then(|index| episodes.get(index + 1))
+            else {
+                break;
+            };
+            episode = next.clone();
+            continue;
         }
         let current = episode_number(&episode["number"]).unwrap_or(0);
         let Some(next) = episodes

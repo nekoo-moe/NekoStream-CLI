@@ -19,11 +19,15 @@
       if (candidateUser.id || candidateUser.user_id) user = candidateUser;
     }
   }
+  if (typeof $user !== 'undefined' && Number($user.id) > 0) {
+    user = {id: $user.id, name: $user.nickname, avatar: $user.avatar};
+  }
   const userId = user?.id || user?.user_id || null;
   const userDisplayName = user?.username || user?.name || user?.display_name || null;
   return {
     url: location.href, ready: document.readyState, storage: local, sessionStorage: session,
     accessToken: accessToken || null, userId, userDisplayName,
+    loginError: document.querySelector('#auth-alert.show.is-error #alert-msg')?.textContent || null,
     authenticated: !!accessToken || !!(userId && userDisplayName) ||
       !!document.querySelector('a[href*=logout],a[href*=dang-xuat],.upe-handle,.UserInfo,.user-name,.LoggedUser')
   };

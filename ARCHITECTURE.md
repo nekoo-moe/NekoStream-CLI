@@ -1,6 +1,6 @@
 # Kiến trúc NekoStream CLI
 
-Nghiệp vụ CLI/AnimeVietsub/Anime47 chạy bằng Rust tại root (`Cargo.toml`, `src/`, `tests/`). TypeScript CLI đã được gỡ khỏi `main`; các asset JavaScript còn lại chỉ là giao diện iframe chạy bên trong native CEF player. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU tiếp tục là iframe thật trong CEF.
+Nghiệp vụ CLI/AnimeVietsub/Anime47/AnimeHay chạy bằng Rust tại root (`Cargo.toml`, `src/`, `tests/`). TypeScript CLI đã được gỡ khỏi `main`; các asset JavaScript còn lại chỉ là giao diện iframe chạy bên trong native CEF player. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU và AnimeHay AHS/HY tiếp tục là iframe thật trong CEF.
 
 ```text
 Rust `nekostream` executable → Rust provider, scraping and CLI logic
@@ -22,6 +22,7 @@ Rust `nekostream` executable → Rust provider, scraping and CLI logic
 | provider.rs, anime47.rs | Native dispatch, current Anime47 API, metadata/episodes/account/session and authenticated stream resolution |
 | terminal.rs | Published CLI theme, centered searchable menus, Unicode widths, resize, progress and color policy |
 | avs.rs | Home/search/detail/episodes/servers/resolve/schedule/genres, bounded catalog |
+| animehay.rs, animehay/parsers.rs | HTML metadata/catalog/episodes, checker animehay.tv, complete per-episode server map, cookie login, follow/history/notification API |
 | transport.rs | Pooled reqwest, atomic350ms/host scheduling, TTL/singleflight, retries/deadlines/cancel |
 | browser.rs | Native CDP websocket, reuse Chromium process, session scoping/cleanup, provider fallback/login; native request/cosmetic adblock, guarded popups, sessionStorage/localStorage |
 | domains.rs | Candidate domains, explicit overrides, verify redirect identity, compatible cache |

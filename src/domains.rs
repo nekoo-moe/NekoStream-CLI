@@ -59,13 +59,56 @@ pub fn verify_html(html: &str) -> bool {
 }
 pub fn matches_provider(host: &str, provider: &str) -> bool {
     let parts: Vec<_> = host.trim_end_matches('.').split('.').collect();
-    parts.len() >= 2 && parts[parts.len() - 2].eq_ignore_ascii_case(provider)
+    if parts.len() < 2 {
+        return false;
+    }
+    let label = parts[parts.len() - 2].to_ascii_lowercase();
+    if provider == "animehay" {
+        return label.strip_prefix("animehay").is_some_and(|suffix| {
+            suffix.bytes().all(|c| c.is_ascii_digit())
+                && matches!(
+                    parts[parts.len() - 1],
+                    "site" | "tv" | "net" | "com" | "xyz"
+                )
+        });
+    }
+    label == provider
+}
+/// The checker advertises origins, never trusted fetch URLs or arbitrary hosts.
+pub fn animehay_checker_origins(html: &str) -> Vec<String> {
+    let document = scraper::Html::parse_document(html);
+    let selector = scraper::Selector::parse("a[href]").expect("constant selector");
+    let mut origins = Vec::new();
+    for link in document.select(&selector) {
+        if let Some(origin) = link
+            .value()
+            .attr("href")
+            .and_then(|raw| normalize(raw).ok())
+            && Url::parse(&origin).is_ok_and(|url| {
+                url.host_str()
+                    .is_some_and(|host| matches_provider(host, "animehay") && host != "animehay.tv")
+                    && url.port().is_none()
+            })
+            && !origins.contains(&origin)
+        {
+            origins.push(origin);
+        }
+    }
+    origins
 }
 pub fn verify_for(html: &str, provider: &str) -> bool {
     if provider == "animevietsub" {
         return verify_html(html);
     }
     let lower = html.to_lowercase();
+    if provider == "animehay" {
+        return html.len() >= 2000
+            && !is_challenge(html)
+            && !is_origin_down(html)
+            && lower.contains("animehay")
+            && lower.contains("/thong-tin-phim/")
+            && (lower.contains("class=\"mc") || lower.contains("aim-hero"));
+    }
     html.len() >= 2000
         && !is_challenge(html)
         && !is_origin_down(html)
@@ -129,7 +172,9 @@ impl Domains {
         Ok(Self {
             provider,
             current: RwLock::new(cached.unwrap_or_else(|| {
-                if provider == "anime47" {
+                if provider == "animehay" {
+                    "https://animehay17.site".into()
+                } else if provider == "anime47" {
                     "https://anime47.best".into()
                 } else {
                     "https://animevietsub.site".into()
@@ -152,6 +197,9 @@ impl Domains {
             return vec![current];
         }
         let mut candidates = vec![current];
+        if self.provider == "animehay" {
+            return candidates;
+        }
         for tld in if self.provider == "anime47" {
             vec!["best", "love", "net", "pro", "cc"]
         } else {
@@ -232,7 +280,24 @@ impl Domains {
         {
             return json!({"baseUrl":self.base_url().await,"source":"cached","verified":false,"cooldown":true});
         }
-        let candidates = self.candidates().await;
+        let mut candidates = self.candidates().await;
+        if self.provider == "animehay"
+            && let Ok(checker) = transport
+                .get(
+                    "https://animehay.tv/",
+                    reqwest::header::HeaderMap::new(),
+                    Duration::from_secs(3600),
+                    Duration::from_secs(8),
+                    0,
+                )
+                .await
+        {
+            for origin in animehay_checker_origins(&checker.body) {
+                if !candidates.contains(&origin) {
+                    candidates.push(origin);
+                }
+            }
+        }
         let mut diagnostics = Vec::new();
         // Prefer the current origin. Other candidates are bounded to four
         // in flight, but the first content-verified origin can return without

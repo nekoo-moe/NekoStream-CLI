@@ -21,6 +21,9 @@ Không chỉnh recordings để ép port khớp.
 | Suite | Phạm vi |
 |---|---|
 | `cargo test --locked --test anime47` | Catalog, metadata, tập/server mapping, auth và token refresh |
+| `cargo test --locked --test animehay` | Metadata đầy đủ, numbered domains, tất cả server iframe, tập lẻ/SP, follow idempotency, account history và notification cursors |
+| `cargo test --locked --test animehay_search` | Tên khác/tên Việt, thứ tự ranking, khử trùng và giới hạn kết quả AnimeHay |
+| `cargo test --locked --test animehay_live -- --ignored --test-threads=1` | Opt-in: phiên AnimeHay riêng, account reads, phiên hết hạn/logout và ghi lại tập lịch sử có sẵn; xem `research/animehay-flow-verification.md` |
 | `cargo test --locked --test transport_contract` | HTTP pacing/cache/cancellation, browser contract và các test live opt-in |
 | `cargo test --locked --test native_player` | Fixture transport; ba test playback native mặc định được ignore |
 | `cargo test --locked --test installers` | Cài mới/nâng cấp global command bằng release server local |

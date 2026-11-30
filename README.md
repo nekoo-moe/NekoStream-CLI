@@ -4,7 +4,7 @@
 
 **Tìm anime. Khám phá nội dung. Xem ngay từ terminal.**
 
-CLI viết bằng Rust dành cho AnimeVietsub và Anime47, với menu tương tác và đầu ra JSON cho automation.
+CLI viết bằng Rust dành cho AnimeVietsub, Anime47 và AnimeHay, với menu tương tác và đầu ra JSON cho automation.
 
 [![Rust](https://img.shields.io/badge/Rust-1.97%2B-555555?logo=rust)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b8c85)](LICENSE)
@@ -24,7 +24,7 @@ NekoStream kết hợp tìm kiếm, danh mục phân trang, metadata, quản lý
 |---|---|
 | AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server; HDX/DU native đã qua kiểm thử playback Linux; Windows còn kiểm chứng |
 | Anime47 | Danh mục phân trang, metadata, tài khoản và stream resolution; cần đăng nhập cho API được bảo vệ; FE native đã qua kiểm thử playback Linux; HY còn thiếu subtitle acceptance, Windows còn kiểm chứng |
-| AnimeHay | Tạm hoãn cập nhật |
+| AnimeHay | Provider Rust: metadata, catalog, tập/server iframe, đăng nhập, theo dõi và lịch sử; xem phạm vi kiểm chứng trong `research/animehay-provider.md` |
 
 Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. Asset iframe được nhúng trực tiếp tại `src/player/assets/`; các recording/reference của migration nằm tại các thư mục `*-rs/`, `reference/` và `research/` ở root.
 
@@ -32,7 +32,7 @@ Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được gi
 
 Installer cho các bản native Linux x64 và Windows x64 xác minh SHA-256, giữ bundle cạnh
 binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản native hiện tại là
-[v2026.11.6](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.6),
+[v2026.11.7](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.7),
 gồm CLI Rust và CEF player. Xem release notes để biết phạm vi kiểm chứng playback
 và các phần còn mở trên Linux/Windows.
 
@@ -50,7 +50,7 @@ Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này ch
 irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
 ```
 
-Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.6`, trước khi chạy installer.
+Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.7`, trước khi chạy installer.
 
 ### Mở CLI lần đầu
 
@@ -125,6 +125,50 @@ nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server "SERVER_ID"
 ```
 
 Dùng ID server từ kết quả `servers`. Phiên đăng nhập được lưu và tái sử dụng; khi cần kiểm tra hoặc đăng nhập lại, dùng `auth status` và `auth login` với cùng provider. Danh mục có tổng số trang; metadata hiển thị theo dữ liệu provider cung cấp.
+
+### AnimeHay
+
+```sh
+nekostream --provider animehay domains --refresh --json
+nekostream --provider animehay search "one piece" --json
+nekostream --provider animehay detail "one-piece-34" --json
+nekostream --provider animehay episodes "one-piece-34" --json
+nekostream --provider animehay servers "EPISODE_ID_OR_URL" --json
+nekostream --provider animehay watch "ANIME_ID" --episode 1 --server AHS
+nekostream --provider animehay watch "ANIME_ID" --episode-id "EPISODE_ID" --server HY
+```
+
+Danh sách server được đọc từ từng trang tập, bao gồm các server mới mà provider
+công bố; AHS và HY giữ iframe thật. `--episode-id` chọn được cả tập `.5`, `SP` và
+`Full` mà không gán số tập giả. `detail` giữ tên khác, mô tả đầy đủ, poster, năm,
+trạng thái, thể loại, điểm/số lượt đánh giá, tập hiện có, phim liên quan và trạng
+thái theo dõi. Trường provider không cung cấp được để trống/null.
+
+```sh
+nekostream --provider animehay auth login
+nekostream --provider animehay auth status --json
+nekostream --provider animehay account following --all --json
+nekostream --provider animehay account history --all --json
+nekostream --provider animehay account continue-watching --json
+nekostream --provider animehay account notifications --all --json
+nekostream --provider animehay follow "ANIME_ID" --check --json
+nekostream --provider animehay follow "ANIME_ID" --dry-run --json
+nekostream --provider animehay follow "ANIME_ID" --json
+nekostream --provider animehay follow "ANIME_ID" --remove --json
+```
+
+Đăng nhập mở Chrome/Chromium và lưu phiên mã hóa. Automation có thể dùng
+`auth login --email EMAIL --password-file /private/path/password` cho AnimeHay;
+không truyền mật khẩu qua argument. Tài khoản cần được kích hoạt trên provider.
+`following` và `favorites` cùng trỏ đến danh sách theo dõi duy nhất của nguồn.
+Sau khi player thoát thành công, CLI lưu lịch sử trên máy và cố đồng bộ tập đã xem
+lên tài khoản; lỗi đồng bộ được báo riêng trên stderr. `continue-watching` trả dữ
+liệu nguồn đang có, không suy diễn tiến độ từ việc đóng cửa sổ.
+
+`animehay.tv` là trang công bố domain, được dùng để tìm các địa chỉ ứng viên;
+CLI xác minh nội dung trước khi ghi cache. Domain có số như `animehay17.site`
+được hỗ trợ. AnimeHay hiện không công bố danh mục sắp chiếu hoặc các danh sách
+`completed`/`plan_to_watch`; menu và lỗi CLI phản ánh giới hạn này.
 
 ### Scrape và automation
 
@@ -245,7 +289,9 @@ cargo xtask package --cef-dir /absolute/path/to/pinned-cef
 Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong
 `Cargo.toml`, xác minh CEF archive theo checksum ghim, build từng nền tảng và xuất
 archive native lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
-Workflow release tự động vẫn yêu cầu đủ native acceptance. Bản v2026.11.6 được
+Workflow release tự động vẫn yêu cầu đủ native acceptance. Lần chạy thủ công trên
+tag có thể chọn `skip_verify_release` theo yêu cầu maintainer; mặc định không bỏ
+qua bước này. Bản v2026.11.6 được
 publish thủ công theo yêu cầu maintainer, bỏ qua `cargo xtask verify-release`; full
 playback acceptance Windows và subtitle HY trên Linux còn mở. Các báo cáo Electron
 cũ là baseline lịch sử, không phải acceptance native.

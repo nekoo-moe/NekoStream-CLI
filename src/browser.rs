@@ -202,7 +202,28 @@ impl BrowserPool {
         self.login_provider(base, "animevietsub").await
     }
     pub async fn login_provider(&self, base: &str, provider: &str) -> Result<Value, String> {
-        if !matches!(provider, "animevietsub" | "anime47") {
+        self.login_with(base, provider, None).await
+    }
+    pub async fn login_credentials(
+        &self,
+        base: &str,
+        provider: &str,
+        email: &str,
+        password: &str,
+    ) -> Result<Value, String> {
+        if provider != "animehay" {
+            return Err("usage: credential login chỉ hỗ trợ AnimeHay".into());
+        }
+        self.login_with(base, provider, Some((email, password)))
+            .await
+    }
+    async fn login_with(
+        &self,
+        base: &str,
+        provider: &str,
+        credentials: Option<(&str, &str)>,
+    ) -> Result<Value, String> {
+        if !matches!(provider, "animevietsub" | "anime47" | "animehay") {
             return Err("provider đăng nhập không được hỗ trợ".into());
         }
         let mut lock = self.inner.lock().await;
@@ -227,7 +248,9 @@ impl BrowserPool {
         }
         let browser = lock.as_mut().ok_or("không khởi tạo được Chromium")?;
         browser.healthy = false;
-        let login_path = if provider == "anime47" {
+        let login_path = if provider == "animehay" {
+            "/dang-nhap"
+        } else if provider == "anime47" {
             "/auth/login"
         } else {
             "/account/login/"
@@ -240,9 +263,22 @@ impl BrowserPool {
                 &self.cancel,
             )
             .await?;
-        let result = browser
-            .capture_login(&id, base, provider, &self.cancel)
-            .await;
+        let result = async {
+            if let Some((email, password)) = credentials {
+                browser
+                    .ready(&id, Duration::from_secs(20), &self.cancel)
+                    .await?;
+                let script = format!(
+                    "(()=>{{const f=document.getElementById('login-form');if(!f)return false;const e=f.querySelector('[name=email]');const p=f.querySelector('[name=password]');if(!e||!p)return false;e.value={};p.value={};f.requestSubmit();return true}})()",
+                    json!(email),
+                    json!(password)
+                );
+                if browser.evaluate(&id, &script, &self.cancel).await? != true {
+                    return Err("auth_required: AnimeHay login form đã thay đổi; dùng auth login trong terminal".into());
+                }
+            }
+            browser.capture_login(&id, base, provider, &self.cancel).await
+        }.await;
         let _ = browser
             .command(
                 "Target.closeTarget",
@@ -523,6 +559,12 @@ impl Browser {
             let on_provider = url::Url::parse(url).is_ok_and(|url| url.origin() == origin);
             let left_login = !url.contains("/login") && !url.contains("/dang-nhap");
             let ready = matches!(state["ready"].as_str(), Some("interactive" | "complete"));
+            if on_provider
+                && !left_login
+                && let Some(error) = state["loginError"].as_str().filter(|s| !s.is_empty())
+            {
+                return Err(format!("auth_required: {provider}: {error}"));
+            }
             // Do not await all advertising images or third-party trackers. The
             // login redirect and provider authentication state are the signal.
             if on_provider && left_login && ready && state["authenticated"] == true {

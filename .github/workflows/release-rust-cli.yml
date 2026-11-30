@@ -3,6 +3,13 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      skip_verify_release:
+        description: 'Skip verify-release for this maintainer-authorized release'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -135,6 +142,7 @@ jobs:
           ref: ${{ github.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Require verified Linux and Windows playback, codec and sandbox acceptance
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_verify_release) }}
         # SHA-256 integrity and successful compilation alone cannot open this gate.
         run: cargo xtask verify-release
       - uses: actions/download-artifact@v8

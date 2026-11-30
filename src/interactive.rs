@@ -116,7 +116,11 @@ pub async fn run(
             ("Tài khoản", "đăng nhập và danh sách phim", "tài khoản"),
             ("Tiếp tục xem", "lịch sử xem trên máy", "hệ thống"),
             ("Cài đặt", "chất lượng, domain, Discord", "hệ thống"),
-            ("Đổi provider", "AnimeVietsub · Anime47", "hệ thống"),
+            (
+                "Đổi provider",
+                "AnimeVietsub · Anime47 · AnimeHay",
+                "hệ thống",
+            ),
             (
                 "Toàn bộ anime",
                 "danh mục đầy đủ, có phân trang",
@@ -128,6 +132,18 @@ pub async fn run(
         ]
         .into_iter()
         .filter(|(title, _, _)| client.id() != "anime47" || *title != "Lịch chiếu")
+        .filter(|(title, _, _)| client.id() != "animehay" || *title != "Sắp ra mắt")
+        .map(|(title, description, section)| {
+            if client.id() == "animehay" && title == "Đang thịnh hành" {
+                (
+                    "Điểm cao nhất",
+                    "xếp theo điểm đánh giá của provider",
+                    section,
+                )
+            } else {
+                (title, description, section)
+            }
+        })
         .collect();
         let choices: Vec<_> = actions
             .iter()
@@ -200,6 +216,9 @@ pub async fn run(
                     .await
                 }
                 "Đang thịnh hành" if client.id() == "anime47" => {
+                    browse_catalog(options, store, &settings, &client, presence, "trending").await
+                }
+                "Điểm cao nhất" => {
                     browse_catalog(options, store, &settings, &client, presence, "trending").await
                 }
                 "Mới cập nhật" if client.id() == "anime47" => {
@@ -282,6 +301,9 @@ pub async fn run(
                         .as_array()
                         .and_then(|items| items.iter().find(|e| e["id"] == item["episodeId"]))
                         .and_then(|e| crate::episode_number(&e["number"]));
+                    let resume_id = item["episodeId"]
+                        .as_str()
+                        .filter(|_| client.id() == "animehay");
                     watch(
                         options,
                         store,
@@ -289,7 +311,8 @@ pub async fn run(
                         &client,
                         presence,
                         id,
-                        resume_number,
+                        resume_number.filter(|_| resume_id.is_none()),
+                        resume_id,
                         None,
                         None,
                     )
@@ -310,10 +333,11 @@ pub async fn run(
                     Ok(())
                 }
                 "Đổi provider" => {
-                    let providers = ["animevietsub", "anime47"];
+                    let providers = ProviderClient::SUPPORTED;
                     let choices = [
                         Choice::new("AnimeVietsub", "HDX · DU iframe", ""),
                         Choice::new("Anime47", "anime47.best", ""),
+                        Choice::new("AnimeHay", "AHS · HY iframe", ""),
                     ];
                     let provider = providers[terminal::select("chọn provider", &choices)?];
                     if provider != client.id() {
@@ -375,7 +399,7 @@ async fn show_anime(
         .as_str()
         .or_else(|| item["animeId"].as_str())
         .ok_or("not_found: anime thiếu id")?;
-    let detail = terminal::loading("đang tải thông tin anime…", client.detail(id)).await?;
+    let mut detail = terminal::loading("đang tải thông tin anime…", client.detail(id)).await?;
     loop {
         terminal::detail(&detail);
         let upcoming = detail["status"].as_str().is_some_and(|s| {
@@ -393,6 +417,17 @@ async fn show_anime(
             "nội dung, studio, lịch phát, ngôn ngữ",
             "",
         ));
+        if client.id() == "animehay" && client.auth_status().await["authenticated"] == true {
+            choices.push(Choice::new(
+                if detail["following"] == true {
+                    "Bỏ theo dõi"
+                } else {
+                    "Theo dõi"
+                },
+                "đồng bộ với tài khoản AnimeHay",
+                "",
+            ));
+        }
         choices.push(Choice::new("Quay lại danh sách", "", ""));
         let index = match terminal::select(
             if upcoming {
@@ -409,7 +444,7 @@ async fn show_anime(
         match choices[index].title.as_str() {
             "Xem phim" => {
                 watch(
-                    options, store, settings, client, presence, id, None, None, None,
+                    options, store, settings, client, presence, id, None, None, None, None,
                 )
                 .await?
             }
@@ -417,6 +452,14 @@ async fn show_anime(
                 detail["title"].as_str().unwrap_or("Thông tin anime"),
                 &terminal::detail_text(&detail),
             )?,
+            "Theo dõi" | "Bỏ theo dõi" => {
+                let state = terminal::loading(
+                    "đang đồng bộ theo dõi…",
+                    client.set_follow(id, detail["following"] != true, false),
+                )
+                .await?;
+                detail["following"] = state["following"].clone();
+            }
             _ => return Ok(()),
         }
     }
@@ -518,7 +561,16 @@ async fn account(
         store.save_auth_session(client.id(), session)?;
         return Ok(());
     }
-    let actions = if client.id() == "anime47" {
+    let actions = if client.id() == "animehay" {
+        vec![
+            "Đang theo dõi",
+            "Lịch sử provider",
+            "Đang xem",
+            "Thông báo",
+            "Đăng xuất",
+            "Quay lại",
+        ]
+    } else if client.id() == "anime47" {
         vec![
             "Hộp phim",
             "Lịch sử provider",
@@ -561,6 +613,9 @@ async fn account(
         "Dự định xem" => "plan_to_watch",
         _ => "notifications",
     };
+    if client.id() == "animehay" {
+        return browse_account(options, store, settings, client, presence, kind, action).await;
+    }
     let value = terminal::loading("đang tải tài khoản…", client.list(kind, 1)).await?;
     if action == "Thông báo" {
         terminal::notice(&serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?);
@@ -576,6 +631,86 @@ async fn account(
         value["items"].clone(),
     )
     .await
+}
+async fn browse_account(
+    options: &Cli,
+    store: &Storage,
+    settings: &Value,
+    client: &ProviderClient,
+    presence: &Presence,
+    kind: &str,
+    title: &str,
+) -> Result<(), String> {
+    let mut page = 1;
+    loop {
+        let listing = terminal::loading("đang tải tài khoản…", client.list(kind, page)).await?;
+        let total_pages = listing["totalPages"].as_u64();
+        let items: &[Value] = if kind == "notifications" {
+            terminal::notice(&serde_json::to_string_pretty(&listing).map_err(|e| e.to_string())?);
+            &[]
+        } else {
+            listing["items"]
+                .as_array()
+                .ok_or("scrape: danh sách tài khoản không hợp lệ")?
+        };
+        let prompt = format!(
+            "{title} · trang {page}{}",
+            total_pages.map(|n| format!("/{n}")).unwrap_or_default()
+        );
+        let mut choices: Vec<_> = items
+            .iter()
+            .map(|item| {
+                let summary = item["episodeTitle"]
+                    .as_str()
+                    .filter(|s| !s.trim().is_empty())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| terminal::anime_summary(item));
+                Choice::new(item["title"].as_str().unwrap_or("Anime"), summary, "phim")
+            })
+            .collect();
+        if listing["hasNextPage"] == true && (kind != "notifications" || page < 100) {
+            choices.push(Choice::new(
+                "Trang tiếp",
+                format!("trang {}", page + 1),
+                "điều hướng",
+            ));
+        }
+        if page > 1 {
+            choices.push(Choice::new(
+                "Trang trước",
+                format!("trang {}", page - 1),
+                "điều hướng",
+            ));
+        }
+        if total_pages.is_some_and(|n| n > 1) {
+            choices.push(Choice::new("Đến trang", "nhập số trang", "điều hướng"));
+        }
+        choices.push(Choice::new("Quay lại", "menu chính", "điều hướng"));
+        let selected = match terminal::select(&prompt, &choices) {
+            Ok(index) => index,
+            Err(error) if cancelled(&error) => return Ok(()),
+            Err(error) => return Err(error),
+        };
+        if selected < items.len() {
+            show_anime(options, store, settings, client, presence, &items[selected]).await?;
+            continue;
+        }
+        match choices[selected].title.as_str() {
+            "Trang tiếp" => page += 1,
+            "Trang trước" => page -= 1,
+            "Đến trang" => {
+                let value = terminal::text("Số trang muốn mở")?;
+                if let Some(requested) = value
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|n| *n >= 1 && total_pages.is_none_or(|max| u64::from(*n) <= max))
+                {
+                    page = requested;
+                }
+            }
+            _ => return Ok(()),
+        }
+    }
 }
 fn configure(
     store: &Storage,
@@ -624,7 +759,7 @@ fn configure(
             (format!("providerDomains.{provider}"), domain)
         }
         "Provider mặc định" => {
-            let providers = ["animevietsub", "anime47"];
+            let providers = ProviderClient::SUPPORTED;
             let choices: Vec<_> = providers.iter().map(|p| Choice::new(*p, "", "")).collect();
             let provider = providers[terminal::select("provider mặc định", &choices)?].to_owned();
             reload = Some(provider.clone());

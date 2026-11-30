@@ -442,6 +442,10 @@ window.addEventListener('DOMContentLoaded', function() {
 });
 
 // Passive and active ad removal loop
+// A provider can recreate #overlay on pause. Remember real playback so the
+// cosmetic cleanup never turns that intentional pause into another play request.
+var nekoPlaybackStarted = false;
+document.addEventListener('playing', function() { nekoPlaybackStarted = true; }, true);
 var cleanDOM = function() {
   try {
     if (nekoIsProviderHost(nekoHost, 'animevietsub')) return;
@@ -512,9 +516,11 @@ var cleanDOM = function() {
       overlay.ontouchend = overlay.onclick;
 
       if (doc.querySelector('video') || (window.jwplayer && typeof window.jwplayer === 'function')) {
-        try {
-          window.jwplayer().play();
-        } catch(e) {}
+        if (!nekoPlaybackStarted) {
+          try {
+            window.jwplayer().play();
+          } catch(e) {}
+        }
         overlay.remove();
       }
     }

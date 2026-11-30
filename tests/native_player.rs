@@ -1483,7 +1483,8 @@ async fn run_live() -> SafeResult<()> {
         let provider = match std::env::var("NEKOSTREAM_NATIVE_PROVIDER").as_deref() {
             Ok("anime47") => "anime47",
             Ok("animevietsub") => "animevietsub",
-            _ => return Err("provider_must_be_anime47_or_animevietsub"),
+            Ok("animehay") => "animehay",
+            _ => return Err("provider_must_be_anime47_animevietsub_or_animehay"),
         };
         let server = match std::env::var("NEKOSTREAM_NATIVE_SERVER")
             .map(|s| s.to_ascii_uppercase())
@@ -1494,7 +1495,8 @@ async fn run_live() -> SafeResult<()> {
             Ok("HY") => "HY",
             Ok("HDX") => "HDX",
             Ok("DU") => "DU",
-            _ => return Err("server_must_be_nf_fe_hy_hdx_or_du"),
+            Ok("AHS") => "AHS",
+            _ => return Err("server_must_be_nf_fe_hy_hdx_du_or_ahs"),
         };
         report.provider = Some(provider);
         report.server = Some(server);
@@ -1512,8 +1514,8 @@ async fn run_live() -> SafeResult<()> {
         // CI may provide the user's authorized session through a private,
         // short-lived file. Never accept credentials in argv/report fields.
         let session = if let Some(path) = std::env::var_os("NEKOSTREAM_NATIVE_SESSION_FILE") {
-            if provider != "anime47" {
-                return Err("portable_session_only_supported_for_anime47");
+            if !matches!(provider, "anime47" | "animehay") {
+                return Err("portable_session_only_supported_for_anime47_or_animehay");
             }
             let bytes = std::fs::read(path).map_err(|_| "private_session_read_failed")?;
             if bytes.len() > 1024 * 1024 {
@@ -1535,6 +1537,10 @@ async fn run_live() -> SafeResult<()> {
                 || value["localStorageState"]["refresh_token"]
                     .as_str()
                     .is_some_and(|token| !token.is_empty())
+                || (provider == "animehay"
+                    && value["cookies"]
+                        .as_array()
+                        .is_some_and(|cookies| !cookies.is_empty()))
         });
         // The browser/profile is isolated, but provider domain discovery must
         // still use the caller's verified origin. Read only the public cache
@@ -1556,7 +1562,7 @@ async fn run_live() -> SafeResult<()> {
         )
         .map_err(|_| "provider_client_failed")?;
         let operation = async {
-            if provider == "animevietsub" {
+            if matches!(provider, "animevietsub" | "animehay") {
                 report.provider_discovery = Some(client.discover(false).await);
             }
             // This is the configured public origin only, with all path/query
@@ -1584,7 +1590,9 @@ async fn run_live() -> SafeResult<()> {
                 .map_err(|_| "stream_resolution_failed")?;
             report.fresh_stream_resolved = true;
             stream["serverName"] = selected["name"].clone();
-            if matches!(server, "HDX" | "DU") && stream["type"] != "iframe" {
+            if (matches!(server, "HDX" | "DU") || provider == "animehay")
+                && stream["type"] != "iframe"
+            {
                 return Err("iframe_server_did_not_resolve_as_iframe");
             }
             let subtitles_required = stream["subtitles"]
@@ -2633,7 +2641,7 @@ async fn fixture_request(mut stream: TcpStream, routes: &FixtureRoutes) -> SafeR
         "/pending-controls" => ("text/html","<!doctype html><style>html,body,button{margin:0;width:100%;height:100%;border:0}</style><button id='fixture-play' onclick=\"document.body.dataset.clicked='yes'\">Play</button><img src='/pending-image'><iframe src='http://127.0.0.1:1/unrelated-frame'></iframe>".to_owned()),
         "/outer" => ("text/html",format!("<!doctype html><iframe allow='autoplay' src='{}/middle'></iframe>",routes.second)),
         "/middle" => ("text/html",format!("<!doctype html><script>setTimeout(()=>{{let f=document.createElement('iframe');f.allow='autoplay';f.src='{}/video';document.body.appendChild(f)}},20)</script>",routes.first)),
-        "/video" => ("text/html","<!doctype html><video autoplay controls crossorigin='anonymous' src='/media.mp4'><track kind='subtitles' srclang='vi' label='Fixture' src='/captions.vtt' default></video><script>const v=document.querySelector('video');v.volume=.5;v.play().catch(()=>{})</script>".to_owned()),
+        "/video" => ("text/html","<!doctype html><video autoplay controls crossorigin='anonymous' src='/media.mp4'><track kind='subtitles' srclang='vi' label='Fixture' src='/captions.vtt' default></video><script>const v=document.querySelector('video');v.volume=.5;window.jwplayer=()=>({play:()=>v.play()});v.addEventListener('pause',()=>{const overlay=document.createElement('div');overlay.id='overlay';document.body.appendChild(overlay)});v.play().catch(()=>{})</script>".to_owned()),
         "/captions.vtt" => ("text/vtt","WEBVTT\n\n00:00:00.000 --> 00:10:00.000\nNative fixture subtitle\n".to_owned()),
         _ => ("text/plain","fixture route unavailable".to_owned()),
     };

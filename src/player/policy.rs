@@ -22,6 +22,8 @@ pub const STREAM_HOSTS: &[&str] = &[
     "pl.vlogphim.net",
     "nonprofitimgs.asia",
     "animevui.com",
+    "vipah06.xyz",
+    "ahay.stream",
     "localhost",
     "127.0.0.1",
 ];
@@ -54,10 +56,11 @@ pub fn host_matches<S: AsRef<str>>(hostname: &str, hosts: &[S]) -> bool {
 
 pub fn is_provider_host(hostname: &str) -> bool {
     let lower = hostname.to_lowercase();
-    lower
-        .rsplit('.')
-        .nth(1)
-        .is_some_and(|label| PROVIDER_LABELS.contains(&label))
+    crate::domains::matches_provider(&lower, "animehay")
+        || lower
+            .rsplit('.')
+            .nth(1)
+            .is_some_and(|label| PROVIDER_LABELS.contains(&label))
 }
 
 pub fn is_stream_host(hostname: &str) -> bool {

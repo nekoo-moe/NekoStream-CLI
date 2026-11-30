@@ -355,7 +355,7 @@ fn noninteractive_usage_and_deferred_providers_fail_without_network() {
     store(temp.path());
     let base = "http://127.0.0.1:9";
     {
-        let provider = "animehay";
+        let provider = "unsupported";
         let value = error(
             command(
                 temp.path(),
@@ -585,9 +585,9 @@ fn catalog_stops_duplicate_pages_and_reports_resume_cursor() {
     assert_eq!(result["provider"], "anime47");
     assert_eq!(
         result["supportedProviders"],
-        json!(["animevietsub", "anime47"])
+        json!(["animevietsub", "anime47", "animehay"])
     );
-    assert_eq!(result["deferredProviders"], json!(["animehay"]));
+    assert_eq!(result["deferredProviders"], json!([]));
 }
 
 #[cfg(unix)]
