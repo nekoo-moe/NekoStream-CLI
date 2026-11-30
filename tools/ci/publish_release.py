@@ -224,6 +224,10 @@ def publish(api, run_id):
     tag = f"v{version}"
     tag_sha = api.tag_sha(tag)
     release = api.api(f"releases/tags/{tag}", missing_ok=True)
+    if release is None:
+        # The tags endpoint excludes draft releases. Find a matching draft so a
+        # retry can resume instead of attempting a second release.
+        release = next((item for item in api.pages("releases") if item.get("tag_name") == tag), None)
     action = release_action(tag_sha, source_sha, release)
     if action in {"skip-tag", "done"}:
         print(f"{tag}: {'already published' if action == 'done' else 'tag belongs to another commit; bump version for a new release'}; no changes")
