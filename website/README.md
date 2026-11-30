@@ -43,8 +43,9 @@ The website is independent of Cargo and the CLI release bundle.
 The collection reads `guide/` directly and excludes its contributor README. There
 is no copied documentation to synchronize. When building or deploying, keep the
 repository checkout available, including `guide/`; a standalone copy of `website/`
-does not include the content. Next.js tracing and Turbopack roots cover the parent
-repository. The explicit Markdown runtime alias lets generated MDX resolve the
+does not include the content. Turbopack development uses the parent repository as
+its root. Production builds use Webpack and trace from `website/` to match the
+OpenNext package root. The Markdown runtime aliases let generated MDX resolve the
 dependencies installed under `website/node_modules`.
 
 ## Editable Fumadocs source
