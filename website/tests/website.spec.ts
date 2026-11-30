@@ -37,7 +37,7 @@ test("install tabs work with keyboard and copy the selected platform command", a
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/en");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Your next episode.",
+    "Anime from your terminal",
   );
   await page.getByRole("tab", { name: "Linux", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
@@ -151,9 +151,7 @@ for (const mode of ["dark", "light"]) {
 test("unknown docs return a helpful 404", async ({ page }) => {
   const response = await page.goto("/en/docs/does-not-exist");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "wandered off",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("404");
 });
 
 test("landing pages fit phone, tablet, and desktop viewports in both languages", async ({
@@ -169,6 +167,40 @@ test("landing pages fit phone, tablet, and desktop viewports in both languages",
         ),
         `${locale} at ${width}px`,
       ).toBeTruthy();
+      const installation = await page.locator(".install-command").boundingBox();
+      expect(installation).not.toBeNull();
+      expect(installation!.y + installation!.height).toBeLessThanOrEqual(900);
+    }
+  }
+});
+
+test("sticky documentation navigation stays below the site header", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const locale of ["en", "vi"]) {
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}/docs/installation`);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      await page.evaluate(() => window.scrollTo(0, 400));
+      const header = await page.locator(".site-header").boundingBox();
+      expect(header).not.toBeNull();
+      for (const selector of ["#nd-subnav", "#nd-sidebar", "#nd-toc"]) {
+        const navigation = page.locator(selector);
+        if (!(await navigation.isVisible())) continue;
+        const box = await navigation.boundingBox();
+        expect(box, selector).not.toBeNull();
+        expect(box!.y, `${selector} at ${width}px`).toBeGreaterThanOrEqual(
+          header!.y + header!.height - 1,
+        );
+      }
+      const skipLink = page.locator(".skip-link");
+      await skipLink.focus();
+      await skipLink.press("Enter");
+      await expect(page.locator("#main-content")).toBeFocused();
     }
   }
 });
