@@ -3,6 +3,8 @@ pub mod anime47;
 #[path = "compat/anime47_parsers.rs"]
 pub mod anime47_parsers;
 pub mod animehay;
+pub mod animetvn;
+pub mod animetvn_parsers;
 pub mod auth;
 pub mod avs;
 pub mod browser;

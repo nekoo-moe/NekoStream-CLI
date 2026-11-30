@@ -107,6 +107,38 @@ impl BrowserPool {
         body: Option<&str>,
         session: Option<&Value>,
     ) -> Result<Document, String> {
+        self.ajax_with(base, path, body, session, false).await
+    }
+    /// Same-origin Laravel request using the token from the freshly loaded
+    /// browser document. A redirect fails rather than replaying a mutation.
+    pub async fn ajax_csrf(
+        &self,
+        base: &str,
+        path: &str,
+        body: Option<&str>,
+        session: Option<&Value>,
+    ) -> Result<Document, String> {
+        let origin = url::Url::parse(base).map_err(|_| "browser AJAX origin không hợp lệ")?;
+        let target = origin
+            .join(path)
+            .map_err(|_| "browser AJAX URL không hợp lệ")?;
+        if origin.origin() != target.origin()
+            || !target.username().is_empty()
+            || target.password().is_some()
+        {
+            return Err("browser AJAX từ chối URL khác origin".into());
+        }
+        self.ajax_with(base, target.as_str(), body, session, true)
+            .await
+    }
+    async fn ajax_with(
+        &self,
+        base: &str,
+        path: &str,
+        body: Option<&str>,
+        session: Option<&Value>,
+        csrf: bool,
+    ) -> Result<Document, String> {
         let mut lock = self.inner.lock().await;
         if lock
             .as_mut()
@@ -129,7 +161,13 @@ impl BrowserPool {
         browser.ready(&id,Duration::from_secs(20),&self.cancel).await?;
         let mut options=json!({"method":if body.is_some(){"POST"}else{"GET"},"credentials":"include","headers":{"X-Requested-With":"XMLHttpRequest"}});
         if let Some(body)=body{options["body"]=json!(body);options["headers"]["Content-Type"]=json!("application/x-www-form-urlencoded");}
-        let expression=format!("(async()=>{{const r=await fetch({},{});return {{body:await r.text(),status:r.status,url:r.url}}}})()",serde_json::to_string(path).map_err(|e|e.to_string())?,options);
+        let expression = if csrf {
+            options["redirect"] = json!("error");
+            let origin = url::Url::parse(base).map_err(|_| "browser AJAX origin không hợp lệ")?.origin().ascii_serialization();
+            format!("(async()=>{{if(location.origin!=={})throw new Error('browser AJAX navigation left provider origin');const o={};const t=document.querySelector('meta[name=csrf-token],input[name=_token]');const token=t?.getAttribute('content')||t?.value;if(!token)throw new Error('browser AJAX missing CSRF token');o.headers['X-CSRF-TOKEN']=token;const r=await fetch({},o);return {{body:await r.text(),status:r.status,url:r.url}}}})()",json!(origin),options,json!(path))
+        } else {
+            format!("(async()=>{{const r=await fetch({},{});return {{body:await r.text(),status:r.status,url:r.url}}}})()",serde_json::to_string(path).map_err(|e|e.to_string())?,options)
+        };
         let v=browser.evaluate(&id,&expression,&self.cancel).await?;
         let status=v["status"].as_u64().unwrap_or(0)as u16;
         if !(200..300).contains(&status){return Err(format!("browser AJAX HTTP {status}"))}
@@ -211,8 +249,8 @@ impl BrowserPool {
         email: &str,
         password: &str,
     ) -> Result<Value, String> {
-        if provider != "animehay" {
-            return Err("usage: credential login chỉ hỗ trợ AnimeHay".into());
+        if !matches!(provider, "animehay" | "animetvn") {
+            return Err("usage: credential login chỉ hỗ trợ AnimeHay/AnimeTVN".into());
         }
         self.login_with(base, provider, Some((email, password)))
             .await
@@ -223,7 +261,10 @@ impl BrowserPool {
         provider: &str,
         credentials: Option<(&str, &str)>,
     ) -> Result<Value, String> {
-        if !matches!(provider, "animevietsub" | "anime47" | "animehay") {
+        if !matches!(
+            provider,
+            "animevietsub" | "anime47" | "animehay" | "animetvn"
+        ) {
             return Err("provider đăng nhập không được hỗ trợ".into());
         }
         let mut lock = self.inner.lock().await;
@@ -248,7 +289,7 @@ impl BrowserPool {
         }
         let browser = lock.as_mut().ok_or("không khởi tạo được Chromium")?;
         browser.healthy = false;
-        let login_path = if provider == "animehay" {
+        let login_path = if matches!(provider, "animehay" | "animetvn") {
             "/dang-nhap"
         } else if provider == "anime47" {
             "/auth/login"
@@ -268,13 +309,20 @@ impl BrowserPool {
                 browser
                     .ready(&id, Duration::from_secs(20), &self.cancel)
                     .await?;
+                let (form, identity) = if provider == "animetvn" {
+                    ("form.login-form", "username")
+                } else {
+                    ("#login-form", "email")
+                };
                 let script = format!(
-                    "(()=>{{const f=document.getElementById('login-form');if(!f)return false;const e=f.querySelector('[name=email]');const p=f.querySelector('[name=password]');if(!e||!p)return false;e.value={};p.value={};f.requestSubmit();return true}})()",
+                    "(()=>{{const f=document.querySelector({});if(!f)return false;const e=f.querySelector({});const p=f.querySelector('[name=password]');if(!e||!p)return false;e.value={};p.value={};const r=f.querySelector('[name=remember]');if(r)r.checked=true;f.requestSubmit();return true}})()",
+                    json!(form),
+                    json!(format!("[name={identity}]")),
                     json!(email),
                     json!(password)
                 );
                 if browser.evaluate(&id, &script, &self.cancel).await? != true {
-                    return Err("auth_required: AnimeHay login form đã thay đổi; dùng auth login trong terminal".into());
+                    return Err(format!("auth_required: {provider} login form đã thay đổi; dùng auth login trong terminal"));
                 }
             }
             browser.capture_login(&id, base, provider, &self.cancel).await

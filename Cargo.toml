@@ -1,10 +1,10 @@
 [package]
 name = "nekostream"
-version = "2026.11.8"
+version = "2026.11.9"
 edition = "2024"
 rust-version = "1.97"
 publish = false
-description = "Rust CLI for AnimeVietsub, Anime47 and AnimeHay with a native iframe player"
+description = "Rust CLI for AnimeVietsub, Anime47, AnimeHay and AnimeTVN with a native iframe player"
 default-run = "nekostream"
 
 [[bin]]

@@ -14,7 +14,7 @@
  */
 
 /** Registrable labels of the providers we ship. */
-var NEKO_PROVIDER_LABELS = ['animevietsub', 'anime47', 'animehay'];
+var NEKO_PROVIDER_LABELS = ['animevietsub', 'anime47', 'animehay', 'animetvn'];
 
 /** Lowercased hostname of this frame. */
 var nekoHost = (window.location.hostname || '').toLowerCase();
@@ -28,6 +28,9 @@ function nekoIsProviderHost(host, label) {
   var parts = host.split('.');
   if (parts.length < 2) return false;
   var found = parts[parts.length - 2];
+  if (found === 'animetvn') {
+    return parts[parts.length - 1] === 'gay' && (!label || label === found);
+  }
   if (label) return found === label;
   return NEKO_PROVIDER_LABELS.indexOf(found) !== -1;
 }

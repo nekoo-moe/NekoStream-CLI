@@ -188,7 +188,7 @@ impl Storage {
         .ok()
     }
     pub fn save_auth_session(&self, provider: &str, mut session: Value) -> Result<(), String> {
-        if !["animevietsub", "anime47", "animehay"].contains(&provider) {
+        if !["animevietsub", "anime47", "animehay", "animetvn"].contains(&provider) {
             return Err("Invalid session provider".into());
         }
         let Some(object) = session.as_object_mut() else {
@@ -331,6 +331,37 @@ mod tests {
             );
         }
         fs::remove_dir_all(storage.data_dir()).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+    #[test]
+    fn animetvn_sessions_are_encrypted_and_isolated_from_other_providers() -> Result<(), String> {
+        let storage = temporary_storage()?;
+        let session = json!({"cookies":[{"name":"animetvn_session","value":"private-animetvn-marker"}],"authConfirmed":true});
+        storage.save_auth_session("anime47", json!({"accessToken":"private-other-marker"}))?;
+        storage.save_auth_session("animetvn", session.clone())?;
+        let saved = storage
+            .auth_session("animetvn")
+            .ok_or("Missing AnimeTVN session")?;
+        assert_eq!(saved["provider"], "animetvn");
+        assert_eq!(saved["cookies"], session["cookies"]);
+        let disk = fs::read_to_string(storage.data_dir().join("auth-sessions.json"))
+            .map_err(|error| error.to_string())?;
+        assert!(!disk.contains("private-animetvn-marker"));
+        assert!(!disk.contains("private-other-marker"));
+        assert!(
+            storage
+                .save_auth_session("animetvn.attacker", session)
+                .is_err()
+        );
+        storage.clear_auth_session("animetvn")?;
+        assert!(storage.auth_session("animetvn").is_none());
+        assert_eq!(
+            storage
+                .auth_session("anime47")
+                .ok_or("Other session removed")?["accessToken"],
+            "private-other-marker"
+        );
+        fs::remove_dir_all(storage.data_dir()).map_err(|error| error.to_string())?;
         Ok(())
     }
     #[test]

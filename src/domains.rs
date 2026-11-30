@@ -63,6 +63,11 @@ pub fn matches_provider(host: &str, provider: &str) -> bool {
         return false;
     }
     let label = parts[parts.len() - 2].to_ascii_lowercase();
+    if provider == "animetvn" {
+        // Only the currently verified origin is an automatic discovery target.
+        // Historical asset hosts and guessed TLDs are not provider identities.
+        return label == "animetvn" && parts[parts.len() - 1].eq_ignore_ascii_case("gay");
+    }
     if provider == "animehay" {
         return label.strip_prefix("animehay").is_some_and(|suffix| {
             suffix.bytes().all(|c| c.is_ascii_digit())
@@ -101,6 +106,23 @@ pub fn verify_for(html: &str, provider: &str) -> bool {
         return verify_html(html);
     }
     let lower = html.to_lowercase();
+    if provider == "animetvn" {
+        return html.len() >= 2000
+            && !is_challenge(html)
+            && !is_origin_down(html)
+            && lower.contains("animetvn-main-wrapper")
+            && lower.contains("film-list")
+            && lower.contains("/thong-tin-phim/f")
+            && ![
+                "domain for sale",
+                "buy this domain",
+                "sedoparking",
+                "afternic",
+                "expired domain",
+            ]
+            .iter()
+            .any(|marker| lower.contains(marker));
+    }
     if provider == "animehay" {
         return html.len() >= 2000
             && !is_challenge(html)
@@ -172,7 +194,9 @@ impl Domains {
         Ok(Self {
             provider,
             current: RwLock::new(cached.unwrap_or_else(|| {
-                if provider == "animehay" {
+                if provider == "animetvn" {
+                    "https://animetvn.gay".into()
+                } else if provider == "animehay" {
                     "https://animehay17.site".into()
                 } else if provider == "anime47" {
                     "https://anime47.best".into()
@@ -197,7 +221,7 @@ impl Domains {
             return vec![current];
         }
         let mut candidates = vec![current];
-        if self.provider == "animehay" {
+        if matches!(self.provider, "animehay" | "animetvn") {
             return candidates;
         }
         for tld in if self.provider == "anime47" {
@@ -429,6 +453,70 @@ mod tests {
         let valid = format!("TPost /phim/ {}", "x".repeat(2100));
         assert!(verify_html(&valid));
         assert!(!verify_html(&format!("{valid} domain for sale")));
+    }
+    #[test]
+    fn animetvn_identity_requires_the_verified_host_and_distinctive_markup() {
+        for host in ["animetvn.gay", "www.animetvn.gay", "ANIMETVN.GAY."] {
+            assert!(matches_provider(host, "animetvn"));
+        }
+        for host in [
+            "animetvn",
+            "animetvn.gay.attacker.example",
+            "notanimetvn.gay",
+            "animetvn.com",
+            "photos.animetvn.com",
+        ] {
+            assert!(!matches_provider(host, "animetvn"));
+        }
+        let valid = format!(
+            "<div class=\"animetvn-main-wrapper\"><ul class=\"film-list\"><a href=\"/thong-tin-phim/f123-anime.html\">Anime</a></ul></div>{}",
+            "x".repeat(2100)
+        );
+        assert!(verify_for(&valid, "animetvn"));
+        assert!(!verify_for(
+            &valid.replace("film-list", "empty"),
+            "animetvn"
+        ));
+        assert!(!verify_for(
+            &valid.replace("animetvn-main-wrapper", "other"),
+            "animetvn"
+        ));
+        assert!(!verify_for(&format!("{valid} domain for sale"), "animetvn"));
+        assert!(!verify_for(
+            "AnimeTVN /thong-tin-phim/f123-anime.html",
+            "animetvn"
+        ));
+    }
+    #[tokio::test]
+    async fn animetvn_discovery_uses_only_verified_seed_or_an_explicit_override() {
+        let data = tempfile::tempdir().unwrap();
+        let domains =
+            Domains::for_provider("animetvn", &json!({}), data.path().to_owned()).unwrap();
+        assert_eq!(domains.base_url().await, "https://animetvn.gay");
+        assert_eq!(domains.candidates().await, vec!["https://animetvn.gay"]);
+        assert!(!domains.is_manual());
+        let valid = format!(
+            "animetvn-main-wrapper film-list /thong-tin-phim/f123-anime.html {}",
+            "x".repeat(2100)
+        );
+        assert!(!domains.remember("https://animetvn.com/", &valid).await);
+        assert!(
+            !domains
+                .remember("https://animetvn.gay.attacker.example/", &valid)
+                .await
+        );
+        assert!(domains.remember("https://animetvn.gay/", &valid).await);
+        let restored =
+            Domains::for_provider("animetvn", &json!({}), data.path().to_owned()).unwrap();
+        assert_eq!(restored.candidates().await, vec!["https://animetvn.gay"]);
+        let manual = Domains::for_provider(
+            "animetvn",
+            &json!({"providerDomains":{"animetvn":"http://127.0.0.1:1234/path"}}),
+            data.path().to_owned(),
+        )
+        .unwrap();
+        assert!(manual.is_manual());
+        assert_eq!(manual.candidates().await, vec!["http://127.0.0.1:1234"]);
     }
     #[tokio::test]
     async fn fresh_discovery_can_verify_current_zone_without_trusting_it_as_an_override() {

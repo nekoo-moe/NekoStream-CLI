@@ -5,7 +5,7 @@ use url::Url;
 
 use super::adblock::is_intrusive_ad_host;
 
-pub const PROVIDER_LABELS: &[&str] = &["animevietsub", "anime47", "animehay"];
+pub const PROVIDER_LABELS: &[&str] = &["animevietsub", "anime47", "animehay", "animetvn"];
 pub const STREAM_HOSTS: &[&str] = &[
     "abyss.to",
     "abysscdn.com",
@@ -57,10 +57,11 @@ pub fn host_matches<S: AsRef<str>>(hostname: &str, hosts: &[S]) -> bool {
 pub fn is_provider_host(hostname: &str) -> bool {
     let lower = hostname.to_lowercase();
     crate::domains::matches_provider(&lower, "animehay")
+        || crate::domains::matches_provider(&lower, "animetvn")
         || lower
             .rsplit('.')
             .nth(1)
-            .is_some_and(|label| PROVIDER_LABELS.contains(&label))
+            .is_some_and(|label| label != "animetvn" && PROVIDER_LABELS.contains(&label))
 }
 
 pub fn is_stream_host(hostname: &str) -> bool {
@@ -383,6 +384,39 @@ pub fn trusted_shell_url(input: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn animetvn_provider_identity_and_storage_remain_origin_scoped() {
+        for host in ["animetvn.gay", "www.animetvn.gay"] {
+            assert!(is_provider_host(host));
+        }
+        for host in [
+            "animetvn.com",
+            "animetvn.gay.attacker.example",
+            "notanimetvn.gay",
+        ] {
+            assert!(!is_provider_host(host));
+        }
+        let stream = serde_json::json!({"provider":"animetvn","url":"https://abyss.to/embed/x","headers":{"Origin":"https://animetvn.gay","Referer":"https://animetvn.gay/xem-phim/e1.html"},"localStorageState":{"access_token":"private-marker"}});
+        assert!(storage_origin_allowed(
+            "https://animetvn.gay/xem-phim/e1.html",
+            &stream
+        ));
+        for url in [
+            "http://animetvn.gay/xem-phim/e1.html",
+            "https://animetvn.gay:8443/xem-phim/e1.html",
+            "https://www.animetvn.gay/xem-phim/e1.html",
+            "https://animetvn.gay.attacker.example/xem-phim/e1.html",
+            "https://abyss.to/embed/x",
+        ] {
+            assert!(!storage_origin_allowed(url, &stream));
+            assert!(!request_headers(url, &stream).contains_key("Authorization"));
+            assert!(!request_headers(url, &stream).contains_key("Cookie"));
+        }
+        assert!(
+            !request_headers("https://animetvn.gay/xem-phim/e1.html", &stream)
+                .contains_key("Authorization")
+        );
+    }
     #[test]
     fn proxy_is_host_bounded_and_keeps_signed_query() {
         let valid = "nekostream-media://proxy?url=https%3A%2F%2Fcdn2.nonprofitimgs.asia%2Fv.png%3Fsig%3Da%252Fb&referer=https%3A%2F%2Fanime47.best%2Fwatch%2Fx";

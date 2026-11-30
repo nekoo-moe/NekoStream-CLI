@@ -1484,7 +1484,8 @@ async fn run_live() -> SafeResult<()> {
             Ok("anime47") => "anime47",
             Ok("animevietsub") => "animevietsub",
             Ok("animehay") => "animehay",
-            _ => return Err("provider_must_be_anime47_animevietsub_or_animehay"),
+            Ok("animetvn") => "animetvn",
+            _ => return Err("provider_must_be_anime47_animevietsub_animehay_or_animetvn"),
         };
         let server = match std::env::var("NEKOSTREAM_NATIVE_SERVER")
             .map(|s| s.to_ascii_uppercase())
@@ -1496,7 +1497,9 @@ async fn run_live() -> SafeResult<()> {
             Ok("HDX") => "HDX",
             Ok("DU") => "DU",
             Ok("AHS") => "AHS",
-            _ => return Err("server_must_be_nf_fe_hy_hdx_du_or_ahs"),
+            Ok("#4-HYD" | "HYD") if provider == "animetvn" => "#4-HYD",
+            Ok("#1-TVN" | "TVN") if provider == "animetvn" => "#1-TVN",
+            _ => return Err("unsupported_native_test_server"),
         };
         report.provider = Some(provider);
         report.server = Some(server);
@@ -1514,8 +1517,8 @@ async fn run_live() -> SafeResult<()> {
         // CI may provide the user's authorized session through a private,
         // short-lived file. Never accept credentials in argv/report fields.
         let session = if let Some(path) = std::env::var_os("NEKOSTREAM_NATIVE_SESSION_FILE") {
-            if !matches!(provider, "anime47" | "animehay") {
-                return Err("portable_session_only_supported_for_anime47_or_animehay");
+            if !matches!(provider, "anime47" | "animehay" | "animetvn") {
+                return Err("portable_session_only_supported_for_anime47_animehay_or_animetvn");
             }
             let bytes = std::fs::read(path).map_err(|_| "private_session_read_failed")?;
             if bytes.len() > 1024 * 1024 {
@@ -1537,7 +1540,7 @@ async fn run_live() -> SafeResult<()> {
                 || value["localStorageState"]["refresh_token"]
                     .as_str()
                     .is_some_and(|token| !token.is_empty())
-                || (provider == "animehay"
+                || (matches!(provider, "animehay" | "animetvn")
                     && value["cookies"]
                         .as_array()
                         .is_some_and(|cookies| !cookies.is_empty()))
@@ -1562,7 +1565,7 @@ async fn run_live() -> SafeResult<()> {
         )
         .map_err(|_| "provider_client_failed")?;
         let operation = async {
-            if matches!(provider, "animevietsub" | "animehay") {
+            if matches!(provider, "animevietsub" | "animehay" | "animetvn") {
                 report.provider_discovery = Some(client.discover(false).await);
             }
             // This is the configured public origin only, with all path/query
@@ -1590,7 +1593,7 @@ async fn run_live() -> SafeResult<()> {
                 .map_err(|_| "stream_resolution_failed")?;
             report.fresh_stream_resolved = true;
             stream["serverName"] = selected["name"].clone();
-            if (matches!(server, "HDX" | "DU") || provider == "animehay")
+            if (matches!(server, "HDX" | "DU") || matches!(provider, "animehay" | "animetvn"))
                 && stream["type"] != "iframe"
             {
                 return Err("iframe_server_did_not_resolve_as_iframe");

@@ -698,7 +698,7 @@ fn catalog_stops_duplicate_pages_and_reports_resume_cursor() {
     assert_eq!(result["provider"], "anime47");
     assert_eq!(
         result["supportedProviders"],
-        json!(["animevietsub", "anime47", "animehay"])
+        json!(["animevietsub", "anime47", "animehay", "animetvn"])
     );
     assert_eq!(result["deferredProviders"], json!([]));
 }

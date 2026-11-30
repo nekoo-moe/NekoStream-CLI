@@ -1,5 +1,7 @@
 //! Provider dispatch stays in Rust; sessions/browser pools are isolated.
-use crate::{anime47::Anime47Client, animehay::AnimeHayClient, avs::AvsClient};
+use crate::{
+    anime47::Anime47Client, animehay::AnimeHayClient, animetvn::AnimeTvnClient, avs::AvsClient,
+};
 use serde_json::Value;
 use std::path::PathBuf;
 use tokio_util::sync::CancellationToken;
@@ -7,10 +9,11 @@ pub enum ProviderClient {
     AnimeVietsub(Box<AvsClient>),
     Anime47(Box<Anime47Client>),
     AnimeHay(Box<AnimeHayClient>),
+    AnimeTvn(Box<AnimeTvnClient>),
 }
-macro_rules! forward {($self:ident,$method:ident $(,$arg:expr)*)=>{match $self{Self::AnimeVietsub(c)=>c.$method($($arg),*).await,Self::Anime47(c)=>c.$method($($arg),*).await,Self::AnimeHay(c)=>c.$method($($arg),*).await}}}
+macro_rules! forward {($self:ident,$method:ident $(,$arg:expr)*)=>{match $self{Self::AnimeVietsub(c)=>c.$method($($arg),*).await,Self::Anime47(c)=>c.$method($($arg),*).await,Self::AnimeHay(c)=>c.$method($($arg),*).await,Self::AnimeTvn(c)=>c.$method($($arg),*).await}}}
 impl ProviderClient {
-    pub const SUPPORTED: [&'static str; 3] = ["animevietsub", "anime47", "animehay"];
+    pub const SUPPORTED: [&'static str; 4] = ["animevietsub", "anime47", "animehay", "animetvn"];
     pub fn new(
         provider: &str,
         settings: Value,
@@ -27,8 +30,11 @@ impl ProviderClient {
             "animehay" => Ok(Self::AnimeHay(Box::new(AnimeHayClient::new(
                 settings, session, data_dir,
             )?))),
+            "animetvn" => Ok(Self::AnimeTvn(Box::new(AnimeTvnClient::new(
+                settings, session, data_dir,
+            )?))),
             _ => Err(format!(
-                "provider_deferred: {provider} chưa được hỗ trợ; chọn animevietsub, anime47 hoặc animehay"
+                "provider_deferred: {provider} chưa được hỗ trợ; chọn animevietsub, anime47, animehay hoặc animetvn"
             )),
         }
     }
@@ -37,6 +43,7 @@ impl ProviderClient {
             Self::AnimeVietsub(_) => "animevietsub",
             Self::Anime47(_) => "anime47",
             Self::AnimeHay(_) => "animehay",
+            Self::AnimeTvn(_) => "animetvn",
         }
     }
     pub fn cancel(&self) -> CancellationToken {
@@ -44,6 +51,7 @@ impl ProviderClient {
             Self::AnimeVietsub(c) => c.cancel.clone(),
             Self::Anime47(c) => c.cancel.clone(),
             Self::AnimeHay(c) => c.cancel.clone(),
+            Self::AnimeTvn(c) => c.cancel.clone(),
         }
     }
     pub async fn base_url(&self) -> String {
@@ -69,12 +77,14 @@ impl ProviderClient {
             Self::AnimeVietsub(c) => c.home_page(kind, page).await,
             Self::Anime47(c) => c.catalog_page(kind, page).await,
             Self::AnimeHay(c) => c.catalog_page(kind, page).await,
+            Self::AnimeTvn(c) => c.catalog_page(kind, page).await,
         }
     }
     pub async fn catalog_listing(&self, kind: &str, page: u32) -> Result<Value, String> {
         match self {
             Self::Anime47(c) => c.catalog_listing(kind, page).await,
             Self::AnimeHay(c) => c.catalog_listing(kind, page).await,
+            Self::AnimeTvn(c) => c.catalog_listing(kind, page).await,
             Self::AnimeVietsub(c) => {
                 let items = c.home_page(kind, page).await?;
                 let has_next = items.as_array().is_some_and(|a| !a.is_empty());
@@ -118,7 +128,8 @@ impl ProviderClient {
     pub async fn login_credentials(&self, email: &str, password: &str) -> Result<Value, String> {
         match self {
             Self::AnimeHay(client) => client.login_credentials(email, password).await,
-            _ => Err("usage: --email/--password-file hiện hỗ trợ AnimeHay; dùng auth login để mở trình duyệt".into()),
+            Self::AnimeTvn(client) => client.login_credentials(email, password).await,
+            _ => Err("usage: đăng nhập bằng password-file hỗ trợ AnimeHay/AnimeTVN; dùng auth login để mở trình duyệt".into()),
         }
     }
     pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
@@ -126,6 +137,7 @@ impl ProviderClient {
             Self::AnimeVietsub(client) => client.follow_state(id).await,
             Self::Anime47(client) => client.follow_state(id).await,
             Self::AnimeHay(client) => client.follow_state(id).await,
+            Self::AnimeTvn(client) => client.follow_state(id).await,
         }
     }
     pub async fn set_follow(
@@ -138,6 +150,7 @@ impl ProviderClient {
             Self::AnimeVietsub(client) => client.set_follow(id, following, dry_run).await,
             Self::Anime47(client) => client.set_follow(id, following, dry_run).await,
             Self::AnimeHay(client) => client.set_follow(id, following, dry_run).await,
+            Self::AnimeTvn(client) => client.set_follow(id, following, dry_run).await,
         }
     }
     pub async fn set_list_status(
@@ -148,12 +161,14 @@ impl ProviderClient {
     ) -> Result<Value, String> {
         match self {
             Self::Anime47(client) => client.set_list_status(id, status, dry_run).await,
-            _ => Err("usage: follow --status chỉ hỗ trợ Anime47".into()),
+            Self::AnimeTvn(client) => client.set_list_status(id, status, dry_run).await,
+            _ => Err("usage: follow --status chỉ hỗ trợ Anime47/AnimeTVN".into()),
         }
     }
     pub async fn record_watch(&self, id: &str, episode: &Value) -> Result<(), String> {
         match self {
             Self::AnimeHay(client) => client.record_watch(id, episode).await,
+            Self::AnimeTvn(client) => client.record_watch(id, episode).await,
             _ => Ok(()),
         }
     }

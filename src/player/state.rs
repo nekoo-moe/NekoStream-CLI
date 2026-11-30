@@ -33,6 +33,7 @@ pub fn window_title(stream: &serde_json::Value) -> String {
     let provider = match stream["provider"].as_str() {
         Some("anime47") => "Anime47",
         Some("animevietsub") => "AnimeVietsub",
+        Some("animetvn") => "AnimeTVN",
         _ => "",
     };
     let mut parts = vec![title.to_owned()];
@@ -135,6 +136,12 @@ mod tests {
             "Dược Sư Tự Sự 3 · Tập 07 · AnimeVietsub"
         );
         assert_eq!(window_title(&serde_json::json!({})), "NekoStream");
+        assert_eq!(
+            window_title(
+                &serde_json::json!({"title":"Anime", "episodeTitle":"Tập 2", "provider":"animetvn"})
+            ),
+            "Anime · Tập 2 · AnimeTVN"
+        );
         assert!(!window_title(&serde_json::json!({"title":"Bad\nTitle"})).contains('\n'));
     }
 }

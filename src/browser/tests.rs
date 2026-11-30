@@ -49,6 +49,20 @@ async fn fixture() -> Fixture {
                     ("video/mp4", b"fixture-media-request".to_vec())
                 } else if path == "/frame" {
                     ("text/html", b"<html><body><video></video><script>fetch('/media.mp4').then(r=>document.body.dataset.media=String(r.status))</script><script src='/ads/slow.js'></script></body></html>".to_vec())
+                } else if path == "/csrf-page" {
+                    ("text/html", b"<html><head><meta name='csrf-token' content='fixture-csrf'></head><body><h1>Authenticated Laravel provider page ready for a same-origin request</h1></body></html>".to_vec())
+                } else if path == "/csrf-post" {
+                    assert!(
+                        request
+                            .to_ascii_lowercase()
+                            .contains("x-csrf-token: fixture-csrf")
+                    );
+                    assert!(request.to_ascii_lowercase().contains("session=synthetic"));
+                    ("application/json", b"{\"success\":true}".to_vec())
+                } else if path == "/dang-nhap" {
+                    ("text/html", br#"<html><body><form class='login-form'><input name='username'><input name='password' type='password'><input name='remember' type='checkbox'><button>Login</button></form><script>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.username.value==='fixture-user'&&f.password.value==='fixture-password'&&f.remember.checked){document.cookie='session=synthetic;path=/';location.href='/tvn-dashboard'}else{const m=document.createElement('p');m.className='login-form-errors';m.textContent='Invalid fixture login';f.appendChild(m)}})</script></body></html>"#.to_vec())
+                } else if path == "/tvn-dashboard" {
+                    ("text/html", b"<html><body><div class='logged-in-header-box'><a class='nav-playlist' href='/list-cua-ban/f42-fixture-user.html'>Kho phim</a><a class='nav-logout' href='/logout'>Logout</a></div></body></html>".to_vec())
                 } else if path.contains("/login") {
                     ("text/html", br#"<html><body><form id='login'><input name='username'><img src='/captcha.png'></form>
                     <script>setTimeout(()=>{document.cookie='session=synthetic;path=/';localStorage.setItem('token','eySynthetic.test.signature');sessionStorage.setItem('user',JSON.stringify({id:42,username:'fixture-user'}));location.href='/dashboard';},100)</script>
@@ -63,10 +77,14 @@ async fn fixture() -> Fixture {
                     <script>const crossFrame=document.createElement('iframe');crossFrame.id='du';crossFrame.src=location.href.replace('127.0.0.1','localhost')+'frame';document.body.appendChild(crossFrame);setTimeout(()=>{const ad=document.createElement('a');ad.id='dynamic-ad';ad.href='https://win79.example';ad.textContent='gambling';document.body.appendChild(ad)},20)</script>
                     </body></html>"#.to_vec())
                 };
-                let header = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                    body.len()
-                );
+                let header = if path == "/csrf-redirect" {
+                    "HTTP/1.1 307 Temporary Redirect\r\nLocation: /csrf-target\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned()
+                } else {
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    )
+                };
                 let _ = socket.write_all(header.as_bytes()).await;
                 let _ = socket.write_all(&body).await;
             });
@@ -283,4 +301,94 @@ async fn live_login_preview_has_native_adblocking_without_credentials() {
     );
     browser.child.kill().await.unwrap();
     browser.child.wait().await.unwrap();
+}
+
+#[tokio::test]
+async fn headed_animetvn_credentials_capture_cookie_session_and_profile() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER_HEADED").is_none() {
+        return;
+    }
+    let fixture = fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let browser = BrowserPool::new(temp.path().into(), CancellationToken::new());
+    let session = browser
+        .login_credentials(
+            &fixture.base,
+            "animetvn",
+            "fixture-user",
+            "fixture-password",
+        )
+        .await
+        .unwrap();
+    assert_eq!(session["provider"], "animetvn");
+    assert_eq!(session["authConfirmed"], true);
+    assert_eq!(session["userDisplayName"], "fixture-user");
+    assert_eq!(session["userId"], 42);
+    assert!(session["accessToken"].is_null());
+    assert!(
+        session["cookies"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|cookie| cookie["name"] == "session")
+    );
+    let requests = fixture.requests.lock().await.clone();
+    assert!(requests.iter().any(|path| path == "/dang-nhap"));
+    assert!(requests.iter().any(|path| path == "/tvn-dashboard"));
+    browser.shutdown().await;
+    let rejected = browser
+        .login_credentials(
+            &fixture.base,
+            "animetvn",
+            "fixture-user",
+            "wrong-fixture-password",
+        )
+        .await
+        .unwrap_err();
+    assert!(rejected.starts_with("auth_required:"));
+    browser.shutdown().await;
+}
+
+#[tokio::test]
+async fn browser_laravel_ajax_uses_fresh_csrf_cookie_and_rejects_redirects() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER").is_none() {
+        return;
+    }
+    let fixture = fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let browser = BrowserPool::new(temp.path().into(), CancellationToken::new());
+    let session =
+        json!({"cookies":[{"name":"session","value":"synthetic","domain":"127.0.0.1","path":"/"}]});
+    let page = format!("{}/csrf-page", fixture.base);
+    let result = browser
+        .ajax_csrf(&page, "/csrf-post", Some("filmid=7602"), Some(&session))
+        .await
+        .unwrap();
+    assert_eq!(result.body, "{\"success\":true}");
+    assert!(
+        browser
+            .ajax_csrf(&page, "/csrf-redirect", Some("filmid=7602"), Some(&session))
+            .await
+            .is_err()
+    );
+    assert!(
+        browser
+            .ajax_csrf(
+                &page,
+                "https://attacker.invalid/write",
+                Some("filmid=7602"),
+                Some(&session)
+            )
+            .await
+            .is_err()
+    );
+    assert!(
+        !fixture
+            .requests
+            .lock()
+            .await
+            .iter()
+            .any(|p| p == "/csrf-target")
+    );
+    browser.shutdown().await;
 }

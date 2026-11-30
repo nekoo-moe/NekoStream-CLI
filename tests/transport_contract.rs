@@ -1,9 +1,9 @@
-use nekostream::transport::{ErrorKind, Transport};
+use nekostream::transport::{ErrorKind, SessionCookies, Transport};
 use reqwest::header::HeaderMap;
 use std::{
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     time::Duration,
 };
@@ -47,6 +47,330 @@ async fn origin() -> (String, Arc<AtomicUsize>, tokio::task::JoinHandle<()>) {
         }
     });
     (url, calls, task)
+}
+
+async fn cookie_origin() -> (String, tokio::task::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let task = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut request = Vec::new();
+                let mut buffer = [0; 4096];
+                loop {
+                    let size = socket.read(&mut buffer).await.unwrap();
+                    if size == 0 {
+                        return;
+                    }
+                    request.extend_from_slice(&buffer[..size]);
+                    if let Some(end) = request.windows(4).position(|value| value == b"\r\n\r\n") {
+                        let headers = String::from_utf8_lossy(&request[..end]);
+                        let length = headers
+                            .lines()
+                            .find_map(|line| {
+                                let (key, value) = line.split_once(':')?;
+                                key.eq_ignore_ascii_case("content-length")
+                                    .then(|| value.trim().parse::<usize>().ok())
+                                    .flatten()
+                            })
+                            .unwrap_or(0);
+                        if request.len() >= end + 4 + length {
+                            break;
+                        }
+                    }
+                }
+                let request = String::from_utf8_lossy(&request);
+                let header = |name: &str| {
+                    request
+                        .lines()
+                        .find_map(|line| {
+                            let (key, value) = line.split_once(':')?;
+                            key.eq_ignore_ascii_case(name)
+                                .then(|| value.trim().to_owned())
+                        })
+                        .unwrap_or_default()
+                };
+                let body =
+                    serde_json::json!({"cookie":header("cookie"),"csrf":header("x-csrf-token")})
+                        .to_string();
+                let cookies = if request.starts_with("GET /bootstrap ") {
+                    "Set-Cookie: provider_session=fixture-session; Path=/; HttpOnly\r\nSet-Cookie: XSRF-TOKEN=fixture-csrf; Path=/\r\n"
+                } else {
+                    ""
+                };
+                socket.write_all(format!("HTTP/1.1 200 OK\r\n{cookies}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).as_bytes()).await.unwrap();
+            });
+        }
+    });
+    (base, task)
+}
+
+#[tokio::test]
+async fn opt_in_session_cookies_flow_from_bootstrap_to_mutations_and_reset() {
+    let (base, server) = cookie_origin().await;
+    let cookies = Arc::new(SessionCookies::default());
+    let client = Transport::with_cookies(CancellationToken::new(), cookies.clone()).unwrap();
+    client
+        .get(
+            &format!("{base}/bootstrap"),
+            HeaderMap::new(),
+            Duration::ZERO,
+            Duration::from_secs(2),
+            0,
+        )
+        .await
+        .unwrap();
+    let mut headers = HeaderMap::new();
+    headers.insert("x-csrf-token", "fixture-csrf".parse().unwrap());
+    let result = client
+        .post_form(
+            &format!("{base}/ajax"),
+            headers,
+            "id=123".into(),
+            Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+    let data: serde_json::Value = serde_json::from_str(&result.body).unwrap();
+    assert!(
+        data["cookie"]
+            .as_str()
+            .unwrap()
+            .contains("provider_session=fixture-session")
+    );
+    assert!(
+        data["cookie"]
+            .as_str()
+            .unwrap()
+            .contains("XSRF-TOKEN=fixture-csrf")
+    );
+    assert_eq!(data["csrf"], "fixture-csrf");
+    cookies.clear();
+    let result = client
+        .get_no_redirect(
+            &format!("{base}/echo"),
+            HeaderMap::new(),
+            Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&result.body).unwrap()["cookie"],
+        ""
+    );
+    cookies.add_cookie_str(
+        "provider_session=reseeded; Path=/; HttpOnly",
+        &url::Url::parse(&base).unwrap(),
+    );
+    let result = client
+        .post_form(
+            &format!("{base}/ajax"),
+            HeaderMap::new(),
+            "id=123".into(),
+            Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&result.body).unwrap()["cookie"],
+        "provider_session=reseeded"
+    );
+    server.abort();
+}
+
+#[tokio::test]
+async fn session_cookie_stores_are_isolated_and_existing_clients_remain_stateless() {
+    let (base, server) = cookie_origin().await;
+    let first = Transport::with_cookies(CancellationToken::new(), Arc::default()).unwrap();
+    first
+        .get(
+            &format!("{base}/bootstrap"),
+            HeaderMap::new(),
+            Duration::ZERO,
+            Duration::from_secs(2),
+            0,
+        )
+        .await
+        .unwrap();
+    let separate = Transport::with_cookies(CancellationToken::new(), Arc::default()).unwrap();
+    let stateless = Transport::with_spacing(CancellationToken::new(), Duration::ZERO).unwrap();
+    stateless
+        .get(
+            &format!("{base}/bootstrap"),
+            HeaderMap::new(),
+            Duration::ZERO,
+            Duration::from_secs(2),
+            0,
+        )
+        .await
+        .unwrap();
+    for client in [&separate, &stateless] {
+        let result = client
+            .get_no_redirect(
+                &format!("{base}/echo"),
+                HeaderMap::new(),
+                Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&result.body).unwrap()["cookie"],
+            ""
+        );
+    }
+    server.abort();
+}
+
+#[tokio::test]
+async fn session_cookie_cache_does_not_reuse_anonymous_results_after_reseeding() {
+    let (base, server) = cookie_origin().await;
+    let cookies = Arc::new(SessionCookies::default());
+    let client = Transport::with_cookies(CancellationToken::new(), cookies.clone()).unwrap();
+    let url = format!("{base}/echo");
+    let anonymous = client
+        .get(
+            &url,
+            HeaderMap::new(),
+            Duration::from_secs(60),
+            Duration::from_secs(2),
+            0,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&anonymous.body).unwrap()["cookie"],
+        ""
+    );
+    cookies.add_cookie_str(
+        "provider_session=reseeded; Path=/",
+        &url::Url::parse(&base).unwrap(),
+    );
+    let authenticated = client
+        .get(
+            &url,
+            HeaderMap::new(),
+            Duration::from_secs(60),
+            Duration::from_secs(2),
+            0,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&authenticated.body).unwrap()["cookie"],
+        "provider_session=reseeded"
+    );
+    server.abort();
+}
+
+#[tokio::test]
+async fn session_cookie_reads_reject_other_origins_before_dispatch_but_allow_local_redirects() {
+    let target = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let target_url = format!("http://{}", target.local_addr().unwrap());
+    let target_calls = Arc::new(AtomicUsize::new(0));
+    let target_saw_cookie = Arc::new(AtomicBool::new(false));
+    let calls = target_calls.clone();
+    let saw_cookie = target_saw_cookie.clone();
+    let target_task = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = target.accept().await {
+            let mut buffer = [0; 4096];
+            let size = socket.read(&mut buffer).await.unwrap();
+            calls.fetch_add(1, Ordering::SeqCst);
+            if String::from_utf8_lossy(&buffer[..size])
+                .lines()
+                .any(|line| line.to_ascii_lowercase().starts_with("cookie:"))
+            {
+                saw_cookie.store(true, Ordering::SeqCst);
+            }
+            socket
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\ntarget",
+                )
+                .await
+                .unwrap();
+        }
+    });
+    let source = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", source.local_addr().unwrap());
+    let source_task = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = source.accept().await {
+            let mut buffer = [0; 4096];
+            let size = socket.read(&mut buffer).await.unwrap();
+            let request = String::from_utf8_lossy(&buffer[..size]);
+            let response = if request.starts_with("GET /same ") {
+                "HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned()
+            } else if request.starts_with("GET /cross ") {
+                format!(
+                    "HTTP/1.1 302 Found\r\nLocation: {target_url}/private\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+            } else {
+                let authenticated = request.lines().any(|line| {
+                    line.to_ascii_lowercase().starts_with("cookie:")
+                        && line.contains("provider_session=private-fixture")
+                });
+                let body = if authenticated {
+                    "same-origin-session"
+                } else {
+                    "anonymous"
+                };
+                format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+            };
+            socket.write_all(response.as_bytes()).await.unwrap();
+        }
+    });
+    let cookies = Arc::new(SessionCookies::default());
+    cookies.add_cookie_str(
+        "provider_session=private-fixture; Path=/",
+        &url::Url::parse(&base).unwrap(),
+    );
+    let client = Transport::with_cookies(CancellationToken::new(), cookies).unwrap();
+    assert!(
+        client
+            .get(
+                &format!("{base}/cross"),
+                HeaderMap::new(),
+                Duration::ZERO,
+                Duration::from_secs(2),
+                0
+            )
+            .await
+            .is_err()
+    );
+    assert_eq!(target_calls.load(Ordering::SeqCst), 0);
+    assert!(!target_saw_cookie.load(Ordering::SeqCst));
+    let same = client
+        .get(
+            &format!("{base}/same"),
+            HeaderMap::new(),
+            Duration::ZERO,
+            Duration::from_secs(2),
+            0,
+        )
+        .await
+        .unwrap();
+    assert_eq!(same.body, "same-origin-session");
+    assert_eq!(same.final_url, format!("{base}/final"));
+    let stateless = Transport::with_spacing(CancellationToken::new(), Duration::ZERO).unwrap();
+    assert_eq!(
+        stateless
+            .get(
+                &format!("{base}/cross"),
+                HeaderMap::new(),
+                Duration::ZERO,
+                Duration::from_secs(2),
+                0
+            )
+            .await
+            .unwrap()
+            .body,
+        "target"
+    );
+    assert_eq!(target_calls.load(Ordering::SeqCst), 1);
+    assert!(!target_saw_cookie.load(Ordering::SeqCst));
+    source_task.abort();
+    target_task.abort();
 }
 
 #[tokio::test]
@@ -94,34 +418,44 @@ async fn provider_mutations_never_replay_requests_to_redirect_targets() {
             socket.write_all(response.as_bytes()).await.unwrap();
         }
     });
-    let client = Transport::with_spacing(CancellationToken::new(), Duration::ZERO).unwrap();
-    for status in [307, 308] {
-        for method in ["POST", "DELETE", "GET"] {
-            let url = format!("{base}/{status}");
-            let body = r#"{"access_token":"fixture-secret"}"#.to_owned();
-            let result = match method {
-                "DELETE" => {
-                    client
-                        .delete_json(&url, HeaderMap::new(), body, Duration::from_secs(2))
-                        .await
-                }
-                "POST" => {
-                    client
-                        .post_json_no_redirect(&url, HeaderMap::new(), body, Duration::from_secs(2))
-                        .await
-                }
-                _ => {
-                    client
-                        .get_no_redirect(&url, HeaderMap::new(), Duration::from_secs(2))
-                        .await
-                }
-            };
-            let error = result.unwrap_err();
-            assert_eq!(error.kind, ErrorKind::Http);
-            assert!(error.message.contains(&status.to_string()));
+    let clients = [
+        Transport::with_spacing(CancellationToken::new(), Duration::ZERO).unwrap(),
+        Transport::with_cookies(CancellationToken::new(), Arc::default()).unwrap(),
+    ];
+    for client in clients {
+        for status in [307, 308] {
+            for method in ["POST", "DELETE", "GET"] {
+                let url = format!("{base}/{status}");
+                let body = r#"{"access_token":"fixture-secret"}"#.to_owned();
+                let result = match method {
+                    "DELETE" => {
+                        client
+                            .delete_json(&url, HeaderMap::new(), body, Duration::from_secs(2))
+                            .await
+                    }
+                    "POST" => {
+                        client
+                            .post_json_no_redirect(
+                                &url,
+                                HeaderMap::new(),
+                                body,
+                                Duration::from_secs(2),
+                            )
+                            .await
+                    }
+                    _ => {
+                        client
+                            .get_no_redirect(&url, HeaderMap::new(), Duration::from_secs(2))
+                            .await
+                    }
+                };
+                let error = result.unwrap_err();
+                assert_eq!(error.kind, ErrorKind::Http);
+                assert!(error.message.contains(&status.to_string()));
+            }
         }
     }
-    assert_eq!(source_calls.load(Ordering::SeqCst), 6);
+    assert_eq!(source_calls.load(Ordering::SeqCst), 12);
     assert_eq!(target_calls.load(Ordering::SeqCst), 0);
     source_task.abort();
     target_task.abort();

@@ -25,6 +25,7 @@ NekoStream kết hợp tìm kiếm, danh mục phân trang, metadata, quản lý
 | AnimeVietsub | Tìm kiếm, danh mục, metadata, tập/server; HDX/DU native đã qua kiểm thử playback Linux; Windows còn kiểm chứng |
 | Anime47 | Danh mục phân trang, metadata, tài khoản và stream resolution; cần đăng nhập cho API được bảo vệ; FE native đã qua kiểm thử playback Linux; HY còn thiếu subtitle acceptance, Windows còn kiểm chứng |
 | AnimeHay | Provider Rust: metadata, catalog, tập/server iframe, đăng nhập, theo dõi và lịch sử; xem phạm vi kiểm chứng trong `research/animehay-provider.md` |
+| AnimeTVN | Provider Rust: tìm kiếm, danh mục/xếp hạng/sắp chiếu, metadata, tập/server iframe, đăng nhập và kho phim; phạm vi kiểm chứng tại `research/animetvn-provider.md` |
 
 Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được giữ tại **[`npm-version`](https://github.com/nekoo-moe/NekoStream-CLI/tree/npm-version)**. Asset iframe được nhúng trực tiếp tại `src/player/assets/`; các recording/reference của migration nằm tại các thư mục `*-rs/`, `reference/` và `research/` ở root.
 
@@ -159,6 +160,43 @@ Cả hai provider đọc trạng thái từ tài khoản trên website và kiể
 khi cập nhật; lỗi đồng bộ không được báo là thành công. Chọn **Đồng bộ lại từ
 provider** trong menu để lấy thay đổi vừa thực hiện trên website. Lệnh `follow`
 hỗ trợ `--dry-run` để kiểm tra thao tác dự kiến mà không ghi lên provider.
+
+### AnimeTVN
+
+```sh
+nekostream --provider animetvn search "one piece" --json
+nekostream --provider animetvn catalog --page 2 --json
+nekostream --provider animetvn catalog --section upcoming --json
+nekostream --provider animetvn detail "f7489-gensou-suikoden" --json
+nekostream --provider animetvn episodes "f7489-gensou-suikoden" --json
+nekostream --provider animetvn servers "f194075-gensou-suikoden-tap-01" --json
+nekostream --provider animetvn watch "f7489-gensou-suikoden" --episode 1 --server '#4-HYD'
+nekostream --provider animetvn auth login
+nekostream --provider animetvn follow "f7489-gensou-suikoden" --status plan_to_watch --json
+nekostream --provider animetvn account following --all --json
+```
+
+Provider dùng domain `https://animetvn.gay/`. ID phim và ID tập khác nhau; lấy ID
+thực từ `search`, `catalog` và `episodes`. Chọn đúng tên server từ `servers`;
+link iframe được giải mã lại theo phiên hiện tại trước khi mở native player.
+Server lỗi hoặc link rỗng được báo là không khả dụng.
+
+Đăng nhập mở cửa sổ riêng của provider. Để điền bằng file mật khẩu riêng, dùng
+`auth login --username TEN_DANG_NHAP --password-file /duong/dan/rieng/password`;
+mật khẩu không đi qua tham số dòng lệnh. Phiên được mã hóa và tách khỏi các nguồn khác.
+
+**Kho phim** đồng bộ với tài khoản website: yêu thích/theo dõi (`favorites`,
+`following`), chưa xem (`plan_to_watch`), đang xem (`watching`) và đã xem
+(`completed`). Lệnh `follow --check`, `--remove`, `--dry-run` hoạt động tương tự
+các provider khác; thêm `--status watching|completed|plan_to_watch` để đổi nhóm.
+CLI đọc lại trạng thái trên website sau khi cập nhật và không báo thành công
+khi chưa xác nhận được kết quả. AnimeTVN không có nhóm tạm ngưng/bỏ dở riêng.
+
+**Lịch sử AnimeTVN** do website lưu trong cookie trình duyệt, không phải lịch sử
+đồng bộ của tài khoản. CLI lưu và khôi phục cookie này trong phiên riêng, cập
+nhật sau khi player kết thúc thành công; `account history` ghi rõ
+`historyScope: "browser-cookie"`. Mục **Tiếp tục xem** vẫn dùng lịch sử trên máy.
+Lịch chiếu được giữ theo đúng nguồn, kể cả các ngày hiện chưa có phim.
 
 ### AnimeHay
 

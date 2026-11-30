@@ -1,0 +1,618 @@
+//! AnimeTVN account cabinet and browser-cookie history, mirroring mylist.js.
+use super::AnimeTvnClient;
+use crate::{animetvn_parsers as parsers, storage::Storage};
+use scraper::{ElementRef, Html, Selector};
+use serde_json::{Value, json};
+use std::{collections::HashSet, time::Duration};
+use url::Url;
+
+fn select(pattern: &str) -> Selector {
+    Selector::parse(pattern).expect("constant AnimeTVN account selector")
+}
+fn text(node: ElementRef<'_>) -> String {
+    node.text()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn auth_required() -> String {
+    "auth_required: AnimeTVN cần đăng nhập; chạy nekostream --provider animetvn auth login".into()
+}
+fn authenticated(html: &str) -> bool {
+    let doc = Html::parse_document(html);
+    doc.select(&select(
+        ".logged-in-header-box .nav-logout[href],.logged-in-header-box a[href$='/logout']",
+    ))
+    .next()
+    .is_some()
+}
+fn profile(html: &str, base: &str) -> Option<Value> {
+    if !authenticated(html) {
+        return None;
+    }
+    let doc = Html::parse_document(html);
+    let cabinet = doc
+        .select(&select(
+            "a.nav-playlist[href],.logged-in-header-box a[href*='/list-cua-ban/']",
+        ))
+        .next()?
+        .value()
+        .attr("href")?;
+    let base_url = Url::parse(base).ok()?;
+    let url = base_url.join(cabinet).ok()?;
+    if url.origin() != base_url.origin() || !url.path().starts_with("/list-cua-ban/") {
+        return None;
+    }
+    let id = parsers::identifier(url.as_str());
+    let user_id = parsers::numeric_id(&id)?;
+    let username = id.strip_prefix(&format!("f{user_id}-")).unwrap_or("");
+    let avatar = doc
+        .select(&select(".logged-in-header-box img.header-avatar[src]"))
+        .next()
+        .and_then(|n| n.value().attr("src"))
+        .and_then(|raw| base_url.join(raw).ok())
+        .filter(|u| matches!(u.scheme(), "http" | "https"))
+        .map(|u| u.to_string());
+    Some(
+        json!({"userId":user_id,"username":username,"userDisplayName":username,"userAvatarUrl":avatar,"cabinetUrl":url.as_str()}),
+    )
+}
+fn status_name(raw: &str) -> Option<&'static str> {
+    match raw {
+        "chuaxem" => Some("plan_to_watch"),
+        "dangxem" => Some("watching"),
+        "daxem" => Some("completed"),
+        _ => None,
+    }
+}
+fn cabinet_items(html: &str, base: &str) -> Result<Vec<Value>, String> {
+    let doc = Html::parse_document(html);
+    let Some(table) = doc.select(&select(".tbl-auth-list-film")).next() else {
+        // An empty cabinet has only this heading in its content row. Do not
+        // mistake that documented state for changed markup, or turn an error
+        // page / unrecognized nonempty cabinet into an empty success.
+        let empty = doc
+            .select(&select(".content.parent-content .row2"))
+            .any(|row| {
+                row.select(&select("h1.main_page_title"))
+                    .next()
+                    .is_some_and(|heading| text(heading) == "Danh sách phim của bạn")
+                    && text(row) == "Danh sách phim của bạn"
+                    && row
+                        .select(&select("table, tr, a[href*='/thong-tin-phim/']"))
+                        .next()
+                        .is_none()
+            });
+        if empty {
+            return Ok(Vec::new());
+        }
+        return Err(
+            "AnimeTVN: không tìm thấy kho phim tài khoản; provider có thể đã đổi giao diện".into(),
+        );
+    };
+    let origin = Url::parse(base).map_err(|_| "AnimeTVN: invalid origin")?;
+    let mut items = Vec::new();
+    let mut seen = HashSet::new();
+    for row in table.select(&select("tr[id^='ffilm-']")) {
+        let link = row
+            .select(&select("a[href*='/thong-tin-phim/']"))
+            .next()
+            .ok_or("AnimeTVN: hàng kho phim thiếu URL phim")?;
+        let raw = link
+            .value()
+            .attr("href")
+            .ok_or("AnimeTVN: kho phim thiếu href")?;
+        let url = origin
+            .join(raw)
+            .map_err(|_| "AnimeTVN: URL kho phim không hợp lệ")?;
+        if url.origin() != origin.origin() {
+            return Err("AnimeTVN: kho phim chứa URL khác domain".into());
+        }
+        let id = parsers::identifier(url.as_str());
+        let film = parsers::numeric_id(&id).ok_or("AnimeTVN: kho phim thiếu film ID")?;
+        let button = row
+            .select(&select("button.btnViewed[data-phimid][data-text]"))
+            .next()
+            .ok_or("AnimeTVN: kho phim thiếu trạng thái xem")?;
+        if button
+            .value()
+            .attr("data-phimid")
+            .and_then(|s| s.parse::<u64>().ok())
+            != Some(film)
+        {
+            return Err("AnimeTVN: film ID và trạng thái kho phim không khớp".into());
+        }
+        let status = status_name(button.value().attr("data-text").unwrap_or(""))
+            .ok_or("AnimeTVN: trạng thái kho phim không hợp lệ")?;
+        let title = link
+            .value()
+            .attr("title")
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| text(link));
+        let thumbnail = row
+            .select(&select("img[src]"))
+            .next()
+            .and_then(|n| n.value().attr("src"))
+            .and_then(|s| parsers::absolute(base, s));
+        let episode = row.select(&select("a.list-ep-now[href]")).next();
+        let episode_url = episode
+            .and_then(|n| n.value().attr("href"))
+            .and_then(|s| parsers::absolute(base, s));
+        if seen.insert(film) {
+            items.push(json!({"id":id,"animeId":id,"providerId":film,"source":"animetvn","title":title,"animeTitle":title,"thumbnail":thumbnail,"url":url.as_str(),"following":true,"listStatus":status,"status":status,"episodeId":episode_url.as_deref().map(parsers::identifier),"episodeLabel":episode.map(text),"episodeUrl":episode_url}));
+        }
+    }
+    Ok(items)
+}
+fn notifications(html: &str, base: &str) -> Result<Vec<Value>, String> {
+    let doc = Html::parse_document(html);
+    let list = doc
+        .select(&select("#page_list_notifications"))
+        .next()
+        .ok_or("AnimeTVN: không tìm thấy danh sách thông báo")?;
+    let mut rows = Vec::new();
+    for node in list.select(&select("li:not(.no_notification)")) {
+        let message = text(node);
+        if message.is_empty() {
+            continue;
+        }
+        let link = node.select(&select("a[href]")).next();
+        let url = link
+            .and_then(|n| n.value().attr("href"))
+            .and_then(|s| parsers::absolute(base, s));
+        let id = node
+            .value()
+            .attr("data-id")
+            .or_else(|| node.value().attr("id"))
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("{}:{message}", url.as_deref().unwrap_or("")));
+        rows.push(
+            json!({"id":id,"message":message,"title":link.map(text),"url":url,"source":"animetvn"}),
+        );
+    }
+    Ok(rows)
+}
+
+fn history_items(html: &str, base: &str) -> Result<Vec<Value>, String> {
+    let document = Html::parse_document(html);
+    let mut items = Vec::new();
+    let mut seen = HashSet::new();
+    for row in document.select(&select(".film-list .item")) {
+        let film = row
+            .select(&select(".del-history[data-id]"))
+            .next()
+            .and_then(|node| node.value().attr("data-id"))
+            .and_then(|raw| raw.parse::<u64>().ok())
+            .ok_or("AnimeTVN: lịch sử thiếu film ID")?;
+        let link = row
+            .select(&select(".history-continue-watching[href]"))
+            .next()
+            .ok_or("AnimeTVN: lịch sử thiếu tập xem tiếp")?;
+        let url = link
+            .value()
+            .attr("href")
+            .and_then(|raw| parsers::provider_url(base, raw))
+            .ok_or("AnimeTVN: URL lịch sử không hợp lệ")?;
+        let title = row
+            .select(&select(".title"))
+            .next()
+            .map(text)
+            .unwrap_or_default();
+        let label = link
+            .select(&select(".r"))
+            .next()
+            .map(text)
+            .unwrap_or_default();
+        let thumbnail = row
+            .select(&select("img[src]"))
+            .next()
+            .and_then(|node| node.value().attr("src"))
+            .and_then(|raw| parsers::absolute(base, raw));
+        // The history template only exposes a numeric movie ID and a watch
+        // link. Keep that movie ID distinct from the episode's own f-ID.
+        let id = format!("f{film}-anime");
+        if seen.insert(film) {
+            items.push(json!({"id":id,"animeId":id,"providerId":film,"source":"animetvn","title":title,"animeTitle":title,"thumbnail":thumbnail,"episodeId":parsers::identifier(&url),"episodeUrl":url,"episodeLabel":label}));
+        }
+    }
+    Ok(items)
+}
+
+impl AnimeTvnClient {
+    async fn account_profile(&self) -> Result<Value, String> {
+        if self.session.read().await.is_none() {
+            return Err(auth_required());
+        }
+        let doc = self.html("/", Duration::ZERO).await?;
+        profile(&doc.body, &self.base_url().await).ok_or_else(auth_required)
+    }
+    async fn cabinet(&self) -> Result<(Vec<Value>, Value), String> {
+        let user = self.account_profile().await?;
+        let url = user["cabinetUrl"]
+            .as_str()
+            .ok_or("AnimeTVN: missing cabinet URL")?;
+        let doc = self.html(url, Duration::ZERO).await?;
+        if !authenticated(&doc.body) {
+            return Err(auth_required());
+        }
+        let items = cabinet_items(&doc.body, &self.base_url().await)?;
+        let pagination = parsers::pagination(&doc.body, 1, items.len());
+        // Current cabinet renders all rows on one page. Do not silently miss
+        // memberships if a future provider revision introduces pagination.
+        if pagination["hasNextPage"] == true {
+            return Err(
+                "AnimeTVN: kho phim đã có phân trang; cần cập nhật trình đọc tài khoản".into(),
+            );
+        }
+        Ok((items, user))
+    }
+    pub async fn auth_status(&self) -> Value {
+        if self.session.read().await.is_none() {
+            return json!({"provider":"animetvn","authenticated":false});
+        }
+        match self.account_profile().await {
+            Ok(mut user) => {
+                user.as_object_mut()
+                    .expect("profile object")
+                    .remove("cabinetUrl");
+                user["provider"] = json!("animetvn");
+                user["authenticated"] = json!(true);
+                user
+            }
+            Err(error) if error.starts_with("auth_required:") => {
+                json!({"provider":"animetvn","authenticated":false})
+            }
+            Err(error) => {
+                json!({"provider":"animetvn","authenticated":false,"checkFailed":true,"error":error})
+            }
+        }
+    }
+    pub async fn login(&self) -> Result<Value, String> {
+        let base = self.origin().await;
+        let session = self.browser.login_provider(&base, "animetvn").await?;
+        self.confirm_login(session).await
+    }
+    pub async fn login_credentials(&self, username: &str, password: &str) -> Result<Value, String> {
+        if username.trim().is_empty() || password.is_empty() {
+            return Err("usage: AnimeTVN cần tên đăng nhập và password-file không rỗng".into());
+        }
+        let base = self.origin().await;
+        let session = self
+            .browser
+            .login_credentials(&base, "animetvn", username, password)
+            .await?;
+        self.confirm_login(session).await
+    }
+    async fn confirm_login(&self, mut session: Value) -> Result<Value, String> {
+        self.set_session(Some(session.clone())).await;
+        match self.account_profile().await {
+            Ok(user) => {
+                for key in ["userId", "username", "userDisplayName", "userAvatarUrl"] {
+                    session[key] = user[key].clone();
+                }
+                self.set_session(Some(session.clone())).await;
+                Ok(session)
+            }
+            Err(error) => {
+                self.set_session(None).await;
+                Err(error)
+            }
+        }
+    }
+    pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
+        let _guard = self.follow_updates.lock().await;
+        self.read_follow_state(id).await
+    }
+    async fn read_follow_state(&self, id: &str) -> Result<Value, String> {
+        let path = Self::detail_path(id)?;
+        let doc = self.html(&path, Duration::ZERO).await?;
+        if !authenticated(&doc.body) {
+            return Err(auth_required());
+        }
+        let (film, following) = {
+            let html = Html::parse_document(&doc.body);
+            let button = html
+                .select(&select(".addToList[data-id]"))
+                .next()
+                .ok_or("AnimeTVN: thiếu trạng thái theo dõi của phim")?;
+            let film = button
+                .value()
+                .attr("data-id")
+                .and_then(|s| s.parse::<u64>().ok())
+                .ok_or("AnimeTVN: film ID theo dõi không hợp lệ")?;
+            (
+                film,
+                button
+                    .value()
+                    .classes()
+                    .any(|c| c == "film_already_in_like"),
+            )
+        };
+        let canonical = parsers::identifier(&doc.final_url);
+        if parsers::numeric_id(&canonical) != Some(film) {
+            return Err("AnimeTVN: film ID không khớp trang chi tiết".into());
+        }
+        let (items, _) = self.cabinet().await?;
+        let row = items
+            .iter()
+            .find(|v| v["providerId"].as_u64() == Some(film));
+        if row.is_some() != following {
+            return Err(
+                "AnimeTVN: trạng thái theo dõi và kho phim không nhất quán; thử kiểm tra lại"
+                    .into(),
+            );
+        }
+        Ok(
+            json!({"animeId":canonical,"providerId":film,"provider":"animetvn","following":following,"listStatus":row.map(|v|v["listStatus"].clone()),"listStatuses":row.map(|v|vec![v["listStatus"].clone()]).unwrap_or_default()}),
+        )
+    }
+    pub async fn set_follow(
+        &self,
+        id: &str,
+        following: bool,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        let _guard = self.follow_updates.lock().await;
+        self.update_follow(id, following, dry_run).await
+    }
+    async fn update_follow(
+        &self,
+        id: &str,
+        following: bool,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        let mut state = self.read_follow_state(id).await?;
+        let change = state["following"] != following;
+        if change && !dry_run {
+            let film = state["providerId"]
+                .as_u64()
+                .ok_or("AnimeTVN: missing film ID")?;
+            let (route, key) = if following {
+                ("/ajax/likefilm", "addid")
+            } else {
+                ("/ajax/removeFFilm", "filmid")
+            };
+            let body = url::form_urlencoded::Serializer::new(String::new())
+                .append_pair(key, &film.to_string())
+                .finish();
+            let response = self.ajax(route, Some(&body)).await;
+            self.transport.clear_cache().await;
+            let confirmed = self.read_follow_state(id).await?;
+            if confirmed["following"] != following {
+                response?;
+                return Err("AnimeTVN: provider chưa cập nhật theo dõi; chạy follow --check để kiểm tra lại".into());
+            }
+            state = confirmed;
+        }
+        state["desiredFollowing"] = json!(following);
+        state["changed"] = json!(change && !dry_run);
+        state["wouldChange"] = json!(change);
+        state["dryRun"] = json!(dry_run);
+        Ok(state)
+    }
+    pub async fn set_list_status(
+        &self,
+        id: &str,
+        status: Option<&str>,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        let Some(desired) = status else {
+            return self.set_follow(id, false, dry_run).await;
+        };
+        if !["plan_to_watch", "watching", "completed"].contains(&desired) {
+            return Err("usage: AnimeTVN --status hỗ trợ plan_to_watch/watching/completed".into());
+        }
+        let _guard = self.follow_updates.lock().await;
+        let mut state = self.read_follow_state(id).await?;
+        let change = state["following"] != true || state["listStatus"] != desired;
+        if change && !dry_run {
+            if state["following"] != true {
+                state = self.update_follow(id, true, false).await?;
+            }
+            let film = state["providerId"]
+                .as_u64()
+                .ok_or("AnimeTVN: missing film ID")?;
+            // Clear the previous mutually-exclusive category first. Each write
+            // is sent once, with a fresh state read even after a lost response.
+            if let Some(current) = state["listStatus"].as_str().map(str::to_owned)
+                && current != desired
+                && current != "plan_to_watch"
+            {
+                let route = if current == "watching" {
+                    "/ajax/watchingFFilm"
+                } else {
+                    "/ajax/viewedFFilm"
+                };
+                let body = format!("add_id=0&remove_id={film}");
+                let response = self.ajax(route, Some(&body)).await;
+                state = self.read_follow_state(id).await?;
+                if state["listStatus"] == current {
+                    response?;
+                    return Err("AnimeTVN: chưa xóa trạng thái xem trước đó".into());
+                }
+            }
+            if desired != "plan_to_watch" && state["listStatus"] != desired {
+                let route = if desired == "watching" {
+                    "/ajax/watchingFFilm"
+                } else {
+                    "/ajax/viewedFFilm"
+                };
+                let body = format!("add_id={film}&remove_id=0");
+                let response = self.ajax(route, Some(&body)).await;
+                state = self.read_follow_state(id).await?;
+                if state["listStatus"] != desired {
+                    response?;
+                    return Err("AnimeTVN: provider chưa cập nhật trạng thái xem".into());
+                }
+            }
+            if state["listStatus"] != desired {
+                return Err("AnimeTVN: không xác nhận được trạng thái xem trên provider".into());
+            }
+        }
+        state["desiredStatus"] = json!(desired);
+        state["changed"] = json!(change && !dry_run);
+        state["wouldChange"] = json!(change);
+        state["dryRun"] = json!(dry_run);
+        Ok(state)
+    }
+    pub async fn record_watch(&self, id: &str, episode: &Value) -> Result<(), String> {
+        let film = parsers::numeric_id(id)
+            .or_else(|| id.parse::<u64>().ok().filter(|id| *id > 0))
+            .ok_or("AnimeTVN: lịch sử thiếu film ID")?;
+        let ep = episode["providerId"]
+            .as_u64()
+            .or_else(|| episode["id"].as_str().and_then(parsers::numeric_id))
+            .ok_or("AnimeTVN: lịch sử thiếu episode ID")?;
+        let _guard = self.follow_updates.lock().await;
+        let mut session =
+            self.session.read().await.clone().unwrap_or_else(
+                || json!({"provider":"animetvn","authConfirmed":false,"cookies":[]}),
+            );
+        let history_cookie = session["cookies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|c| c["name"] == "animetvn_saved_films1");
+        let mut rows = history_cookie
+            .and_then(|c| c["value"].as_str())
+            .and_then(|s| serde_json::from_str::<Vec<String>>(s).ok())
+            .unwrap_or_default();
+        rows.retain(|row| {
+            row.split_once('|')
+                .is_some_and(|(old, _)| old != film.to_string())
+        });
+        rows.insert(0, format!("{film}|{ep}"));
+        rows.truncate(100);
+        let value =
+            serde_json::to_string(&rows).map_err(|_| "AnimeTVN: không mã hóa được lịch sử")?;
+        let base = Url::parse(&self.base_url().await).map_err(|_| "AnimeTVN: invalid origin")?;
+        let expiry = chrono::Utc::now().timestamp() + 365 * 24 * 60 * 60;
+        let cookie = json!({"name":"animetvn_saved_films1","value":value,"domain":base.host_str(),"path":"/","secure":base.scheme()=="https","expirationDate":expiry});
+        let cookies = session["cookies"]
+            .as_array_mut()
+            .ok_or("AnimeTVN: session cookie không hợp lệ")?;
+        cookies.retain(|c| c["name"] != "animetvn_saved_films1");
+        cookies.push(cookie);
+        self.cookies.add_cookie_str(
+            &format!(
+                "animetvn_saved_films1={value}; Path=/; Max-Age=31536000{}",
+                if base.scheme() == "https" {
+                    "; Secure"
+                } else {
+                    ""
+                }
+            ),
+            &base,
+        );
+        *self.session.write().await = Some(session.clone());
+        Storage::new(self.data_dir.clone()).save_auth_session("animetvn", session)?;
+        self.transport.clear_cache().await;
+        Ok(())
+    }
+    pub async fn list(&self, kind: &str, page: u32) -> Result<Value, String> {
+        if page == 0 {
+            return Err("usage: page bắt đầu từ 1".into());
+        }
+        if kind == "history" {
+            return self.history_list(page).await;
+        }
+        if kind == "notifications" {
+            self.account_profile().await?;
+            let document = self.html("/thong-bao", Duration::ZERO).await?;
+            if !authenticated(&document.body) {
+                return Err(auth_required());
+            }
+            let rows = notifications(&document.body, &self.base_url().await)?;
+            let info = parsers::pagination(&document.body, 1, rows.len());
+            let pages = info["totalPages"].as_u64().unwrap_or(1).max(1);
+            let (document, rows) = if page > 1 && u64::from(page) <= pages {
+                let doc = self
+                    .html(&format!("/thong-bao?page={page}"), Duration::ZERO)
+                    .await?;
+                if !authenticated(&doc.body) {
+                    return Err(auth_required());
+                }
+                let rows = notifications(&doc.body, &self.base_url().await)?;
+                (doc, rows)
+            } else {
+                (document, if page == 1 { rows } else { Vec::new() })
+            };
+            if u64::from(page) <= pages
+                && parsers::pagination(&document.body, page, rows.len())["currentPage"] != page
+            {
+                return Err("AnimeTVN: provider trả sai trang thông báo".into());
+            }
+            return Ok(
+                json!({"success":true,"authenticated":true,"items":[],"notifications":rows,"currentPage":page,"totalPages":pages,"hasNextPage":u64::from(page)<pages}),
+            );
+        }
+        let status = match kind { "favorites"|"following"=>None,"watching"|"continue-watching"=>Some("watching"),"completed"=>Some("completed"),"plan_to_watch"=>Some("plan_to_watch"),_=>return Err("usage: AnimeTVN account hỗ trợ favorites/following/watching/completed/plan_to_watch/history/notifications".into()) };
+        let (mut items, _) = self.cabinet().await?;
+        if let Some(status) = status {
+            items.retain(|item| item["listStatus"] == status);
+        }
+        let total = items.len();
+        if page > 1 {
+            items.clear();
+        }
+        Ok(
+            json!({"success":true,"authenticated":true,"items":items,"currentPage":page,"totalPages":1,"totalItems":total,"hasNextPage":false}),
+        )
+    }
+    async fn history_list(&self, page: u32) -> Result<Value, String> {
+        let doc = self.html("/lich-su", Duration::ZERO).await?;
+        let html = Html::parse_document(&doc.body);
+        let list = html
+            .select(&select(".history-films-wrap"))
+            .next()
+            .ok_or("AnimeTVN: không tìm thấy lịch sử trình duyệt")?
+            .html();
+        let mut items = history_items(&list, &self.base_url().await)?;
+        let total = items.len();
+        if page > 1 {
+            items.clear();
+        }
+        Ok(
+            json!({"success":true,"authenticated":authenticated(&doc.body),"items":items,"historyScope":"browser-cookie","currentPage":page,"totalPages":1,"totalItems":total,"hasNextPage":false}),
+        )
+    }
+    pub async fn list_all(&self, kind: &str) -> Result<Value, String> {
+        let mut result = self.list(kind, 1).await?;
+        let key = if kind == "notifications" {
+            "notifications"
+        } else {
+            "items"
+        };
+        let mut items = result[key]
+            .as_array()
+            .cloned()
+            .ok_or("AnimeTVN: danh sách tài khoản không hợp lệ")?;
+        let mut seen: HashSet<_> = items.iter().map(|v| v["id"].to_string()).collect();
+        let pages = result["totalPages"].as_u64().unwrap_or(1);
+        let mut page = 2;
+        while result["hasNextPage"] == true && page <= pages.min(100) {
+            let next = self.list(kind, page as u32).await?;
+            let rows = next[key]
+                .as_array()
+                .ok_or("AnimeTVN: phân trang tài khoản không hợp lệ")?;
+            let before = items.len();
+            for item in rows {
+                if seen.insert(item["id"].to_string()) {
+                    items.push(item.clone());
+                }
+            }
+            if items.len() == before && next["hasNextPage"] == true {
+                return Err("AnimeTVN: phân trang tài khoản bị lặp".into());
+            }
+            result["currentPage"] = json!(page);
+            result["hasNextPage"] = next["hasNextPage"].clone();
+            page += 1;
+        }
+        result[key] = json!(items);
+        result["limitReached"] = json!(result["hasNextPage"] == true);
+        Ok(result)
+    }
+}

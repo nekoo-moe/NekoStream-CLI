@@ -199,7 +199,7 @@ async fn run(mut options: Cli) -> Result<(), String> {
     }
     if !ProviderClient::SUPPORTED.contains(&options.provider.as_str()) {
         return Err(format!(
-            "provider_deferred: {} chưa được hỗ trợ; dùng --provider animevietsub, anime47 hoặc animehay",
+            "provider_deferred: {} chưa được hỗ trợ; dùng --provider animevietsub, anime47, animehay hoặc animetvn",
             options.provider
         ));
     }
@@ -324,10 +324,10 @@ fn settings_command(
         SettingsCommand::Set { key, value } => {
             let value=match key.as_str(){
   "autoPlayNext"|"debugMode"|"discordRpcEnabled"=>json!(value.parse::<bool>().map_err(|_|"usage: giá trị phải là true hoặc false")?),
-   "defaultProvider" if !ProviderClient::SUPPORTED.contains(&value.as_str())=>return Err("provider_deferred: chọn animevietsub, anime47 hoặc animehay".into()),
+   "defaultProvider" if !ProviderClient::SUPPORTED.contains(&value.as_str())=>return Err("provider_deferred: chọn animevietsub, anime47, animehay hoặc animetvn".into()),
   "defaultProvider"|"defaultQuality"=>json!(value),
-   "providerDomains.animevietsub"|"providerDomains.anime47"|"providerDomains.animehay"=>{let provider=key.trim_start_matches("providerDomains.");let mut settings=store.settings();if value.is_empty(){if let Some(map)=settings["providerDomains"].as_object_mut(){map.remove(provider);}}else{settings["providerDomains"][provider]=json!(nekostream::domains::normalize(value)?);}return output(store.save_settings(&settings)?,structured)},
-   _=>return Err("usage: key hỗ trợ defaultProvider/defaultQuality/autoPlayNext/debugMode/discordRpcEnabled/providerDomains.animevietsub/providerDomains.anime47/providerDomains.animehay".into())};
+   "providerDomains.animevietsub"|"providerDomains.anime47"|"providerDomains.animehay"|"providerDomains.animetvn"=>{let provider=key.trim_start_matches("providerDomains.");let mut settings=store.settings();if value.is_empty(){if let Some(map)=settings["providerDomains"].as_object_mut(){map.remove(provider);}}else{settings["providerDomains"][provider]=json!(nekostream::domains::normalize(value)?);}return output(store.save_settings(&settings)?,structured)},
+   _=>return Err("usage: key hỗ trợ defaultProvider/defaultQuality/autoPlayNext/debugMode/discordRpcEnabled/providerDomains.animevietsub/providerDomains.anime47/providerDomains.animehay/providerDomains.animetvn".into())};
             output(store.save_settings(&json!({key:value}))?, structured)
         }
     }
@@ -425,10 +425,16 @@ async fn dispatch(
             }
             AuthCommand::Login {
                 email,
+                username,
                 password_file,
             } => {
                 eprintln!("Đăng nhập trong cửa sổ provider; tự đóng sau khi hoàn tất.");
-                let session = if let (Some(email), Some(path)) = (email, password_file) {
+                if username.is_some() && client.id() != "animetvn" {
+                    return Err("usage: --username dành cho AnimeTVN; AnimeHay dùng --email".into());
+                }
+                let session = if let (Some(identity), Some(path)) =
+                    (username.as_ref().or(email.as_ref()), password_file)
+                {
                     let bytes =
                         std::fs::read(path).map_err(|_| "usage: không đọc được --password-file")?;
                     if bytes.len() > 16384 {
@@ -440,7 +446,7 @@ async fn dispatch(
                     if password.is_empty() {
                         return Err("usage: password file rỗng".into());
                     }
-                    client.login_credentials(email, password).await?
+                    client.login_credentials(identity, password).await?
                 } else {
                     client.login().await?
                 };
@@ -456,8 +462,8 @@ async fn dispatch(
             status,
         } => {
             if let Some(status) = status {
-                if client.id() != "anime47" {
-                    return Err("usage: follow --status chỉ hỗ trợ Anime47; dùng --provider anime47 hoặc bỏ --status để theo dõi nguồn hiện tại".into());
+                if !matches!(client.id(), "anime47" | "animetvn") {
+                    return Err("usage: follow --status chỉ hỗ trợ Anime47/AnimeTVN; dùng --provider anime47 hoặc --provider animetvn, hoặc bỏ --status".into());
                 }
                 client.set_list_status(id, Some(status), *dry_run).await?
             } else if *check {
@@ -467,7 +473,8 @@ async fn dispatch(
             }
         }
         Commands::Account { kind, page, all } => {
-            if client.auth_status().await["authenticated"] != true {
+            let browser_history = client.id() == "animetvn" && kind == "history";
+            if !browser_history && client.auth_status().await["authenticated"] != true {
                 return Err("auth_required: chạy nekostream auth login".into());
             }
             let result = if *all {
@@ -475,7 +482,7 @@ async fn dispatch(
             } else {
                 client.list(kind, *page).await?
             };
-            if result["authenticated"] == false {
+            if !browser_history && result["authenticated"] == false {
                 return Err("auth_required: phiên hết hạn; chạy nekostream auth login".into());
             }
             result
@@ -655,7 +662,7 @@ pub(crate) async fn watch(
         if settings["autoPlayNext"] != true {
             break;
         }
-        if client.id() == "animehay" {
+        if matches!(client.id(), "animehay" | "animetvn") {
             let Some(next) = episodes
                 .iter()
                 .position(|item| item["id"] == episode["id"])

@@ -118,7 +118,7 @@ pub async fn run(
             ("Cài đặt", "chất lượng, domain, Discord", "hệ thống"),
             (
                 "Đổi provider",
-                "AnimeVietsub · Anime47 · AnimeHay",
+                "AnimeVietsub · Anime47 · AnimeHay · AnimeTVN",
                 "hệ thống",
             ),
             (
@@ -303,7 +303,7 @@ pub async fn run(
                         .and_then(|e| crate::episode_number(&e["number"]));
                     let resume_id = item["episodeId"]
                         .as_str()
-                        .filter(|_| client.id() == "animehay");
+                        .filter(|_| matches!(client.id(), "animehay" | "animetvn"));
                     watch(
                         options,
                         store,
@@ -338,6 +338,7 @@ pub async fn run(
                         Choice::new("AnimeVietsub", "HDX · DU iframe", ""),
                         Choice::new("Anime47", "anime47.best", ""),
                         Choice::new("AnimeHay", "AHS · HY iframe", ""),
+                        Choice::new("AnimeTVN", "metadata · kho phim · iframe", ""),
                     ];
                     let provider = providers[terminal::select("chọn provider", &choices)?];
                     if provider != client.id() {
@@ -458,7 +459,7 @@ async fn show_anime(
                             )
                             .await
                         }
-                        DetailAction::Lists => anime47_lists(client, id).await,
+                        DetailAction::Lists => provider_lists(client, id).await,
                         _ => {
                             terminal::loading(
                                 "đang lấy trạng thái từ provider…",
@@ -536,8 +537,8 @@ fn detail_actions(
     } else {
         format!("đăng nhập {provider} để đồng bộ")
     };
-    if provider == "anime47" {
-        let saved: Vec<_> = ANIME47_LISTS
+    if matches!(provider, "anime47" | "animetvn") {
+        let saved: Vec<_> = list_categories(provider)
             .iter()
             .filter(|(status, _)| {
                 state.is_some_and(|s| {
@@ -559,7 +560,11 @@ fn detail_actions(
         ));
         if state.is_some_and(|s| s["following"] == true) {
             rows.push((
-                Choice::new("Bỏ theo dõi", "xóa khỏi các danh sách trên Anime47", ""),
+                Choice::new(
+                    "Bỏ theo dõi",
+                    format!("xóa khỏi các danh sách trên {provider}"),
+                    "",
+                ),
                 DetailAction::Follow(false),
             ));
         }
@@ -599,20 +604,41 @@ fn detail_actions(
     rows.into_iter().unzip()
 }
 
-async fn anime47_lists(client: &ProviderClient, id: &str) -> Result<Value, String> {
-    let state =
-        terminal::loading("đang lấy danh sách từ Anime47…", client.follow_state(id)).await?;
+fn list_categories(provider: &str) -> &'static [(&'static str, &'static str)] {
+    if provider == "animetvn" {
+        &[
+            ("plan_to_watch", "Chưa xem"),
+            ("watching", "Đang xem"),
+            ("completed", "Đã xem"),
+        ]
+    } else {
+        &ANIME47_LISTS
+    }
+}
+
+async fn provider_lists(client: &ProviderClient, id: &str) -> Result<Value, String> {
+    let name = if client.id() == "animetvn" {
+        "AnimeTVN"
+    } else {
+        "Anime47"
+    };
+    let state = terminal::loading(
+        &format!("đang lấy danh sách từ {name}…"),
+        client.follow_state(id),
+    )
+    .await?;
     let saved = state["listStatuses"].as_array();
-    let mut choices: Vec<_> = ANIME47_LISTS
+    let categories = list_categories(client.id());
+    let mut choices: Vec<_> = categories
         .iter()
         .map(|(status, title)| {
             let exists = saved.is_some_and(|items| items.iter().any(|item| item == status));
             Choice::new(
                 *title,
                 if exists {
-                    "đã có trên tài khoản Anime47"
+                    format!("đã có trên tài khoản {name}")
                 } else {
-                    "lưu vào nhóm này trên Anime47"
+                    format!("lưu vào nhóm này trên {name}")
                 },
                 "",
             )
@@ -621,25 +647,25 @@ async fn anime47_lists(client: &ProviderClient, id: &str) -> Result<Value, Strin
     if state["following"] == true {
         choices.push(Choice::new(
             "Bỏ theo dõi",
-            "xóa khỏi mọi danh sách trên Anime47",
+            format!("xóa khỏi mọi danh sách trên {name}"),
             "",
         ));
     }
     choices.push(Choice::new("Quay lại", "thông tin anime", ""));
-    let selected = match terminal::select("Thêm vào danh sách · Anime47", &choices) {
+    let selected = match terminal::select(&format!("Thêm vào danh sách · {name}"), &choices) {
         Ok(selected) => selected,
         Err(error) if cancelled(&error) => return Ok(state),
         Err(error) => return Err(error),
     };
-    if let Some((status, _)) = ANIME47_LISTS.get(selected) {
+    if let Some((status, _)) = categories.get(selected) {
         terminal::loading(
-            "đang thêm vào danh sách trên Anime47…",
+            &format!("đang thêm vào danh sách trên {name}…"),
             client.set_list_status(id, Some(status), false),
         )
         .await
     } else if choices[selected].title == "Bỏ theo dõi" {
         terminal::loading(
-            "đang bỏ theo dõi trên Anime47…",
+            &format!("đang bỏ theo dõi trên {name}…"),
             client.set_follow(id, false, false),
         )
         .await
@@ -647,6 +673,7 @@ async fn anime47_lists(client: &ProviderClient, id: &str) -> Result<Value, Strin
         Ok(state)
     }
 }
+
 async fn browse_catalog(
     options: &Cli,
     store: &Storage,
@@ -744,7 +771,18 @@ async fn account(
         store.save_auth_session(client.id(), session)?;
         return Ok(());
     }
-    let actions = if client.id() == "animehay" {
+    let actions = if client.id() == "animetvn" {
+        vec![
+            "Hộp phim",
+            "Lịch sử trình duyệt",
+            "Đang xem",
+            "Đã xem",
+            "Chưa xem",
+            "Thông báo",
+            "Đăng xuất",
+            "Quay lại",
+        ]
+    } else if client.id() == "animehay" {
         vec![
             "Đang theo dõi",
             "Lịch sử provider",
@@ -791,16 +829,16 @@ async fn account(
     }
     let kind = match action {
         "Hộp phim" => "favorites",
-        "Lịch sử provider" => "history",
+        "Lịch sử provider" | "Lịch sử trình duyệt" => "history",
         "Đang theo dõi" => "following",
         "Đang xem" => "watching",
-        "Hoàn thành" => "completed",
+        "Hoàn thành" | "Đã xem" => "completed",
         "Tạm ngưng" => "on_hold",
         "Bỏ dở" => "dropped",
-        "Dự định xem" => "plan_to_watch",
+        "Dự định xem" | "Chưa xem" => "plan_to_watch",
         _ => "notifications",
     };
-    if client.id() == "animehay" {
+    if matches!(client.id(), "animehay" | "animetvn") {
         return browse_account(options, store, settings, client, presence, kind, action).await;
     }
     let value = terminal::loading("đang tải tài khoản…", client.list(kind, 1)).await?;

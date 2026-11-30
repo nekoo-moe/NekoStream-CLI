@@ -1,10 +1,14 @@
 //! Shared bounded HTTP transport. A reservation is made under one lock before
 //! sleeping, so simultaneous callers cannot spend the same per-host time slot.
-use reqwest::{Client, Method, header::HeaderMap};
+use reqwest::{
+    Client, Method,
+    cookie::{CookieStore, Jar},
+    header::{HeaderMap, HeaderValue},
+};
 use std::{
     collections::HashMap,
     hash::{Hash, Hasher},
-    sync::Arc,
+    sync::{Arc, RwLock},
     time::Duration,
 };
 use tokio::{
@@ -14,6 +18,41 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+/// An explicitly shared cookie store for providers with server-issued sessions.
+/// Resetting it also resets both the read and no-redirect mutation clients.
+#[derive(Default)]
+pub struct SessionCookies {
+    inner: RwLock<Jar>,
+}
+impl SessionCookies {
+    pub fn clear(&self) {
+        *self
+            .inner
+            .write()
+            .unwrap_or_else(|error| error.into_inner()) = Jar::default();
+    }
+    pub fn add_cookie_str(&self, cookie: &str, url: &url::Url) {
+        self.inner
+            .read()
+            .unwrap_or_else(|error| error.into_inner())
+            .add_cookie_str(cookie, url);
+    }
+}
+impl CookieStore for SessionCookies {
+    fn set_cookies(&self, headers: &mut dyn Iterator<Item = &HeaderValue>, url: &url::Url) {
+        self.inner
+            .read()
+            .unwrap_or_else(|error| error.into_inner())
+            .set_cookies(headers, url);
+    }
+    fn cookies(&self, url: &url::Url) -> Option<HeaderValue> {
+        self.inner
+            .read()
+            .unwrap_or_else(|error| error.into_inner())
+            .cookies(url)
+    }
+}
 #[derive(Clone, Debug)]
 pub struct Document {
     pub body: String,
@@ -52,6 +91,7 @@ impl TransportError {
 pub struct Transport {
     client: Client,
     mutation_client: Client,
+    cookies: Option<Arc<SessionCookies>>,
     scheduler: Arc<Mutex<HashMap<String, Instant>>>,
     cache: Arc<Mutex<HashMap<u64, (Instant, Document)>>>,
     flights: Arc<Mutex<HashMap<u64, Arc<Mutex<()>>>>>,
@@ -64,15 +104,34 @@ impl Transport {
         Self::with_spacing(cancel, Duration::from_millis(350))
     }
     pub fn with_spacing(cancel: CancellationToken, spacing: Duration) -> Result<Self, String> {
+        Self::build(cancel, spacing, None)
+    }
+    pub fn with_cookies(
+        cancel: CancellationToken,
+        cookies: Arc<SessionCookies>,
+    ) -> Result<Self, String> {
+        Self::build(cancel, Duration::from_millis(350), Some(cookies))
+    }
+    fn build(
+        cancel: CancellationToken,
+        spacing: Duration,
+        cookies: Option<Arc<SessionCookies>>,
+    ) -> Result<Self, String> {
         let builder = || {
-            Client::builder()
+            let client = Client::builder()
                 .user_agent(USER_AGENT)
                 .connect_timeout(Duration::from_secs(8))
                 .timeout(Duration::from_secs(25))
-                .pool_max_idle_per_host(4)
+                .pool_max_idle_per_host(4);
+            if let Some(cookies) = cookies.as_ref() {
+                client.cookie_provider(cookies.clone())
+            } else {
+                client
+            }
         };
+        let scoped_redirects = cookies.is_some();
         let client = builder()
-            .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            .redirect(reqwest::redirect::Policy::custom(move |attempt| {
                 if attempt.previous().len() >= 8 {
                     return attempt.error("quá nhiều chuyển hướng");
                 }
@@ -80,6 +139,16 @@ impl Transport {
                     previous.scheme() == "https" && attempt.url().scheme() != "https"
                 }) {
                     return attempt.error("từ chối chuyển hướng HTTPS xuống HTTP");
+                }
+                // Cookie jars do not isolate ports. Check before dispatch so a
+                // session cannot reach a redirect target on another origin.
+                if scoped_redirects
+                    && attempt
+                        .previous()
+                        .first()
+                        .is_some_and(|initial| initial.origin() != attempt.url().origin())
+                {
+                    return attempt.error("từ chối chuyển hướng khác origin cho phiên cookie");
                 }
                 attempt.follow()
             }))
@@ -94,6 +163,7 @@ impl Transport {
         Ok(Self {
             client,
             mutation_client,
+            cookies,
             scheduler: Arc::default(),
             cache: Arc::default(),
             flights: Arc::default(),
@@ -130,12 +200,18 @@ impl Transport {
         };
         tokio::select! { biased; _=self.cancel.cancelled()=>Err(TransportError::new(ErrorKind::Cancelled,"đã hủy yêu cầu")), _=sleep_until(slot)=>Ok(()) }
     }
-    fn key(url: &str, headers: &HeaderMap) -> u64 {
+    fn key(&self, url: &str, headers: &HeaderMap) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         url.hash(&mut h);
         for (k, v) in headers {
             k.as_str().hash(&mut h);
             v.as_bytes().hash(&mut h);
+        }
+        if let Some(cookies) = self.cookies.as_ref()
+            && let Ok(parsed) = url::Url::parse(url)
+            && let Some(value) = cookies.cookies(&parsed)
+        {
+            value.as_bytes().hash(&mut h);
         }
         h.finish()
     }
@@ -160,7 +236,7 @@ impl Transport {
                 .request(Method::GET, url, headers, None, timeout, retries)
                 .await;
         }
-        let key = Self::key(url, &headers);
+        let key = self.key(url, &headers);
         if let Some(doc) = self.cached(key).await {
             return Ok(doc);
         }

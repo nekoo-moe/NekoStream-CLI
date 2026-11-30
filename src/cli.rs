@@ -1,7 +1,7 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 #[derive(Parser, Debug)]
-#[command(name="nekostream", version=env!("CARGO_PKG_VERSION"), about="Tìm, scrape và xem AnimeVietsub/Anime47/AnimeHay; giữ iframe provider.", after_help="Ví dụ:\n  nekostream search \"one piece\" --json\n  nekostream watch <anime-id> --episode 1 --server HDX\n  nekostream --provider animehay watch <anime-id> --episode-id <id> --server AHS\n  nekostream scrape catalog --max-pages 5 --jsonl\n\nExit: 0 OK, 1 runtime/network, 2 usage/provider deferred, 3 login required, 4 not found, 130 cancelled.")]
+#[command(name="nekostream", version=env!("CARGO_PKG_VERSION"), about="Tìm, scrape và xem AnimeVietsub/Anime47/AnimeHay/AnimeTVN; giữ iframe provider.", after_help="Ví dụ:\n  nekostream search \"one piece\" --json\n  nekostream watch <anime-id> --episode 1 --server HDX\n  nekostream --provider animehay watch <anime-id> --episode-id <id> --server AHS\n  nekostream --provider animetvn search \"one piece\" --json\n  nekostream scrape catalog --max-pages 5 --jsonl\n\nExit: 0 OK, 1 runtime/network, 2 usage/provider deferred, 3 login required, 4 not found, 130 cancelled.")]
 pub struct Cli {
     #[arg(long, global = true)]
     pub json: bool,
@@ -66,7 +66,7 @@ pub enum Commands {
     },
     /// Check or update a provider follow; repeated updates are idempotent.
     #[command(
-        after_help = "Ví dụ:\n  nekostream --provider animevietsub follow <anime-id> --check --json\n  nekostream --provider anime47 follow <anime-id> --status plan_to_watch --json\n  nekostream --provider anime47 follow <anime-id> --remove --json\n\nAnime47: theo dõi mặc định thêm vào Đang xem; --status chọn danh sách trên tài khoản provider."
+        after_help = "Ví dụ:\n  nekostream --provider animevietsub follow <anime-id> --check --json\n  nekostream --provider anime47 follow <anime-id> --status plan_to_watch --json\n  nekostream --provider anime47 follow <anime-id> --remove --json\n  nekostream --provider animetvn follow <anime-id> --status watching --json\n\nAnime47: theo dõi mặc định thêm vào Đang xem; --status chọn danh sách trên tài khoản provider.\nAnimeTVN: theo dõi mặc định thêm vào Chưa xem; --status hỗ trợ plan_to_watch/watching/completed."
     )]
     Follow {
         id: String,
@@ -76,7 +76,7 @@ pub enum Commands {
         remove: bool,
         #[arg(long)]
         dry_run: bool,
-        /// Anime47 list category, synced to the provider account.
+        /// Provider list category; AnimeTVN supports watching/completed/plan_to_watch.
         #[arg(long, conflicts_with = "remove", value_parser = ["favorite", "watching", "completed", "on_hold", "dropped", "plan_to_watch"])]
         status: Option<String>,
     },
@@ -141,11 +141,15 @@ pub enum ScrapeCommand {
 }
 #[derive(Subcommand, Debug)]
 pub enum AuthCommand {
+    #[command(group(clap::ArgGroup::new("account_identity").args(["email", "username"]).multiple(false)))]
     Login {
         /// AnimeHay account email; the password is read only from a private file.
         #[arg(long, requires = "password_file")]
         email: Option<String>,
-        #[arg(long, requires = "email")]
+        /// AnimeTVN account username; the password is read only from a private file.
+        #[arg(long, requires = "password_file")]
+        username: Option<String>,
+        #[arg(long, requires = "account_identity")]
         password_file: Option<PathBuf>,
     },
     Status,
