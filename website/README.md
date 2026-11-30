@@ -68,6 +68,9 @@ the site does not fetch fonts from Google during builds or page loads.
 
 ## Verify
 
+For Cloudflare Workers setup, preview, deployment, and custom domains, see
+[Deploy to Cloudflare Workers](DEPLOY-CLOUDFLARE.md).
+
 ```sh
 npm run format:check
 npm run types:check
