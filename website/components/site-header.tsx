@@ -55,9 +55,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           aria-label={vi ? "NekoStream — Trang chủ" : "NekoStream home"}
         >
           <BrandMark />
-          <span>
-            NekoStream<span className="brand-suffix"> / docs</span>
-          </span>
+          <span>NekoStream</span>
         </Link>
         <button
           className="header-search"
