@@ -1,0 +1,136 @@
+---
+title: "Troubleshooting"
+description: "Diagnose installation, login, network, and playback problems."
+---
+
+## Start with diagnostics
+
+```sh
+nekostream --version
+nekostream doctor --json
+nekostream settings show --json
+```
+
+Check `data.playerStatus`, `data.playerError`, `data.playerFix`, `data.chromium`,
+and `data.dataDir` in the doctor result. Doctor reports discovery results; exit code
+0 or `status: "ok"` does not prove playback works. In particular, inspect
+`playerStatus` rather than the envelope alone.
+
+## Command not found
+
+On Linux, confirm `~/.local/bin` is in `PATH`. On Windows, reopen the terminal after
+installation and check the user `PATH` for
+`%LOCALAPPDATA%\Programs\NekoStream\bin`. Custom installation locations may differ.
+See [installation](./installation.mdx).
+
+## Missing or mismatched player
+
+Reinstall the complete native release. The CLI, player executable, manifest, CEF
+libraries, resources, and locales must stay together and match versions. Copying
+only the CLI or player binary does not provide the full runtime.
+
+```sh
+nekostream runtime status --json
+nekostream runtime install --json
+```
+
+Both commands inspect the installed runtime; `runtime install` does not download
+missing files. Remove stale player path overrides or point `--player-dir` at the
+complete matching bundle. Source builds need the native helper and CEF setup
+described in the repository's
+[build instructions](https://github.com/nekoo-moe/NekoStream-CLI/blob/main/TEST_INFRA.md).
+
+## Chrome or Chromium not found
+
+Install Chrome/Chromium or set `NEKOSTREAM_CHROMIUM` to its actual executable. The
+following paths are examples; use a path that exists on your machine:
+
+```sh
+export NEKOSTREAM_CHROMIUM=/usr/bin/chromium
+nekostream doctor --json
+```
+
+```powershell
+$env:NEKOSTREAM_CHROMIUM = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+nekostream doctor --json
+```
+
+This browser is used for login and fallback requests. The bundled playback browser
+does not replace that setup.
+
+## Authentication required
+
+```sh
+nekostream --provider anime47 auth status --json
+nekostream --provider anime47 auth login
+```
+
+Use the same provider and data directory for login and subsequent commands. Finish
+any provider sign-in steps in the browser. If the session was copied from another
+machine or user, sign in again. Authentication failures use exit code 3 when the
+provider reports that login is required.
+
+## Network error or changed domain
+
+```sh
+nekostream --provider anime47 domains --refresh --json
+```
+
+Check connectivity and retry. If the provider has changed origin, use its verified
+current address with `--base-url` or a saved domain preference, as described in
+[configuration](./configuration.mdx). Refreshing discovery does not override a
+saved manual origin. Clear an obsolete override before relying on discovery.
+
+## No episode, server, or playable stream
+
+List episodes and servers again using IDs from the selected provider:
+
+```sh
+nekostream --provider anime47 episodes "ANIME_ID" --json
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server 1
+```
+
+Replace the placeholders with returned values. Numeric server selectors are
+one-based list positions. Upcoming titles may not have episodes; login, server,
+quality, and subtitle availability depend on the provider. HDX and DU should be
+opened through NekoStream's player so their iframe behavior is preserved.
+
+Use **Thử lại** when shown, or close the window and launch the episode again to
+resolve a fresh source. Native playback validation is incomplete across the full
+server/platform matrix; consult your version's
+[release notes](https://github.com/nekoo-moe/NekoStream-CLI/releases).
+
+## Menu or automation problem
+
+The menu requires an interactive terminal. For scripts, use a subcommand and
+`--json`, or `scrape catalog --jsonl`. Supply episode/server choices for `watch`
+and `--yes` for confirmation commands. Set `NO_COLOR=1` or `TERM=dumb` if formatting
+does not display correctly.
+
+For interrupted exports, use the summary's `nextPage` and keep data and diagnostics
+in separate files. See [automation](./automation.mdx).
+
+## Update check failed
+
+Inspect `data.checkFailed` from `nekostream update --check --json`; a successful
+process exit alone does not establish that GitHub was reached. Retry after checking
+connectivity. If checksum verification fails, keep the current version and retry
+the official installer or updater with a fresh download.
+
+## Collect a useful bug report
+
+Include the CLI version, OS/architecture, provider, command, error message, and
+whether the problem affects search, login, or playback. Player diagnostics can be
+enabled temporarily:
+
+```sh
+nekostream settings set debugMode true
+nekostream watch "ANIME_ID" --episode 1 --server 1
+nekostream settings set debugMode false
+```
+
+Replace `ANIME_ID` and select the provider as needed. Review output before sharing
+it: omit cookies, access/refresh tokens, saved session files, and signed stream
+URLs. Report issues through the
+[project issue tracker](https://github.com/nekoo-moe/NekoStream-CLI/issues).

@@ -1,0 +1,43 @@
+---
+title: "Hướng dẫn sử dụng NekoStream"
+description: "Tìm anime, duyệt AnimeVietsub và Anime47, rồi xem ngay từ terminal."
+---
+
+NekoStream là ứng dụng dòng lệnh viết bằng Rust dành cho AnimeVietsub và Anime47.
+Bạn có thể dùng menu tương tác để tìm và xem phim, hoặc chạy từng lệnh để lấy dữ
+liệu và tự động xuất danh mục. Menu terminal và giao diện player hiện dùng tiếng Việt.
+
+## Bắt đầu
+
+1. [Cài đặt NekoStream](./installation.vi.mdx) trên Linux x64 hoặc Windows x64.
+2. [Mở menu hoặc chạy lệnh đầu tiên](./quick-start.vi.mdx).
+3. [Duyệt danh mục](./browsing.vi.mdx) và [phát một tập phim](./playback.vi.mdx).
+4. [Đăng nhập](./accounts-and-history.vi.mdx) khi provider yêu cầu tài khoản.
+
+## Các tác vụ chính
+
+| Tác vụ | Hướng dẫn |
+| --- | --- |
+| Tìm kiếm, đọc thông tin phim và liệt kê tập | [Tìm và duyệt phim](./browsing.vi.mdx) |
+| Chọn server, chất lượng hoặc phụ đề | [Xem phim](./playback.vi.mdx) |
+| Quản lý phiên đăng nhập, danh sách tài khoản và lịch sử trên máy | [Tài khoản và lịch sử](./accounts-and-history.vi.mdx) |
+| Đổi provider, thư mục dữ liệu và tùy chọn | [Cấu hình](./configuration.vi.mdx) |
+| Xuất JSON/JSONL và tiếp tục thu thập danh mục | [Tự động hóa](./automation.vi.mdx) |
+| Cài bản cập nhật | [Cập nhật](./updates.vi.mdx) |
+| Chẩn đoán lỗi đăng nhập, mạng hoặc player | [Khắc phục sự cố](./troubleshooting.vi.mdx) |
+| Tra cứu toàn bộ lệnh và tùy chọn | [Tham chiếu CLI](./cli-reference.vi.mdx) |
+
+## Provider và phát phim
+
+AnimeVietsub và Anime47 đang được hỗ trợ. AnimeHay tạm hoãn cập nhật. Các API được
+bảo vệ của Anime47 cần phiên đăng nhập đã lưu; phim và nguồn phát khả dụng phụ
+thuộc từng provider.
+
+Phim mở trong cửa sổ player riêng được đóng gói cùng NekoStream. HDX và DU giữ
+player iframe của provider. Nguồn HLS/MP4 dùng giao diện phát media trực tiếp.
+Đăng nhập và truy cập dự phòng bằng trình duyệt cần Chrome hoặc Chromium.
+
+Hướng dẫn này dựa trên source phiên bản `2026.11.6`. Việc kiểm chứng playback
+native chưa hoàn tất trên toàn bộ server và nền tảng. Xem
+[ghi chú phát hành của phiên bản bạn dùng](https://github.com/nekoo-moe/NekoStream-CLI/releases)
+để biết phạm vi playback đã kiểm thử.

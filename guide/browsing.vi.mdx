@@ -1,0 +1,72 @@
+---
+title: "Tìm và duyệt phim"
+description: "Khám phá danh mục, đọc thông tin phim và tìm tập cùng server phát."
+---
+
+## Tìm kiếm
+
+```sh
+nekostream search "one piece"
+nekostream --provider anime47 search "one piece" --json
+```
+
+Dùng `--json` để lấy ID và các trường dữ liệu cho lệnh tiếp theo. Giữ nguyên
+`--provider` khi sử dụng những ID đó.
+
+## Duyệt danh mục
+
+Các mục gồm `latest`, `trending` và `upcoming`; số trang bắt đầu từ 1.
+
+```sh
+nekostream catalog --section latest --page 1 --json
+nekostream catalog --section trending --page 2 --json
+nekostream --provider anime47 catalog --section upcoming --page 1 --json
+```
+
+Kết quả có `data.items` và `data.pagination`. Anime47 cung cấp tổng số trang khi
+provider trả về dữ liệu này. AnimeVietsub trả `null` cho tổng số trang và phim;
+gợi ý trang tiếp theo dựa vào việc trang hiện tại có dữ liệu hay không. Không phải
+provider nào cũng có tổng số đã biết. Phim sắp ra mắt có thể chưa có tập để xem.
+
+## Đọc thông tin và danh sách tập
+
+Thay `ANIME_ID` bằng ID từ tìm kiếm hoặc danh mục:
+
+```sh
+nekostream detail "ANIME_ID" --json
+nekostream detail "ANIME_ID" --enrich --json
+nekostream episodes "ANIME_ID" --json
+```
+
+`--enrich` yêu cầu metadata bổ sung từ AniList, với Jikan dự phòng cho ảnh bìa.
+Thông tin của provider vẫn dùng được nếu nguồn bổ sung không khả dụng. Các trường
+metadata phụ thuộc dữ liệu provider công bố.
+
+Để xem lựa chọn phát, thay `EPISODE_ID_OR_URL` bằng `id` hoặc `href` của tập:
+
+```sh
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream resolve "EPISODE_ID_OR_URL" --server 1 --json
+```
+
+`resolve` trả về nguồn đã chọn mà không mở player. Lệnh mặc định chọn HDX nếu
+không có `--server`. Dùng tên hiển thị hoặc vị trí tính từ 1; giá trị số chọn vị
+trí trong danh sách, không phải ID stream của provider. Link đã resolve có thể
+hết hạn, nên resolve lại khi chuẩn bị phiên xem mới.
+
+## Mục trang chủ, thể loại và lịch chiếu
+
+```sh
+nekostream scrape home --section trending --page 1 --json
+nekostream scrape genres --json
+nekostream scrape genre "GENRE_ID" --page 1 --json
+nekostream scrape schedule --json
+```
+
+Thay `GENRE_ID` bằng giá trị từ `scrape genres`. Các mục trang chủ là danh sách
+nổi bật của provider; dùng `catalog` hoặc `scrape catalog` để lấy danh mục phân
+trang đầy đủ. Anime47 không cung cấp lịch tổng qua `scrape schedule`; metadata
+từng phim có thể chứa thông tin phát sóng.
+
+Để xuất nhiều trang, xem [tự động hóa](./automation.vi.mdx). Để mở player, xem
+[xem phim](./playback.vi.mdx).

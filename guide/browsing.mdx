@@ -1,0 +1,73 @@
+---
+title: "Search and browse"
+description: "Explore catalogs, inspect anime details, and find episodes and servers."
+---
+
+## Search
+
+```sh
+nekostream search "one piece"
+nekostream --provider anime47 search "one piece" --json
+```
+
+Use `--json` to get provider IDs and fields for later commands. Keep the same
+`--provider` when using those IDs.
+
+## Browse a catalog
+
+Sections are `latest`, `trending`, and `upcoming`; page numbering starts at 1.
+
+```sh
+nekostream catalog --section latest --page 1 --json
+nekostream catalog --section trending --page 2 --json
+nekostream --provider anime47 catalog --section upcoming --page 1 --json
+```
+
+Catalog results contain `data.items` and `data.pagination`. Anime47 exposes page
+totals when supplied by the provider. AnimeVietsub returns `null` for totals; its
+next-page hint is based on whether the current page has items. Do not assume a
+known total for every provider. Upcoming titles may not have playable episodes.
+
+## Read details and episodes
+
+Replace `ANIME_ID` with an ID from search or catalog results:
+
+```sh
+nekostream detail "ANIME_ID" --json
+nekostream detail "ANIME_ID" --enrich --json
+nekostream episodes "ANIME_ID" --json
+```
+
+`--enrich` requests optional AniList metadata, with Jikan used for cover fallback.
+The provider's own information remains usable if enrichment is unavailable.
+Metadata fields depend on what the provider publishes.
+
+To inspect playback choices, replace `EPISODE_ID_OR_URL` with the episode's `id` or
+`href`:
+
+```sh
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream resolve "EPISODE_ID_OR_URL" --server 1 --json
+```
+
+`resolve` returns the selected source without opening a player. It defaults to HDX
+unless `--server` is supplied. Use a displayed name or one-based position;
+numeric values select positions, not provider stream IDs. Resolved links can
+expire, so resolve again when preparing a new playback session.
+
+## Home sections, genres, and schedule
+
+```sh
+nekostream scrape home --section trending --page 1 --json
+nekostream scrape genres --json
+nekostream scrape genre "GENRE_ID" --page 1 --json
+nekostream scrape schedule --json
+```
+
+Replace `GENRE_ID` with a value returned by `scrape genres`. Home sections are
+provider rails; use `catalog` or `scrape catalog` for the full paginated listing.
+Anime47 does not expose an aggregate schedule through `scrape schedule`; individual
+title metadata may include broadcast information.
+
+For bulk export, see [automation](./automation.mdx). To open a player, see
+[playback](./playback.mdx).

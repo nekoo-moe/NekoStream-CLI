@@ -1,0 +1,58 @@
+---
+title: "Updates"
+description: "Check for a newer version and update the complete native bundle."
+---
+
+## Check for an update
+
+```sh
+nekostream update --check --json
+```
+
+This checks availability without installing anything. Inspect `data.available`,
+`data.latestVersion`, and `data.checkFailed`. A network failure is different from
+being up to date, even if the command returns an output envelope successfully.
+
+## Update from the menu
+
+Opening `nekostream` performs a fresh check before the home menu. When a new version
+is available, choose:
+
+- **Cập nhật ngay**: download, verify, install, and reopen the CLI.
+- **Để sau**: continue using the installed version.
+
+If you defer, the menu keeps the version notice and a **Cập nhật** action. If the
+check fails, that action lets you try again.
+
+## Update with a command
+
+```sh
+nekostream update
+```
+
+The updater verifies the release checksum, installs the CLI and its matching player
+bundle, and restarts the CLI. Settings, history, saved sessions, selected provider,
+and data directory are carried forward. If no newer version is available, the
+command reports that the installed version is current.
+
+After restarting:
+
+```sh
+nekostream --version
+nekostream doctor --json
+```
+
+Use the [release notes](https://github.com/nekoo-moe/NekoStream-CLI/releases) to
+check playback coverage and known limitations for the installed version.
+
+## Installation failures
+
+The updater needs write access to the managed installation and launcher locations.
+If the installation cannot be updated, use the [installer](./installation.mdx) to
+install a complete matching bundle, then check the environment again. For a source
+checkout, update and build the source instead of assuming the managed installer
+layout exists.
+
+`runtime install` does not upgrade NekoStream or download a separate player. It
+checks the native bundle that is already installed. See
+[troubleshooting](./troubleshooting.mdx) for bundle and checksum problems.

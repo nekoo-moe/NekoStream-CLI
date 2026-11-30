@@ -1,0 +1,79 @@
+---
+title: "Playback"
+description: "Choose episodes and servers, use player controls, and manage playback preferences."
+---
+
+## Select an episode and server
+
+Replace `ANIME_ID` with an anime ID and `EPISODE_ID_OR_URL` with an episode value
+from the same provider:
+
+```sh
+nekostream episodes "ANIME_ID" --json
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream watch "ANIME_ID" --episode 1 --server HDX
+nekostream watch "ANIME_ID" --episode 1 --server DU
+```
+
+`--episode` selects the episode's displayed number. `--server` accepts a
+case-insensitive name match or one-based position from the server list. For example,
+`--server 1` selects the first result. A numeric stream ID is not a server selector.
+
+In an interactive terminal, omitted episode and server options open selection
+menus. With `--json` or noninteractive input, supply both explicitly. A player
+window still requires a desktop session.
+
+## Anime47
+
+Log in if required, then inspect the episode's available servers:
+
+```sh
+nekostream --provider anime47 auth login
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server 1
+```
+
+Server names and access requirements vary by episode. Select a returned server
+rather than assuming HDX or DU is present on Anime47.
+
+## Player controls
+
+Playback opens in the bundled native player. HDX and DU retain their provider
+iframe controls. Direct media uses the player's video controls and, where the
+stream offers choices, **Cài đặt** for quality, audio, and subtitles.
+
+| Control | Action |
+| --- | --- |
+| F11 or fullscreen button | Toggle fullscreen, including while an iframe has focus |
+| Esc in fullscreen | Leave fullscreen and restore the previous window state |
+| Esc outside fullscreen | Close the player and return to the CLI |
+| Native window controls | Resize, maximize, restore, or close |
+| Thử lại | Retry after a recoverable loading or playback error |
+
+## Quality and subtitles
+
+Request a quality when the source provides matching choices:
+
+```sh
+nekostream watch "ANIME_ID" --episode 1 --server 1 --quality 720p
+```
+
+Available resolutions, audio tracks, and subtitle languages are supplied by the
+stream. A quality flag cannot create a missing rendition or override every iframe's
+own settings. For direct HLS, the player's quality menu lists manifest renditions.
+Use iframe controls for choices managed by the provider's embedded player.
+
+## Next episode and history
+
+```sh
+nekostream settings set autoPlayNext true
+nekostream settings set autoPlayNext false
+nekostream history list --json
+```
+
+Automatic next-episode playback is off by default. When enabled, a successful player
+exit can cause the CLI to open the next numbered episode, including after you close
+the window. Turn it off to return after one episode. Local history is written after
+the player exits successfully; it is an episode record, not a saved seek position.
+
+If playback fails, follow [player troubleshooting](./troubleshooting.mdx).

@@ -1,0 +1,79 @@
+---
+title: "Xem phim"
+description: "Chọn tập và server, dùng các nút điều khiển và thay đổi tùy chọn phát."
+---
+
+## Chọn tập và server
+
+Thay `ANIME_ID` bằng ID phim và `EPISODE_ID_OR_URL` bằng giá trị tập được trả về
+từ cùng provider:
+
+```sh
+nekostream episodes "ANIME_ID" --json
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream watch "ANIME_ID" --episode 1 --server HDX
+nekostream watch "ANIME_ID" --episode 1 --server DU
+```
+
+`--episode` chọn số tập hiển thị. `--server` nhận tên server khớp không phân biệt
+hoa/thường hoặc vị trí trong danh sách tính từ 1. Ví dụ, `--server 1` chọn kết
+quả đầu tiên. ID stream dạng số không phải giá trị chọn server.
+
+Trong terminal tương tác, bỏ tùy chọn tập hoặc server sẽ mở menu chọn. Khi dùng
+`--json` hoặc đầu vào không tương tác, cần truyền cả hai. Cửa sổ player vẫn cần
+phiên desktop.
+
+## Anime47
+
+Đăng nhập nếu được yêu cầu, rồi kiểm tra server của tập:
+
+```sh
+nekostream --provider anime47 auth login
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server 1
+```
+
+Tên server và yêu cầu truy cập thay đổi theo từng tập. Chọn server có trong kết
+quả, không mặc định rằng Anime47 có HDX hoặc DU.
+
+## Điều khiển player
+
+Phim mở trong player native đi kèm ứng dụng. HDX và DU giữ các nút điều khiển
+iframe của provider. Media trực tiếp dùng nút điều khiển video và mục **Cài đặt**
+cho chất lượng, âm thanh, phụ đề khi nguồn phát có các lựa chọn này.
+
+| Điều khiển | Tác dụng |
+| --- | --- |
+| F11 hoặc nút fullscreen | Bật/tắt toàn màn hình, kể cả khi iframe có focus |
+| Esc khi toàn màn hình | Thoát fullscreen, khôi phục trạng thái cửa sổ trước đó |
+| Esc ngoài fullscreen | Đóng player và trở về CLI |
+| Nút cửa sổ native | Đổi kích thước, phóng to, khôi phục hoặc đóng |
+| Thử lại | Thử tải lại sau lỗi có thể phục hồi |
+
+## Chất lượng và phụ đề
+
+Yêu cầu chất lượng khi nguồn có lựa chọn tương ứng:
+
+```sh
+nekostream watch "ANIME_ID" --episode 1 --server 1 --quality 720p
+```
+
+Độ phân giải, track âm thanh và ngôn ngữ phụ đề do nguồn phát cung cấp. Flag chất
+lượng không tạo thêm độ phân giải còn thiếu hoặc thay được cài đặt của mọi iframe.
+Với HLS trực tiếp, menu chất lượng liệt kê các mức trong manifest. Dùng điều
+khiển iframe cho các tùy chọn do player nhúng của provider quản lý.
+
+## Tập tiếp theo và lịch sử
+
+```sh
+nekostream settings set autoPlayNext true
+nekostream settings set autoPlayNext false
+nekostream history list --json
+```
+
+Tự phát tập tiếp mặc định tắt. Khi bật, player thoát thành công có thể khiến CLI
+mở tập có số tiếp theo, kể cả khi bạn tự đóng cửa sổ. Tắt tùy chọn này để trở về
+sau một tập. Lịch sử trên máy được ghi sau khi player thoát thành công; đây là
+bản ghi tập phim, không lưu vị trí tua trong tập.
+
+Nếu phát phim thất bại, xem [khắc phục sự cố player](./troubleshooting.vi.mdx).

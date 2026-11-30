@@ -1,0 +1,85 @@
+---
+title: "Bắt đầu nhanh"
+description: "Mở menu tương tác hoặc dùng lệnh để tìm và xem tập phim đầu tiên."
+---
+
+## Dùng menu tương tác
+
+```sh
+nekostream
+```
+
+Ứng dụng kiểm tra cập nhật trước khi mở menu. Nếu có phiên bản mới, chọn
+**Cập nhật ngay** để cài hoặc **Để sau** để tiếp tục.
+
+| Mục menu | Chức năng |
+| --- | --- |
+| Tìm anime | Tìm phim theo tên |
+| Mới cập nhật | Các phim vừa cập nhật |
+| Đang thịnh hành | Các phim đang được quan tâm |
+| Toàn bộ anime | Danh mục có phân trang |
+| Sắp ra mắt | Các phim sắp chiếu |
+| Cài đặt | Thay đổi tùy chọn |
+| Đổi provider | Chuyển nguồn phim |
+| Thoát | Đóng ứng dụng |
+
+Dùng phím lên/xuống để di chuyển, Enter để chọn và Esc để quay lại hoặc hủy.
+Menu có tìm kiếm hỗ trợ gõ không dấu. Chọn phim, tập và server phát. Đóng cửa sổ
+player để trở về CLI.
+
+Để mở menu với Anime47:
+
+```sh
+nekostream --provider anime47
+```
+
+## Dùng từng lệnh
+
+Bắt đầu bằng tìm kiếm:
+
+```sh
+nekostream search "one piece" --json
+```
+
+Thay `ANIME_ID` bên dưới bằng `id` trong kết quả tìm kiếm. Thay
+`EPISODE_ID_OR_URL` bằng `id` hoặc `href` của tập từ kết quả `episodes`. Các giá
+trị viết hoa trong hướng dẫn là chỗ giữ chỗ, cần thay trước khi chạy lệnh.
+
+```sh
+nekostream detail "ANIME_ID" --json
+nekostream episodes "ANIME_ID" --json
+nekostream servers "EPISODE_ID_OR_URL" --json
+nekostream watch "ANIME_ID" --episode 1 --server HDX
+```
+
+Chọn server có trong danh sách của tập đó. Nếu không có HDX, dùng tên server được
+trả về hoặc vị trí tính từ 1, chẳng hạn `--server 1`.
+
+## Chỉ định provider
+
+Các lệnh riêng mặc định dùng AnimeVietsub. Thêm `--provider anime47` vào mọi lệnh
+trong luồng làm việc Anime47, kể cả đăng nhập:
+
+```sh
+nekostream --provider anime47 auth login
+nekostream --provider anime47 search "one piece" --json
+nekostream --provider anime47 episodes "ANIME_ID" --json
+nekostream --provider anime47 servers "EPISODE_ID_OR_URL" --json
+nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server 1
+```
+
+ID thuộc provider đã trả về nó. Tùy chọn `defaultProvider` đã lưu chỉ chọn provider
+khi mở menu tương tác; hãy dùng flag khi chạy từng lệnh.
+
+## Tra cứu thêm
+
+```sh
+nekostream help
+nekostream watch --help
+nekostream scrape catalog --help
+```
+
+`nekostream help` liệt kê đầy đủ các lệnh Rust. Kết quả `--help` ở root giữ phần
+giới thiệu tương thích bản cũ nên có thể ít lệnh hơn.
+
+Tiếp theo, xem [tìm và duyệt phim](./browsing.vi.mdx) hoặc [xem phim](./playback.vi.mdx).

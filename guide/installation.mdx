@@ -1,0 +1,93 @@
+---
+title: "Installation"
+description: "Install the native Linux or Windows bundle and check your environment."
+---
+
+## Requirements
+
+- Linux x64 or Windows x64 for the published native bundles.
+- An internet connection for provider access and downloads.
+- A desktop session for the player and interactive browser login.
+- Chrome or Chromium for provider login and browser fallback.
+
+The release includes the Rust CLI, native player, and matching CEF/Chromium
+resources. Keep the complete bundle together. Node.js, npm, and Electron are not
+required to run the release. macOS and ARM are outside the current release matrix.
+
+## Linux
+
+Run in a shell with `curl` and `tar` available:
+
+```sh
+curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh | sh
+```
+
+The installer verifies the archive's SHA-256 checksum and creates the command at
+`~/.local/bin/nekostream`. Application bundles live under
+`$XDG_DATA_HOME/nekostream`, or `~/.local/share/nekostream` when `XDG_DATA_HOME` is unset.
+
+If the command is not found, add this line to your shell configuration and reopen
+the terminal:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+To select a release, download the installer and pass the tag to the shell that runs
+it. This example selects the version documented by this guide:
+
+```sh
+curl -fsSL https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.sh -o install-nekostream.sh
+NEKOSTREAM_VERSION=v2026.11.6 sh install-nekostream.sh
+```
+
+## Windows
+
+Run in PowerShell:
+
+```powershell
+irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
+```
+
+The installer verifies SHA-256, places releases under
+`%LOCALAPPDATA%\Programs\NekoStream`, and adds its `bin` directory to the current
+terminal and your user `PATH`.
+
+To choose a release for this installation:
+
+```powershell
+$env:NEKOSTREAM_VERSION = 'v2026.11.6'
+irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
+Remove-Item Env:NEKOSTREAM_VERSION
+```
+
+## Check the installation
+
+```sh
+nekostream --version
+nekostream doctor --json
+```
+
+In the doctor result, check `data.playerStatus` and `data.chromium`.
+`playerStatus: "available"` means the matching bundle was found. A missing browser
+can prevent login or browser fallback even when the player bundle is available.
+See [troubleshooting](./troubleshooting.mdx) if either is missing.
+
+## Run from source
+
+Source builds require Rust `1.97+`:
+
+```sh
+git clone https://github.com/nekoo-moe/NekoStream-CLI.git
+cd NekoStream-CLI
+cargo run --release -- help
+cargo run --release -- search "one piece" --json
+```
+
+Search and other commands without a playback window can run from the checkout.
+Playback additionally needs the matching native helper and pinned CEF bundle.
+Follow the repository's
+[native build instructions](https://github.com/nekoo-moe/NekoStream-CLI/blob/main/TEST_INFRA.md)
+for that setup.
+
+Continue with the [quick start](./quick-start.mdx).

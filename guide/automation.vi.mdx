@@ -1,0 +1,116 @@
+---
+title: "Tự động hóa và xuất dữ liệu"
+description: "Đọc JSON, xuất từng bản ghi JSONL và tiếp tục thu thập danh mục bị gián đoạn."
+---
+
+## Đầu ra JSON
+
+```sh
+nekostream search "one piece" --json
+nekostream --provider anime47 catalog --section latest --page 1 --json
+```
+
+Kết quả thành công dùng envelope như ví dụ tìm kiếm minh họa sau:
+
+```json
+{
+  "schemaVersion": 1,
+  "status": "ok",
+  "data": [
+    { "id": "ANIME_ID", "title": "Example title" }
+  ]
+}
+```
+
+Cấu trúc `data` tùy lệnh: search và episodes trả mảng; catalog trả object có
+`items` và `pagination`. Provider có thể cung cấp thêm trường. Dữ liệu đi ra
+stdout; chẩn đoán, tiến độ và lỗi đi ra stderr.
+
+Ví dụ khi đã cài `jq`:
+
+```sh
+nekostream search "one piece" --json | jq -r '.data[] | [.id, .title] | @tsv'
+```
+
+## Xuất danh mục
+
+```sh
+nekostream scrape catalog --section latest --max-pages 20 --concurrency 2 --jsonl > anime.jsonl
+```
+
+Mỗi dòng là một envelope độc lập chứa một phim và số trang:
+
+```json
+{"schemaVersion":1,"status":"ok","page":1,"data":{"id":"ANIME_ID","title":"Example title"}}
+```
+
+`--jsonl` chỉ dành cho `scrape catalog`. Tổng kết cuối được ghi vào stderr, gồm
+`pages`, `items`, `nextPage`, `limitReached`, `partial` và lệnh `resume` gợi ý.
+Giữ stdout và stderr riêng khi lưu JSONL. Không dùng `2>&1` cho file dữ liệu.
+
+Nếu không dùng `--jsonl`, thêm `--json` để nhận một kết quả có `data.items` và
+`data.pagination` sau khi thu thập xong:
+
+```sh
+nekostream --provider anime47 scrape catalog --section upcoming --max-pages 5 --json
+```
+
+## Giới hạn và tiếp tục
+
+| Tùy chọn | Mặc định | Giá trị hợp lệ |
+| --- | --- | --- |
+| `--section` | `latest` | `latest`, `trending`, `upcoming` |
+| `--start-page` | `1` | Số trang dương |
+| `--max-pages` | `5` | `1`–`1000` trang mỗi lần chạy |
+| `--concurrency` | `2` | `1`–`4` tác vụ trang đồng thời |
+
+Các yêu cầu được giãn theo host. Tăng concurrency không bỏ giới hạn của provider.
+Quá trình cũng dừng khi gặp trang rỗng hoặc trang không có ID mới.
+
+Khi lỗi hoặc nhấn Ctrl+C, các bản ghi hoàn tất vẫn được giữ và tổng kết chỉ vị
+trí để tiếp tục. Dùng đúng `nextPage` trong kết quả. Ví dụ nếu giá trị là 21:
+
+```sh
+nekostream scrape catalog --section latest --start-page 21 --max-pages 20 --jsonl >> anime.jsonl
+```
+
+Giữ nguyên provider và section. Lệnh resume gợi ý không giữ `--data-dir`,
+`--base-url` hoặc concurrency tùy chỉnh; thêm lại nếu cần. Việc loại trùng chỉ áp
+dụng trong từng lần chạy. Nếu danh mục provider thay đổi giữa các lần, hãy loại
+trùng file đã gộp theo provider và ID phim.
+
+## Lỗi và mã thoát
+
+Với `--json`, lỗi được xử lý trong bước thực thi lệnh có envelope trên stderr:
+
+```json
+{
+  "schemaVersion": 1,
+  "status": "error",
+  "error": {
+    "code": "auth_required",
+    "message": "Provider login is required",
+    "fix": "nekostream doctor --json",
+    "transient": false
+  }
+}
+```
+
+Thông báo trên chỉ để minh họa; thông báo thực tế có thể là tiếng Việt. Stderr
+cũng có thể chứa tiến độ hoặc tổng kết scrape. Chỉ dùng `--jsonl` không bật
+envelope lỗi `--json`; thêm cả hai flag nếu cần.
+
+| Mã thoát | Ý nghĩa |
+| --- | --- |
+| `0` | Lệnh hoàn tất |
+| `1` | Lỗi runtime hoặc mạng |
+| `2` | Tham số không hợp lệ hoặc provider tạm hoãn |
+| `3` | Cần đăng nhập |
+| `4` | Không tìm thấy phim, tập hoặc nguồn phát |
+| `130` | Đã hủy |
+
+Truyền `watch --episode` và `--server` khi chọn không tương tác. Dùng `--yes` cho
+`history clear` và `settings reset` trong script. Đăng nhập bằng trình duyệt vẫn
+cần người dùng thao tác. `doctor` có thể thoát thành công dù thiếu player;
+`update --check` có thể báo lỗi kiểm tra trong dữ liệu. Đọc các trường theo
+[hướng dẫn khắc phục sự cố](./troubleshooting.vi.mdx).

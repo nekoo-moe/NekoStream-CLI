@@ -1,0 +1,19 @@
+{
+  "title": "Hướng dẫn sử dụng",
+  "pages": [
+    "---Bắt đầu---",
+    "index",
+    "installation",
+    "quick-start",
+    "---Sử dụng NekoStream---",
+    "browsing",
+    "playback",
+    "accounts-and-history",
+    "configuration",
+    "---Tham chiếu và trợ giúp---",
+    "automation",
+    "updates",
+    "troubleshooting",
+    "cli-reference"
+  ]
+}

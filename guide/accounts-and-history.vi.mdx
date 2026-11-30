@@ -1,0 +1,75 @@
+---
+title: "Tài khoản và lịch sử"
+description: "Đăng nhập provider, đọc danh sách tài khoản và quản lý lịch sử xem trên máy."
+---
+
+## Đăng nhập
+
+```sh
+nekostream auth login
+nekostream auth status --json
+nekostream --provider anime47 auth login
+nekostream --provider anime47 auth status --json
+```
+
+Lệnh mở Chrome hoặc Chromium tại provider đã chọn. Hoàn tất đăng nhập trong cửa
+sổ đó; CLI lưu phiên sau khi nhận diện đăng nhập thành công. Đăng nhập bằng trình
+duyệt vẫn cần tương tác dù có yêu cầu đầu ra JSON.
+
+AnimeVietsub và Anime47 có phiên riêng. Các API được bảo vệ của Anime47 yêu cầu
+xác thực. Nếu phiên hết hạn, đăng nhập lại với cùng provider và thư mục dữ liệu.
+Anime47 có thể làm mới token đã lưu khi provider cho phép.
+
+Phiên được lưu có mã hóa theo máy và tài khoản hệ điều hành hiện tại. Sao chép
+thư mục dữ liệu sang máy hoặc người dùng khác có thể cần đăng nhập lại.
+
+## Đọc danh sách tài khoản
+
+```sh
+nekostream account favorites --page 1 --json
+nekostream account following --all --json
+nekostream --provider anime47 account watching --all --json
+nekostream --provider anime47 account plan_to_watch --page 1 --json
+nekostream --provider anime47 account notifications --json
+```
+
+| Provider | Loại danh sách |
+| --- | --- |
+| AnimeVietsub | `favorites`, `history`, `following`, `notifications` |
+| Anime47 | `favorites`, `history`, `following`, `watching`, `completed`, `plan_to_watch`, `on_hold`, `dropped`, `notifications` |
+
+`--all` đọc các trang khả dụng đến giới hạn 100 trang và loại mục trùng. Kiểm tra
+các trường phân trang và `limitReached` nếu danh sách lớn. Với Anime47,
+`following` tương ứng `watching`; thông báo nằm trong `data.notifications`.
+Các lệnh account chỉ đọc danh sách, không thêm hoặc xóa phim yêu thích.
+
+## Lịch sử trên máy
+
+```sh
+nekostream history list --json
+nekostream history clear
+```
+
+Lịch sử trên máy tách biệt với `account history`, vốn đọc lịch sử từ tài khoản
+provider. CLI lưu tối đa 100 mục gần nhất, giữ bản ghi tập mới nhất theo từng
+phim và provider sau khi player thoát thành công. Lịch sử không lưu thời điểm
+đang phát trong tập.
+
+`history clear` hỏi xác nhận trong terminal. Để xác nhận rõ ràng trong script:
+
+```sh
+nekostream history clear --yes --json
+```
+
+## Đăng xuất
+
+```sh
+nekostream auth logout
+nekostream --provider anime47 auth logout
+```
+
+Đăng xuất xóa phiên đã lưu trên máy của provider được chọn. Thao tác này không
+xóa lịch sử xem, đặt lại tùy chọn hoặc đăng xuất các profile trình duyệt khác.
+
+Để tách dữ liệu tài khoản hoặc thử nghiệm, dùng
+[thư mục dữ liệu riêng](./configuration.vi.mdx).
