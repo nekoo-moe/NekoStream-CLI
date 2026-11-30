@@ -3,9 +3,8 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main id="main-content" className="not-found">
-      <span className="eyebrow">404</span>
-      <h1>This page wandered off.</h1>
-      <p>Trang này không tồn tại. Choose a guide to find your way back.</p>
+      <h1>404</h1>
+      <p>Page not found. Trang này không tồn tại.</p>
       <div>
         <Link className="button button-primary" href="/en/docs">
           English guide
