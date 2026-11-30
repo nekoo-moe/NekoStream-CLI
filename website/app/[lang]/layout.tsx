@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s | NekoStream",
   },
   description:
-    "Find anime. Explore the catalog. Press play. A native Rust CLI for AnimeVietsub and Anime47.",
+    "A native Rust CLI for searching and watching anime on AnimeVietsub and Anime47.",
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
