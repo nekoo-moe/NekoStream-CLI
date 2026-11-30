@@ -32,7 +32,7 @@ Nhánh **`main`** chứa Rust CLI hiện tại. Phiên bản npm cũ được gi
 
 Installer cho các bản native Linux x64 và Windows x64 xác minh SHA-256, giữ bundle cạnh
 binary và cài lệnh `nekostream` cho tài khoản hiện tại. Bản native hiện tại là
-[v2026.11.7](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.7),
+[v2026.11.8](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/v2026.11.8),
 gồm CLI Rust và CEF player. Xem release notes để biết phạm vi kiểm chứng playback
 và các phần còn mở trên Linux/Windows.
 
@@ -50,7 +50,7 @@ Lệnh được đặt tại `~/.local/bin/nekostream`. Nếu thư mục này ch
 irm https://github.com/nekoo-moe/NekoStream-CLI/releases/latest/download/install.ps1 | iex
 ```
 
-Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.7`, trước khi chạy installer.
+Installer cập nhật `PATH` của tài khoản và terminal hiện tại. Có thể chọn phiên bản cụ thể bằng biến `NEKOSTREAM_VERSION`, ví dụ `v2026.11.8`, trước khi chạy installer.
 
 ### Mở CLI lần đầu
 
@@ -125,6 +125,40 @@ nekostream --provider anime47 watch "ANIME_ID" --episode 1 --server "SERVER_ID"
 ```
 
 Dùng ID server từ kết quả `servers`. Phiên đăng nhập được lưu và tái sử dụng; khi cần kiểm tra hoặc đăng nhập lại, dùng `auth status` và `auth login` với cùng provider. Danh mục có tổng số trang; metadata hiển thị theo dữ liệu provider cung cấp.
+
+Trong menu chi tiết anime, chọn **Thêm vào danh sách** để thêm phim vào tài khoản
+Anime47: **Yêu thích**, **Đang xem**, **Hoàn thành**, **Tạm ngưng**, **Bỏ dở** hoặc
+**Dự định xem**. Các nhóm đã lưu được hiển thị theo trạng thái trên provider.
+**Bỏ theo dõi** xóa phim khỏi các nhóm này trên tài khoản Anime47.
+
+```sh
+nekostream --provider anime47 follow "ANIME_ID" --check --json
+nekostream --provider anime47 follow "ANIME_ID" --status plan_to_watch --json
+nekostream --provider anime47 follow "ANIME_ID" --remove --json
+```
+
+`--status` nhận `favorite`, `watching`, `completed`, `on_hold`, `dropped` hoặc
+`plan_to_watch`. Chọn nhóm mới sẽ chuyển phim sang nhóm đó theo hành vi của
+Anime47. Lệnh `follow` không có `--status` sẽ thêm vào **Đang xem** khi phim chưa
+thuộc nhóm nào; nếu đã lưu, nhóm hiện tại được giữ nguyên.
+
+### Theo dõi trên AnimeVietsub
+
+Menu chi tiết anime có **Theo dõi** / **Bỏ theo dõi**, đồng bộ trực tiếp với tài
+khoản AnimeVietsub. Nếu chưa đăng nhập, chọn thao tác để mở cửa sổ đăng nhập.
+
+```sh
+nekostream --provider animevietsub auth login
+nekostream --provider animevietsub follow "ANIME_ID" --check --json
+nekostream --provider animevietsub follow "ANIME_ID" --json
+nekostream --provider animevietsub follow "ANIME_ID" --remove --json
+nekostream --provider animevietsub account following --all --json
+```
+
+Cả hai provider đọc trạng thái từ tài khoản trên website và kiểm tra lại sau
+khi cập nhật; lỗi đồng bộ không được báo là thành công. Chọn **Đồng bộ lại từ
+provider** trong menu để lấy thay đổi vừa thực hiện trên website. Lệnh `follow`
+hỗ trợ `--dry-run` để kiểm tra thao tác dự kiến mà không ghi lên provider.
 
 ### AnimeHay
 

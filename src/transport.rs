@@ -51,6 +51,7 @@ impl TransportError {
 #[derive(Clone)]
 pub struct Transport {
     client: Client,
+    mutation_client: Client,
     scheduler: Arc<Mutex<HashMap<String, Instant>>>,
     cache: Arc<Mutex<HashMap<u64, (Instant, Document)>>>,
     flights: Arc<Mutex<HashMap<u64, Arc<Mutex<()>>>>>,
@@ -63,11 +64,14 @@ impl Transport {
         Self::with_spacing(cancel, Duration::from_millis(350))
     }
     pub fn with_spacing(cancel: CancellationToken, spacing: Duration) -> Result<Self, String> {
-        let client = Client::builder()
-            .user_agent(USER_AGENT)
-            .connect_timeout(Duration::from_secs(8))
-            .timeout(Duration::from_secs(25))
-            .pool_max_idle_per_host(4)
+        let builder = || {
+            Client::builder()
+                .user_agent(USER_AGENT)
+                .connect_timeout(Duration::from_secs(8))
+                .timeout(Duration::from_secs(25))
+                .pool_max_idle_per_host(4)
+        };
+        let client = builder()
             .redirect(reqwest::redirect::Policy::custom(|attempt| {
                 if attempt.previous().len() >= 8 {
                     return attempt.error("quá nhiều chuyển hướng");
@@ -81,8 +85,15 @@ impl Transport {
             }))
             .build()
             .map_err(|e| e.to_string())?;
+        // Provider mutations can carry account credentials in their JSON body.
+        // Never replay that body to a redirect target, even for HTTP 307/308.
+        let mutation_client = builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|e| e.to_string())?;
         Ok(Self {
             client,
+            mutation_client,
             scheduler: Arc::default(),
             cache: Arc::default(),
             flights: Arc::default(),
@@ -188,6 +199,49 @@ impl Transport {
         timeout: Duration,
     ) -> Result<Document, TransportError> {
         self.request(Method::POST, url, headers, Some(body), timeout, 0)
+            .await
+    }
+    fn mutation_transport(&self) -> Self {
+        // Cloning keeps the same cancellation, concurrency and host reservations.
+        Self {
+            client: self.mutation_client.clone(),
+            ..self.clone()
+        }
+    }
+    /// Some providers expose account writes as GET requests. Do not redirect
+    /// or replay those writes; an uncertain result must be checked separately.
+    pub async fn get_no_redirect(
+        &self,
+        url: &str,
+        headers: HeaderMap,
+        timeout: Duration,
+    ) -> Result<Document, TransportError> {
+        self.mutation_transport()
+            .request(Method::GET, url, headers, None, timeout, 0)
+            .await
+    }
+    /// Send provider JSON without following redirects or retrying a mutation.
+    pub async fn post_json_no_redirect(
+        &self,
+        url: &str,
+        headers: HeaderMap,
+        body: String,
+        timeout: Duration,
+    ) -> Result<Document, TransportError> {
+        self.mutation_transport()
+            .request(Method::POST, url, headers, Some(body), timeout, 0)
+            .await
+    }
+    /// Send a provider JSON deletion without caching, redirects or retries.
+    pub async fn delete_json(
+        &self,
+        url: &str,
+        headers: HeaderMap,
+        body: String,
+        timeout: Duration,
+    ) -> Result<Document, TransportError> {
+        self.mutation_transport()
+            .request(Method::DELETE, url, headers, Some(body), timeout, 0)
             .await
     }
     async fn request(

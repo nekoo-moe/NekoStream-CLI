@@ -123,8 +123,9 @@ impl ProviderClient {
     }
     pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
         match self {
+            Self::AnimeVietsub(client) => client.follow_state(id).await,
+            Self::Anime47(client) => client.follow_state(id).await,
             Self::AnimeHay(client) => client.follow_state(id).await,
-            _ => Err("usage: follow hiện hỗ trợ --provider animehay".into()),
         }
     }
     pub async fn set_follow(
@@ -134,8 +135,20 @@ impl ProviderClient {
         dry_run: bool,
     ) -> Result<Value, String> {
         match self {
+            Self::AnimeVietsub(client) => client.set_follow(id, following, dry_run).await,
+            Self::Anime47(client) => client.set_follow(id, following, dry_run).await,
             Self::AnimeHay(client) => client.set_follow(id, following, dry_run).await,
-            _ => Err("usage: follow hiện hỗ trợ --provider animehay".into()),
+        }
+    }
+    pub async fn set_list_status(
+        &self,
+        id: &str,
+        status: Option<&str>,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        match self {
+            Self::Anime47(client) => client.set_list_status(id, status, dry_run).await,
+            _ => Err("usage: follow --status chỉ hỗ trợ Anime47".into()),
         }
     }
     pub async fn record_watch(&self, id: &str, episode: &Value) -> Result<(), String> {

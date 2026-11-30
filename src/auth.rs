@@ -1,11 +1,150 @@
 //! Provider account flows use the same session-scoped pooled Chromium adapter.
+use crate::transport::Document;
 use crate::{
     avs::{AvsClient, now},
     parsers::parse_value,
 };
 use futures_util::{StreamExt, stream};
+use reqwest::header::HeaderValue;
 use serde_json::{Value, json};
+use std::time::Duration;
 impl AvsClient {
+    /// Read the same remote bookmark state used by the website's YHDBookmark.load.
+    pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
+        let _guard = self.follow_updates.lock().await;
+        self.read_follow_state(id).await
+    }
+    async fn read_follow_state(&self, id: &str) -> Result<Value, String> {
+        if self.auth_status().await["authenticated"] != true {
+            return Err(avs_login_required());
+        }
+        let base = self.base_url().await;
+        let doc = self
+            .fresh_account_html(&Self::detail_path(&base, id)?)
+            .await?;
+        let film_id = avs_bookmark_film(&doc)?;
+        let base = url::Url::parse(&doc.final_url)
+            .map_err(|e| e.to_string())?
+            .origin()
+            .ascii_serialization();
+        let data = self.bookmark_request(&base, &film_id, None).await?;
+        let following = match data.get("status") {
+            Some(Value::Number(n)) if n.as_u64() == Some(1) => true,
+            Some(Value::Number(n)) if n.as_u64() == Some(0) => false,
+            Some(Value::String(s)) if s == "1" => true,
+            Some(Value::String(s)) if s == "0" => false,
+            _ => return Err("AnimeVietsub: phản hồi trạng thái theo dõi không hợp lệ".into()),
+        };
+        let anime_id = url::Url::parse(&doc.final_url)
+            .ok()
+            .and_then(|url| {
+                url.path()
+                    .strip_prefix("/phim/")
+                    .map(|p| p.trim_matches('/').to_owned())
+            })
+            .filter(|id| !id.is_empty())
+            .unwrap_or_else(|| id.to_owned());
+        Ok(
+            json!({"animeId":anime_id,"providerId":film_id,"following":following,"provider":"animevietsub"}),
+        )
+    }
+    pub async fn set_follow(
+        &self,
+        id: &str,
+        following: bool,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        let _guard = self.follow_updates.lock().await;
+        let mut state = self.read_follow_state(id).await?;
+        let change = state["following"] != following;
+        if change && !dry_run {
+            let film_id = state["providerId"]
+                .as_str()
+                .ok_or("AnimeVietsub: thiếu film id")?;
+            let response = self
+                .bookmark_request(&self.base_url().await, film_id, Some(following))
+                .await;
+            // Even a lost response may have applied. Never replay a mutation;
+            // reconcile against a fresh server read before reporting its result.
+            self.clear_account_cache().await;
+            let confirmed = self.read_follow_state(id).await;
+            match confirmed {
+                Ok(current) if current["following"] == following => state = current,
+                Ok(_) => {
+                    response?;
+                    return Err(
+                        "AnimeVietsub: provider chưa cập nhật theo dõi; thử kiểm tra lại".into(),
+                    );
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        state["desiredFollowing"] = json!(following);
+        state["changed"] = json!(change && !dry_run);
+        state["wouldChange"] = json!(change);
+        state["dryRun"] = json!(dry_run);
+        Ok(state)
+    }
+    async fn bookmark_request(
+        &self,
+        base: &str,
+        film_id: &str,
+        update: Option<bool>,
+    ) -> Result<Value, String> {
+        let mut url =
+            url::Url::parse(&format!("{base}/ajax/notification")).map_err(|e| e.to_string())?;
+        url.query_pairs_mut()
+            .append_pair("Bookmark", "true")
+            .append_pair("filmId", film_id)
+            // The provider exposes mutations as GETs. Avoid browser/proxy caches.
+            .append_pair(
+                "_",
+                &chrono::Utc::now()
+                    .timestamp_nanos_opt()
+                    .unwrap_or_default()
+                    .to_string(),
+            );
+        if let Some(following) = update {
+            url.query_pairs_mut()
+                .append_pair("type", if following { "add" } else { "remove" });
+        }
+        let url = url.to_string();
+        let doc = if update.is_none() {
+            self.ajax(&url, None).await?
+        } else if self.account_uses_browser(base).await {
+            // Fresh account HTML establishes the route before any mutation.
+            // Never replay a write after an uncertain transport/browser error.
+            let session = self.session.read().await.clone();
+            self.browser
+                .ajax(base, &url, None, session.as_ref())
+                .await?
+        } else {
+            let mut headers = self.headers(&url).await?;
+            headers.insert(
+                "x-requested-with",
+                HeaderValue::from_static("XMLHttpRequest"),
+            );
+            headers.insert(
+                "cache-control",
+                HeaderValue::from_static("no-cache, no-store"),
+            );
+            self.transport
+                .get_no_redirect(&url, headers, Duration::from_secs(20))
+                .await
+                .map_err(|error| error.to_string())?
+        };
+        if doc.final_url.contains("/login") || doc.final_url.contains("/dang-nhap") {
+            return Err(avs_login_required());
+        }
+        let data: Value = serde_json::from_str(&doc.body).map_err(|_| {
+            "AnimeVietsub: phản hồi theo dõi không phải JSON; đăng nhập lại bằng auth login"
+                .to_string()
+        })?;
+        if update.is_some() && data["status"] != 1 && data["status"] != "1" {
+            return Err(avs_login_required());
+        }
+        Ok(data)
+    }
     pub async fn auth_status(&self) -> Value {
         let session = self.session.read().await;
         match session.as_ref() {
@@ -57,9 +196,10 @@ impl AvsClient {
         }
         let base = self.base_url().await;
         let path = match kind {
-            "favorites" => "/tu-phim/",
+            // The website's Theo dõi bookmarks are the authenticated Tủ phim.
+            // /theo-doi/ currently renders the public homepage, not this list.
+            "favorites" | "following" => "/tu-phim/",
             "history" => "/lich-su/",
-            "following" => "/theo-doi/",
             "notifications" => "/account/info/?tab=thongbao",
             _ => return Err("danh sách hỗ trợ favorites/history/following/notifications".into()),
         };
@@ -70,13 +210,30 @@ impl AvsClient {
         } else {
             format!("{base}{path}")
         };
-        let doc = self.html(&url).await?;
+        let remote_bookmarks = matches!(kind, "favorites" | "following");
+        let doc = if remote_bookmarks {
+            self.fresh_account_html(&url).await?
+        } else {
+            self.html(&url).await?
+        };
         if doc.final_url.contains("/login") || doc.final_url.contains("/dang-nhap") {
             return Ok(
                 json!({"success":false,"authenticated":false,"items":[],"error":"Phiên đăng nhập hết hạn; đăng nhập lại"}),
             );
         }
-        let items = parse_value("account", &doc.body, "", &base, now());
+        let account_html = if remote_bookmarks {
+            if !avs_remote_authenticated(&doc) {
+                return Err(avs_login_required());
+            }
+            let document = scraper::Html::parse_document(&doc.body);
+            let selector =
+                scraper::Selector::parse("#box-grid-container").expect("constant userbox selector");
+            document.select(&selector).next().map(|el| el.html())
+                .ok_or("AnimeVietsub: không tìm thấy Tủ phim tài khoản; provider có thể đã đổi giao diện")?
+        } else {
+            doc.body.clone()
+        };
+        let items = parse_value("account", &account_html, "", &base, now());
         let pagination = parse_value("pagination", &doc.body, "", &base, now());
         let mut result = json!({"success":true,"authenticated":true,"items":items});
         if let (Some(target), Some(source)) = (result.as_object_mut(), pagination.as_object()) {
@@ -130,4 +287,33 @@ impl AvsClient {
         result["limitReached"] = json!(declared_pages > pages as f64);
         Ok(result)
     }
+}
+
+fn avs_login_required() -> String {
+    "auth_required: phiên AnimeVietsub chưa đăng nhập hoặc hết hạn; chạy nekostream --provider animevietsub auth login".into()
+}
+
+fn avs_bookmark_film(doc: &Document) -> Result<String, String> {
+    let html = scraper::Html::parse_document(&doc.body);
+    if !avs_remote_authenticated(doc) {
+        return Err(avs_login_required());
+    }
+    let bookmark = scraper::Selector::parse(".tools-box-bookmark[data-filmid]")
+        .expect("constant bookmark selector");
+    html.select(&bookmark)
+        .next()
+        .and_then(|el| el.value().attr("data-filmid"))
+        .filter(|id| {
+            id.parse::<u64>().is_ok_and(|n| n > 0) && id.bytes().all(|b| b.is_ascii_digit())
+        })
+        .map(str::to_owned)
+        .ok_or_else(|| "not_found: trang AnimeVietsub thiếu phim hoặc film id theo dõi".into())
+}
+
+fn avs_remote_authenticated(doc: &Document) -> bool {
+    let html = scraper::Html::parse_document(&doc.body);
+    let auth = scraper::Selector::parse(".Login .user-name-text, .Login a[href*=\"/thoat\"], a[href*=\"/account/logout\"], a[href*=\"dang-xuat\"]").expect("constant auth selector");
+    !doc.final_url.contains("/login")
+        && !doc.final_url.contains("/dang-nhap")
+        && html.select(&auth).next().is_some()
 }

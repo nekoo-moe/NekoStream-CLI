@@ -400,6 +400,16 @@ async fn show_anime(
         .or_else(|| item["animeId"].as_str())
         .ok_or("not_found: anime thiếu id")?;
     let mut detail = terminal::loading("đang tải thông tin anime…", client.detail(id)).await?;
+    let mut authenticated = client.auth_status().await["authenticated"] == true;
+    let mut follow_state = None;
+    if authenticated {
+        match terminal::loading("đang đồng bộ danh sách provider…", client.follow_state(id)).await
+        {
+            Ok(state) => follow_state = Some(state),
+            Err(error) if error.starts_with("auth_required:") => authenticated = false,
+            Err(_) => {}
+        }
+    }
     loop {
         terminal::detail(&detail);
         let upcoming = detail["status"].as_str().is_some_and(|s| {
@@ -408,27 +418,8 @@ async fn show_anime(
                 "upcoming" | "not yet aired"
             )
         });
-        let mut choices = Vec::new();
-        if !upcoming {
-            choices.push(Choice::new("Xem phim", "chọn tập và server", ""));
-        }
-        choices.push(Choice::new(
-            "Thông tin đầy đủ",
-            "nội dung, studio, lịch phát, ngôn ngữ",
-            "",
-        ));
-        if client.id() == "animehay" && client.auth_status().await["authenticated"] == true {
-            choices.push(Choice::new(
-                if detail["following"] == true {
-                    "Bỏ theo dõi"
-                } else {
-                    "Theo dõi"
-                },
-                "đồng bộ với tài khoản AnimeHay",
-                "",
-            ));
-        }
-        choices.push(Choice::new("Quay lại danh sách", "", ""));
+        let (choices, actions) =
+            detail_actions(client.id(), upcoming, authenticated, follow_state.as_ref());
         let index = match terminal::select(
             if upcoming {
                 "Phim sắp chiếu"
@@ -441,27 +432,219 @@ async fn show_anime(
             Err(error) if cancelled(&error) => return Ok(()),
             Err(error) => return Err(error),
         };
-        match choices[index].title.as_str() {
-            "Xem phim" => {
+        match actions[index] {
+            DetailAction::Watch => {
                 watch(
                     options, store, settings, client, presence, id, None, None, None, None,
                 )
                 .await?
             }
-            "Thông tin đầy đủ" => terminal::document(
+            DetailAction::Info => terminal::document(
                 detail["title"].as_str().unwrap_or("Thông tin anime"),
                 &terminal::detail_text(&detail),
             )?,
-            "Theo dõi" | "Bỏ theo dõi" => {
-                let state = terminal::loading(
-                    "đang đồng bộ theo dõi…",
-                    client.set_follow(id, detail["following"] != true, false),
-                )
-                .await?;
-                detail["following"] = state["following"].clone();
+            action @ (DetailAction::Follow(_) | DetailAction::Lists | DetailAction::Refresh) => {
+                let result = async {
+                    if !authenticated {
+                        let session = client.login().await?;
+                        store.save_auth_session(client.id(), session)?;
+                        authenticated = true;
+                    }
+                    match action {
+                        DetailAction::Follow(following) => {
+                            terminal::loading(
+                                "đang đồng bộ theo dõi lên provider…",
+                                client.set_follow(id, following, false),
+                            )
+                            .await
+                        }
+                        DetailAction::Lists => anime47_lists(client, id).await,
+                        _ => {
+                            terminal::loading(
+                                "đang lấy trạng thái từ provider…",
+                                client.follow_state(id),
+                            )
+                            .await
+                        }
+                    }
+                }
+                .await;
+                match result {
+                    Ok(state) => {
+                        detail["following"] = state["following"].clone();
+                        follow_state = Some(state);
+                    }
+                    Err(error) if cancelled(&error) => {}
+                    Err(error) => {
+                        // An unreadable remote state must never become a local
+                        // success or prevent the user from continuing playback.
+                        follow_state = None;
+                        authenticated = !error.starts_with("auth_required:")
+                            && client.auth_status().await["authenticated"] == true;
+                        terminal::notice(&error);
+                        let _ = terminal::text("Enter để trở lại thông tin anime");
+                    }
+                }
             }
-            _ => return Ok(()),
+            DetailAction::Back => return Ok(()),
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DetailAction {
+    Watch,
+    Info,
+    Lists,
+    Follow(bool),
+    Refresh,
+    Back,
+}
+
+const ANIME47_LISTS: [(&str, &str); 6] = [
+    ("favorite", "Yêu thích"),
+    ("watching", "Đang xem"),
+    ("completed", "Hoàn thành"),
+    ("on_hold", "Tạm ngưng"),
+    ("dropped", "Bỏ dở"),
+    ("plan_to_watch", "Dự định xem"),
+];
+
+fn detail_actions(
+    provider: &str,
+    upcoming: bool,
+    authenticated: bool,
+    state: Option<&Value>,
+) -> (Vec<Choice>, Vec<DetailAction>) {
+    let mut rows = Vec::new();
+    if !upcoming {
+        rows.push((
+            Choice::new("Xem phim", "chọn tập và server", ""),
+            DetailAction::Watch,
+        ));
+    }
+    rows.push((
+        Choice::new(
+            "Thông tin đầy đủ",
+            "nội dung, studio, lịch phát, ngôn ngữ",
+            "",
+        ),
+        DetailAction::Info,
+    ));
+    let account = if authenticated {
+        format!("đồng bộ với tài khoản {provider}")
+    } else {
+        format!("đăng nhập {provider} để đồng bộ")
+    };
+    if provider == "anime47" {
+        let saved: Vec<_> = ANIME47_LISTS
+            .iter()
+            .filter(|(status, _)| {
+                state.is_some_and(|s| {
+                    s["listStatuses"]
+                        .as_array()
+                        .is_some_and(|items| items.iter().any(|item| item == status))
+                })
+            })
+            .map(|(_, title)| *title)
+            .collect();
+        let description = if saved.is_empty() {
+            account.clone()
+        } else {
+            saved.join(" · ")
+        };
+        rows.push((
+            Choice::new("Thêm vào danh sách", description, ""),
+            DetailAction::Lists,
+        ));
+        if state.is_some_and(|s| s["following"] == true) {
+            rows.push((
+                Choice::new("Bỏ theo dõi", "xóa khỏi các danh sách trên Anime47", ""),
+                DetailAction::Follow(false),
+            ));
+        }
+    } else if state.is_some() || !authenticated {
+        let following = state.is_some_and(|s| s["following"] == true);
+        rows.push((
+            Choice::new(
+                if following {
+                    "Bỏ theo dõi"
+                } else {
+                    "Theo dõi"
+                },
+                &account,
+                "",
+            ),
+            DetailAction::Follow(!following),
+        ));
+    }
+    if authenticated {
+        rows.push((
+            Choice::new(
+                "Đồng bộ lại từ provider",
+                if state.is_some() {
+                    "đọc thay đổi mới nhất trên website"
+                } else {
+                    "chưa đọc được trạng thái; chọn để thử lại"
+                },
+                "",
+            ),
+            DetailAction::Refresh,
+        ));
+    }
+    rows.push((
+        Choice::new("Quay lại danh sách", "", ""),
+        DetailAction::Back,
+    ));
+    rows.into_iter().unzip()
+}
+
+async fn anime47_lists(client: &ProviderClient, id: &str) -> Result<Value, String> {
+    let state =
+        terminal::loading("đang lấy danh sách từ Anime47…", client.follow_state(id)).await?;
+    let saved = state["listStatuses"].as_array();
+    let mut choices: Vec<_> = ANIME47_LISTS
+        .iter()
+        .map(|(status, title)| {
+            let exists = saved.is_some_and(|items| items.iter().any(|item| item == status));
+            Choice::new(
+                *title,
+                if exists {
+                    "đã có trên tài khoản Anime47"
+                } else {
+                    "lưu vào nhóm này trên Anime47"
+                },
+                "",
+            )
+        })
+        .collect();
+    if state["following"] == true {
+        choices.push(Choice::new(
+            "Bỏ theo dõi",
+            "xóa khỏi mọi danh sách trên Anime47",
+            "",
+        ));
+    }
+    choices.push(Choice::new("Quay lại", "thông tin anime", ""));
+    let selected = match terminal::select("Thêm vào danh sách · Anime47", &choices) {
+        Ok(selected) => selected,
+        Err(error) if cancelled(&error) => return Ok(state),
+        Err(error) => return Err(error),
+    };
+    if let Some((status, _)) = ANIME47_LISTS.get(selected) {
+        terminal::loading(
+            "đang thêm vào danh sách trên Anime47…",
+            client.set_list_status(id, Some(status), false),
+        )
+        .await
+    } else if choices[selected].title == "Bỏ theo dõi" {
+        terminal::loading(
+            "đang bỏ theo dõi trên Anime47…",
+            client.set_follow(id, false, false),
+        )
+        .await
+    } else {
+        Ok(state)
     }
 }
 async fn browse_catalog(
@@ -576,6 +759,8 @@ async fn account(
             "Lịch sử provider",
             "Đang xem",
             "Hoàn thành",
+            "Tạm ngưng",
+            "Bỏ dở",
             "Dự định xem",
             "Thông báo",
             "Đăng xuất",
@@ -610,6 +795,8 @@ async fn account(
         "Đang theo dõi" => "following",
         "Đang xem" => "watching",
         "Hoàn thành" => "completed",
+        "Tạm ngưng" => "on_hold",
+        "Bỏ dở" => "dropped",
         "Dự định xem" => "plan_to_watch",
         _ => "notifications",
     };
@@ -770,4 +957,73 @@ fn configure(
     settings_command(store, &SettingsCommand::Set { key, value }, false)?;
     *settings = store.settings();
     Ok(reload)
+}
+
+#[cfg(test)]
+mod follow_menu_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn list_action_is_available_before_login_and_for_upcoming_anime() {
+        let (choices, actions) = detail_actions("anime47", true, false, None);
+        assert!(!actions.contains(&DetailAction::Watch));
+        assert!(actions.contains(&DetailAction::Lists));
+        assert!(!actions.contains(&DetailAction::Follow(false)));
+        assert!(
+            choices
+                .iter()
+                .any(|choice| choice.title == "Thêm vào danh sách"
+                    && choice.description.contains("đăng nhập"))
+        );
+        assert_eq!(ANIME47_LISTS.len(), 6);
+        assert_eq!(ANIME47_LISTS[0], ("favorite", "Yêu thích"));
+        assert_eq!(ANIME47_LISTS[5], ("plan_to_watch", "Dự định xem"));
+    }
+
+    #[test]
+    fn provider_state_controls_follow_and_remove_actions() {
+        for provider in ["animevietsub", "animehay"] {
+            let (_, actions) = detail_actions(provider, false, false, None);
+            assert!(actions.contains(&DetailAction::Follow(true)));
+            for following in [false, true] {
+                let (choices, actions) =
+                    detail_actions(provider, false, true, Some(&json!({"following":following})));
+                assert!(actions.contains(&DetailAction::Follow(!following)));
+                assert!(!actions.contains(&DetailAction::Follow(following)));
+                assert!(choices.iter().any(|choice| choice.title
+                    == if following {
+                        "Bỏ theo dõi"
+                    } else {
+                        "Theo dõi"
+                    }));
+                assert!(actions.contains(&DetailAction::Refresh));
+            }
+            // A failed remote read is unknown, never implicitly unfollowed.
+            let (_, actions) = detail_actions(provider, false, true, None);
+            assert!(actions.contains(&DetailAction::Refresh));
+            assert!(!actions.contains(&DetailAction::Follow(true)));
+            assert!(!actions.contains(&DetailAction::Follow(false)));
+        }
+    }
+
+    #[test]
+    fn anime47_menu_exposes_server_categories_and_unfollow() {
+        let state = json!({"following":true,"listStatuses":["favorite","plan_to_watch"]});
+        let (choices, actions) = detail_actions("anime47", false, true, Some(&state));
+        let lists = choices
+            .iter()
+            .find(|choice| choice.title == "Thêm vào danh sách")
+            .unwrap();
+        assert_eq!(lists.description, "Yêu thích · Dự định xem");
+        assert!(actions.contains(&DetailAction::Follow(false)));
+        assert!(actions.contains(&DetailAction::Lists));
+        let (_, actions) = detail_actions(
+            "anime47",
+            false,
+            true,
+            Some(&json!({"following":false,"listStatuses":[]})),
+        );
+        assert!(!actions.contains(&DetailAction::Follow(false)));
+    }
 }

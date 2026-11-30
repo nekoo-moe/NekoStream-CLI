@@ -107,6 +107,123 @@ async fn fixture() -> (String, Arc<Mutex<Vec<String>>>, tokio::task::JoinHandle<
     });
     (origin, requests, task)
 }
+
+async fn list_fixture() -> (String, Arc<Mutex<Vec<String>>>, tokio::task::JoinHandle<()>) {
+    list_fixture_with_options(false).await
+}
+async fn list_fixture_with_options(
+    malformed: bool,
+) -> (String, Arc<Mutex<Vec<String>>>, tokio::task::JoinHandle<()>) {
+    use std::collections::HashSet;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let requests = Arc::new(Mutex::new(Vec::new()));
+    let log = requests.clone();
+    let memberships = Arc::new(Mutex::new(HashSet::from([(
+        "completed".to_owned(),
+        9999u64,
+    )])));
+    let state = memberships.clone();
+    let task = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let log = log.clone();
+            let state = state.clone();
+            tokio::spawn(async move {
+                let mut data = Vec::new();
+                let mut buffer = [0u8; 4096];
+                loop {
+                    let n = socket.read(&mut buffer).await.unwrap_or(0);
+                    if n == 0 {
+                        return;
+                    }
+                    data.extend_from_slice(&buffer[..n]);
+                    if let Some(end) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let head = String::from_utf8_lossy(&data[..end]);
+                        let len = head
+                            .lines()
+                            .find_map(|line| {
+                                line.to_ascii_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .and_then(|v| v.trim().parse::<usize>().ok())
+                            })
+                            .unwrap_or(0);
+                        if data.len() >= end + 4 + len {
+                            break;
+                        }
+                    }
+                }
+                let request = String::from_utf8_lossy(&data).into_owned();
+                let request_line = request.lines().next().unwrap_or("");
+                let path = request_line.split_whitespace().nth(1).unwrap_or("");
+                let body = request.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
+                let authenticated = request
+                    .to_ascii_lowercase()
+                    .contains("authorization: bearer fixture-token");
+                let response = if !authenticated {
+                    json!({"success":false,"code":"PRIVATE_MODE","message":"Vui lòng đăng nhập"})
+                } else if path.starts_with("/api/profile/add-anime") {
+                    let payload: Value = serde_json::from_str(body).unwrap();
+                    match payload["post_id"].as_u64().unwrap() {
+                        7668 => json!({"success":true}), // Provider says success but did not persist.
+                        7669 => json!({"success":false,"message":"Không thể cập nhật danh sách"}),
+                        post_id => {
+                            let mut state = state.lock().await;
+                            state.retain(|(_, id)| *id != post_id);
+                            state.insert((payload["status"].as_str().unwrap().to_owned(), post_id));
+                            json!({"success":true})
+                        }
+                    }
+                } else if path.starts_with("/api/profile/delete-anime") {
+                    let payload: Value = serde_json::from_str(body).unwrap();
+                    state.lock().await.remove(&(
+                        payload["status"].as_str().unwrap().to_owned(),
+                        payload["post_id"].as_u64().unwrap(),
+                    ));
+                    json!({"success":true})
+                } else if malformed {
+                    json!({"success":true,"payload":{}})
+                } else if path.starts_with("/api/profile/42/list") {
+                    let status = path
+                        .split("status=")
+                        .nth(1)
+                        .and_then(|s| s.split('&').next())
+                        .unwrap_or("");
+                    let items: Vec<_> = state
+                        .lock()
+                        .await
+                        .iter()
+                        .filter(|(category, _)| category == status)
+                        .map(|(_, post_id)| {
+                            json!({"anime_id":post_id,"anime_title":"Fixture Anime","poster":"/poster.jpg"})
+                        })
+                        .collect();
+                    if status == "completed" {
+                        if path.contains("page=2") {
+                            json!({"items":items,"pagination":{"last_page":2,"current_page":2}})
+                        } else {
+                            json!({"items":[{"anime_id":8888,"anime_title":"Unrelated first page","slug":"first-page"}],"pagination":{"last_page":2,"current_page":1}})
+                        }
+                    } else {
+                        json!({"items":items,"pagination":{"last_page":1,"current_page":1}})
+                    }
+                } else {
+                    json!({"data":[]})
+                };
+                log.lock().await.push(request);
+                let body = response.to_string();
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(reply.as_bytes()).await;
+            });
+        }
+    });
+    (origin, requests, task)
+}
 fn settings(base: &str) -> Value {
     json!({"providerDomains":{"anime47":base}})
 }
@@ -294,6 +411,229 @@ async fn catalog_uses_real_filter_pagination_and_account_maps_current_profile_sh
             .await
             .iter()
             .any(|r| r.contains("/anime/filter?page=2&sort=latest"))
+    );
+    client.shutdown().await;
+    task.abort();
+}
+
+#[tokio::test]
+async fn anime47_list_memberships_are_provider_synced_idempotent_and_removable() {
+    let (base, requests, task) = list_fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let client = ProviderClient::new(
+        "anime47",
+        settings(&base),
+        Some(session()),
+        temp.path().into(),
+    )
+    .unwrap();
+
+    let state = client.follow_state("one-piece-m7667").await.unwrap();
+    assert_eq!(state["provider"], "anime47");
+    assert_eq!(state["following"], false);
+    assert_eq!(state["listStatuses"], json!([]));
+
+    let preview = client
+        .set_list_status("one-piece-m7667", Some("favorite"), true)
+        .await
+        .unwrap();
+    assert_eq!(preview["wouldChange"], true);
+    assert_eq!(preview["changed"], false);
+    assert_eq!(
+        client.follow_state("one-piece-m7667").await.unwrap()["following"],
+        false
+    );
+
+    let favorite = client
+        .set_list_status("one-piece-m7667", Some("favorite"), false)
+        .await
+        .unwrap();
+    assert_eq!(favorite["changed"], true);
+    assert_eq!(favorite["listStatuses"], json!(["favorite"]));
+    let moved = client
+        .set_list_status("one-piece-m7667", Some("watching"), false)
+        .await
+        .unwrap();
+    assert_eq!(moved["listStatuses"], json!(["watching"]));
+    let already_watching = client
+        .set_follow("one-piece-m7667", true, false)
+        .await
+        .unwrap();
+    assert_eq!(already_watching["changed"], false);
+
+    for category in ["completed", "on_hold", "dropped", "plan_to_watch"] {
+        let updated = client
+            .set_list_status("one-piece-m7667", Some(category), false)
+            .await
+            .unwrap();
+        assert!(
+            updated["listStatuses"]
+                .as_array()
+                .unwrap()
+                .contains(&json!(category))
+        );
+    }
+    assert!(
+        client
+            .set_list_status("one-piece-m7667", Some("unsupported"), false)
+            .await
+            .unwrap_err()
+            .starts_with("usage:")
+    );
+    assert!(
+        client
+            .set_follow("one-piece-m7668", true, false)
+            .await
+            .unwrap_err()
+            .contains("chưa được đồng bộ")
+    );
+    assert!(
+        client
+            .set_follow("one-piece-m7669", true, false)
+            .await
+            .unwrap_err()
+            .contains("Không thể cập nhật danh sách")
+    );
+
+    let unfollowed = client
+        .set_follow("one-piece-m7667", false, false)
+        .await
+        .unwrap();
+    assert_eq!(unfollowed["following"], false);
+    assert_eq!(unfollowed["listStatuses"], json!([]));
+
+    let requests = requests.lock().await;
+    assert!(requests.iter().any(|request| {
+        request.starts_with("POST /api/profile/add-anime?lang=vi")
+            && request.contains("\"status\":\"favorite\"")
+            && request.contains("\"post_id\":7667")
+    }));
+    assert!(requests.iter().any(|request| {
+        request.starts_with("DELETE /api/profile/delete-anime?lang=vi")
+            && request.contains("\"status\":\"plan_to_watch\"")
+            && request.contains("\"post_id\":7667")
+    }));
+    drop(requests);
+    client.shutdown().await;
+    task.abort();
+}
+
+#[tokio::test]
+async fn anime47_follow_requires_an_authenticated_provider_session() {
+    let (base, requests, task) = list_fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let client = ProviderClient::new("anime47", settings(&base), None, temp.path().into()).unwrap();
+    let error = client
+        .set_follow("one-piece-m7667", true, false)
+        .await
+        .unwrap_err();
+    assert!(error.starts_with("auth_required:"));
+    assert!(error.contains("--provider anime47 auth login"));
+    assert!(requests.lock().await.is_empty());
+    client.shutdown().await;
+    task.abort();
+}
+
+#[tokio::test]
+async fn anime47_follow_uses_terminal_post_id_after_numbers_in_the_title() {
+    let (base, requests, task) = list_fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let client = ProviderClient::new(
+        "anime47",
+        settings(&base),
+        Some(session()),
+        temp.path().into(),
+    )
+    .unwrap();
+    for id in [
+        "https://unrelated.invalid/phim/movie/m10191.html",
+        "../../m10191",
+    ] {
+        assert!(
+            client
+                .set_list_status(id, Some("favorite"), false)
+                .await
+                .unwrap_err()
+                .starts_with("usage:")
+        );
+    }
+    assert!(requests.lock().await.is_empty());
+    for id in [
+        "tensei-shitara-slime-datta-ken-movie-2-soukai-no-namida-hen-1-m10191".to_owned(),
+        format!(
+            "{base}/phim/tensei-shitara-slime-datta-ken-movie-2-soukai-no-namida-hen-1/m10191.html"
+        ),
+    ] {
+        let state = client
+            .set_list_status(&id, Some("favorite"), false)
+            .await
+            .unwrap();
+        assert_eq!(state["providerId"], "10191");
+    }
+    assert!(
+        client
+            .follow_state("movie-2-without-terminal-id")
+            .await
+            .unwrap_err()
+            .starts_with("usage:")
+    );
+    let requests = requests.lock().await;
+    let mutation = requests
+        .iter()
+        .find(|request| request.starts_with("POST "))
+        .unwrap();
+    assert!(mutation.contains("\"post_id\":10191"));
+    assert!(!mutation.contains("\"post_id\":2,"));
+    drop(requests);
+    client.shutdown().await;
+    task.abort();
+}
+
+#[tokio::test]
+async fn anime47_follow_checks_pagination_and_rejects_malformed_list_state() {
+    let temp = tempfile::tempdir().unwrap();
+    let (base, requests, task) = list_fixture().await;
+    let client = ProviderClient::new(
+        "anime47",
+        settings(&base),
+        Some(session()),
+        temp.path().into(),
+    )
+    .unwrap();
+    let state = client.follow_state("different-slug-m9999").await.unwrap();
+    assert_eq!(state["following"], true);
+    assert_eq!(state["listStatus"], "completed");
+    assert!(
+        requests
+            .lock()
+            .await
+            .iter()
+            .any(|request| request.contains("status=completed&page=2"))
+    );
+    client.shutdown().await;
+    task.abort();
+
+    let (base, requests, task) = list_fixture_with_options(true).await;
+    let client = ProviderClient::new(
+        "anime47",
+        settings(&base),
+        Some(session()),
+        temp.path().into(),
+    )
+    .unwrap();
+    assert!(
+        client
+            .set_follow("one-piece-m7667", false, false)
+            .await
+            .unwrap_err()
+            .contains("phản hồi danh sách không hợp lệ")
+    );
+    assert!(
+        !requests
+            .lock()
+            .await
+            .iter()
+            .any(|request| request.starts_with("POST ") || request.starts_with("DELETE "))
     );
     client.shutdown().await;
     task.abort();

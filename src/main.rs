@@ -453,8 +453,14 @@ async fn dispatch(
             check,
             remove,
             dry_run,
+            status,
         } => {
-            if *check {
+            if let Some(status) = status {
+                if client.id() != "anime47" {
+                    return Err("usage: follow --status chỉ hỗ trợ Anime47; dùng --provider anime47 hoặc bỏ --status để theo dõi nguồn hiện tại".into());
+                }
+                client.set_list_status(id, Some(status), *dry_run).await?
+            } else if *check {
                 client.follow_state(id).await?
             } else {
                 client.set_follow(id, !remove, *dry_run).await?

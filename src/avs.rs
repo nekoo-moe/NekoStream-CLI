@@ -20,6 +20,7 @@ pub struct AvsClient {
     blocked: Mutex<HashSet<String>>,
     documents: Mutex<std::collections::HashMap<String, (tokio::time::Instant, Document)>>,
     flights: Mutex<std::collections::HashMap<String, Arc<Mutex<()>>>>,
+    pub(crate) follow_updates: Mutex<()>,
     pub cancel: CancellationToken,
 }
 impl AvsClient {
@@ -33,6 +34,7 @@ impl AvsClient {
             blocked: Mutex::new(HashSet::from(["animevietsub.bz".into()])),
             documents: Mutex::default(),
             flights: Mutex::default(),
+            follow_updates: Mutex::new(()),
             cancel,
         })
     }
@@ -230,6 +232,74 @@ impl AvsClient {
         }
         Err(last)
     }
+    /// Account state must bypass both HTML and transport caches.
+    pub(crate) async fn fresh_account_html(&self, url: &str) -> Result<Document, String> {
+        let original = Url::parse(url).map_err(|e| e.to_string())?;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(45);
+        let current = self.base_url().await;
+        let mut last = String::new();
+        for candidate in self.domains.candidates().await {
+            let request = format!(
+                "{candidate}{}{}",
+                original.path(),
+                original
+                    .query()
+                    .map(|q| format!("?{q}"))
+                    .unwrap_or_default()
+            );
+            let result =
+                tokio::time::timeout_at(deadline, self.fetch_one(&request, Duration::ZERO))
+                    .await
+                    .unwrap_or_else(
+                        |_| Err("yêu cầu provider quá thời gian tổng (45 giây)".into()),
+                    );
+            match result {
+                Ok(doc) => {
+                    let final_origin = Url::parse(&doc.final_url).map_err(|e| e.to_string())?;
+                    let same_origin = final_origin.origin()
+                        == Url::parse(&candidate).map_err(|e| e.to_string())?.origin();
+                    if !same_origin
+                        && (self.domains.is_manual()
+                            || !final_origin
+                                .host_str()
+                                .is_some_and(crate::domains::matches_label))
+                    {
+                        return Err("AnimeVietsub: chuyển hướng sang domain ngoài provider".into());
+                    }
+                    if candidate != current && !crate::domains::verify_html(&doc.body) {
+                        last = "domain thay thế không khớp chữ ký provider".into();
+                        continue;
+                    }
+                    self.domains.remember(&doc.final_url, &doc.body).await;
+                    return Ok(doc);
+                }
+                Err(error) => {
+                    if self.cancel.is_cancelled() {
+                        return Err(error);
+                    }
+                    last = error;
+                }
+            }
+            if self.domains.is_manual() || tokio::time::Instant::now() >= deadline {
+                break;
+            }
+        }
+        Err(last)
+    }
+    pub(crate) async fn clear_account_cache(&self) {
+        self.documents.lock().await.clear();
+        self.transport.clear_cache().await;
+    }
+    pub(crate) async fn account_uses_browser(&self, base: &str) -> bool {
+        let host = Url::parse(base)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned));
+        if let Some(host) = host {
+            self.blocked.lock().await.contains(&host)
+        } else {
+            false
+        }
+    }
     async fn cards(&self, url: &str) -> Result<Value, String> {
         let doc = self.html(url).await?;
         Ok(parse_value(
@@ -309,7 +379,7 @@ impl AvsClient {
             24.0
         )?))
     }
-    fn detail_path(base: &str, id: &str) -> Result<String, String> {
+    pub(crate) fn detail_path(base: &str, id: &str) -> Result<String, String> {
         if id.starts_with("http://") || id.starts_with("https://") {
             let u = Url::parse(id).map_err(|e| e.to_string())?;
             let origin = Url::parse(base).map_err(|e| e.to_string())?;

@@ -64,15 +64,21 @@ pub enum Commands {
         #[command(subcommand)]
         command: AuthCommand,
     },
-    /// Check or update an AnimeHay follow; repeated updates are idempotent.
+    /// Check or update a provider follow; repeated updates are idempotent.
+    #[command(
+        after_help = "Ví dụ:\n  nekostream --provider animevietsub follow <anime-id> --check --json\n  nekostream --provider anime47 follow <anime-id> --status plan_to_watch --json\n  nekostream --provider anime47 follow <anime-id> --remove --json\n\nAnime47: theo dõi mặc định thêm vào Đang xem; --status chọn danh sách trên tài khoản provider."
+    )]
     Follow {
         id: String,
-        #[arg(long, conflicts_with_all = ["remove", "dry_run"])]
+        #[arg(long, conflicts_with_all = ["remove", "dry_run", "status"])]
         check: bool,
         #[arg(long)]
         remove: bool,
         #[arg(long)]
         dry_run: bool,
+        /// Anime47 list category, synced to the provider account.
+        #[arg(long, conflicts_with = "remove", value_parser = ["favorite", "watching", "completed", "on_hold", "dropped", "plan_to_watch"])]
+        status: Option<String>,
     },
     Account {
         #[arg(value_parser=["favorites","history","following","watching","continue-watching","completed","plan_to_watch","on_hold","dropped","notifications"])]

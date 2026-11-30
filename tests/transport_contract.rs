@@ -48,6 +48,85 @@ async fn origin() -> (String, Arc<AtomicUsize>, tokio::task::JoinHandle<()>) {
     });
     (url, calls, task)
 }
+
+#[tokio::test]
+async fn provider_mutations_never_replay_requests_to_redirect_targets() {
+    let (target, target_calls, target_task) = origin().await;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let source_calls = Arc::new(AtomicUsize::new(0));
+    let count = source_calls.clone();
+    let source_task = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut request = Vec::new();
+            let mut buffer = [0; 4096];
+            loop {
+                let size = socket.read(&mut buffer).await.unwrap();
+                if size == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..size]);
+                if let Some(end) = request.windows(4).position(|w| w == b"\r\n\r\n") {
+                    let header = String::from_utf8_lossy(&request[..end]);
+                    let length = header
+                        .lines()
+                        .find_map(|line| {
+                            let (key, value) = line.split_once(':')?;
+                            key.eq_ignore_ascii_case("content-length")
+                                .then(|| value.trim().parse::<usize>().ok())
+                                .flatten()
+                        })
+                        .unwrap_or(0);
+                    if request.len() >= end + 4 + length {
+                        break;
+                    }
+                }
+            }
+            count.fetch_add(1, Ordering::SeqCst);
+            let status = if String::from_utf8_lossy(&request).contains("/308 ") {
+                "308 Permanent Redirect"
+            } else {
+                "307 Temporary Redirect"
+            };
+            let response = format!(
+                "HTTP/1.1 {status}\r\nLocation: {target}/leak\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        }
+    });
+    let client = Transport::with_spacing(CancellationToken::new(), Duration::ZERO).unwrap();
+    for status in [307, 308] {
+        for method in ["POST", "DELETE", "GET"] {
+            let url = format!("{base}/{status}");
+            let body = r#"{"access_token":"fixture-secret"}"#.to_owned();
+            let result = match method {
+                "DELETE" => {
+                    client
+                        .delete_json(&url, HeaderMap::new(), body, Duration::from_secs(2))
+                        .await
+                }
+                "POST" => {
+                    client
+                        .post_json_no_redirect(&url, HeaderMap::new(), body, Duration::from_secs(2))
+                        .await
+                }
+                _ => {
+                    client
+                        .get_no_redirect(&url, HeaderMap::new(), Duration::from_secs(2))
+                        .await
+                }
+            };
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Http);
+            assert!(error.message.contains(&status.to_string()));
+        }
+    }
+    assert_eq!(source_calls.load(Ordering::SeqCst), 6);
+    assert_eq!(target_calls.load(Ordering::SeqCst), 0);
+    source_task.abort();
+    target_task.abort();
+}
+
 #[tokio::test]
 async fn concurrent_same_document_is_fetched_once_and_cache_expires() {
     let (url, calls, server) = origin().await;
@@ -358,7 +437,7 @@ async fn account_pagination_keeps_order_deduplicates_and_reports_actual_page() {
                     _ => "",
                 };
                 let body = format!(
-                    "{cards}<span class=\"current\">{page}</span><a href='/tu-phim/trang-3.html'>3</a>"
+                    "<div class='Login'><span class='user-name-text'>Fixture</span></div><div id='box-grid-container'>{cards}</div><span class=\"current\">{page}</span><a href='/tu-phim/trang-3.html'>3</a>"
                 );
                 let response = format!(
                     "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",

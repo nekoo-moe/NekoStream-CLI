@@ -120,7 +120,7 @@ impl Origin {
                 } else if path == "/phim/fixture-a1/" {
                     ("text/html", "<html><body><h1 class='Title'>Fixture Anime</h1><div class='TPost'><div class='Description'>Một câu chuyện tổng hợp dành cho kiểm thử offline hoàn toàn.</div><a href='/the-loai/hanh-dong/'>Hành động</a></div></body></html>".into())
                 } else if path.contains("/tu-phim/") {
-                    ("text/html", "<h1>Đã lưu 1 anime</h1><article class='TPost'><a href='/phim/fixture-a1/'><h2>Fixture Anime</h2></a><span class='Year'>2026</span></article>".into())
+                    ("text/html", "<div class='Login'><span class='user-name-text'>Fixture</span></div><h1>Đã lưu 1 anime</h1><div id='box-grid-container'><article class='TPost'><a href='/phim/fixture-a1/'><h2>Fixture Anime</h2></a><span class='Year'>2026</span></article></div>".into())
                 } else {
                     ("text/html", "<html><body><article class='TPostMv'><a href='/phim/fixture-a1/'><img src='/poster.jpg' alt='Fixture Anime'></a><h2>Fixture Anime</h2><span class='mli-eps'>TẬP 2</span></article></body></html>".into())
                 };
@@ -348,6 +348,119 @@ fn executable_settings_history_and_auth_use_isolated_files() {
             .unwrap())["authenticated"],
         false
     );
+}
+#[test]
+fn provider_follow_commands_require_login_and_keep_structured_errors() {
+    let temp = tempfile::tempdir().unwrap();
+    store(temp.path());
+    let base = "http://127.0.0.1:9";
+    for provider in ["animevietsub", "anime47", "animehay"] {
+        for mode in [None, Some("--check"), Some("--remove"), Some("--dry-run")] {
+            let mut args = vec!["--provider", provider, "follow", "fixture-a1"];
+            if let Some(mode) = mode {
+                args.push(mode);
+            }
+            let result = error(command(temp.path(), base, &args).output().unwrap(), 3);
+            assert_eq!(result["error"]["code"], "auth_required");
+        }
+    }
+    for status in [
+        "favorite",
+        "watching",
+        "completed",
+        "on_hold",
+        "dropped",
+        "plan_to_watch",
+    ] {
+        let result = error(
+            command(
+                temp.path(),
+                base,
+                &[
+                    "--provider",
+                    "anime47",
+                    "follow",
+                    "fixture-m1",
+                    "--status",
+                    status,
+                    "--dry-run",
+                ],
+            )
+            .output()
+            .unwrap(),
+            3,
+        );
+        assert_eq!(result["error"]["code"], "auth_required");
+    }
+}
+
+#[test]
+fn follow_help_explains_provider_sync_and_supported_categories() {
+    let output = Command::new(env!("CARGO_BIN_EXE_nekostream"))
+        .args(["follow", "--help"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+    let help = String::from_utf8(output.stdout).unwrap();
+    for item in [
+        "--check",
+        "--remove",
+        "--dry-run",
+        "--status",
+        "favorite",
+        "watching",
+        "completed",
+        "on_hold",
+        "dropped",
+        "plan_to_watch",
+        "--provider animevietsub",
+        "--provider anime47",
+        "tài khoản provider",
+    ] {
+        assert!(help.contains(item), "missing help text: {item}");
+    }
+}
+
+#[test]
+fn follow_status_rejects_invalid_categories_conflicts_and_other_providers() {
+    let temp = tempfile::tempdir().unwrap();
+    store(temp.path());
+    let base = "http://127.0.0.1:9";
+    for provider in ["animevietsub", "animehay"] {
+        let result = error(
+            command(
+                temp.path(),
+                base,
+                &[
+                    "--provider",
+                    provider,
+                    "follow",
+                    "fixture-a1",
+                    "--status",
+                    "watching",
+                ],
+            )
+            .output()
+            .unwrap(),
+            2,
+        );
+        assert_eq!(result["error"]["code"], "usage");
+        assert!(
+            result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("--provider anime47")
+        );
+    }
+    for args in [
+        vec!["follow", "fixture-a1", "--status", "unknown"],
+        vec!["follow", "fixture-a1", "--status", "watching", "--remove"],
+        vec!["follow", "fixture-a1", "--status", "watching", "--check"],
+    ] {
+        let result = error(command(temp.path(), base, &args).output().unwrap(), 2);
+        assert_eq!(result["error"]["code"], "usage");
+    }
 }
 #[test]
 fn noninteractive_usage_and_deferred_providers_fail_without_network() {

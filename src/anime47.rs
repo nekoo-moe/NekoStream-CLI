@@ -24,6 +24,201 @@ pub struct Anime47Client {
     pub cancel: CancellationToken,
 }
 impl Anime47Client {
+    /// Anime47 stores one server-side profile status per anime.
+    /// Match against the provider's numeric post ID rather than display slug,
+    /// since account cards can use a different canonical slug.
+    pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
+        if self.auth_status().await["authenticated"] != true {
+            return Err(login_required("chưa đăng nhập"));
+        }
+        // A foreign site's numeric URL must not select an unrelated Anime47
+        // post for an account mutation. Reuse the provider-origin validation.
+        self.detail_url(id).await?;
+        let numeric = Self::numeric_id(id)?;
+        let categories = [
+            "favorite",
+            "watching",
+            "completed",
+            "on_hold",
+            "dropped",
+            "plan_to_watch",
+        ];
+        let mut statuses = Vec::new();
+        for category in categories {
+            for page_number in 1..=100 {
+                let page = self.list_data(category, page_number).await?;
+                let mut found = false;
+                for item in rows(&page) {
+                    let provider_id = profile_post_id(item).ok_or(
+                        "Anime47: mục danh sách thiếu anime id; chưa thể xác nhận trạng thái đồng bộ",
+                    )?;
+                    found |= provider_id == numeric;
+                }
+                if found {
+                    statuses.push(category);
+                    break;
+                }
+                if u64::from(page_number) >= profile_pages(&page) {
+                    break;
+                }
+                if page_number == 100 {
+                    return Err(
+                        "Anime47: danh sách vượt 100 trang; chưa thể xác nhận trạng thái theo dõi"
+                            .into(),
+                    );
+                }
+            }
+        }
+        let primary = statuses.first().copied();
+        Ok(json!({
+            "provider":"anime47",
+            "animeId":id,
+            "providerId":numeric,
+            "following":!statuses.is_empty(),
+            "listStatuses":statuses,
+            "listStatus":primary,
+        }))
+    }
+
+    /// Set Anime47's provider-hosted profile status, moving it from its prior list.
+    /// Passing None removes the anime from its Anime47 list (unfollow).
+    pub async fn set_list_status(
+        &self,
+        id: &str,
+        status: Option<&str>,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        let allowed = [
+            "favorite",
+            "watching",
+            "completed",
+            "on_hold",
+            "dropped",
+            "plan_to_watch",
+        ];
+        if status.is_some_and(|value| !allowed.contains(&value)) {
+            return Err("usage: Anime47 status phải là favorite/watching/completed/on_hold/dropped/plan_to_watch".into());
+        }
+        let mut state = self.follow_state(id).await?;
+        let before = state["listStatuses"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        let desired = status.map(str::to_owned);
+        let current: Vec<String> = before
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
+        let changes = match desired.as_deref() {
+            Some(category) => current.len() != 1 || current[0] != category,
+            None => !current.is_empty(),
+        };
+        if changes && !dry_run {
+            if let Some(category) = desired.as_deref() {
+                self.mutate_list(id, category, true).await?;
+            } else {
+                // Normally only one category is present. Remove every reported
+                // membership defensively if the provider returns mixed state.
+                for category in current.iter() {
+                    self.mutate_list(id, category, false).await?;
+                }
+            }
+            self.transport.clear_cache().await;
+            state = self.follow_state(id).await?;
+            let actual: Vec<String> = state["listStatuses"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect();
+            let verified = desired.as_deref().map_or(actual.is_empty(), |category| {
+                actual.len() == 1 && actual[0] == category
+            });
+            if !verified {
+                return Err(
+                    "Anime47: đã gửi yêu cầu nhưng trạng thái danh sách chưa được đồng bộ".into(),
+                );
+            }
+        }
+        state["targetFollowing"] = json!(status.is_some());
+        state["targetListStatus"] = json!(status);
+        state["changed"] = json!(changes && !dry_run);
+        state["wouldChange"] = json!(changes);
+        state["dryRun"] = json!(dry_run);
+        Ok(state)
+    }
+
+    /// Anime47's simple follow action is its "watching" list membership.
+    pub async fn set_follow(
+        &self,
+        id: &str,
+        following: bool,
+        dry_run: bool,
+    ) -> Result<Value, String> {
+        if following {
+            let mut state = self.follow_state(id).await?;
+            if state["following"] == true {
+                state["targetFollowing"] = json!(true);
+                state["targetListStatus"] = state["listStatus"].clone();
+                state["changed"] = json!(false);
+                state["wouldChange"] = json!(false);
+                state["dryRun"] = json!(dry_run);
+                return Ok(state);
+            }
+        }
+        self.set_list_status(id, following.then_some("watching"), dry_run)
+            .await
+    }
+
+    async fn mutate_list(&self, id: &str, status: &str, add: bool) -> Result<(), String> {
+        self.ensure_token().await?;
+        let post_id = Self::numeric_id(id)?
+            .parse::<u64>()
+            .map_err(|_| "usage: Anime47 post id không hợp lệ")?;
+        let session = self
+            .session
+            .read()
+            .await
+            .clone()
+            .ok_or_else(|| login_required("chưa đăng nhập"))?;
+        let access_token = token(&session)
+            .ok_or_else(|| login_required("phiên đăng nhập không có access token"))?;
+        let path = if add {
+            "/profile/add-anime"
+        } else {
+            "/profile/delete-anime"
+        };
+        let url = format!("{}{path}?lang=vi", self.api_base().await);
+        let mut headers = self.headers(&url, true).await?;
+        headers.insert("content-type", HeaderValue::from_static("application/json"));
+        let body = json!({
+            "post_id":post_id,
+            "status":status,
+            "type":"default",
+            "access_token":access_token,
+        })
+        .to_string();
+        let document = if add {
+            self.transport
+                .post_json_no_redirect(&url, headers, body, Duration::from_secs(20))
+                .await
+                .map_err(|e| list_mutation_error(&e))?
+        } else {
+            self.transport
+                .delete_json(&url, headers, body, Duration::from_secs(20))
+                .await
+                .map_err(|e| list_mutation_error(&e))?
+        };
+        if !document.body.trim().is_empty() {
+            let response: Value = serde_json::from_str(&document.body)
+                .map_err(|e| format!("Anime47 update list JSON: {e}"))?;
+            check_access(&response)?;
+        }
+        Ok(())
+    }
+
     pub fn new(settings: Value, session: Option<Value>, data_dir: PathBuf) -> Result<Self, String> {
         let cancel = CancellationToken::new();
         let api_override = std::env::var("NEKOSTREAM_ANIME47_API_BASE")
@@ -136,6 +331,9 @@ impl Anime47Client {
         Ok(h)
     }
     async fn api(&self, path: &str) -> Result<Value, String> {
+        self.api_with_ttl(path, Duration::from_secs(30)).await
+    }
+    async fn api_with_ttl(&self, path: &str, ttl: Duration) -> Result<Value, String> {
         self.ensure_token().await?;
         let url = format!(
             "{}{path}{}lang=vi",
@@ -147,7 +345,7 @@ impl Anime47Client {
             .get(
                 &url,
                 self.headers(&url, true).await?,
-                Duration::from_secs(30),
+                ttl,
                 Duration::from_secs(12),
                 1,
             )
@@ -400,9 +598,19 @@ impl Anime47Client {
         )?))
     }
     fn numeric_id(id: &str) -> Result<String, String> {
-        let re = regex::Regex::new(r"(?:-m|/m|-|^m?)([0-9]+)(?:\.html)?(?:[/?#]|$)")
-            .map_err(|e| e.to_string())?;
-        re.captures(id)
+        // Only the terminal post ID belongs to the anime. Titles often contain
+        // earlier numbers (movie-2, season-4), which must never be mutated.
+        let path = if id.starts_with("http://") || id.starts_with("https://") {
+            Url::parse(id)
+                .map_err(|_| "usage: URL Anime47 không hợp lệ")?
+                .path()
+                .to_owned()
+        } else {
+            id.to_owned()
+        };
+        let re =
+            regex::Regex::new(r"(?:^m?|[-/]m?)([0-9]+)(?:\.html)?$").map_err(|e| e.to_string())?;
+        re.captures(path.trim_end_matches('/'))
             .and_then(|c| c.get(1))
             .map(|m| m.as_str().to_owned())
             .ok_or("usage: Anime47 cần anime-id dạng ten-phim-m1234 hoặc ID số".into())
@@ -741,7 +949,7 @@ impl Anime47Client {
         self.set_session(Some(session.clone())).await;
         Ok(session)
     }
-    pub async fn list(&self, kind: &str, page: u32) -> Result<Value, String> {
+    async fn list_data(&self, kind: &str, page: u32) -> Result<Value, String> {
         if self.auth_status().await["authenticated"] != true {
             return Err(login_required("chưa đăng nhập"));
         }
@@ -786,13 +994,24 @@ impl Anime47Client {
             }
             _ => return Err("usage: danh sách không được hỗ trợ".into()),
         };
-        let data = self.api(&path).await?;
+        // Account lists are live state, including changes made on the website.
+        let data = self.api_with_ttl(&path, Duration::ZERO).await?;
+        if !has_rows(&data) {
+            return Err(
+                "Anime47: phản hồi danh sách không hợp lệ; chưa thể xác nhận trạng thái đồng bộ"
+                    .into(),
+            );
+        }
+        Ok(data)
+    }
+    pub async fn list(&self, kind: &str, page: u32) -> Result<Value, String> {
+        let data = self.list_data(kind, page).await?;
         let items = if kind == "notifications" {
             json!([])
         } else {
             self.cards(rows(&data)).await?
         };
-        let mut result = json!({"success":true,"authenticated":true,"items":items,"totalPages":data.pointer("/pagination/last_page").or_else(||data.pointer("/data/last_page")).or_else(||data.pointer("/meta/last_page")).or_else(||data.get("last_page")).or_else(||data.get("totalPages")).and_then(Value::as_u64).unwrap_or(1),"currentPage":page});
+        let mut result = json!({"success":true,"authenticated":true,"items":items,"totalPages":profile_pages(&data),"currentPage":page});
         if kind == "notifications" {
             result["notifications"] = json!(rows(&data))
         } else if let Some(items) = result["items"].as_array_mut() {
@@ -898,6 +1117,13 @@ fn token_expiry(session: &Value) -> Option<i64> {
         .and_then(|v| v["exp"].as_i64())
         .map(|n| n * 1000)
 }
+fn list_mutation_error(error: &crate::transport::TransportError) -> String {
+    if error.message.contains("401") || error.message.contains("403") {
+        login_required("phiên đăng nhập hết hạn hoặc không có quyền cập nhật danh sách")
+    } else {
+        format!("Anime47: không cập nhật được danh sách: {error}")
+    }
+}
 fn login_required(message: &str) -> String {
     format!("auth_required: Anime47: {message}; chạy nekostream --provider anime47 auth login")
 }
@@ -912,6 +1138,46 @@ fn check_access(v: &Value) -> Result<(), String> {
     } else {
         Ok(())
     }
+}
+fn profile_post_id(value: &Value) -> Option<String> {
+    let anime = value
+        .get("anime")
+        .filter(|v| v.is_object())
+        .unwrap_or(value);
+    ["anime_id", "post_id", "id"].iter().find_map(|key| {
+        anime[*key].as_u64().map(|id| id.to_string()).or_else(|| {
+            anime[*key]
+                .as_str()
+                .filter(|id| !id.is_empty() && id.bytes().all(|c| c.is_ascii_digit()))
+                .map(str::to_owned)
+        })
+    })
+}
+fn profile_pages(value: &Value) -> u64 {
+    [
+        "/pagination/last_page",
+        "/data/pagination/last_page",
+        "/data/last_page",
+        "/meta/last_page",
+        "/last_page",
+        "/totalPages",
+    ]
+    .iter()
+    .find_map(|path| value.pointer(path).and_then(Value::as_u64))
+    .unwrap_or(1)
+}
+fn has_rows(v: &Value) -> bool {
+    v.is_array()
+        || [
+            "/results",
+            "/data",
+            "/items",
+            "/data/data",
+            "/data/items",
+            "/data/posts",
+        ]
+        .iter()
+        .any(|path| v.pointer(path).is_some_and(Value::is_array))
 }
 fn rows(v: &Value) -> &[Value] {
     v.as_array()
