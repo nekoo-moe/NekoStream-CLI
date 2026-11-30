@@ -29,12 +29,11 @@ export default async function Layout({
             target="_blank"
             rel="noreferrer"
           >
-            {lang === "vi"
-              ? "Cần trợ giúp? Mở issue ↗"
-              : "Need a hand? Open an issue ↗"}
+            {lang === "vi" ? "Báo lỗi ↗" : "Report an issue ↗"}
           </a>
         ),
       }}
+      searchToggle={{ enabled: false }}
       themeSwitch={{ enabled: false }}
       i18n={false}
       tabs={false}
