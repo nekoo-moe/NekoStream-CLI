@@ -118,9 +118,6 @@ a:focus-visible,
 }
 .header-inner {
   height: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 0 32px;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -228,6 +225,7 @@ a:focus-visible,
 .mobile-navigation {
   display: none;
 }
+.header-inner,
 .home-main,
 .site-footer {
   max-width: 1104px;
@@ -555,7 +553,6 @@ a:focus-visible,
 }
 @media (max-width: 1199px) {
   .header-inner {
-    padding: 0 24px;
     gap: 16px;
   }
   .header-search {
@@ -581,7 +578,6 @@ a:focus-visible,
 }
 @media (max-width: 839px) {
   .header-inner {
-    padding: 0 16px;
     gap: 12px;
   }
   .brand {
@@ -629,10 +625,21 @@ a:focus-visible,
   }
 }
 @media (max-width: 599px) {
+  .header-inner,
   .home-main,
   .site-footer {
     padding-left: 24px;
     padding-right: 24px;
+  }
+  .header-inner {
+    gap: 4px;
+  }
+  .language-link {
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .icon-button {
+    width: 40px;
   }
   .hero {
     padding: 40px 0 24px;
@@ -694,10 +701,6 @@ a:focus-visible,
   }
 }
 @media (max-width: 359px) {
-  .header-inner {
-    padding: 0 8px;
-    gap: 4px;
-  }
   .brand > svg {
     width: 28px;
     height: 28px;
@@ -708,9 +711,7 @@ a:focus-visible,
   .icon-button {
     width: 36px;
   }
-  .language-link {
-    padding: 0 4px;
-  }
+  .header-inner,
   .home-main,
   .site-footer {
     padding-left: 16px;
