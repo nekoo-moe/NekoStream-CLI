@@ -22,11 +22,9 @@ export default async function Page({ params }: Props) {
   const editUrl = `https://github.com/nekoo-moe/NekoStream-CLI/edit/main/guide/${page.path}`;
   return (
     <DocsPage toc={page.data.toc} breadcrumb={{ enabled: false }}>
-      <div id="main-content" className="docs-kicker" tabIndex={-1}>
-        <span className="status-dot" />{" "}
-        {lang === "vi" ? "HƯỚNG DẪN SỬ DỤNG" : "USER GUIDE"}
-      </div>
-      <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsTitle id="main-content" tabIndex={-1}>
+        {page.data.title}
+      </DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
         <MDX
@@ -49,7 +47,6 @@ export default async function Page({ params }: Props) {
           {lang === "vi" ? "Sửa trang trên GitHub" : "Edit this page on GitHub"}
           <ArrowUpRight size={13} />
         </a>
-        <span>NekoStream CLI</span>
       </div>
     </DocsPage>
   );
