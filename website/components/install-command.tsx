@@ -77,7 +77,6 @@ export function InstallCommand({ locale }: { locale: Locale }) {
             {key === "linux" ? "Linux" : "Windows"}
           </button>
         ))}
-        <span>{vi ? "CÀI BẰNG MỘT LỆNH" : "ONE-LINE INSTALL"}</span>
       </div>
       {(["linux", "windows"] as const).map((key) => (
         <div
@@ -99,7 +98,10 @@ export function InstallCommand({ locale }: { locale: Locale }) {
           </button>
         </div>
       ))}
-      <p className="copy-status" role="status">
+      <p
+        className={copyState === "error" ? "copy-status" : "sr-only"}
+        role="status"
+      >
         {copyState === "copied"
           ? vi
             ? "Đã sao chép lệnh."
@@ -108,7 +110,7 @@ export function InstallCommand({ locale }: { locale: Locale }) {
             ? vi
               ? "Chọn và sao chép lệnh ở trên."
               : "Select and copy the command above."
-            : "\u00a0"}
+            : ""}
       </p>
     </section>
   );
