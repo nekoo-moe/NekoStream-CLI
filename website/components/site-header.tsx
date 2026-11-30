@@ -52,7 +52,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <Link
           className="brand"
           href={`/${locale}`}
-          aria-label="NekoStream home"
+          aria-label={vi ? "NekoStream — Trang chủ" : "NekoStream home"}
         >
           <BrandMark />
           <span>
@@ -66,7 +66,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         >
           <Search size={15} />
           <span>{vi ? "Tìm tài liệu..." : "Search documentation..."}</span>
-          <kbd>⌘ K</kbd>
+          <kbd>Ctrl K</kbd>
         </button>
         <nav
           className="desktop-nav"
@@ -143,6 +143,10 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             <Link
               href={link.href}
               key={link.href}
+              aria-current={link.active ? "page" : undefined}
+              {...(link.external
+                ? { target: "_blank", rel: "noreferrer" }
+                : {})}
               onClick={() => setMenuOpen(false)}
             >
               {link.label}

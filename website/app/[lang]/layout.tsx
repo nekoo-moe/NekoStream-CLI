@@ -16,7 +16,13 @@ export const metadata: Metadata = {
   },
   description:
     "Find anime. Explore the catalog. Press play. A native Rust CLI for AnimeVietsub and Anime47.",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      { url: "/icon-32.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: { url: "/icon-256.png", type: "image/png", sizes: "256x256" },
+  },
 };
 
 export default async function LocaleLayout({

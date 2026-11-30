@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { InstallCommand } from "@/components/install-command";
 import { BrandMark, GitHubMark } from "@/components/brand";
+import { PixelOcean } from "@/components/pixel-ocean";
 import { isLocale } from "@/lib/i18n";
 
 const content = {
@@ -165,6 +166,9 @@ export default async function HomePage({
     <>
       <main id="main-content" className="home-main">
         <section className="hero" aria-labelledby="hero-heading">
+          <div className="hero-ocean">
+            <PixelOcean locale={lang} />
+          </div>
           <div className="hero-copy">
             <div className="eyebrow">
               <span className="status-dot" />

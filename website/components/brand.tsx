@@ -4,27 +4,23 @@ export function BrandMark({ className = "" }: { className?: string }) {
   return (
     <svg
       className={className}
-      width="30"
-      height="30"
-      viewBox="0 0 32 32"
-      fill="none"
+      width="32"
+      height="32"
+      viewBox="0 0 64 64"
+      shapeRendering="crispEdges"
       aria-hidden="true"
     >
-      <rect
-        x="0.5"
-        y="0.5"
-        width="31"
-        height="31"
-        rx="8"
-        fill="currentColor"
-        fillOpacity="0.08"
-        stroke="currentColor"
-        strokeOpacity="0.25"
-      />
-      <path
-        d="M9 23V8L13 11L20 21V8L24 5V23H20L13 13V23H9Z"
-        fill="currentColor"
-      />
+      {/* Keep the player logo's pixel geometry and grayscale palette. */}
+      <rect width="64" height="64" fill="#202124" />
+      <rect x="12" y="10" width="8" height="40" fill="#8c8d90" />
+      <rect x="12" y="10" width="8" height="16" fill="#f4f4f5" />
+      <rect x="20" y="18" width="8" height="8" fill="#f4f4f5" />
+      <rect x="20" y="26" width="8" height="8" fill="#b9babc" />
+      <rect x="28" y="26" width="8" height="8" fill="#ededee" />
+      <rect x="28" y="34" width="8" height="8" fill="#8c8d90" />
+      <rect x="36" y="34" width="8" height="8" fill="#ededee" />
+      <rect x="44" y="10" width="8" height="40" fill="#8c8d90" />
+      <rect x="44" y="10" width="8" height="24" fill="#f4f4f5" />
     </svg>
   );
 }

@@ -18,6 +18,7 @@ export default async function Page({ params }: Props) {
   const page = source.getPage(slug, lang);
   if (!page) notFound();
   const MDX = page.data.body;
+  const RelativeLink = createRelativeLink(source, page);
   const editUrl = `https://github.com/nekoo-moe/NekoStream-CLI/edit/main/guide/${page.path}`;
   return (
     <DocsPage toc={page.data.toc} breadcrumb={{ enabled: false }}>
@@ -29,7 +30,17 @@ export default async function Page({ params }: Props) {
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
         <MDX
-          components={getMDXComponents({ a: createRelativeLink(source, page) })}
+          components={getMDXComponents({
+            a: ({ href, ...props }) => {
+              // Guides link to their physical translated files. Fumadocs' i18n
+              // index uses locale-neutral paths and selects the page's locale.
+              const normalizedHref =
+                href?.startsWith("./") || href?.startsWith("../")
+                  ? href.replace(new RegExp(`\\.${lang}\\.mdx(?=#|$)`), ".mdx")
+                  : href;
+              return <RelativeLink href={normalizedHref} {...props} />;
+            },
+          })}
         />
       </DocsBody>
       <div className="doc-edit-row">

@@ -1,9 +1,15 @@
 # NekoStream documentation website
 
 A Next.js App Router site using Fumadocs, Tailwind CSS, and the English/Vietnamese
-MDX guides in `../guide/`. The design takes its restrained header, feature grid,
-and documentation navigation from [opensource.swofty.net](https://opensource.swofty.net),
-with NekoStream branding, blue `#8aadf4`, and light/dark monochrome surfaces.
+MDX guides in `../guide/`. The interface uses Material 3 color roles, tonal
+surfaces, rounded controls, and responsive layouts in light and dark modes.
+The pixel N logo and favicon reuse the native player's artwork in
+`../src/player/assets/icons/`.
+
+The landing page's `PixelOcean` canvas renders flowing monochrome dot ribbons.
+It respects reduced motion, offers a pause control, and stops animating while
+hidden or offscreen. Theme, shape, typography, and motion tokens live in
+`app/global.css`; the animation is isolated in `components/pixel-ocean.tsx`.
 
 ## Run locally
 
