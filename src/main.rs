@@ -254,10 +254,7 @@ async fn run(mut options: Cli) -> Result<(), String> {
             if *check {
                 return output(update::check(&store, true).await, options.json);
             }
-            if !options.json {
-                eprintln!("Đang tải và xác minh bản cập nhật…");
-            }
-            return match update::apply(&store).await? {
+            return match update::apply(&store, !options.json).await? {
                 Some(installed) => {
                     update::restart(&installed, &store, &options.provider)?;
                     output(

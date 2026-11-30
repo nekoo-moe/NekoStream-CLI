@@ -281,6 +281,14 @@ nekostream update --check --json
 `--check` chỉ kiểm tra; `update` cài bản mới và tự khởi động lại, không cần chạy lại
 installer. Chưa có bản mới thì CLI báo đang dùng phiên bản mới nhất.
 
+Trong terminal, updater cập nhật đè trong **3 dòng**: trạng thái luân phiên với
+phiên bản/ghi chú phát hành (ghi chú dài chia thành các đoạn); thanh khối lấp
+dần theo số byte thực tế; dung lượng, tốc độ và thời gian còn lại.
+Xác minh SHA-256, giải nén và cài đặt thay thế ngay trong
+cùng vị trí. Nguồn không cung cấp tổng dung lượng thì hiện `?` và không đoán
+phần trăm. Terminal hẹp luân phiên các số liệu để tránh xuống dòng; `--json`
+và output qua pipe không có animation hoặc mã điều khiển terminal.
+
 ### Tùy chọn runtime
 
 | Tùy chọn | Mục đích |

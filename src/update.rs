@@ -1,6 +1,7 @@
 //! Checksummed native updates, installed beside the running version.
 use futures_util::StreamExt;
 use nekostream::storage::{Storage, now_ms};
+use nekostream::terminal::{self, UpdateProgress, UpdateStage};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -10,6 +11,7 @@ use std::{
     time::Duration,
 };
 use tokio::process::Command;
+use tokio::sync::watch;
 
 const REPOSITORY: &str = "nekoo-moe/NekoStream-CLI";
 const MAX_ARCHIVE: u64 = 512 * 1024 * 1024;
@@ -18,6 +20,10 @@ const MAX_EXTRACTED: u64 = 1536 * 1024 * 1024;
 struct Release {
     tag: String,
     url: String,
+    name: Option<String>,
+    published_at: Option<String>,
+    notes: Option<String>,
+    download_size: Option<u64>,
 }
 #[derive(Debug)]
 pub struct Installed {
@@ -143,14 +149,14 @@ async fn latest() -> Result<Release, String> {
                     "--repo",
                     &repo,
                     "--json",
-                    "tagName,url,isDraft,isPrerelease",
+                    "tagName,url,isDraft,isPrerelease,name,publishedAt,body,assets",
                 ],
                 8,
             )
             .await?;
             let value: Value = serde_json::from_slice(&bytes)
                 .map_err(|_| "update: GitHub trả dữ liệu không hợp lệ")?;
-            json!({"tag_name":value["tagName"],"html_url":value["url"],"draft":value["isDraft"],"prerelease":value["isPrerelease"]})
+            json!({"tag_name":value["tagName"],"html_url":value["url"],"draft":value["isDraft"],"prerelease":value["isPrerelease"],"name":value["name"],"published_at":value["publishedAt"],"body":value["body"],"assets":value["assets"]})
         }
         None => return Err("update: không tải được thông tin release".into()),
     };
@@ -164,10 +170,25 @@ async fn latest() -> Result<Release, String> {
     Ok(Release {
         tag: tag.into(),
         url: value["html_url"].as_str().unwrap_or("").into(),
+        name: value["name"].as_str().map(str::to_owned),
+        published_at: value["published_at"].as_str().map(str::to_owned),
+        notes: value["body"]
+            .as_str()
+            .map(|text| text.chars().take(12000).collect()),
+        download_size: asset_name()
+            .ok()
+            .and_then(|name| {
+                value["assets"]
+                    .as_array()?
+                    .iter()
+                    .find(|asset| asset["name"] == name)?["size"]
+                    .as_u64()
+            })
+            .filter(|size| *size > 0),
     })
 }
 fn report(release: &Release) -> Value {
-    json!({"currentVersion":env!("CARGO_PKG_VERSION"),"latestVersion":release.tag,"url":release.url,"available":version(&release.tag)>version(env!("CARGO_PKG_VERSION")),"automaticInstall":true,"checkedAt":now_ms(),"source":endpoint()})
+    json!({"currentVersion":env!("CARGO_PKG_VERSION"),"latestVersion":release.tag,"url":release.url,"available":version(&release.tag)>version(env!("CARGO_PKG_VERSION")),"automaticInstall":true,"checkedAt":now_ms(),"source":endpoint(),"releaseName":release.name,"publishedAt":release.published_at,"notes":release.notes,"downloadSize":release.download_size,"assetName":asset_name().ok(),"target":target().ok()})
 }
 pub async fn check(store: &Storage, force: bool) -> Value {
     if !force
@@ -203,7 +224,20 @@ fn target() -> Result<&'static str, String> {
         Err("update: chưa có bản phát hành cho hệ điều hành này".into())
     }
 }
-async fn download(url: &str, destination: &Path, limit: u64) -> Result<(), String> {
+fn asset_name() -> Result<String, String> {
+    Ok(format!(
+        "nekostream-{}.{}",
+        target()?,
+        if cfg!(windows) { "zip" } else { "tar.gz" }
+    ))
+}
+async fn download(
+    url: &str,
+    destination: &Path,
+    limit: u64,
+    progress: Option<&watch::Sender<UpdateProgress>>,
+    acknowledgement: &mut Option<watch::Receiver<u64>>,
+) -> Result<(), String> {
     validate_endpoint(url)?;
     let response = client(180)?
         .get(url)
@@ -215,6 +249,13 @@ async fn download(url: &str, destination: &Path, limit: u64) -> Result<(), Strin
     if response.content_length().is_some_and(|n| n > limit) {
         return Err("update: release asset quá lớn".into());
     }
+    if let Some(progress) = progress {
+        let total = response
+            .content_length()
+            .or_else(|| progress.borrow().total);
+        progress.send_modify(|state| state.transfer(total, "Kết nối HTTPS · gói CLI + player CEF"));
+        wait_for_progress(progress, acknowledgement).await;
+    }
     let mut file = std::fs::File::create(destination).map_err(|e| format!("update: {e}"))?;
     let mut stream = response.bytes_stream();
     let mut size = 0;
@@ -225,6 +266,9 @@ async fn download(url: &str, destination: &Path, limit: u64) -> Result<(), Strin
             return Err("update: release asset quá lớn".into());
         }
         file.write_all(&chunk).map_err(|e| format!("update: {e}"))?;
+        if let Some(progress) = progress {
+            progress.send_modify(|state| state.downloaded = size);
+        }
     }
     file.sync_all().map_err(|e| format!("update: {e}"))
 }
@@ -604,8 +648,78 @@ fn activate(
     }
     finish(temporary, &launcher)
 }
-pub async fn apply(store: &Storage) -> Result<Option<Installed>, String> {
+pub async fn apply(store: &Storage, show_progress: bool) -> Result<Option<Installed>, String> {
+    let (progress, receiver) = watch::channel(UpdateProgress::default());
+    let visible = show_progress
+        && std::io::stdout().is_terminal()
+        && std::io::stderr().is_terminal()
+        && !std::env::var("TERM").is_ok_and(|term| term == "dumb")
+        && !std::env::var("CI").is_ok_and(|value| value == "true" || value == "1");
+    let (rendered, acknowledgement) = watch::channel(0);
+    let renderer =
+        visible.then(|| tokio::spawn(terminal::render_update_progress(receiver, rendered)));
+    let mut acknowledgement = visible.then_some(acknowledgement);
+    let result = apply_inner(store, &progress, &mut acknowledgement).await;
+    match &result {
+        Ok(Some(_)) => {
+            update_stage(
+                &progress,
+                &mut acknowledgement,
+                UpdateStage::Ready,
+                "Đã xác minh và cài bản mới · chuẩn bị khởi động lại CLI",
+            )
+            .await;
+        }
+        Ok(None) => {
+            update_stage(
+                &progress,
+                &mut acknowledgement,
+                UpdateStage::Current,
+                "Không cần tải hoặc thay đổi cài đặt",
+            )
+            .await;
+        }
+        Err(error) => {
+            update_stage(&progress, &mut acknowledgement, UpdateStage::Failed, error).await;
+        }
+    }
+    drop(progress);
+    if let Some(renderer) = renderer {
+        let _ = renderer.await;
+    }
+    result
+}
+// A watch channel intentionally coalesces frequent byte counts. Stage changes
+// need a paint acknowledgement so even fast verification/install steps appear,
+// without sleeping or slowing non-interactive/JSON updates.
+async fn update_stage(
+    progress: &watch::Sender<UpdateProgress>,
+    acknowledgement: &mut Option<watch::Receiver<u64>>,
+    stage: UpdateStage,
+    detail: &str,
+) {
+    progress.send_modify(|state| state.stage(stage, detail));
+    wait_for_progress(progress, acknowledgement).await;
+}
+async fn wait_for_progress(
+    progress: &watch::Sender<UpdateProgress>,
+    acknowledgement: &mut Option<watch::Receiver<u64>>,
+) {
+    let revision = progress.borrow().revision;
+    if let Some(acknowledgement) = acknowledgement {
+        // A closed renderer (e.g. a failed terminal write) must not block install.
+        let _ = acknowledgement
+            .wait_for(|painted| *painted >= revision)
+            .await;
+    }
+}
+async fn apply_inner(
+    store: &Storage,
+    progress: &watch::Sender<UpdateProgress>,
+    acknowledgement: &mut Option<watch::Receiver<u64>>,
+) -> Result<Option<Installed>, String> {
     let release = latest().await?;
+    progress.send_modify(|state| state.release = report(&release));
     if version(&release.tag) <= version(env!("CARGO_PKG_VERSION")) {
         return Ok(None);
     }
@@ -614,18 +728,40 @@ pub async fn apply(store: &Storage) -> Result<Option<Installed>, String> {
     let releases = root.join("releases");
     std::fs::create_dir_all(&releases).map_err(|e| format!("update: {e}"))?;
     let temporary = tempfile::tempdir_in(&releases).map_err(|e| format!("update: {e}"))?;
-    let asset = format!(
-        "nekostream-{target}.{}",
-        if cfg!(windows) { "zip" } else { "tar.gz" }
-    );
+    let asset = asset_name()?;
     let archive = temporary.path().join(&asset);
     let sums = temporary.path().join(format!("{asset}.sha256"));
     let base = std::env::var("NEKOSTREAM_RELEASE_BASE_URL")
         .unwrap_or_else(|_| format!("https://github.com/{}/releases", repository()));
     let base = format!("{}/download/{}", base.trim_end_matches('/'), release.tag);
     let direct = async {
-        download(&format!("{base}/{asset}.sha256"), &sums, 65536).await?;
-        download(&format!("{base}/{asset}"), &archive, MAX_ARCHIVE).await
+        update_stage(
+            progress,
+            acknowledgement,
+            UpdateStage::Checksum,
+            "Đang tải mã kiểm tra của gói phát hành",
+        )
+        .await;
+        download(
+            &format!("{base}/{asset}.sha256"),
+            &sums,
+            65536,
+            None,
+            acknowledgement,
+        )
+        .await?;
+        progress.send_modify(|state| {
+            state.transfer(release.download_size, "Đang kết nối máy chủ tải xuống…")
+        });
+        wait_for_progress(progress, acknowledgement).await;
+        download(
+            &format!("{base}/{asset}"),
+            &archive,
+            MAX_ARCHIVE,
+            Some(progress),
+            acknowledgement,
+        )
+        .await
     }
     .await;
     if direct.is_err() && gh_allowed() {
@@ -636,49 +772,113 @@ pub async fn apply(store: &Storage) -> Result<Option<Installed>, String> {
             .path()
             .to_str()
             .ok_or("update: đường dẫn cài đặt không phải Unicode")?;
-        gh(
-            &[
-                "release",
-                "download",
-                &release.tag,
-                "--repo",
-                &repo,
-                "--pattern",
-                &asset,
-                "--pattern",
-                &format!("{asset}.sha256"),
-                "--dir",
-                directory,
-            ],
-            180,
-        )
-        .await?;
+        progress.send_modify(|state| {
+            state.transfer(
+                release.download_size,
+                "HTTPS chưa tải được · đang thử lại bằng GitHub CLI",
+            )
+        });
+        wait_for_progress(progress, acknowledgement).await;
+        let checksum_asset = format!("{asset}.sha256");
+        let args = [
+            "release",
+            "download",
+            &release.tag,
+            "--repo",
+            &repo,
+            "--pattern",
+            &asset,
+            "--pattern",
+            &checksum_asset,
+            "--dir",
+            directory,
+        ];
+        let fallback = gh(&args, 180);
+        tokio::pin!(fallback);
+        let mut ticker = tokio::time::interval(Duration::from_millis(200));
+        loop {
+            tokio::select! {
+                result = &mut fallback => { result?; break; },
+                _ = ticker.tick() => {
+                    let size = std::fs::metadata(&archive).map(|file| file.len()).unwrap_or(0);
+                    progress.send_modify(|state| state.downloaded = size);
+                }
+            }
+        }
     } else {
         direct?;
     }
-    if std::fs::metadata(&archive)
+    let archive_size = std::fs::metadata(&archive)
         .map_err(|e| format!("update: {e}"))?
-        .len()
-        > MAX_ARCHIVE
-    {
+        .len();
+    if archive_size > MAX_ARCHIVE {
         return Err("update: archive quá lớn".into());
     }
+    progress.send_modify(|state| state.downloaded = archive_size);
+    update_stage(
+        progress,
+        acknowledgement,
+        UpdateStage::Downloading,
+        "Đã tải xong gói cập nhật",
+    )
+    .await;
+    update_stage(
+        progress,
+        acknowledgement,
+        UpdateStage::Verifying,
+        "Đối chiếu toàn bộ gói với SHA-256 của bản phát hành",
+    )
+    .await;
     let checksum = std::fs::read_to_string(&sums).map_err(|e| format!("update: {e}"))?;
     let expected = checksum
         .split_whitespace()
         .next()
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or("update: SHA-256 không hợp lệ")?;
-    let bytes = std::fs::read(&archive).map_err(|e| format!("update: {e}"))?;
-    let hash = hex::encode(Sha256::digest(&bytes));
+    let hash_archive = archive.clone();
+    let hash = tokio::task::spawn_blocking(move || -> Result<String, String> {
+        use std::io::Read;
+        let mut file = std::fs::File::open(hash_archive).map_err(|e| format!("update: {e}"))?;
+        let mut hash = Sha256::new();
+        let mut buffer = [0; 65536];
+        loop {
+            let n = file.read(&mut buffer).map_err(|e| format!("update: {e}"))?;
+            if n == 0 {
+                break;
+            }
+            hash.update(&buffer[..n]);
+        }
+        Ok(hex::encode(hash.finalize()))
+    })
+    .await
+    .map_err(|_| "update: không xác minh được gói cập nhật")??;
     if !hash.eq_ignore_ascii_case(expected) {
         return Err("update: SHA-256 không khớp; giữ nguyên phiên bản hiện tại".into());
     }
     let unpacked = temporary.path().join("unpacked");
     std::fs::create_dir(&unpacked).map_err(|e| format!("update: {e}"))?;
     let package = format!("nekostream-{target}");
-    unpack(&archive, &unpacked, &package)?;
+    update_stage(
+        progress,
+        acknowledgement,
+        UpdateStage::Extracting,
+        "SHA-256 hợp lệ · đang giải nén CLI và player CEF",
+    )
+    .await;
+    let archive_path = archive.clone();
+    let unpacked_path = unpacked.clone();
+    let package_name = package.clone();
+    tokio::task::spawn_blocking(move || unpack(&archive_path, &unpacked_path, &package_name))
+        .await
+        .map_err(|_| "update: không giải nén được gói cập nhật")??;
     let package = unpacked.join(package);
+    update_stage(
+        progress,
+        acknowledgement,
+        UpdateStage::Validating,
+        "Kiểm tra tài nguyên CEF và chạy thử version binary mới",
+    )
+    .await;
     if !package_valid(&package, &release.tag) {
         return Err(
             "update: archive thiếu Rust player hoặc CEF bundle; giữ nguyên phiên bản hiện tại"
@@ -720,6 +920,13 @@ pub async fn apply(store: &Storage) -> Result<Option<Installed>, String> {
     if destination.exists() {
         return Err("update: thư mục phiên bản mới đã tồn tại; hãy thử lại".into());
     }
+    update_stage(
+        progress,
+        acknowledgement,
+        UpdateStage::Installing,
+        "Đang chuyển launcher sang bản mới · có khôi phục khi thất bại",
+    )
+    .await;
     std::fs::rename(package, &destination).map_err(|e| format!("update: {e}"))?;
     let mut installed = Installed {
         version: release.tag,
@@ -780,6 +987,25 @@ pub fn restart(installed: &Installed, store: &Storage, provider: &str) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn terminal_write_failure_cannot_block_the_update_stage() {
+        let (progress, _state) = watch::channel(UpdateProgress::default());
+        let (rendered, acknowledgement) = watch::channel(0);
+        drop(rendered);
+        tokio::time::timeout(
+            Duration::from_secs(1),
+            update_stage(
+                &progress,
+                &mut Some(acknowledgement),
+                UpdateStage::Installing,
+                "fixture",
+            ),
+        )
+        .await
+        .expect("an unavailable terminal must not stall installation");
+        assert_eq!(progress.borrow().stage, UpdateStage::Installing);
+    }
+
     #[test]
     fn selection_and_spawn_failures_restore_the_previous_managed_install() {
         let directory = tempfile::tempdir().unwrap();

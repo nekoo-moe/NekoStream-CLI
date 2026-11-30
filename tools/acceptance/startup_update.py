@@ -93,7 +93,10 @@ def exercise(binary, current, scenario):
                 assert "Để sau".encode() in output
                 if scenario == "accept":
                     os.write(terminal, b"\r")
-                    wait_for("update: không tải được release asset")
+                    # The inline updater can display the error before the
+                    # interactive acknowledgement prompt is ready for input.
+                    wait_for("Enter để trở lại menu")
+                    assert "update: không tải được release asset".encode() in output
                     assert any(path.startswith("/download/") for path in requests)
                     os.write(terminal, b"\r")
                 else:

@@ -16,6 +16,25 @@ use std::{
 };
 const NEW_TAG: &str = "v9999.1.0";
 
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn updater_progress_uses_real_transfer_bytes_in_a_terminal_and_stays_quiet_in_pipes() {
+    let result = Command::new("python3")
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tools/acceptance/updater_ui.py"
+        ))
+        .args(["--binary", env!("CARGO_BIN_EXE_nekostream")])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn startup_checks_fresh_release_and_prompts_before_home() {
@@ -46,7 +65,7 @@ impl ReleaseServer {
         listener.set_nonblocking(true).unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let assets = HashMap::from([
-            ("/latest".to_owned(), json!({"tag_name":NEW_TAG,"html_url":"https://example.invalid/release","draft":false,"prerelease":false}).to_string().into_bytes()),
+            ("/latest".to_owned(), json!({"tag_name":NEW_TAG,"html_url":"https://example.invalid/release","draft":false,"prerelease":false,"name":"Native fixture update","body":"Release notes fixture","published_at":"2026-11-30T10:00:00Z","assets":[{"name":asset,"size":archive.len()}]}).to_string().into_bytes()),
             (format!("/releases/download/{NEW_TAG}/{asset}"), archive),
             (format!("/releases/download/{NEW_TAG}/{asset}.sha256"), checksum.into_bytes()),
         ]);
@@ -288,6 +307,10 @@ fn native_update_contract() {
     );
     assert_eq!(checked["available"], true);
     assert_eq!(checked["latestVersion"], NEW_TAG);
+    assert_eq!(checked["releaseName"], "Native fixture update");
+    assert_eq!(checked["notes"], "Release notes fixture");
+    assert_eq!(checked["downloadSize"], archive.len());
+    assert_eq!(checked["assetName"], asset);
     assert!(!temp.path().join("install path's & spaces").exists());
     let root = temp.path().join("install path's & spaces");
     let old = root.join("releases/old");

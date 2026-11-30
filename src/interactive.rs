@@ -179,12 +179,7 @@ pub async fn run(
         let result: Result<(), String> = async {
             match action {
                 "Cập nhật" => {
-                    match terminal::loading(
-                        "đang tải và xác minh bản cập nhật…",
-                        crate::update::apply(store),
-                    )
-                    .await?
-                    {
+                    match crate::update::apply(store, true).await? {
                         Some(installed) => {
                             client.shutdown().await;
                             presence.clear();

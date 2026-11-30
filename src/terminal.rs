@@ -17,6 +17,9 @@ use std::{
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
+mod updater;
+pub use updater::{UpdateProgress, UpdateStage, render_update_progress};
+
 const PRIMARY: &str = "250;178;131";
 const ACCENT: &str = "157;124;216";
 const TEXT: &str = "238;238;238";
