@@ -1,23 +1,18 @@
 # Actual native package update acceptance
 
-Run the **Native package update acceptance** workflow before tagging a release.
-For the first native version transition, use previous source `2354590`
-(`2026.11.2`) and the committed current source (`2026.11.3`). The workflow
-resolves immutable commit IDs and rejects equal or decreasing Cargo versions.
-It builds both genuine source versions, including the native helper and pinned
-CEF bundle, on Linux and Windows. It never changes a manifest to disguise a
-binary's version.
+The GitHub acceptance workflows have been removed. This optional local harness
+checks two genuine native packages built from different source revisions. Use a
+lower Cargo version for the previous package and a higher one for the current
+package; never change a manifest to disguise a binary's version.
 
-A second, fresh runner for each OS downloads the two complete archives. The
-Python standard-library harness installs the old package with the actual
+The Python standard-library harness installs the old package with the actual
 installer, outside the checkout and with a new home directory. It checks the
 real old CLI's update detection and SHA-256 rejection, then runs its actual
 download/apply/restart path to the new CLI. It checks the selected global
 launcher, new version, packaged runtime, provider/data directory, and exact
 history/session/settings fixture bytes. No real account or session is used.
 
-`native-update-acceptance-<target>` contains the sanitized JSON report. Reports
-include source commits, versions, archive hashes and booleans. They omit
+Reports include source commits, versions, archive hashes and booleans. They omit
 filesystem paths, endpoint URLs, environment values and subprocess output.
 Failed runs retain `passed: false` and the checks completed before failure.
 
@@ -31,7 +26,7 @@ codec, sandbox or live-provider playback acceptance.
 
 To reproduce locally after building both source revisions, place each complete
 archive, its `.sha256`, `install.sh`, `install.ps1` and a build manifest into
-separate artifact directories. The workflow creates `acceptance-build.json`
+separate artifact directories. Create `acceptance-build.json`
 with `schemaVersion`, `version`, `commit`, `target`, and `role`. Run:
 
 ```sh
@@ -42,6 +37,5 @@ python3 tools/acceptance/native_update.py \
   --report /absolute/path/native-update-linux-x64.json
 ```
 
-Use `win32-x64` on Windows. Local runs preserve `cleanMachineVerified: false`;
-only the separate fresh GitHub-hosted acceptance job sets it true after every
-check passes.
+Use `win32-x64` on Windows. Local runs preserve `cleanMachineVerified: false`; they do not claim
+validation on a fresh GitHub-hosted runner.

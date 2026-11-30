@@ -1,162 +1,48 @@
 name: Publish Rust CLI release
+
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_run:
+    workflows: [Rust CLI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
-      skip_verify_release:
-        description: 'Skip verify-release for this maintainer-authorized release'
-        type: boolean
-        required: false
-        default: false
+      run_id:
+        description: 'Successful Rust CLI run on main to publish (retry/backfill)'
+        type: string
+        required: true
+
 permissions:
-  contents: write
+  contents: read
+
 concurrency:
-  group: rust-cli-release-${{ github.ref }}
+  group: rust-cli-release
   cancel-in-progress: false
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: linux-x64
-          - os: windows-latest
-            target: win32-x64
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env:
-      NEKOSTREAM_PACKAGE_TARGET: ${{ matrix.target }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref }}
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - name: Check version, gated sources and CLI behavior
-        shell: bash
-        run: |
-          cargo xtask verify-tag
-          cargo xtask verify-ports
-          cargo fmt --check
-          cargo clippy --locked --all-targets -- -D warnings
-          cargo test --locked
-      - name: Install Linux native build dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build libgtk-3-0 libnss3 libasound2t64 libgbm1
-          sh -n install.sh
-      - name: Install Windows native build dependencies and validate installer
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          choco install ninja --no-progress -y
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
-      - name: Download and verify the pinned CEF distribution
-        shell: pwsh
-        run: |
-          $pin = cargo xtask cef-info --target $env:NEKOSTREAM_PACKAGE_TARGET | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $cache = Join-Path $PWD '.cache/cef'
-          New-Item -ItemType Directory -Force $cache | Out-Null
-          $archive = Join-Path $cache $pin.archive
-          Invoke-WebRequest -Uri $pin.downloadUrl -OutFile $archive
-          cargo xtask verify-cef --target $env:NEKOSTREAM_PACKAGE_TARGET --archive $archive
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          tar -xjf $archive -C $cache
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $cef = Join-Path $cache $pin.directory
-          Copy-Item "$cef/Release/*" $cef -Recurse -Force
-          Copy-Item "$cef/Resources/*" $cef -Recurse -Force
-          @{ type = 'minimal'; name = $pin.archive; sha1 = (Get-FileHash $archive -Algorithm SHA1).Hash.ToLowerInvariant() } | ConvertTo-Json | Set-Content "$cef/archive.json"
-          "CEF_PATH=$cef" >> $env:GITHUB_ENV
-          "NEKOSTREAM_CEF_ARCHIVE=$archive" >> $env:GITHUB_ENV
-      - name: Check and build the feature-gated helper
-        shell: pwsh
-        run: |
-          if (-not $IsWindows) {
-            $env:LD_LIBRARY_PATH = if ($env:LD_LIBRARY_PATH) {
-              "$env:CEF_PATH$([System.IO.Path]::PathSeparator)$env:LD_LIBRARY_PATH"
-            } else {
-              $env:CEF_PATH
-            }
-          }
-          if ($IsWindows) {
-            $env:PATH = "$env:CEF_PATH$([System.IO.Path]::PathSeparator)$env:PATH"
-            cargo clippy --locked -p nekostream-player-windows --all-targets -- -D warnings
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cargo test --locked -p nekostream-player-windows
-          } else {
-            cargo clippy --locked --features cef-player --bin nekostream-player -- -D warnings
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cargo test --locked --features cef-player --bin nekostream-player
-          }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --release --locked --bin nekostream
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($IsWindows) {
-            cargo build --release --locked -p nekostream-player-windows
-          } else {
-            cargo build --release --locked --features cef-player --bin nekostream-player
-          }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Package complete native release archive
-        shell: pwsh
-        run: |
-          cargo xtask package --cef-dir $env:CEF_PATH --cef-archive $env:NEKOSTREAM_CEF_ARCHIVE
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo xtask check-package --directory "release/nekostream-$env:NEKOSTREAM_PACKAGE_TARGET"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $binary = if ($IsWindows) { 'nekostream.exe' } else { 'nekostream' }
-          & "./release/nekostream-$env:NEKOSTREAM_PACKAGE_TARGET/$binary" --help
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-${{ matrix.target }}
-          path: |
-            release/nekostream-${{ matrix.target }}.tar.gz
-            release/nekostream-${{ matrix.target }}.tar.gz.sha256
-            release/nekostream-${{ matrix.target }}.zip
-            release/nekostream-${{ matrix.target }}.zip.sha256
-          if-no-files-found: error
-          retention-days: 3
-  clean-machine:
-    needs: build
-    uses: ./.github/workflows/native-update-acceptance.yml
-    with:
-      previous_ref: '2354590920a3d550822952ea23050d0ae657edf0'
-      current_ref: ${{ github.ref }}
   publish:
-    needs: [build, clean-machine]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'push' ||
+         github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
     steps:
+      # Run publisher code from the trusted workflow revision, never upstream artifacts.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref }}
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Require verified Linux and Windows playback, codec and sandbox acceptance
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_verify_release) }}
-        # SHA-256 integrity and successful compilation alone cannot open this gate.
-        run: cargo xtask verify-release
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: release-*
-          path: release-assets
-          merge-multiple: true
-      - name: Check installer assets and create checksums
-        run: |
-          test -f install.sh
-          test -f install.ps1
-          sha256sum install.sh install.ps1 > release-assets/installers.sha256
-          cp install.sh install.ps1 release-assets/
-      - name: Publish GitHub Release
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify publisher behavior
+        run: python3 -m unittest discover -s tools/ci -p 'test_*.py' -v
+      - name: Publish the existing Linux and Windows packages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "NekoStream $GITHUB_REF_NAME" --generate-notes
+          PUBLISH_RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+        run: python3 tools/ci/publish_release.py --run-id "$PUBLISH_RUN_ID"

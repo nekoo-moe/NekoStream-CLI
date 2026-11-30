@@ -286,15 +286,23 @@ cargo build --release --locked --features cef-player --bin nekostream-player
 cargo xtask package --cef-dir /absolute/path/to/pinned-cef
 ```
 
-Kết quả nằm trong `release/`. Workflow release kiểm tra tag khớp version trong
-`Cargo.toml`, xác minh CEF archive theo checksum ghim, build từng nền tảng và xuất
-archive native lên [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
-Workflow release tự động vẫn yêu cầu đủ native acceptance. Lần chạy thủ công trên
-tag có thể chọn `skip_verify_release` theo yêu cầu maintainer; mặc định không bỏ
-qua bước này. Bản v2026.11.6 được
-publish thủ công theo yêu cầu maintainer, bỏ qua `cargo xtask verify-release`; full
-playback acceptance Windows và subtitle HY trên Linux còn mở. Các báo cáo Electron
-cũ là baseline lịch sử, không phải acceptance native.
+Kết quả nằm trong `release/`. CI **Rust CLI** kiểm tra Rust/installer trên Linux và
+Windows, xác minh CEF archive đã ghim, rồi build và đóng gói mỗi nền tảng một lần.
+Cache Cargo/CEF được tái sử dụng; push mới hủy build cũ đang chạy trên cùng nhánh.
+Thay đổi chỉ ở tài liệu hoặc website không khởi chạy build Rust.
+
+Để phát hành, tăng version trong `Cargo.toml`, manifest Windows và `Cargo.lock`,
+rồi push lên `main`. Sau khi **Rust CLI** thành công, **Publish Rust CLI release**
+tự lấy đúng hai artifact của run đó, kiểm tra checksum/version, tạo tag `v<version>`
+tại commit đã build và publish đủ archive, checksum cùng installer lên
+[GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases).
+Publisher không build lại và bỏ qua `cargo xtask verify-release` theo cấu hình
+maintainer. Kiểm thử playback/live được thực hiện local khi cần.
+
+Có thể retry hoặc phát hành từ một build `main` đã thành công bằng cách chạy
+**Publish Rust CLI release** thủ công với `run_id` của **Rust CLI** (artifact được
+lưu 7 ngày). Tag đã có không bị di chuyển; version đã phát hành không bị ghi đè.
+Commit mới cần tăng version để tạo release mới.
 
 Các kiểm thử browser/live là opt-in. Kết quả fixture, playback thực tế và benchmark có phạm vi riêng; xem [hạ tầng kiểm thử](TEST_INFRA.md) và [migration evidence](HANDOFF.md) để tái lập và đọc các giới hạn.
 

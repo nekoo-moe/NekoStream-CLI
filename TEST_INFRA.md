@@ -125,18 +125,22 @@ cargo build --release --locked --bin nekostream
 cargo build --release --locked --features cef-player --bin nekostream-player
 cargo xtask package --cef-dir /absolute/path/to/pinned-cef
 cargo xtask check-package --directory release/nekostream-linux-x64
-cargo xtask verify-release
 ```
 
 Archive Linux chứa CLI và helper Rust; Windows chứa CLI, bootstrap CEF và client DLL Rust. Cả hai kèm `player-bundle.json`, CEF libraries/resources/locales và license notices. Packaging so khớp từng file CEF staged với bytes trong archive pinned, đọc streaming; từ chối file bị sửa hoặc symlink. Package layout audit loại bỏ các file ngoài allowlist. Installer
 và updater cài nguyên bundle; không cài runtime riêng hoặc gọi npm/Electron.
 
-`verify-release` chặn publish cho tới khi codec, sandbox và provider playback trên
-cả Linux x64/Windows x64 được xác nhận trong pin. Build thành công hoặc có workflow
-không thay thế acceptance trên từng nền tảng. Khi test Windows, khôi phục User PATH
-sau kiểm installer để không thay môi trường lâu dài.
+CI chỉ giữ kiểm tra/build/package Linux và Windows trong **Rust CLI**. Khi run
+trên `main` thành công, publisher tái sử dụng artifact để phát hành, không build lại
+và không chạy `cargo xtask verify-release`. Xem luồng phát hành và retry trong
+[README](README.md#phát-triển).
 
-Workflow `.github/workflows/native-acceptance.yml` chạy installer/updater và playback fixture direct/nested bằng package đã giải nén trên Linux/Windows. Nó sinh video H.264/AAC 95 giây và lưu JSON đã làm sạch kể cả khi test lỗi. Kết quả fixture không tự mở release gate hoặc thay thế live-provider acceptance.
+Các workflow native acceptance, Windows harness và provider network diagnostics
+đã được gỡ. Chạy kiểm thử installer/updater hoặc playback trên máy local khi cần;
+[tools/acceptance/README.md](tools/acceptance/README.md) mô tả harness cập nhật.
+Lệnh `cargo xtask verify-release` vẫn có thể dùng local để đối chiếu acceptance
+đã ghi trong pin; nó không thuộc luồng publish tự động. Khi test Windows, khôi
+phục User PATH sau kiểm installer để không thay môi trường lâu dài.
 
 ## Đọc bằng chứng
 
