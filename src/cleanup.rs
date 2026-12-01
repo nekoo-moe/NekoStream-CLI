@@ -366,40 +366,7 @@ impl Processes {
             time::{Duration, Instant},
         };
         // Static script: user-controlled paths never enter PowerShell source.
-        let script = r#"
-$ErrorActionPreference = 'Stop'
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-try {
-$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$all = @(Get-CimInstance Win32_Process)
-$visible = @(foreach ($p in $all) {
-    if ($p.ExecutablePath -and $p.CommandLine) {
-        $p | Select-Object ProcessId,Name,ExecutablePath,CommandLine
-    } elseif ($p.ProcessId -gt 4) {
-        # Processes can disappear between enumeration and owner lookup.
-        if (-not (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue)) { continue }
-        if ($p.Name -match '^(nekostream(-player)?|electron|chrome|chromium|msedge)(\.exe)?$') {
-            throw "Process inspection unavailable: $($p.Name) [$($p.ProcessId)]"
-        }
-        $owner = Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid -ErrorAction SilentlyContinue
-        if ($owner -and $owner.ReturnValue -eq 0 -and $owner.Sid -ne $sid) { continue }
-        # Session-zero Windows processes are protected from non-admin callers.
-        # Only these fixed OS identities can be ignored without an owner; an
-        # unknown or application process always defers this cleanup pass.
-        $unknownOwner = -not $owner -or $owner.ReturnValue -ne 0
-        if ($unknownOwner -and ($p.Name -eq 'csrss.exe' -or ($p.SessionId -eq 0 -and
-            $p.Name -match '^(smss|wininit|services|lsass|lsm|svchost|fontdrvhost)\.exe$|^(Registry|Memory Compression|Secure System)$'))) { continue }
-        if ($unknownOwner -or $owner.Sid -eq $sid) {
-            throw "Process inspection unavailable: $($p.Name) [$($p.ProcessId)]"
-        }
-    }
-})
-@{pids=@($all | ForEach-Object {$_.ProcessId}); processes=$visible} |
-    ConvertTo-Json -Depth 4 -Compress
-} catch {
-    @{inspectionError=$_.Exception.Message} | ConvertTo-Json -Compress
-}
-"#;
+        let script = include_str!("cleanup/windows_processes.ps1");
         let mut child = Command::new("powershell.exe")
             .args(["-NoProfile", "-NonInteractive", "-Command", script])
             .creation_flags(0x08000000)
@@ -416,7 +383,10 @@ $visible = @(foreach ($p in $all) {
                 .read_to_end(&mut bytes)
                 .map(|_| bytes)
         });
-        let deadline = Instant::now() + Duration::from_secs(4);
+        // Cold CIM startup plus verification of a protected Defender image can
+        // exceed four seconds. Keep inspection bounded without dropping that
+        // verification on freshly provisioned Windows runners.
+        let deadline = Instant::now() + Duration::from_secs(8);
         let success = loop {
             match child.try_wait() {
                 Ok(Some(status)) => break status.success(),
