@@ -827,6 +827,20 @@ fn cef_inventory(path: &Path) -> bool {
     })
 }
 
+// Some older player archives included unpacked CEF extensions under
+// player/extensions. Treat that ordinary file tree as runtime payload while
+// rejecting symlinks and other special files.
+fn extension_inventory(path: &Path) -> bool {
+    plain_directory(path)
+        && only_entries(path, |_, entry| {
+            if plain_directory(entry) {
+                extension_inventory(entry)
+            } else {
+                regular_file(entry)
+            }
+        })
+}
+
 fn bundle_inventory(path: &Path) -> bool {
     only_entries(path, |name, path| match name {
         "nekostream" | "nekostream.exe" | ".nekostream-in-use" => regular_file(path),
@@ -836,6 +850,7 @@ fn bundle_inventory(path: &Path) -> bool {
             | "nekostream-player.dll"
             | "nekostream-player.exe.manifest"
             | "player-bundle.json" => regular_file(path),
+            "extensions" => extension_inventory(path),
             "cef" if plain_directory(path) => cef_inventory(path),
             // The Windows archive has CEF files directly beside the helper.
             _ if cfg!(windows) => {
@@ -1029,6 +1044,12 @@ mod tests {
     fn migrates_old_bundles_and_duplicate_installs_but_retains_recovery_and_newer_versions() {
         let fixture = Fixture::new();
         let old = bundle(&fixture.root, "v2026.11.3", "2026.11.3");
+        fs::create_dir_all(old.join("player/extensions/legacy/sample")).unwrap();
+        fs::write(
+            old.join("player/extensions/legacy/sample/manifest.json"),
+            "{\"name\":\"legacy player extension\"}",
+        )
+        .unwrap();
         let recovery = bundle(&fixture.root, "v2026.11.10-012345abcdef-123", "2026.11.10");
         let duplicate = bundle(&fixture.root, "v2026.12.1-012345abcdef-456", "2026.12.1");
         let newer = bundle(&fixture.root, "v2027.1.1", "2027.1.1");
