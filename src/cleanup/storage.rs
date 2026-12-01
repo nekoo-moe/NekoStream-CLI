@@ -219,7 +219,7 @@ mod tests {
         }
         let report = inspect_with(dir.path(), Some(&Processes::default()));
         assert_eq!(report.reclaimable_bytes, 12);
-        assert_eq!(report.candidates, vec![cache.clone()]);
+        assert_eq!(report.candidates, vec![absolute(&cache)]);
         assert!(cache.exists(), "preview must not delete");
         for path in report.candidates {
             remove_tree(&path, false);
