@@ -2,6 +2,7 @@
 //! Nothing here treats an arbitrary cache/data directory as disposable.
 mod downloads;
 mod legacy;
+pub mod storage;
 
 use serde_json::Value;
 use std::{

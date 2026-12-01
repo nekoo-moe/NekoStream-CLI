@@ -68,6 +68,7 @@ pub fn run_with_sandbox(sandbox_info: *mut u8) -> Result<i32, String> {
         argument("context-file").ok_or("player_context: --context-file is required")?,
     );
     let context = Arc::new(read_context(&context_path)?);
+    let _data_lease = nekostream::cleanup::storage::player_lease(&context.data_dir)?;
     let profile = argument("profile-dir")
         .map(PathBuf::from)
         .unwrap_or_else(|| context.data_dir.join("player/cef/154"));

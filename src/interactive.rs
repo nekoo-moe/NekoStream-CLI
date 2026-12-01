@@ -944,6 +944,7 @@ fn configure(
         "Debug player",
         "Domain provider",
         "Provider mặc định",
+        "Dung lượng & dọn dữ liệu cũ",
         "Quay lại",
     ];
     let choices: Vec<_> = actions
@@ -953,6 +954,10 @@ fn configure(
     let action = actions[terminal::select("cài đặt hệ thống", &choices)?];
     let mut reload = None;
     let (key, value) = match action {
+        "Dung lượng & dọn dữ liệu cũ" => {
+            storage_cleanup(store)?;
+            return Ok(None);
+        }
         "Chất lượng" => {
             let qualities = ["1080p", "720p", "480p", "auto"];
             let choices: Vec<_> = qualities.iter().map(|q| Choice::new(*q, "", "")).collect();
@@ -990,6 +995,43 @@ fn configure(
     settings_command(store, &SettingsCommand::Set { key, value }, false)?;
     *settings = store.settings();
     Ok(reload)
+}
+
+fn storage_cleanup(store: &Storage) -> Result<(), String> {
+    use nekostream::cleanup::storage;
+    let report = storage::inspect(store.data_dir());
+    let mut text = format!(
+        "Dữ liệu: {}\nDung lượng dữ liệu: {:.1} MiB\nCó thể dọn: {:.1} MiB\n\nGiữ lại lịch sử, đăng nhập, cài đặt và dữ liệu trang web. Cache sẽ được tải lại khi cần.\nBản cài đặt hiện tại và bản dự phòng không nằm trong thao tác này.\n",
+        store.data_dir().display(),
+        report.total_bytes as f64 / 1048576.0,
+        report.reclaimable_bytes as f64 / 1048576.0,
+    );
+    if report.blocked {
+        text.push_str("\nĐang dùng player hoặc chưa kiểm tra được tiến trình. Hãy đóng player rồi kiểm tra lại.");
+    } else {
+        for path in &report.candidates {
+            text.push_str(&format!(
+                "\n• {}",
+                path.strip_prefix(store.data_dir())
+                    .unwrap_or(path)
+                    .display()
+            ));
+        }
+    }
+    terminal::document("dung lượng & dữ liệu cũ", &text)?;
+    if !report.blocked
+        && !report.candidates.is_empty()
+        && terminal::confirm("Dọn cache và profile tạm đã liệt kê?")?
+    {
+        match storage::clean(store.data_dir()) {
+            Ok(bytes) => terminal::document(
+                "dọn dữ liệu",
+                &format!("Đã thu hồi {:.1} MiB.", bytes as f64 / 1048576.0),
+            )?,
+            Err(error) => terminal::document("dọn dữ liệu", &error)?,
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
