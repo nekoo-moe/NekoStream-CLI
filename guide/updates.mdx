@@ -45,6 +45,23 @@ nekostream doctor --json
 Use the [release notes](https://github.com/nekoo-moe/NekoStream-CLI/releases) to
 check playback coverage and known limitations for the installed version.
 
+## Automatic cleanup
+
+After installation and when a managed native bundle starts, the CLI detects and
+removes obsolete files, including leftovers from versions released before
+automatic cleanup existed. It keeps the selected release and one most recent
+older release as a fallback. Older releases, recognized legacy Electron binaries,
+and temporary Chromium profiles whose processes have ended are removed. Files
+still in use are kept and retried on a later launch.
+
+Interrupted installs and updater downloads are removed only when their layout
+and ownership can be verified. Old unmarked temporary directories are kept.
+
+Settings, watch history, saved sessions, provider data, and the active CEF profile
+under `player/cef/154` are preserved. Custom or modified bundles and unrecognized
+data directories are also kept; cleanup stays within the application's
+installation and data locations.
+
 ## Installation failures
 
 The updater needs write access to the managed installation and launcher locations.

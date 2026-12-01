@@ -125,6 +125,13 @@ LAUNCHER_TMP="$BIN_DIR/.nekostream.$$"
 chmod 755 "$LAUNCHER_TMP"
 mv -f "$LAUNCHER_TMP" "$LAUNCHER" || fail 'Could not install the global command launcher.'
 
+# Start the verified, selected bundle once so its maintenance also migrates
+# leftovers from releases that predate automatic cleanup. A busy file or a
+# diagnostic failure must not turn a successful installation into a failure.
+NEKOSTREAM_INSTALL_DIR="$INSTALL_DIR" NEKOSTREAM_BIN_DIR="$BIN_DIR" \
+  "$RELEASE_DIR/nekostream" --player-dir "$RELEASE_DIR/player" doctor --json \
+  </dev/null >/dev/null 2>&1 || :
+
 printf 'Installed NekoStream %s for %s.\n' "$VERSION" "$TARGET"
 printf 'Command: %s\n' "$LAUNCHER"
 case ":${PATH}:" in

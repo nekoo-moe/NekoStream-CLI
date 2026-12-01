@@ -6,6 +6,121 @@ use tokio::{
     net::TcpListener,
 };
 
+fn profile_count(data_dir: &Path) -> usize {
+    std::fs::read_dir(data_dir)
+        .unwrap()
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with("chromium-"))
+        .count()
+}
+
+#[tokio::test]
+async fn failed_browser_spawn_removes_only_its_owned_profile() {
+    let temp = tempfile::tempdir().unwrap();
+    let data = temp.path().join("user data");
+    std::fs::create_dir_all(&data).unwrap();
+    let session = data.join("auth-sessions.json");
+    std::fs::write(&session, b"preserve saved sessions").unwrap();
+    let error = Browser::launch_with_executable(
+        &data,
+        true,
+        &CancellationToken::new(),
+        &temp.path().join("nonexistent-chromium"),
+    )
+    .await
+    .err()
+    .expect("missing browser must fail to spawn");
+    assert!(error.contains("không khởi chạy được Chromium"));
+    assert_eq!(profile_count(&data), 0);
+    assert_eq!(std::fs::read(session).unwrap(), b"preserve saved sessions");
+}
+
+#[cfg(unix)]
+fn fake_browser(directory: &Path, script: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let executable = directory.join("fake-chromium");
+    std::fs::write(
+        &executable,
+        format!(
+            "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in --user-data-dir=*) profile=${{argument#--user-data-dir=}} ;; esac\ndone\n{script}\nexec sleep 60\n"
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o755)).unwrap();
+    executable
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn failed_browser_cdp_connection_reaps_child_and_removes_profile() {
+    let temp = tempfile::tempdir().unwrap();
+    let data = temp.path().join("user data");
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let rejected = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut bytes = [0; 4096];
+        let _ = socket.read(&mut bytes).await;
+        socket
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+            .await
+            .unwrap();
+    });
+    let executable = fake_browser(
+        temp.path(),
+        &format!("printf '{port}\\n/invalid-endpoint\\n' > \"$profile/DevToolsActivePort\""),
+    );
+    let error =
+        Browser::launch_with_executable(&data, true, &CancellationToken::new(), &executable)
+            .await
+            .err()
+            .expect("invalid websocket handshake must fail");
+    rejected.await.unwrap();
+    assert!(error.contains("kết nối CDP:"));
+    assert_eq!(profile_count(&data), 0);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn cancelled_browser_launch_reaps_child_before_removing_profile() {
+    let temp = tempfile::tempdir().unwrap();
+    let data = temp.path().join("user data");
+    let executable = fake_browser(temp.path(), "touch \"$profile/started\"");
+    let launched_data = data.clone();
+    let launch = tokio::spawn(async move {
+        Browser::launch_with_executable(
+            &launched_data,
+            true,
+            &CancellationToken::new(),
+            &executable,
+        )
+        .await
+    });
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            if std::fs::read_dir(&data).ok().is_some_and(|entries| {
+                entries
+                    .flatten()
+                    .any(|entry| entry.path().join("started").is_file())
+            }) {
+                break;
+            }
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    launch.abort();
+    let _ = launch.await;
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while profile_count(&data) != 0 {
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("cancelled launch must clean up its temporary profile");
+}
+
 struct Fixture {
     base: String,
     requests: Arc<Mutex<Vec<String>>>,
@@ -185,8 +300,8 @@ async fn chromium_policy_hides_ads_keeps_login_captcha_iframe_media_and_auth_lin
         "{}",
         json!({"test":"native-browser-adblock","elapsed_ms":elapsed,"slow_ad_delay_ms":4000,"state":state,"requests":requests,"same_provider_popup_allowed":true})
     );
-    browser.child.kill().await.unwrap();
-    browser.child.wait().await.unwrap();
+    browser.process.child().kill().await.unwrap();
+    browser.process.child().wait().await.unwrap();
 }
 
 #[tokio::test]
@@ -299,8 +414,8 @@ async fn live_login_preview_has_native_adblocking_without_credentials() {
         state["passwordFields"].as_u64().unwrap_or_default() > 0,
         "password form not rendered: {state}"
     );
-    browser.child.kill().await.unwrap();
-    browser.child.wait().await.unwrap();
+    browser.process.child().kill().await.unwrap();
+    browser.process.child().wait().await.unwrap();
 }
 
 #[tokio::test]

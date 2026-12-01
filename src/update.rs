@@ -520,6 +520,10 @@ fn remove_if_present(path: &Path) -> Result<(), String> {
     }
 }
 fn restore(installed: &Installed) -> Result<(), String> {
+    let _maintenance = nekostream::cleanup::lock_installation(&installed.root)?;
+    restore_locked(installed)
+}
+fn restore_locked(installed: &Installed) -> Result<(), String> {
     let previous = installed
         .previous
         .as_ref()
@@ -562,7 +566,10 @@ fn restore(installed: &Installed) -> Result<(), String> {
     Ok(())
 }
 fn rolled_back(installed: &Installed, error: String) -> String {
-    match restore(installed) {
+    rollback_message(error, restore(installed))
+}
+fn rollback_message(error: String, restored: Result<(), String>) -> String {
+    match restored {
         Ok(()) => format!("{error}; đã khôi phục global command trước cập nhật"),
         Err(rollback) => format!("{error}; không khôi phục hoàn toàn được: {rollback}"),
     }
@@ -579,6 +586,7 @@ fn select_with(
     installed: &mut Installed,
     finish: impl FnOnce(tempfile::NamedTempFile, &Path) -> Result<(), String>,
 ) -> Result<(), String> {
+    let _maintenance = nekostream::cleanup::lock_installation(&installed.root)?;
     let previous = selection(installed)?;
     if previous.contents.as_ref().is_some_and(|(bytes, _)| {
         !String::from_utf8_lossy(bytes).contains("Managed by the NekoStream installer")
@@ -586,7 +594,7 @@ fn select_with(
         return Err("update: global command hiện tại không thuộc installer NekoStream".into());
     }
     installed.previous = Some(previous);
-    activate(installed, finish).map_err(|error| rolled_back(installed, error))
+    activate(installed, finish).map_err(|error| rollback_message(error, restore_locked(installed)))
 }
 fn activate(
     installed: &Installed,
@@ -727,7 +735,7 @@ async fn apply_inner(
     let (root, bin) = install_paths()?;
     let releases = root.join("releases");
     std::fs::create_dir_all(&releases).map_err(|e| format!("update: {e}"))?;
-    let temporary = tempfile::tempdir_in(&releases).map_err(|e| format!("update: {e}"))?;
+    let temporary = nekostream::cleanup::new_update_directory(&releases, &release.tag)?;
     let asset = asset_name()?;
     let archive = temporary.path().join(&asset);
     let sums = temporary.path().join(format!("{asset}.sha256"));

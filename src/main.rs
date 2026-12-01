@@ -204,6 +204,8 @@ async fn run(mut options: Cli) -> Result<(), String> {
         ));
     }
     let store = Storage::new(options.data_dir.clone().unwrap_or_else(default_data_dir));
+    let _release_lease =
+        nekostream::cleanup::on_start(store.data_dir(), options.player_dir.as_deref());
     let mut settings = store.settings();
     if options.command.is_none()
         && !std::env::args().any(|a| a == "--provider" || a.starts_with("--provider="))

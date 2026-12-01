@@ -255,6 +255,11 @@ fn native_files(package: &Path, tag: &str, stub: Option<&Path>) -> Vec<String> {
             r#"#!/bin/sh
 if [ "${{1:-}}" = --install-metadata ]; then
   printf '%s\n' "$NEKOSTREAM_INSTALL_DIR" "$NEKOSTREAM_BIN_DIR" "$NEKOSTREAM_PLAYER_DIR"
+elif [ "${{1:-}}" = --player-dir ] && [ "${{3:-}}" = doctor ] && [ "${{4:-}}" = --json ]; then
+  if [ -n "${{NEKOSTREAM_TEST_MAINTENANCE_CAPTURE:-}}" ]; then
+    printf '%s\n' "$NEKOSTREAM_INSTALL_DIR" "$NEKOSTREAM_BIN_DIR" "$2" '{tag}' > "$NEKOSTREAM_TEST_MAINTENANCE_CAPTURE"
+  fi
+  [ "${{NEKOSTREAM_TEST_MAINTENANCE_FAIL:-0}}" != 1 ] || exit 1
 else
   printf '%s\n' '{tag}'
 fi
@@ -399,11 +404,26 @@ mod linux {
         let bin_dir = temp.path().join("Lệnh with spaces and ' quote");
         let mut env = base_env(&server, &install_dir, &bin_dir);
         let launcher = bin_dir.join("nekostream");
+        let maintenance = temp.path().join("maintenance.txt");
+        env.insert(
+            "NEKOSTREAM_TEST_MAINTENANCE_CAPTURE",
+            maintenance.as_os_str().into(),
+        );
+        // Maintenance is best effort even when the diagnostic exits with an
+        // error; selecting and installing the new release must still succeed.
+        env.insert("NEKOSTREAM_TEST_MAINTENANCE_FAIL", "1".into());
         for tag in TAGS {
             server.select(tag);
             env.insert("NEKOSTREAM_VERSION", "latest".into());
+            let mut install_env = env.clone();
+            install_env.insert(
+                "NEKOSTREAM_PLAYER_DIR",
+                temp.path()
+                    .join("unavailable inherited player")
+                    .into_os_string(),
+            );
             assert!(
-                success(install(temp.path(), &env))
+                success(install(temp.path(), &install_env))
                     .contains(&format!("Installed NekoStream {tag}"))
             );
             assert_eq!(
@@ -411,6 +431,21 @@ mod linux {
                 Path::new("releases").join(tag)
             );
             assert_eq!(invoke(temp.path(), &launcher, &env, "--version"), tag);
+            let maintained = fs::read_to_string(&maintenance).unwrap();
+            assert_eq!(
+                maintained.lines().collect::<Vec<_>>(),
+                [
+                    install_dir.to_str().unwrap(),
+                    bin_dir.to_str().unwrap(),
+                    install_dir
+                        .join("releases")
+                        .join(tag)
+                        .join("player")
+                        .to_str()
+                        .unwrap(),
+                    tag,
+                ]
+            );
             let mut inherited = env.clone();
             inherited.insert("NEKOSTREAM_INSTALL_DIR", "/inherited/other-install".into());
             inherited.insert("NEKOSTREAM_BIN_DIR", "/inherited/other-bin".into());
@@ -660,6 +695,19 @@ fn main() {
         for key in ["NEKOSTREAM_INSTALL_DIR", "NEKOSTREAM_BIN_DIR", "NEKOSTREAM_PLAYER_DIR"] {
             println!("{}", env::var(key).unwrap_or_default());
         }
+    } else if args.first().is_some_and(|arg| arg == "--player-dir") {
+        assert_eq!(args.len(), 4);
+        assert_eq!(&args[2..], ["doctor", "--json"]);
+        if let Some(capture) = env::var_os("NEKOSTREAM_TEST_MAINTENANCE_CAPTURE") {
+            let executable = env::current_exe().unwrap();
+            fs::write(capture, format!("{}\n{}\n{}\n{}\n",
+                env::var("NEKOSTREAM_INSTALL_DIR").unwrap(),
+                env::var("NEKOSTREAM_BIN_DIR").unwrap(), args[1],
+                executable.parent().unwrap().file_name().unwrap().to_str().unwrap())).unwrap();
+        }
+        if env::var("NEKOSTREAM_TEST_MAINTENANCE_FAIL").as_deref() == Ok("1") {
+            std::process::exit(1);
+        }
     } else {
         assert_eq!(args, ["--version"]);
         let executable = env::current_exe().unwrap();
@@ -771,17 +819,44 @@ if ($LASTEXITCODE -ne 0) { throw "Launcher exited $LASTEXITCODE" }
         let bin_dir = install_dir.join("bin");
         let launcher = bin_dir.join("nekostream.cmd");
         let mut env = base_env(&server, &install_dir, &bin_dir);
+        let maintenance = fixture.path().join("maintenance.txt");
+        env.insert(
+            "NEKOSTREAM_TEST_MAINTENANCE_CAPTURE",
+            maintenance.as_os_str().into(),
+        );
+        env.insert("NEKOSTREAM_TEST_MAINTENANCE_FAIL", "1".into());
         env.insert("NEKOSTREAM_VERSION", "latest".into());
         for tag in TAGS {
             server.select(tag);
             // Exercise the documented `irm ... | iex` entry point in both the
             // built-in Windows PowerShell 5.1 and PowerShell 7, not only pwsh.
             for shell in ["powershell.exe", "pwsh"] {
+                let mut install_env = env.clone();
+                install_env.insert(
+                    "NEKOSTREAM_PLAYER_DIR",
+                    fixture
+                        .path()
+                        .join("Unavailable inherited player")
+                        .into_os_string(),
+                );
                 assert!(
-                    success(fixture.install_using(shell, &env))
+                    success(fixture.install_using(shell, &install_env))
                         .contains(&format!("Installed NekoStream {tag}"))
                 );
                 assert_eq!(fixture.invoke(&launcher, &env, &["--version"]), tag);
+                let maintained = fs::read_to_string(&maintenance).unwrap();
+                let values: Vec<_> = maintained.lines().collect();
+                let player = install_dir.join("releases").join(tag).join("player");
+                assert_metadata(
+                    &values[..3]
+                        .iter()
+                        .map(|s| s.to_string())
+                        .collect::<Vec<_>>(),
+                    &install_dir,
+                    &bin_dir,
+                    &player,
+                );
+                assert_eq!(values[3], tag);
             }
             let player = install_dir.join("releases").join(tag).join("player");
             assert_metadata(

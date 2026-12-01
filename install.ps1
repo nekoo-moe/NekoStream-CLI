@@ -104,6 +104,24 @@ try {
     [System.IO.File]::WriteAllText($launcherTemp, $launcherContent, [System.Text.Encoding]::ASCII)
     Move-Item -LiteralPath $launcherTemp -Destination $launcher -Force
 
+    # Run the selected bundle's maintenance, including migration of leftovers
+    # from releases before automatic cleanup. Preserve the caller's overrides;
+    # this diagnostic always selects the newly installed player explicitly.
+    $savedInstallDir = $env:NEKOSTREAM_INSTALL_DIR
+    $savedBinDir = $env:NEKOSTREAM_BIN_DIR
+    $savedExitCode = $LASTEXITCODE
+    try {
+        $env:NEKOSTREAM_INSTALL_DIR = [System.IO.Path]::GetFullPath($installRoot)
+        $env:NEKOSTREAM_BIN_DIR = [System.IO.Path]::GetFullPath($binDir)
+        & (Join-Path $releaseDir 'nekostream.exe') --player-dir (Join-Path $releaseDir 'player') doctor --json *> $null
+    } catch {
+        # Locked files and unavailable diagnostics are retried on a later launch.
+    } finally {
+        $env:NEKOSTREAM_INSTALL_DIR = $savedInstallDir
+        $env:NEKOSTREAM_BIN_DIR = $savedBinDir
+        $LASTEXITCODE = $savedExitCode
+    }
+
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $pathEntries = @($userPath -split ';' | Where-Object { $_ })
     if (-not ($pathEntries | Where-Object { $_.TrimEnd('\') -ieq $binDir.TrimEnd('\') })) {

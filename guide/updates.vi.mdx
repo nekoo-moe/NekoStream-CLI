@@ -45,6 +45,22 @@ nekostream doctor --json
 Xem [ghi chú phát hành](https://github.com/nekoo-moe/NekoStream-CLI/releases) để
 biết phạm vi playback và các giới hạn của phiên bản đã cài.
 
+## Tự dọn dữ liệu cũ
+
+Sau khi cài đặt và khi khởi chạy bundle native được quản lý, CLI tự nhận diện
+và dọn phần dư thừa, kể cả dữ liệu do các phiên bản trước khi có cơ chế này để lại.
+CLI giữ bản đang dùng và một bản cũ gần nhất để dự phòng; các release cũ hơn,
+binary Electron cũ đã nhận diện được và profile Chromium tạm của tiến trình đã
+kết thúc sẽ được dọn. Tệp đang dùng được giữ lại và thử dọn ở lần khởi chạy sau.
+
+Phần cài đặt hoặc tải update bị gián đoạn chỉ được dọn khi xác minh được cấu trúc
+và thông tin sở hữu. Các thư mục tạm cũ không có đủ dấu hiệu nhận diện được giữ lại.
+
+Cài đặt, lịch sử xem, phiên đăng nhập, dữ liệu provider và profile CEF đang dùng
+trong `player/cef/154` được giữ nguyên. CLI cũng giữ các bundle tùy chỉnh, bundle
+có tệp bổ sung và thư mục dữ liệu không nhận diện được; việc dọn chỉ diễn ra trong
+vùng cài đặt/dữ liệu của ứng dụng.
+
 ## Cài cập nhật thất bại
 
 Updater cần quyền ghi vào nơi cài ứng dụng và launcher được quản lý. Nếu không

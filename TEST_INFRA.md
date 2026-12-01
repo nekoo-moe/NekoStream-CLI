@@ -28,6 +28,7 @@ Không chỉnh recordings để ép port khớp.
 | `cargo test --locked --test native_player` | Fixture transport; ba test playback native mặc định được ignore |
 | `cargo test --locked --test installers` | Cài mới/nâng cấp global command bằng release server local |
 | `cargo test --locked --test update` | Checksum, stage/switch, restart và rollback native bundle |
+| `cargo test --locked --test cleanup` | Dọn lần đầu sau nâng cấp, migration dữ liệu tạm cũ, giữ user data/bản phục hồi và hoãn dọn khi binary/profile còn được dùng |
 
 ## Native CEF helper
 

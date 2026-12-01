@@ -281,6 +281,12 @@ nekostream update --check --json
 `--check` chỉ kiểm tra; `update` cài bản mới và tự khởi động lại, không cần chạy lại
 installer. Chưa có bản mới thì CLI báo đang dùng phiên bản mới nhất.
 
+Bundle native được quản lý tự dọn các release cũ hơn, giữ bản đang dùng và một
+bản trước đó để dự phòng. Lần cài/khởi chạy đầu tiên cũng dọn binary Electron cũ
+và profile Chromium tạm bị bỏ lại bởi các bản trước; tệp đang dùng được thử lại
+sau. Settings, history, phiên đăng nhập, dữ liệu provider và profile CEF đang
+dùng được giữ nguyên. Xem [cơ chế dọn tự động](guide/updates.vi.mdx#tự-dọn-dữ-liệu-cũ).
+
 Trong terminal, updater cập nhật đè trong **3 dòng**: trạng thái luân phiên với
 phiên bản/ghi chú phát hành (ghi chú dài chia thành các đoạn); thanh khối lấp
 dần theo số byte thực tế; dung lượng, tốc độ và thời gian còn lại.

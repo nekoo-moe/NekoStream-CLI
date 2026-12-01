@@ -30,8 +30,7 @@ pub struct BrowserPool {
 }
 struct Browser {
     socket: Socket,
-    child: Child,
-    profile: PathBuf,
+    process: BrowserProcess,
     next_id: u64,
     headless: bool,
     healthy: bool,
@@ -41,10 +40,76 @@ struct Browser {
     startup_targets: Vec<String>,
     popup_targets: std::collections::HashSet<String>,
 }
-impl Drop for Browser {
+struct BrowserProfile(Option<PathBuf>);
+impl BrowserProfile {
+    fn create(data_dir: &Path) -> Result<Self, String> {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_nanos();
+        std::fs::create_dir_all(data_dir).map_err(|e| e.to_string())?;
+        let path = data_dir.join(format!("chromium-{}-{nonce}", std::process::id()));
+        // Only remove a directory this invocation created, never a preexisting
+        // path which happened to have the same name.
+        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
+        Ok(Self(Some(path)))
+    }
+    fn path(&self) -> &Path {
+        self.0.as_deref().expect("owned browser profile")
+    }
+}
+impl Drop for BrowserProfile {
     fn drop(&mut self) {
-        let _ = self.child.start_kill();
-        let _ = std::fs::remove_dir_all(&self.profile);
+        if let Some(path) = self.0.take() {
+            let _ = std::fs::remove_dir_all(path);
+        }
+    }
+}
+struct BrowserProcess {
+    child: Option<Child>,
+    profile: BrowserProfile,
+}
+impl BrowserProcess {
+    fn child(&mut self) -> &mut Child {
+        self.child.as_mut().expect("launched browser process")
+    }
+    async fn stop(&mut self) {
+        let _ = self.child().kill().await;
+        let _ = self.child().wait().await;
+    }
+}
+impl Drop for BrowserProcess {
+    fn drop(&mut self) {
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        let _ = child.start_kill();
+        let Some(path) = self.profile.0.take() else {
+            return;
+        };
+        // Dropping a cancelled launch cannot await Tokio's child. Keep its
+        // profile until it exits, including during runtime shutdown. If the
+        // child cannot be reaped, startup maintenance can retry the stale path.
+        let _ = std::thread::Builder::new()
+            .name("chromium-profile-cleanup".into())
+            .spawn(move || {
+                let deadline = std::time::Instant::now() + Duration::from_secs(10);
+                loop {
+                    match child.try_wait() {
+                        Ok(Some(_)) => {
+                            let _ = std::fs::remove_dir_all(path);
+                            return;
+                        }
+                        Ok(None) if std::time::Instant::now() < deadline => {
+                            std::thread::sleep(Duration::from_millis(20));
+                        }
+                        _ => return,
+                    }
+                }
+            });
     }
 }
 impl BrowserPool {
@@ -61,8 +126,7 @@ impl BrowserPool {
     }
     pub async fn shutdown(&self) {
         if let Some(mut browser) = self.inner.lock().await.take() {
-            let _ = browser.child.kill().await;
-            let _ = browser.child.wait().await;
+            browser.process.stop().await;
         }
     }
     pub async fn fetch(
@@ -74,11 +138,10 @@ impl BrowserPool {
         let mut lock = tokio::select! {_=self.cancel.cancelled()=>return Err("đã hủy trình duyệt".into()),lock=self.inner.lock()=>lock};
         if lock
             .as_mut()
-            .is_some_and(|b| !b.healthy || b.child.try_wait().ok().flatten().is_some())
+            .is_some_and(|b| !b.healthy || b.process.child().try_wait().ok().flatten().is_some())
             && let Some(mut failed) = lock.take()
         {
-            let _ = failed.child.kill().await;
-            let _ = failed.child.wait().await;
+            failed.process.stop().await;
         }
         if lock.is_none() {
             *lock = Some(Browser::launch(&self.data_dir, true, &self.cancel).await?);
@@ -95,8 +158,7 @@ impl BrowserPool {
         if result.is_err()
             && let Some(mut failed) = lock.take()
         {
-            let _ = failed.child.kill().await;
-            let _ = failed.child.wait().await;
+            failed.process.stop().await;
         }
         result
     }
@@ -142,11 +204,10 @@ impl BrowserPool {
         let mut lock = self.inner.lock().await;
         if lock
             .as_mut()
-            .is_some_and(|b| !b.healthy || b.child.try_wait().ok().flatten().is_some())
+            .is_some_and(|b| !b.healthy || b.process.child().try_wait().ok().flatten().is_some())
             && let Some(mut failed) = lock.take()
         {
-            let _ = failed.child.kill().await;
-            let _ = failed.child.wait().await;
+            failed.process.stop().await;
         }
         if lock.is_none() {
             *lock = Some(Browser::launch(&self.data_dir, true, &self.cancel).await?);
@@ -197,11 +258,10 @@ impl BrowserPool {
         let mut lock = self.inner.lock().await;
         if lock
             .as_mut()
-            .is_some_and(|b| !b.healthy || b.child.try_wait().ok().flatten().is_some())
+            .is_some_and(|b| !b.healthy || b.process.child().try_wait().ok().flatten().is_some())
             && let Some(mut failed) = lock.take()
         {
-            let _ = failed.child.kill().await;
-            let _ = failed.child.wait().await;
+            failed.process.stop().await;
         }
         if lock.is_none() {
             *lock = Some(Browser::launch(&self.data_dir, true, &self.cancel).await?);
@@ -271,16 +331,14 @@ impl BrowserPool {
         if lock.as_ref().is_some_and(|b| b.headless)
             && let Some(mut browser) = lock.take()
         {
-            let _ = browser.child.kill().await;
-            let _ = browser.child.wait().await;
+            browser.process.stop().await;
         }
         if lock
             .as_mut()
-            .is_some_and(|b| !b.healthy || b.child.try_wait().ok().flatten().is_some())
+            .is_some_and(|b| !b.healthy || b.process.child().try_wait().ok().flatten().is_some())
             && let Some(mut failed) = lock.take()
         {
-            let _ = failed.child.kill().await;
-            let _ = failed.child.wait().await;
+            failed.process.stop().await;
         }
         if lock.is_none() {
             *lock = Some(Browser::launch(&self.data_dir, false, &self.cancel).await?);
@@ -670,13 +728,20 @@ impl Browser {
         cancel: &CancellationToken,
     ) -> Result<Self, String> {
         let exe=executable().ok_or("không tìm thấy Chromium/Chrome; cài Chromium hoặc đặt NEKOSTREAM_CHROMIUM=/đường/dẫn/chrome")?;
-        let nonce = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
-            .as_nanos();
-        let profile = data_dir.join(format!("chromium-{}-{nonce}", std::process::id()));
-        std::fs::create_dir_all(&profile).map_err(|e| e.to_string())?;
-        let mut command = Command::new(exe);
+        Self::launch_with_executable(data_dir, headless, cancel, &exe).await
+    }
+    async fn launch_with_executable(
+        data_dir: &Path,
+        headless: bool,
+        cancel: &CancellationToken,
+        executable: &Path,
+    ) -> Result<Self, String> {
+        let mut process = BrowserProcess {
+            child: None,
+            profile: BrowserProfile::create(data_dir)?,
+        };
+        let profile = process.profile.path().to_owned();
+        let mut command = Command::new(executable);
         command
             .args([
                 "--remote-debugging-port=0",
@@ -700,30 +765,42 @@ impl Browser {
         if std::env::var_os("NEKOSTREAM_CHROMIUM_NO_SANDBOX").is_some() {
             command.arg("--no-sandbox");
         }
-        let mut child = command
-            .spawn()
-            .map_err(|e| format!("không khởi chạy được Chromium: {e}"))?;
+        process.child = Some(
+            command
+                .spawn()
+                .map_err(|e| format!("không khởi chạy được Chromium: {e}"))?,
+        );
         let endpoint=async{let deadline=Instant::now()+Duration::from_secs(12);loop{
     if let Ok(text)=tokio::fs::read_to_string(profile.join("DevToolsActivePort")).await{let mut lines=text.lines();if let(Some(port),Some(path))=(lines.next(),lines.next()){return Ok(format!("ws://127.0.0.1:{port}{path}"));}}
-    if child.try_wait().map_err(|e|e.to_string())?.is_some(){return Err("Chromium thoát trước khi mở CDP (login cần DISPLAY; có thể dùng xvfb-run khi kiểm thử)".to_string())}
+    if process.child().try_wait().map_err(|e|e.to_string())?.is_some(){return Err("Chromium thoát trước khi mở CDP (login cần DISPLAY; có thể dùng xvfb-run khi kiểm thử)".to_string())}
     if Instant::now()>=deadline{return Err("Chromium CDP quá thời gian khởi động".to_string())}
     tokio::select!{_=cancel.cancelled()=>return Err("đã hủy Chromium".into()),_=sleep(Duration::from_millis(50))=>{}}
   }}.await;
         let endpoint = match endpoint {
             Ok(value) => value,
             Err(error) => {
-                let _ = child.kill().await;
-                let _ = std::fs::remove_dir_all(profile);
+                process.stop().await;
                 return Err(error);
             }
         };
-        let (socket, _) = connect_async(endpoint)
-            .await
-            .map_err(|e| format!("kết nối CDP: {e}"))?;
+        let connection = tokio::select! {
+            _ = cancel.cancelled() => Err("đã hủy Chromium".to_owned()),
+            result = tokio::time::timeout(Duration::from_secs(12), connect_async(endpoint)) => {
+                result
+                    .map_err(|_| "kết nối CDP quá thời gian".to_owned())
+                    .and_then(|result| result.map_err(|e| format!("kết nối CDP: {e}")))
+            }
+        };
+        let (socket, _) = match connection {
+            Ok(value) => value,
+            Err(error) => {
+                process.stop().await;
+                return Err(error);
+            }
+        };
         let mut browser = Self {
             socket,
-            child,
-            profile,
+            process,
             next_id: 0,
             headless,
             healthy: true,
@@ -733,24 +810,32 @@ impl Browser {
             startup_targets: Vec::new(),
             popup_targets: Default::default(),
         };
-        let targets = browser
-            .command("Target.getTargets", json!({}), None, cancel)
-            .await?;
-        browser.startup_targets = targets["targetInfos"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|t| t["type"] == "page" && t["url"] == "about:blank")
-            .filter_map(|t| t["targetId"].as_str().map(str::to_owned))
-            .collect();
-        browser
-            .command(
-                "Target.setDiscoverTargets",
-                json!({"discover":true}),
-                None,
-                cancel,
-            )
-            .await?;
+        let initialized = async {
+            let targets = browser
+                .command("Target.getTargets", json!({}), None, cancel)
+                .await?;
+            browser.startup_targets = targets["targetInfos"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|t| t["type"] == "page" && t["url"] == "about:blank")
+                .filter_map(|t| t["targetId"].as_str().map(str::to_owned))
+                .collect();
+            browser
+                .command(
+                    "Target.setDiscoverTargets",
+                    json!({"discover":true}),
+                    None,
+                    cancel,
+                )
+                .await?;
+            Ok::<(), String>(())
+        }
+        .await;
+        if let Err(error) = initialized {
+            browser.process.stop().await;
+            return Err(error);
+        }
         Ok(browser)
     }
     async fn command(

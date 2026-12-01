@@ -8,6 +8,7 @@ pub mod animetvn_parsers;
 pub mod auth;
 pub mod avs;
 pub mod browser;
+pub mod cleanup;
 pub mod domains;
 #[path = "compat/js.rs"]
 pub mod js;
