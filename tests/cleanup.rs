@@ -135,6 +135,9 @@ impl Fixture {
                 command.env_remove(key);
             }
         }
+        if cfg!(windows) {
+            command.env("NEKOSTREAM_CLEANUP_TRACE", "1");
+        }
         let output = command
             .args(["--data-dir"])
             .arg(data)
@@ -154,6 +157,11 @@ impl Fixture {
             output.status.success(),
             "doctor failed: {}\n{}",
             String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            output.stderr.is_empty(),
+            "unexpected startup diagnostics: {}",
             String::from_utf8_lossy(&output.stderr)
         );
         let result: Value = serde_json::from_slice(&output.stdout).unwrap();

@@ -369,16 +369,17 @@ impl Processes {
         let script = r#"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+try {
 $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $all = @(Get-CimInstance Win32_Process)
 $visible = @(foreach ($p in $all) {
     if ($p.ExecutablePath -and $p.CommandLine) {
-        $p | Select-Object ProcessId,ExecutablePath,CommandLine
+        $p | Select-Object ProcessId,Name,ExecutablePath,CommandLine
     } elseif ($p.ProcessId -gt 4) {
         # Processes can disappear between enumeration and owner lookup.
         if (-not (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue)) { continue }
         if ($p.Name -match '^(nekostream(-player)?|electron|chrome|chromium|msedge)(\.exe)?$') {
-            throw 'Process inspection unavailable'
+            throw "Process inspection unavailable: $($p.Name) [$($p.ProcessId)]"
         }
         $owner = Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid -ErrorAction SilentlyContinue
         if ($owner -and $owner.ReturnValue -eq 0 -and $owner.Sid -ne $sid) { continue }
@@ -389,12 +390,15 @@ $visible = @(foreach ($p in $all) {
         if ($unknownOwner -and ($p.Name -eq 'csrss.exe' -or ($p.SessionId -eq 0 -and
             $p.Name -match '^(smss|wininit|services|lsass|lsm|svchost|fontdrvhost)\.exe$|^(Registry|Memory Compression|Secure System)$'))) { continue }
         if ($unknownOwner -or $owner.Sid -eq $sid) {
-            throw 'Process inspection unavailable'
+            throw "Process inspection unavailable: $($p.Name) [$($p.ProcessId)]"
         }
     }
 })
 @{pids=@($all | ForEach-Object {$_.ProcessId}); processes=$visible} |
     ConvertTo-Json -Depth 4 -Compress
+} catch {
+    @{inspectionError=$_.Exception.Message} | ConvertTo-Json -Compress
+}
 "#;
         let mut child = Command::new("powershell.exe")
             .args(["-NoProfile", "-NonInteractive", "-Command", script])
@@ -426,9 +430,16 @@ $visible = @(foreach ($p in $all) {
         };
         let bytes = reader.join().ok()?.ok()?;
         if !success || bytes.len() >= 4 * 1024 * 1024 {
+            cleanup_trace("Windows process inspection failed or exceeded its bound");
             return None;
         }
-        let data: Value = serde_json::from_slice(&bytes).ok()?;
+        let data: Value = serde_json::from_slice(&bytes)
+            .inspect_err(|_| cleanup_trace("Windows process inspection returned invalid JSON"))
+            .ok()?;
+        if let Some(error) = data["inspectionError"].as_str() {
+            cleanup_trace(error);
+            return None;
+        }
         let mut snapshot = Self::default();
         for pid in data["pids"].as_array()? {
             snapshot.pids.insert(pid.as_u64()?.try_into().ok()?);
@@ -446,7 +457,20 @@ $visible = @(foreach ($p in $all) {
                 .transpose()
                 .ok()
                 .flatten();
-            snapshot.arguments(&windows_arguments(command)?, cwd.as_deref())?;
+            let arguments = windows_resource_arguments(command).or_else(|| {
+                cleanup_trace(&format!(
+                    "Cannot parse resource arguments for {} [{}]",
+                    process["Name"], process["ProcessId"]
+                ));
+                None
+            })?;
+            snapshot.arguments(&arguments, cwd.as_deref()).or_else(|| {
+                cleanup_trace(&format!(
+                    "Cannot resolve resource paths for {} [{}]",
+                    process["Name"], process["ProcessId"]
+                ));
+                None
+            })?;
         }
         Some(snapshot)
     }
@@ -454,6 +478,35 @@ $visible = @(foreach ($p in $all) {
     #[cfg(not(any(target_os = "linux", windows)))]
     fn snapshot() -> Option<Self> {
         None
+    }
+}
+
+#[cfg(windows)]
+fn cleanup_trace(message: &str) {
+    if std::env::var("NEKOSTREAM_CLEANUP_TRACE").as_deref() == Ok("1") {
+        // Never log full command lines: they may carry credentials.
+        eprintln!("cleanup: {message}");
+    }
+}
+
+#[cfg(any(windows, test))]
+fn windows_resource_arguments(command: &str) -> Option<Vec<String>> {
+    if [
+        "--user-data-dir",
+        "--profile-dir",
+        "--cef-dir",
+        "--player-dir",
+        "--data-dir",
+        "player-main.js",
+    ]
+    .iter()
+    .any(|value| command.contains(value))
+    {
+        windows_arguments(command)
+    } else {
+        // Windows lets unrelated programs interpret opaque command lines using
+        // their own grammar; only resource-bearing arguments need decoding.
+        Some(Vec::new())
     }
 }
 
@@ -1272,5 +1325,19 @@ mod tests {
         assert_eq!(args[2], "--profile-dir=C:\\Dữ liệu\\profile");
         assert_eq!(args[4], "C:\\Data with spaces\\");
         assert!(windows_arguments("chrome --user-data-dir=\"unterminated").is_none());
+    }
+
+    #[test]
+    fn unrelated_windows_command_grammars_do_not_disable_resource_protection() {
+        assert_eq!(
+            windows_resource_arguments(r#"cmd /c echo "opaque command"#),
+            Some(Vec::new())
+        );
+        let args = windows_resource_arguments(
+            r#"C:\Electron\electron.exe "C:\Old release\player\player-main.js""#,
+        )
+        .unwrap();
+        assert_eq!(args[1], r"C:\Old release\player\player-main.js");
+        assert!(windows_resource_arguments("chrome --user-data-dir=\"unterminated").is_none());
     }
 }
