@@ -66,10 +66,12 @@ function Get-AuthenticodeSignature {
         return json.loads(result.stdout)
 
     def test_verified_defender_does_not_disable_cleanup_or_hide_live_profiles(self):
-        result = self.inspect()
-        self.assertEqual(result["pids"], [123, 456])
-        self.assertEqual(len(result["processes"]), 1)
-        self.assertIn("--user-data-dir=C:\\live-profile", result["processes"][0]["CommandLine"])
+        for owner in [0, 2]:
+            with self.subTest(owner=owner):
+                result = self.inspect(owner=owner)
+                self.assertEqual(result["pids"], [123, 456])
+                self.assertEqual(len(result["processes"]), 1)
+                self.assertIn("--user-data-dir=C:\\live-profile", result["processes"][0]["CommandLine"])
 
     def test_untrusted_or_unverifiable_defender_defers_cleanup(self):
         for case in [
@@ -88,7 +90,7 @@ function Get-AuthenticodeSignature {
                 self.assertIn("inspectionError", self.inspect(name=name))
 
     def test_current_user_process_with_unreadable_arguments_still_defers_cleanup(self):
-        self.assertIn("inspectionError", self.inspect(owner=0))
+        self.assertIn("inspectionError", self.inspect(owner=0, name="unknown.exe"))
 
     def test_other_users_processes_remain_in_pid_inventory(self):
         result = self.inspect(name="other-user.exe", owner=0, owner_sid="other-user")

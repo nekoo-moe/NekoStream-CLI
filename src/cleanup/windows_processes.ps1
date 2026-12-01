@@ -32,11 +32,15 @@ namespace NekoStream {
 '@
     }
     $image = [NekoStream.CleanupProcessImage]::Get($Process.ProcessId)
-    if (-not $image -or [IO.Path]::GetFileName($image) -ne 'DefenderSessionHelper.exe') { return $false }
+    if (-not $image -or [IO.Path]::GetFileName($image) -ne 'DefenderSessionHelper.exe') {
+        throw 'Cannot verify the running DefenderSessionHelper.exe image'
+    }
     $signature = Get-AuthenticodeSignature -LiteralPath $image
-    return ($signature.Status -eq 'Valid' -and $signature.SignerCertificate -and
+    $verified = ($signature.Status -eq 'Valid' -and $signature.SignerCertificate -and
         $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -in
         @('Microsoft Windows Publisher', 'Microsoft Windows', 'Microsoft Corporation'))
+    if (-not $verified) { throw "Cannot verify DefenderSessionHelper.exe Microsoft signature: $($signature.Status)" }
+    return $true
 }
 
 try {
@@ -57,7 +61,7 @@ $visible = @(foreach ($p in $all) {
         # Only these fixed OS identities can be ignored without an owner; an
         # unknown or application process always defers this cleanup pass.
         $unknownOwner = -not $owner -or $owner.ReturnValue -ne 0
-        if ($unknownOwner -and (Test-DefenderSessionHelper $p)) { continue }
+        if (Test-DefenderSessionHelper $p) { continue }
         if ($unknownOwner -and ($p.Name -eq 'csrss.exe' -or ($p.SessionId -eq 0 -and
             $p.Name -match '^(smss|wininit|services|lsass|lsm|svchost|fontdrvhost)\.exe$|^(Registry|Memory Compression|Secure System)$'))) { continue }
         if ($unknownOwner -or $owner.Sid -eq $sid) {
