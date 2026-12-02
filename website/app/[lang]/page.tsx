@@ -6,12 +6,12 @@ import { CliWordmark } from "@/components/cli-wordmark";
 import { HomeMotion } from "@/components/home-motion";
 import { InstallCommand } from "@/components/install-command";
 import { isLocale } from "@/lib/i18n";
+import { siteMetadata } from "@/lib/shared";
 
 const content = {
   en: {
     title: "Anime from your terminal",
-    description:
-      "Search AnimeVietsub and Anime47, watch episodes, and export catalog data with a native Rust CLI.",
+    description: siteMetadata.en.description,
     start: "Get started",
     reference: "Command reference",
     supported: "Linux and Windows x64",
@@ -52,8 +52,7 @@ const content = {
   },
   vi: {
     title: "Xem anime từ terminal",
-    description:
-      "Tìm phim trên AnimeVietsub và Anime47, xem các tập phim và xuất danh mục bằng CLI viết bằng Rust.",
+    description: siteMetadata.vi.description,
     start: "Bắt đầu",
     reference: "Tham chiếu lệnh",
     supported: "Linux và Windows x64",
@@ -205,14 +204,12 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  if (!isLocale(lang)) notFound();
   return {
     title: {
-      absolute:
-        lang === "vi"
-          ? "NekoStream — Anime ngay từ terminal"
-          : "NekoStream — Anime from your terminal",
+      absolute: siteMetadata[lang].title,
     },
-    description: isLocale(lang) ? content[lang].description : undefined,
+    description: content[lang].description,
     alternates: { languages: { en: "/en", vi: "/vi" } },
   };
 }
