@@ -1,12 +1,12 @@
 ---
 title: "NekoStream user guide"
-description: "Find anime, browse AnimeVietsub and Anime47, and watch from your terminal."
+description: "Search and watch anime from AnimeVietsub, Anime47, AnimeHay, and AnimeTVN with a native Rust CLI."
 ---
 
-NekoStream is a Rust command-line application for AnimeVietsub and Anime47. Use its
-interactive menu to browse and watch, or run individual commands to retrieve data
-and automate catalog exports. Terminal and player labels are currently Vietnamese;
-this guide explains them in English.
+NekoStream is a Rust command-line application for AnimeVietsub, Anime47, AnimeHay,
+and AnimeTVN. Use its interactive menu to browse and watch, or run individual
+commands to retrieve data and automate catalog exports. Terminal and player labels
+are currently Vietnamese; this guide explains them in English.
 
 ## Start here
 
@@ -17,20 +17,21 @@ this guide explains them in English.
 
 ## What you can do
 
-| Task | Guide |
-| --- | --- |
-| Search, inspect metadata, and list episodes | [Browsing](./browsing.mdx) |
-| Choose a server, quality, or subtitle | [Playback](./playback.mdx) |
+| Task                                              | Guide                                              |
+| ------------------------------------------------- | -------------------------------------------------- |
+| Search, inspect metadata, and list episodes       | [Browsing](./browsing.mdx)                         |
+| Choose a server, quality, or subtitle             | [Playback](./playback.mdx)                         |
 | Manage sessions, account lists, and local history | [Accounts and history](./accounts-and-history.mdx) |
-| Change provider, data directory, and preferences | [Configuration](./configuration.mdx) |
-| Export JSON/JSONL and resume catalog scraping | [Automation](./automation.mdx) |
-| Install an update | [Updates](./updates.mdx) |
-| Diagnose login, network, or player problems | [Troubleshooting](./troubleshooting.mdx) |
-| Look up every command and flag | [CLI reference](./cli-reference.mdx) |
+| Change provider, data directory, and preferences  | [Configuration](./configuration.mdx)               |
+| Export JSON/JSONL and resume catalog scraping     | [Automation](./automation.mdx)                     |
+| Update the app and understand automatic cleanup   | [Updates and cleanup](./updates.mdx)               |
+| Read version history                              | [Changelog](./changelog.mdx)                       |
+| Diagnose login, network, or player problems       | [Troubleshooting](./troubleshooting.mdx)           |
+| Look up every command and flag                    | [CLI reference](./cli-reference.mdx)               |
 
 ## Providers and playback
 
-AnimeVietsub and Anime47 are enabled. AnimeHay is deferred. Anime47's protected
+AnimeVietsub, Anime47, AnimeHay, and AnimeTVN are supported. Anime47's protected
 endpoints require a saved login session; availability of individual titles and
 streams depends on the provider.
 
@@ -38,7 +39,6 @@ Playback opens a separate window using the player bundled with NekoStream. HDX a
 DU play as embedded provider iframes. HLS/MP4 sources use the player's direct-media
 interface. Chrome or Chromium is also needed for login and browser fallback.
 
-This guide follows source version `2026.11.6`. Native playback validation is still
-incomplete across all servers and platforms. Check the
+See the [changelog](./changelog.mdx) for version changes and the
 [release notes for your version](https://github.com/nekoo-moe/NekoStream-CLI/releases)
-for the tested playback coverage.
+for tested playback coverage and known limitations.
