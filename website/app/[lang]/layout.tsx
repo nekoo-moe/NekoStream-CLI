@@ -5,25 +5,33 @@ import { RootProvider } from "fumadocs-ui/provider/next";
 import { i18nProvider } from "fumadocs-ui/i18n";
 import { isLocale, translations } from "@/lib/i18n";
 import { SiteHeader } from "@/components/site-header";
+import { siteMetadata } from "@/lib/shared";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "../global.css";
 
-export const metadata: Metadata = {
-  title: {
-    default: "NekoStream — Anime from your terminal",
-    template: "%s | NekoStream",
-  },
-  description:
-    "A native Rust CLI for searching and watching anime on AnimeVietsub and Anime47.",
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
-      { url: "/icon-32.png", type: "image/png", sizes: "32x32" },
-    ],
-    apple: { url: "/icon-256.png", type: "image/png", sizes: "256x256" },
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  return {
+    title: {
+      default: siteMetadata[lang].title,
+      template: "%s | NekoStream",
+    },
+    description: siteMetadata[lang].description,
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+        { url: "/icon-32.png", type: "image/png", sizes: "32x32" },
+      ],
+      apple: { url: "/icon-256.png", type: "image/png", sizes: "256x256" },
+    },
+  };
+}
 
 export default async function LocaleLayout({
   children,
