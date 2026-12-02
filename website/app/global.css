@@ -236,7 +236,50 @@ a:focus-visible,
   max-width: 720px;
   padding: 64px 0 32px;
 }
+.cli-wordmark {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 26px;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-mono);
+  font-size: clamp(0.46rem, 1.08vw, 0.9rem);
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: pre;
+  text-shadow: 0 0 24px
+    color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+}
+.cli-wordmark-line {
+  display: block;
+  width: max-content;
+}
+.cli-wordmark-line-2 {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.cli-wordmark-line-3 {
+  color: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface-variant) 72%,
+    var(--md-sys-color-surface)
+  );
+}
 .hero h1 {
+  color: transparent;
+  background: linear-gradient(
+    108deg,
+    var(--md-sys-color-primary) 0%,
+    var(--md-sys-color-on-surface) 52%,
+    color-mix(
+        in srgb,
+        var(--md-sys-color-on-surface) 84%,
+        var(--md-sys-color-primary)
+      )
+      100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  text-shadow: 0 0 22px
+    color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 1.2;
   font-weight: 600;
@@ -643,6 +686,9 @@ a:focus-visible,
   }
   .hero {
     padding: 40px 0 24px;
+  }
+  .cli-wordmark {
+    margin-bottom: 22px;
   }
   .hero h1 {
     letter-spacing: -0.8px;

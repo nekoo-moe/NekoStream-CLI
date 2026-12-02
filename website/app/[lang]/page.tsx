@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { CliWordmark } from "@/components/cli-wordmark";
+import { HomeMotion } from "@/components/home-motion";
 import { InstallCommand } from "@/components/install-command";
 import { isLocale } from "@/lib/i18n";
 
@@ -102,27 +104,39 @@ export default async function HomePage({
   const t = content[lang];
 
   return (
-    <>
+    <HomeMotion>
       <main id="main-content" className="home-main" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-heading">
-          <h1 id="hero-heading">{t.title}</h1>
-          <p className="hero-description">{t.description}</p>
-          <div className="hero-actions">
+          <CliWordmark />
+          <h1 id="hero-heading" data-home-motion="hero-title">
+            {t.title}
+          </h1>
+          <p className="hero-description" data-home-motion="hero-description">
+            {t.description}
+          </p>
+          <div className="hero-actions" data-home-motion="hero-actions">
             <Link
               className="button button-primary"
               href={`/${lang}/docs/quick-start`}
+              data-home-motion="hero-action"
             >
               {t.start}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <Link className="text-link" href={`/${lang}/docs/cli-reference`}>
+            <Link
+              className="text-link"
+              href={`/${lang}/docs/cli-reference`}
+              data-home-motion="hero-action"
+            >
               {t.reference}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          <p className="platform-note">{t.supported}</p>
+          <p className="platform-note" data-home-motion="platform">
+            {t.supported}
+          </p>
         </section>
-        <div className="home-install">
+        <div className="home-install" data-home-motion="install">
           <InstallCommand locale={lang} />
           <Link
             className="installation-link"
@@ -132,14 +146,21 @@ export default async function HomePage({
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
-        <section className="guide-section" aria-labelledby="guides-heading">
-          <h2 id="guides-heading">{t.heading}</h2>
-          <div className="guide-grid">
+        <section
+          className="guide-section"
+          aria-labelledby="guides-heading"
+          data-home-motion="guide-section"
+        >
+          <h2 id="guides-heading" data-home-motion="guide-heading">
+            {t.heading}
+          </h2>
+          <div className="guide-grid" data-home-motion="guide-grid">
             {t.pages.map(({ title, text, slug }) => (
               <Link
                 className="guide-link"
                 key={slug}
                 href={`/${lang}/docs/${slug}`}
+                data-home-motion="guide-card"
               >
                 <h3>
                   {title}
@@ -151,7 +172,7 @@ export default async function HomePage({
           </div>
         </section>
       </main>
-      <footer className="site-footer">
+      <footer className="site-footer" data-home-motion="footer">
         <span>NekoStream</span>
         <div>
           <a
@@ -170,7 +191,7 @@ export default async function HomePage({
           </a>
         </div>
       </footer>
-    </>
+    </HomeMotion>
   );
 }
 

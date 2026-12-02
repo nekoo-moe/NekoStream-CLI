@@ -51,6 +51,21 @@ test("install tabs work with keyboard and copy the selected platform command", a
   );
 });
 
+test("homepage exposes the CLI wordmark and keeps it visible with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en");
+
+  const wordmark = page.getByRole("img", { name: "NekoStream" });
+  await expect(wordmark).toBeVisible();
+  await expect(wordmark.locator(".cli-wordmark-line")).toHaveCount(3);
+  await expect(wordmark.locator(".cli-wordmark-line").first()).toHaveCSS(
+    "opacity",
+    "1",
+  );
+});
+
 test("language switch preserves the guide page and theme preference", async ({
   page,
 }) => {
