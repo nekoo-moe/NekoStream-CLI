@@ -1,0 +1,236 @@
+---
+title: "Changelog"
+description: "Version history from the first TypeScript CLI to the current Rust application."
+---
+
+Based on the project's [Git history](https://github.com/nekoo-moe/NekoStream-CLI/commits/main/)
+and [release notes](https://github.com/nekoo-moe/NekoStream-CLI/releases). Older
+versions without release tags follow the package manifests.
+
+## Unreleased
+
+- Animate the documentation homepage title reveal and preserve visibility with reduced motion.
+
+## v2026.12.4
+
+- Add a settings screen showing data-directory size and reclaimable player storage.
+- Allow confirmed cleanup of disposable caches and temporary profiles while preserving account data; block cleanup while the player is in use.
+
+## v2026.12.3
+
+- Recognize more legacy player file extensions during automatic cleanup.
+
+## v2026.12.2
+
+- Automatically remove obsolete managed releases, keeping the selected release and one older fallback.
+- Clean recognized legacy Electron files, inactive temporary Chromium profiles, and verified interrupted installations.
+- Preserve settings, history, saved sessions, provider data, and the active CEF profile.
+- Verify Windows helper identity and ownership before cleaning up related processes.
+
+## v2026.12.1
+
+- Version bump only; no application code changes.
+
+## v2026.11.10
+
+- Show compact updater progress with download size, speed, remaining time, and release notes.
+- Keep JSON and piped output free of terminal animations.
+- Configure the documentation website for Cloudflare Workers deployment.
+
+## v2026.11.9
+
+- Add AnimeTVN support for search, catalogs, rankings, schedules, episodes, and playback.
+- Add AnimeTVN login and synchronized account lists; keep browser-cookie history separate from account history.
+- Add the English and Vietnamese documentation website.
+
+## v2026.11.8
+
+- Synchronize follow and unfollow actions with AnimeVietsub and Anime47 accounts.
+- Add Anime47 list statuses: favorites, watching, completed, on hold, dropped, and plan to watch.
+- Add manual account-list refresh, follow-state verification, and dry-run support.
+
+## v2026.11.7
+
+- Add AnimeHay support to the Rust CLI, including catalogs, film details, episodes, and AHS/HY iframe playback.
+- Add AnimeHay login, following lists, and watch-history synchronization.
+- Handle special episode labels and discover numbered AnimeHay domains with content verification.
+
+## v2026.11.6
+
+- Add native player resizing, minimize, maximize/restore, and the N application icon.
+- Synchronize fullscreen controls and handle F11/Esc while a provider iframe has focus.
+- Fix CEF keyboard flags for Windows MSVC builds.
+- Fix Windows PowerShell 5.1 installation and empty PATH handling in the release installer.
+
+## v2026.11.5
+
+- Check for updates when opening the menu and offer Update now or Later.
+- Show AnimeVietsub and Anime47 iframes immediately instead of waiting behind the loading overlay.
+- Prevent secondary iframe errors from blocking the whole player.
+
+## v2026.11.4
+
+- Use one native title bar showing the anime, episode, and provider.
+- Reveal embedded players when their iframe loads, without waiting for cross-origin media events.
+- Stop the loading timer when playback starts, fails, or is revealed manually.
+
+## v2026.11.3
+
+- Add clean-install and native-update checks for Linux and Windows release bundles.
+- Expand codec, seeking, renderer-sandbox, and packaged-runtime checks.
+- Improve provider-domain discovery and bound discovery timeouts.
+
+## v2026.11.2
+
+- Move the Rust project to the repository root and remove the old TypeScript runtime.
+- Add native updates with checksum verification, installation, and automatic CLI restart.
+- Replace the Electron player with a native Rust CEF host.
+
+## v2026.11.1
+
+- Rewrite the CLI in Rust and restore Anime47 browsing and authenticated stream resolution.
+- Add Linux and Windows installers with archive checksum verification.
+- Remove the legacy desktop shell, embedded website, and Watch Party during the Rust migration.
+- Fix Electron runtime lookup in production packages before the migration.
+
+## v2026.11.0
+
+- Reduce CLI startup latency and repeated scraper requests.
+- Redesign terminal menus and keep cards and headers aligned when resizing.
+- Add episode navigation and automatic next-episode playback to the web player.
+- Fix Discord watching status for web, desktop, and CLI playback.
+
+## v2026.4.6
+
+- Add AnimeVietsub login, favorites, and synchronized watch history.
+- Fix account-name parsing and block gambling ads in the login browser.
+- Update dependencies and release automation.
+
+## v2026.4.5
+
+- Fix HDX/Abyss anti-adblock sandbox errors in the desktop and web players.
+
+## v2026.4.4
+
+- Add a Vue web interface with browsing, search, film details, and a cinema player.
+- Add AniList artwork, genre filtering, paginated catalogs, and a broadcast schedule.
+- Add Electron desktop packaging and include the built web interface in releases.
+
+## v2026.4.3
+
+- Add support for AnimeVietsub's DU player.
+- Fix HDX anti-adblock popups and player anti-devtools traps.
+
+## v2026.4.2
+
+- Fix Anime47's empty latest-updates list.
+- Discover verified provider domains at startup without overwriting manual domain settings.
+- Protect saved sessions with authenticated encryption and tighten player, cookie, and token host checks.
+- Split providers, authentication, and terminal flows into modules with offline parser tests.
+
+## v2026.4.1
+
+- Improve provider search matching and ranking, with automated search tests.
+
+## v2026.3.1
+
+- Add a Debug mode toggle to the settings menu.
+
+## v2026.2.11
+
+- Version bump only; no application code changes.
+
+## v2026.2.10
+
+- Improve ad blocking in the login browser.
+- Update Electron, Playwright, ad-blocking, and terminal prompt dependencies.
+
+## v2026.2.9
+
+- Add a terminal update notice showing the installed version, available version, and npm update command.
+
+## v2026.2.8
+
+- Remove unused server commands and Fastify dependencies from the CLI package.
+- Fix Discord presence updates.
+
+## v2026.2.7
+
+- Keep the full selection list available for scrolling and pagination when the search input is empty.
+
+## v2026.2.6
+
+- Paginate episode grids instead of printing every episode at once.
+- Fix AnimeVietsub server names and labels.
+
+## v2026.2.3
+
+- Auto-hide player navigation so it does not cover the video.
+
+## v2026.2.2
+
+- Add navigation controls to the provider player window.
+
+## v2026.2.1
+
+- Add grid-based terminal selection and revise menu colors.
+- Improve Discord presence updates while browsing and watching.
+
+## v2026.1.4
+
+- Add AnimeVietsub domain fallback and alternate URL handling.
+
+## v2026.1.3
+
+- Expand installation, startup, and provider documentation.
+
+## v2026.1.2
+
+- Add AnimeVietsub HDX playback and fix the browser challenge button.
+- Repair missing Electron binaries automatically when launching the player.
+- Rework Anime47 browser-based stream interception and the AnimeHay provider.
+
+## v2026.0.1
+
+- Switch from 1.x to calendar-style version numbers.
+- Rework embedded playback with persistent webview sessions and player ad blocking.
+
+## v1.1.9
+
+- Show anime artwork in Discord Rich Presence and cache image lookups.
+
+## v1.1.8
+
+- Retry page reads interrupted by browser navigation during AnimeVietsub and Anime47 requests.
+
+## v1.1.7
+
+- Add Discord Rich Presence for browsing and playback.
+- Restore missing Electron player files.
+
+## v1.1.4
+
+- Fix AnimeVietsub ad blocking and authentication-session handling.
+- Fix Anime47 requests after login.
+
+## v1.0.7
+
+- Add browser login and saved sessions for Anime47's protected endpoints.
+
+## v1.0.5
+
+- Widen terminal anime-detail cards to prevent cramped layouts.
+
+## v1.0.3
+
+- Remove extra site text from AnimeVietsub season labels.
+
+## v1.0.1
+
+- Add the installable nekostream command and a compiled TypeScript build.
+- Fix player file paths when running the compiled package.
+
+## v1.0.0
+
+- Introduce the TypeScript CLI with AnimeVietsub, Anime47, and AnimeHay provider implementations.
+- Add catalog browsing, search, episode selection, local watch history, and an Electron player.
