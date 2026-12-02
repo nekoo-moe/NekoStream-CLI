@@ -59,7 +59,7 @@ npx wrangler whoami
 npm run cf:deploy
 ```
 
-The configured Worker name is `nekostream-docs`. Open the deployed URL printed by
+The configured Worker name is `nekostream-website`. Open the deployed URL printed by
 the command and repeat the checks above.
 
 See [Wrangler authentication](https://developers.cloudflare.com/workers/wrangler/commands/general/#login).
@@ -67,7 +67,7 @@ See [Wrangler authentication](https://developers.cloudflare.com/workers/wrangler
 ## 4. Set up GitHub deployments
 
 Commit and push the setup files to `main` first. In Cloudflare, open the
-`nekostream-docs` Worker and connect the GitHub repository under its build settings:
+`nekostream-website` Worker and connect the GitHub repository under its build settings:
 
 | Setting           | Value                              |
 | ----------------- | ---------------------------------- |
@@ -114,9 +114,11 @@ See [Custom Domains](https://developers.cloudflare.com/workers/configuration/rou
 | `website/tsconfig.json`                                | Exclude generated Worker files from source type checks.                                                 |
 | `.github/workflows/website.yml`                        | Build the Worker artifact during website CI.                                                            |
 
-To rename the Worker, change both `name` and the self-reference `service` in
-`website/wrangler.jsonc`. Keep the `main` entry, assets directory, and `ASSETS`
-binding as configured.
+The `name` and self-reference `service` in `website/wrangler.jsonc` must match the
+existing Worker name in Cloudflare. Keep both set to `nekostream-website` when
+updating this deployment; changing only one of them causes a missing service
+binding error. Keep the `main` entry, assets directory, and `ASSETS` binding as
+configured.
 
 The guides update on redeployment. This cache configuration needs no R2 bucket,
 D1 database, or Durable Object. If you add time-based or on-demand revalidation,
@@ -139,6 +141,7 @@ See [OpenNext setup](https://opennext.js.org/cloudflare/get-started).
 | Works in Next.js dev but fails in preview | Check the Workers preview logs and adapter compatibility.                         |
 | Locale redirects fail                     | Check `proxy.ts`: OpenNext's Node.js middleware support is experimental.          |
 | Worker errors after deployment            | Run `npx wrangler tail` from `website/` and reproduce the request.                |
+| Worker name or service binding not found  | Make `name` and `services[].service` match the existing Worker in Cloudflare.     |
 | Resource-limit errors                     | Compare the failure with Cloudflare's current CPU, startup, and size limits.      |
 
 References: [OpenNext compatibility](https://opennext.js.org/cloudflare#supported-nextjs-features)
