@@ -1,0 +1,236 @@
+---
+title: "Nhật ký thay đổi"
+description: "Lịch sử phiên bản từ CLI TypeScript đầu tiên đến ứng dụng Rust hiện tại."
+---
+
+Tổng hợp từ [lịch sử Git](https://github.com/nekoo-moe/NekoStream-CLI/commits/main/)
+và [ghi chú phát hành](https://github.com/nekoo-moe/NekoStream-CLI/releases). Các
+phiên bản cũ chưa có tag được đối chiếu với manifest của dự án.
+
+## Chưa phát hành
+
+- Thêm hiệu ứng hiện tiêu đề trang chủ tài liệu, giữ nội dung hiển thị khi bật giảm chuyển động.
+
+## v2026.12.4
+
+- Thêm màn hình cài đặt hiển thị dung lượng thư mục dữ liệu và dung lượng player có thể thu hồi.
+- Cho phép xác nhận dọn cache và profile tạm, giữ dữ liệu tài khoản; chặn thao tác khi player đang được sử dụng.
+
+## v2026.12.3
+
+- Nhận diện thêm các phần mở rộng của file player cũ khi tự dọn dữ liệu.
+
+## v2026.12.2
+
+- Tự dọn các bản cài được quản lý đã cũ, giữ bản đang dùng và một bản trước đó để dự phòng.
+- Dọn các file Electron cũ đã nhận diện, profile Chromium tạm không còn hoạt động và phần cài đặt gián đoạn đã xác minh.
+- Giữ nguyên cài đặt, lịch sử, phiên đăng nhập, dữ liệu provider và profile CEF đang dùng.
+- Xác minh danh tính và chủ sở hữu helper Windows trước khi dọn tiến trình liên quan.
+
+## v2026.12.1
+
+- Chỉ tăng số phiên bản, không thay đổi mã ứng dụng.
+
+## v2026.11.10
+
+- Hiển thị tiến trình cập nhật gọn với dung lượng tải, tốc độ, thời gian còn lại và ghi chú phát hành.
+- Không thêm hiệu ứng terminal vào đầu ra JSON hoặc output qua pipe.
+- Cấu hình website tài liệu để triển khai lên Cloudflare Workers.
+
+## v2026.11.9
+
+- Thêm hỗ trợ AnimeTVN để tìm kiếm, duyệt danh mục, xem xếp hạng, lịch chiếu, danh sách tập và phát phim.
+- Thêm đăng nhập và đồng bộ kho phim AnimeTVN; phân biệt lịch sử trong cookie trình duyệt với lịch sử tài khoản.
+- Thêm website tài liệu bằng tiếng Anh và tiếng Việt.
+
+## v2026.11.8
+
+- Đồng bộ thao tác theo dõi và bỏ theo dõi với tài khoản AnimeVietsub và Anime47.
+- Thêm các nhóm danh sách Anime47: yêu thích, đang xem, hoàn thành, tạm ngưng, bỏ dở và dự định xem.
+- Thêm làm mới danh sách tài khoản, xác minh trạng thái theo dõi và chế độ chạy thử không ghi thay đổi.
+
+## v2026.11.7
+
+- Thêm hỗ trợ AnimeHay cho CLI Rust, gồm danh mục, thông tin phim, danh sách tập và phát qua iframe AHS/HY.
+- Thêm đăng nhập, danh sách theo dõi và đồng bộ lịch sử xem AnimeHay.
+- Hỗ trợ nhãn tập đặc biệt và tự tìm domain AnimeHay có số, kèm xác minh nội dung.
+
+## v2026.11.6
+
+- Thêm đổi kích thước, thu nhỏ, phóng to/khôi phục cửa sổ player native và biểu tượng chữ N.
+- Đồng bộ nút toàn màn hình và xử lý F11/Esc khi iframe của nguồn đang nhận bàn phím.
+- Sửa kiểu cờ bàn phím CEF để build trên Windows MSVC.
+- Sửa installer cho Windows PowerShell 5.1 và trường hợp PATH rỗng.
+
+## v2026.11.5
+
+- Kiểm tra cập nhật khi mở menu và cho phép chọn Cập nhật ngay hoặc Để sau.
+- Hiển thị ngay iframe AnimeVietsub và Anime47 thay vì chờ sau lớp phủ tải phim.
+- Không để lỗi của iframe phụ chặn toàn bộ player.
+
+## v2026.11.4
+
+- Dùng một thanh tiêu đề native hiển thị tên phim, tập và nguồn.
+- Hiển thị player nhúng khi iframe tải xong, không chờ sự kiện media từ iframe khác origin.
+- Dừng bộ đếm tải phim khi bắt đầu phát, gặp lỗi hoặc được mở thủ công.
+
+## v2026.11.3
+
+- Thêm kiểm tra cài mới và cập nhật native cho bundle phát hành Linux và Windows.
+- Mở rộng kiểm tra codec, tua phim, sandbox của renderer và runtime được đóng gói.
+- Cải thiện dò domain của nguồn và giới hạn thời gian dò.
+
+## v2026.11.2
+
+- Chuyển dự án Rust về thư mục gốc và loại bỏ runtime TypeScript cũ.
+- Thêm cập nhật native với xác minh checksum, cài đặt và tự khởi động lại CLI.
+- Thay player Electron bằng player native dùng Rust và CEF.
+
+## v2026.11.1
+
+- Viết lại CLI bằng Rust và khôi phục duyệt phim, lấy nguồn phát có đăng nhập trên Anime47.
+- Thêm installer Linux và Windows có xác minh checksum của gói tải về.
+- Loại bỏ ứng dụng desktop cũ, website nhúng và Watch Party khi chuyển sang Rust.
+- Sửa tìm runtime Electron trong gói phát hành trước khi chuyển sang Rust.
+
+## v2026.11.0
+
+- Giảm thời gian khởi động CLI và các request thu thập dữ liệu lặp lại.
+- Thiết kế lại menu terminal, giữ thẻ nội dung và tiêu đề thẳng hàng khi đổi kích thước.
+- Thêm chuyển tập và tự phát tập kế tiếp cho player web.
+- Sửa trạng thái đang xem trên Discord khi phát từ web, desktop và CLI.
+
+## v2026.4.6
+
+- Thêm đăng nhập AnimeVietsub, danh sách yêu thích và đồng bộ lịch sử xem.
+- Sửa đọc tên tài khoản và chặn quảng cáo cờ bạc trong trình duyệt đăng nhập.
+- Cập nhật thư viện phụ thuộc và quy trình phát hành.
+
+## v2026.4.5
+
+- Sửa lỗi sandbox chống chặn quảng cáo của HDX/Abyss trên player desktop và web.
+
+## v2026.4.4
+
+- Thêm giao diện web Vue để duyệt, tìm phim, xem thông tin và phát phim.
+- Thêm hình ảnh AniList, lọc thể loại, danh mục phân trang và lịch chiếu.
+- Thêm đóng gói ứng dụng Electron desktop và đưa giao diện web đã build vào bản phát hành.
+
+## v2026.4.3
+
+- Thêm hỗ trợ player DU của AnimeVietsub.
+- Sửa cửa sổ chống chặn quảng cáo HDX và lỗi do cơ chế chống mở devtools của player.
+
+## v2026.4.2
+
+- Sửa danh sách Mới cập nhật của Anime47 bị rỗng.
+- Tự dò domain đã xác minh khi khởi động, không ghi đè domain được đặt thủ công.
+- Bảo vệ phiên đăng nhập bằng mã hóa có xác thực và siết kiểm tra host cho player, cookie, token.
+- Tách mã nguồn nhà cung cấp, đăng nhập và luồng terminal thành các module, kèm kiểm thử parser ngoại tuyến.
+
+## v2026.4.1
+
+- Cải thiện khớp từ khóa và xếp hạng kết quả tìm kiếm, kèm kiểm thử tự động.
+
+## v2026.3.1
+
+- Thêm tùy chọn bật/tắt chế độ Debug trong menu cài đặt.
+
+## v2026.2.11
+
+- Chỉ tăng số phiên bản, không thay đổi mã ứng dụng.
+
+## v2026.2.10
+
+- Cải thiện chặn quảng cáo trong trình duyệt đăng nhập.
+- Cập nhật Electron, Playwright và các thư viện chặn quảng cáo, nhập liệu terminal.
+
+## v2026.2.9
+
+- Thêm thông báo cập nhật trong terminal, hiển thị phiên bản đang dùng, phiên bản mới và lệnh cập nhật qua npm.
+
+## v2026.2.8
+
+- Loại bỏ các lệnh server không dùng và thư viện Fastify khỏi gói CLI.
+- Sửa cập nhật trạng thái Discord.
+
+## v2026.2.7
+
+- Giữ đầy đủ danh sách để cuộn và phân trang khi ô tìm kiếm trống.
+
+## v2026.2.6
+
+- Phân trang lưới tập phim thay vì hiển thị toàn bộ tập cùng lúc.
+- Sửa tên và nhãn server AnimeVietsub.
+
+## v2026.2.3
+
+- Tự ẩn thanh điều hướng của player để không che video.
+
+## v2026.2.2
+
+- Thêm thanh điều hướng cho cửa sổ player của nguồn phát.
+
+## v2026.2.1
+
+- Thêm lựa chọn dạng lưới trong terminal và chỉnh màu menu.
+- Cải thiện cập nhật trạng thái Discord khi duyệt và xem phim.
+
+## v2026.1.4
+
+- Thêm domain dự phòng và xử lý các dạng URL khác của AnimeVietsub.
+
+## v2026.1.3
+
+- Bổ sung hướng dẫn cài đặt, khởi động và sử dụng các nguồn phim.
+
+## v2026.1.2
+
+- Thêm phát HDX trên AnimeVietsub và sửa nút xử lý xác minh trong trình duyệt.
+- Tự sửa runtime Electron bị thiếu khi mở player.
+- Làm lại cơ chế bắt nguồn phát Anime47 qua trình duyệt và mã nguồn AnimeHay.
+
+## v2026.0.1
+
+- Chuyển từ phiên bản 1.x sang cách đánh số theo lịch.
+- Làm lại phát phim nhúng với phiên webview được lưu và chặn quảng cáo trong player.
+
+## v1.1.9
+
+- Hiển thị hình anime trên Discord Rich Presence và lưu cache kết quả tìm ảnh.
+
+## v1.1.8
+
+- Thử đọc lại trang khi điều hướng trình duyệt làm gián đoạn request AnimeVietsub hoặc Anime47.
+
+## v1.1.7
+
+- Thêm Discord Rich Presence khi duyệt và phát phim.
+- Khôi phục các file player Electron bị thiếu.
+
+## v1.1.4
+
+- Sửa chặn quảng cáo AnimeVietsub và xử lý phiên đăng nhập.
+- Sửa request Anime47 sau khi đăng nhập.
+
+## v1.0.7
+
+- Thêm đăng nhập qua trình duyệt và lưu phiên để truy cập API được bảo vệ của Anime47.
+
+## v1.0.5
+
+- Tăng chiều rộng thẻ thông tin anime trong terminal để nội dung dễ đọc hơn.
+
+## v1.0.3
+
+- Loại bỏ chữ thừa của website khỏi nhãn mùa anime trên AnimeVietsub.
+
+## v1.0.1
+
+- Thêm lệnh nekostream có thể cài đặt và quy trình biên dịch TypeScript.
+- Sửa đường dẫn file player khi chạy gói đã biên dịch.
+
+## v1.0.0
+
+- Ra mắt CLI TypeScript với mã nguồn tích hợp AnimeVietsub, Anime47 và AnimeHay.
+- Thêm duyệt danh mục, tìm kiếm, chọn tập, lịch sử xem trên máy và player Electron.
