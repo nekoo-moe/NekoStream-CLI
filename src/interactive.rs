@@ -124,11 +124,11 @@ pub async fn run(
             (
                 "Toàn bộ anime",
                 "danh mục đầy đủ, có phân trang",
-                "khám phá",
+                "danh mục",
             ),
-            ("Sắp ra mắt", "các phim sắp chiếu", "khám phá"),
-            ("Cập nhật", "kiểm tra, cài đặt và tự mở lại CLI", "hệ thống"),
-            ("Thoát", "hẹn gặp lại ~ meow", "hệ thống"),
+            ("Sắp ra mắt", "các phim sắp chiếu", "danh mục"),
+            ("Cập nhật", "kiểm tra, cài đặt và tự mở lại CLI", "ứng dụng"),
+            ("Thoát", "đóng NekoStream", "ứng dụng"),
         ]
         .into_iter()
         .filter(|(title, _, _)| client.id() != "anime47" || *title != "Lịch chiếu")
@@ -168,11 +168,15 @@ pub async fn run(
         let action = if std::mem::take(&mut install_requested) {
             "Cập nhật"
         } else {
-            match terminal::select("trang chủ", &choices) {
+            match terminal::select("Trang chủ", &choices) {
                 Ok(index) => actions[index].0,
-                Err(_) => {
+                Err(error) => {
                     client.shutdown().await;
-                    return Ok(());
+                    return if cancelled(&error) {
+                        Ok(())
+                    } else {
+                        Err(error)
+                    };
                 }
             }
         };
@@ -189,8 +193,7 @@ pub async fn run(
                         None => {
                             update_available = None;
                             update_failed = false;
-                            terminal::notice("Đang dùng phiên bản mới nhất");
-                            let _ = terminal::text("Enter để trở lại menu");
+                            terminal::document("Cập nhật", "Đang dùng phiên bản mới nhất")?;
                         }
                     }
                     Ok(())
@@ -360,8 +363,7 @@ pub async fn run(
         if let Err(error) = result
             && !cancelled(&error)
         {
-            terminal::notice(&error);
-            let _ = terminal::text("Enter để trở lại menu");
+            let _ = terminal::document("Không hoàn tất thao tác", &error);
         }
     }
 }
@@ -477,8 +479,7 @@ async fn show_anime(
                         follow_state = None;
                         authenticated = !error.starts_with("auth_required:")
                             && client.auth_status().await["authenticated"] == true;
-                        terminal::notice(&error);
-                        let _ = terminal::text("Enter để trở lại thông tin anime");
+                        let _ = terminal::document("Không cập nhật được danh sách", &error);
                     }
                 }
             }
@@ -838,9 +839,8 @@ async fn account(
     }
     let value = terminal::loading("đang tải tài khoản…", client.list(kind, 1)).await?;
     if action == "Thông báo" {
-        terminal::notice(&serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?);
-        terminal::text("Enter để trở lại menu")?;
-        return Ok(());
+        let text = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
+        return terminal::document("Thông báo", &text);
     }
     browse(
         options,
@@ -866,7 +866,6 @@ async fn browse_account(
         let listing = terminal::loading("đang tải tài khoản…", client.list(kind, page)).await?;
         let total_pages = listing["totalPages"].as_u64();
         let items: &[Value] = if kind == "notifications" {
-            terminal::notice(&serde_json::to_string_pretty(&listing).map_err(|e| e.to_string())?);
             &[]
         } else {
             listing["items"]
@@ -888,6 +887,9 @@ async fn browse_account(
                 Choice::new(item["title"].as_str().unwrap_or("Anime"), summary, "phim")
             })
             .collect();
+        if kind == "notifications" {
+            choices.push(Choice::new("Đọc thông báo", "", "tài khoản"));
+        }
         if listing["hasNextPage"] == true && (kind != "notifications" || page < 100) {
             choices.push(Choice::new(
                 "Trang tiếp",
@@ -916,6 +918,10 @@ async fn browse_account(
             continue;
         }
         match choices[selected].title.as_str() {
+            "Đọc thông báo" => {
+                let text = serde_json::to_string_pretty(&listing).map_err(|e| e.to_string())?;
+                terminal::document(&prompt, &text)?;
+            }
             "Trang tiếp" => page += 1,
             "Trang trước" => page -= 1,
             "Đến trang" => {

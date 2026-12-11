@@ -1,4 +1,5 @@
 //! Updater presentation. Percentages describe archive bytes, never installation.
+use super::view::Style;
 use super::*;
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
@@ -212,6 +213,7 @@ fn progress_lines(
     cols: usize,
     tick: usize,
     elapsed: Duration,
+    theme: Theme,
 ) -> [String; 3] {
     let width = cols.saturating_sub(4).clamp(1, 78);
     let spinner = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'][tick % 10];
@@ -292,12 +294,17 @@ fn progress_lines(
         lines[2] = format!("Đã qua {}", duration(elapsed.as_secs()));
     }
     let pad = " ".repeat(cols.saturating_sub(width) / 2);
+    let status = match state.stage {
+        UpdateStage::Ready | UpdateStage::Current => Style::Success,
+        UpdateStage::Failed => Style::Error,
+        _ => Style::Accent,
+    };
     std::array::from_fn(|index| {
         format!(
             "{pad}{}",
-            color(
-                truncate(&safe(&lines[index]), width),
-                if index < 2 { PRIMARY } else { MUTED }
+            theme.style(
+                &truncate(&safe(&lines[index]), width),
+                if index < 2 { status } else { Style::Quiet }
             )
         )
     })
@@ -318,6 +325,7 @@ pub async fn render_update_progress(
     rendered: watch::Sender<u64>,
 ) -> io::Result<()> {
     let _output = UpdateOutputGuard;
+    let theme = Theme::detect(io::stderr().is_terminal());
     let started = Instant::now();
     let mut ticker = tokio::time::interval(Duration::from_millis(100));
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -337,12 +345,12 @@ pub async fn render_update_progress(
         let snapshot = state.borrow_and_update().clone();
         let size @ (cols, rows) = dimensions();
         let tick = started.elapsed().as_millis() as usize / 100;
-        let lines = progress_lines(&snapshot, cols, tick, started.elapsed());
+        let lines = progress_lines(&snapshot, cols, tick, started.elapsed(), theme);
         let mut out = io::stderr().lock();
         execute!(out, BeginSynchronizedUpdate)?;
         if previous_size != Some(size) {
-            let mut top = header(cols, rows);
-            top.truncate(rows.saturating_sub(4));
+            let top =
+                Viewport::new(size, theme).header(&current_screen(), rows.saturating_sub(4), 78);
             anchor = top.len();
             execute!(out, MoveTo(0, 0), Clear(ClearType::All))?;
             write!(out, "{}\r\n", top.join("\r\n"))?;
@@ -395,7 +403,9 @@ mod tests {
             ..UpdateProgress::default()
         };
         let statuses: Vec<_> = (0..24)
-            .map(|page| progress_lines(&state, 40, page * 24, Duration::ZERO)[0].clone())
+            .map(|page| {
+                progress_lines(&state, 40, page * 24, Duration::ZERO, Theme::plain())[0].clone()
+            })
             .collect();
         let text = statuses.join("\n");
         let messages = statuses
@@ -438,21 +448,26 @@ mod tests {
         state.downloaded = 500;
         state.transfer_started = Instant::now() - Duration::from_secs(2);
         for tick in [0, 24, 48] {
-            let lines = progress_lines(&state, 80, tick, Duration::from_secs(3));
+            let lines = progress_lines(&state, 80, tick, Duration::from_secs(3), Theme::plain());
             assert_eq!(lines.len(), 3);
             assert!(lines[1].contains("50%"));
             assert!(lines[1].contains('█') && lines[1].contains('░'));
             assert!(lines[2].contains("/s · còn"));
         }
-        assert!(progress_lines(&state, 80, 24, Duration::ZERO)[0].contains("Bản mới"));
-        assert!(progress_lines(&state, 80, 48, Duration::ZERO)[0].contains("Nội dung cập nhật"));
+        assert!(
+            progress_lines(&state, 80, 24, Duration::ZERO, Theme::plain())[0].contains("Bản mới")
+        );
+        assert!(
+            progress_lines(&state, 80, 48, Duration::ZERO, Theme::plain())[0]
+                .contains("Nội dung cập nhật")
+        );
         state.total = None;
-        let lines = progress_lines(&state, 80, 0, Duration::ZERO);
+        let lines = progress_lines(&state, 80, 0, Duration::ZERO, Theme::plain());
         assert!(lines[2].contains(" / ?"));
         assert!(!lines.join("").contains('%'));
         state.stage(UpdateStage::Verifying, "SHA-256");
         assert!(
-            !progress_lines(&state, 80, 0, Duration::ZERO)
+            !progress_lines(&state, 80, 0, Duration::ZERO, Theme::plain())
                 .join("")
                 .contains('%')
         );
@@ -479,7 +494,7 @@ mod tests {
             state.stage = stage;
             for cols in [8, 20, 40, 80, 160] {
                 for tick in [0, 24, 48] {
-                    let lines = progress_lines(&state, cols, tick, Duration::ZERO);
+                    let lines = progress_lines(&state, cols, tick, Duration::ZERO, Theme::plain());
                     assert_eq!(lines.len(), 3);
                     assert!(lines.iter().all(|line| line.width() <= cols));
                     assert!(!lines.join("").contains('\x1b'));

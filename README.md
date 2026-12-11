@@ -107,7 +107,7 @@ nekostream watch "ANIME_ID" --episode 1 --server HDX
 
 Thay các giá trị viết hoa bằng ID hoặc URL trả về từ provider. Với AnimeVietsub, chọn `--server DU` để dùng iframe DU. Chạy `nekostream` trong terminal để chọn phim, tập và server bằng menu.
 
-Menu hỗ trợ phím ↑/↓, Enter, Esc, tìm không dấu và chuyển provider. `NO_COLOR` hoặc `TERM=dumb` tắt màu.
+Nhấp vào mục để mở, cuộn chuột để di chuyển hoặc nhấp **Trước** / **Sau** để đổi trang. Có thể dùng ↑/↓, Enter và Esc, hoặc gõ tên để lọc không dấu. Màu tự bật trên Windows Terminal, kể cả khi chưa đặt `TERM`. Đặt `NO_COLOR` hoặc `TERM=dumb` để dùng chế độ đơn sắc.
 
 Cửa sổ player hỗ trợ resize và maximize/restore bằng nút native. Dùng **F11** hoặc
 nút fullscreen ở góc phải để bật/tắt toàn màn hình, kể cả khi iframe có focus.

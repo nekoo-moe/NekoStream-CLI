@@ -1,10 +1,9 @@
-//! Native rendition of the published 2026.11.1 CLI theme (cli/theme.ts,
-//! ui.ts and prompts-wrapper.ts). No Node process is used to draw the UI.
+//! Native interactive terminal UI for NekoStream.
 use crossterm::{
     cursor::{Hide, MoveTo, Show},
     event::{
-        self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEventKind,
-        KeyModifiers,
+        self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+        Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
     },
     execute,
     terminal::{self, BeginSynchronizedUpdate, Clear, ClearType, EndSynchronizedUpdate},
@@ -18,20 +17,9 @@ use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 mod updater;
+mod view;
 pub use updater::{UpdateProgress, UpdateStage, render_update_progress};
-
-const PRIMARY: &str = "250;178;131";
-const ACCENT: &str = "157;124;216";
-const TEXT: &str = "238;238;238";
-const SOFT: &str = "181;181;181";
-const MUTED: &str = "128;128;128";
-const SUBTLE: &str = "95;95;95";
-const BORDER: &str = "72;72;72";
-const LOGO: [&str; 3] = [
-    "█▄  █ █▀▀▀ █  █ █▀▀█   ▄▀▀▀ ▀▀█▀▀ █▀▀█ █▀▀▀ █▀▀█ █▀▄▀█",
-    "█ ▀▄█ █▀▀  █▄▀  █  █   ▀▀▀▄   █   █▀▀▄ █▀▀  █▄▄█ █ █ █",
-    "▀   ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀   ▀▀▀▀   ▀   ▀  ▀ ▀▀▀▀ ▀  ▀ ▀   ▀",
-];
+use view::{Action, Theme, Viewport};
 
 #[derive(Clone, Default)]
 enum Screen {
@@ -39,7 +27,6 @@ enum Screen {
     Brand,
     Home(String, String),
     Detail(Value),
-    Notice(String),
 }
 static SCREEN: LazyLock<Mutex<Screen>> = LazyLock::new(|| Mutex::new(Screen::Brand));
 
@@ -69,11 +56,6 @@ pub fn home(provider: &str, identity: &str) {
 pub fn detail(value: &Value) {
     if let Ok(mut screen) = SCREEN.lock() {
         *screen = Screen::Detail(value.clone());
-    }
-}
-pub fn notice(message: &str) {
-    if let Ok(mut screen) = SCREEN.lock() {
-        *screen = Screen::Notice(message.into());
     }
 }
 fn value_text(value: &Value) -> String {
@@ -222,103 +204,37 @@ pub fn detail_text(value: &Value) -> String {
 /// Scrollable metadata keeps long descriptions readable in short terminals.
 pub fn document(title: &str, text: &str) -> Result<(), String> {
     let _raw = RawTerminal::enter()?;
+    let theme = Theme::detect(true);
     let mut offset: usize = 0;
     loop {
-        let (cols, rows) = dimensions();
-        let width = cols.saturating_sub(4).clamp(4, 104);
-        let content_width = width.saturating_sub(6).max(1);
-        let pad = " ".repeat(cols.saturating_sub(width) / 2);
-        let mut content = Vec::new();
-        for paragraph in text.lines() {
-            let mut line = String::new();
-            for word in clean(paragraph).split_whitespace() {
-                if line.width() + word.width() + 1 > content_width && !line.is_empty() {
-                    content.push(line);
-                    line = String::new();
-                }
-                // URLs and identifiers can be wider than a whole terminal.
-                if word.width() > content_width {
-                    if !line.is_empty() {
-                        content.push(std::mem::take(&mut line));
-                    }
-                    let mut chunk = String::new();
-                    for ch in word.chars() {
-                        if chunk.width() + ch.width().unwrap_or(0) > content_width
-                            && !chunk.is_empty()
-                        {
-                            content.push(chunk);
-                            chunk = String::new();
-                        }
-                        chunk.push(ch);
-                    }
-                    line = chunk;
-                } else {
-                    if !line.is_empty() {
-                        line.push(' ');
-                    }
-                    line.push_str(word);
-                }
-            }
-            content.push(line);
-        }
-        let size = rows.saturating_sub(8).max(1);
-        offset = offset.min(content.len().saturating_sub(size));
-        let mut lines = vec![
-            String::new(),
-            format!("{pad}{}", rule(width, '╭', '╮')),
-            format!(
-                "{pad}{}",
-                frame_row(&format!("  {title}"), "", width, false)
-            ),
-            format!("{pad}{}", rule(width, '├', '┤')),
-        ];
-        lines.extend(
-            content
-                .iter()
-                .skip(offset)
-                .take(size)
-                .map(|line| format!("{pad}{}", frame_row(&format!("  {line}"), "", width, false))),
-        );
-        lines.push(format!("{pad}{}", rule(width, '├', '┤')));
-        lines.push(format!(
-            "{pad}{}",
-            frame_row(
-                "  ↑↓ · PgUp/PgDn · Esc về",
-                &format!("{}/{} ", offset + 1, content.len()),
-                width,
-                false
-            )
-        ));
-        lines.push(format!("{pad}{}", rule(width, '╰', '╯')));
-        paint(&lines)?;
+        let (panel, size, last) =
+            view::document(Viewport::current(theme), title, text, &mut offset);
+        paint(&panel.lines)?;
         match read()? {
-            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+            Event::Key(key) => match key.code {
                 KeyCode::Esc | KeyCode::Enter => return Ok(()),
                 KeyCode::Char('c' | 'd') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     return Err(aborted());
                 }
                 KeyCode::Up => offset = offset.saturating_sub(1),
-                KeyCode::Down => offset = offset.saturating_add(1),
+                KeyCode::Down => offset = (offset + 1).min(last),
                 KeyCode::PageUp => offset = offset.saturating_sub(size),
-                KeyCode::PageDown => offset = offset.saturating_add(size),
+                KeyCode::PageDown => offset = (offset + size).min(last),
                 KeyCode::Home => offset = 0,
-                KeyCode::End => offset = content.len(),
+                KeyCode::End => offset = last,
                 _ => {}
+            },
+            Event::Mouse(mouse) => match mouse.kind {
+                MouseEventKind::ScrollUp => offset = offset.saturating_sub(3),
+                MouseEventKind::ScrollDown => offset = (offset + 3).min(last),
+                _ => match panel.clicked(mouse) {
+                    Some(Action::Back) => return Ok(()),
+                    Some(Action::ScrollTo(line)) => offset = line,
+                    _ => {}
+                },
             },
             _ => {}
         }
-    }
-}
-fn color_enabled() -> bool {
-    io::stdout().is_terminal()
-        && std::env::var_os("NO_COLOR").is_none()
-        && std::env::var("TERM").is_ok_and(|v| v != "dumb")
-}
-fn color(text: impl AsRef<str>, rgb: &str) -> String {
-    if color_enabled() {
-        format!("\x1b[38;2;{rgb}m{}\x1b[0m", text.as_ref())
-    } else {
-        text.as_ref().into()
     }
 }
 fn clean(text: &str) -> String {
@@ -330,6 +246,9 @@ fn clean(text: &str) -> String {
         .collect()
 }
 fn truncate(text: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
     if text.width() <= width {
         return text.into();
     }
@@ -343,9 +262,7 @@ fn truncate(text: &str, width: usize) -> String {
         out.push(c);
         used += next;
     }
-    if width > 0 {
-        out.push('…');
-    }
+    out.push('…');
     out
 }
 fn normalized(text: &str) -> String {
@@ -359,221 +276,49 @@ fn dimensions() -> (usize, usize) {
     let (cols, rows) = terminal::size().unwrap_or((80, 30));
     (usize::from(cols).max(8), usize::from(rows).max(8))
 }
-fn centered(text: &str, plain_width: usize, cols: usize) -> String {
-    format!(
-        "{}{}",
-        " ".repeat(cols.saturating_sub(plain_width) / 2),
-        text
-    )
+fn current_screen() -> Screen {
+    SCREEN.lock().map(|s| s.clone()).unwrap_or_default()
 }
-fn header(cols: usize, rows: usize) -> Vec<String> {
-    let screen = SCREEN.lock().map(|s| s.clone()).unwrap_or_default();
-    if let Screen::Notice(message) = &screen {
-        let width = cols.saturating_sub(8).clamp(1, 72);
-        let mut lines = vec![
-            String::new(),
-            centered(&color("✶ nekostream", ACCENT), 12, cols),
-            String::new(),
-        ];
-        let pad = " ".repeat(cols.saturating_sub(width) / 2);
-        let mut line = String::new();
-        for word in clean(message).split_whitespace() {
-            if line.width() + word.width() + 1 > width && !line.is_empty() {
-                lines.push(format!("{pad}{}", color(&line, SOFT)));
-                line.clear();
-            }
-            if !line.is_empty() {
-                line.push(' ');
-            }
-            line.push_str(word);
-        }
-        if !line.is_empty() {
-            lines.push(format!("{pad}{}", color(truncate(&line, width), SOFT)));
-        }
-        lines.push(String::new());
-        return lines;
-    }
-    if let Screen::Detail(value) = &screen {
-        let width = cols.saturating_sub(6).min(72);
-        let pad = " ".repeat(cols.saturating_sub(width + 2) / 2);
-        let rail = color("▍", ACCENT);
-        let mut lines = vec![
-            String::new(),
-            format!(
-                "{pad}{rail} {}",
-                color(
-                    truncate(value["title"].as_str().unwrap_or("Anime"), width),
-                    TEXT
-                )
-            ),
-        ];
-        if let Some(alt) = value["titleAlt"].as_str().filter(|s| !s.is_empty()) {
-            lines.push(format!(
-                "{pad}{rail} {}",
-                color(truncate(alt, width), MUTED)
-            ));
-        }
-        lines.push(format!(
-            "{pad}{rail} {}",
-            color(truncate(&anime_summary(value), width), SOFT)
-        ));
-        if let Some(genres) = value["genres"].as_array() {
-            let genres = genres
-                .iter()
-                .filter_map(Value::as_str)
-                .collect::<Vec<_>>()
-                .join(", ");
-            lines.push(format!(
-                "{pad}{rail} {}",
-                color(truncate(&genres, width), MUTED)
-            ));
-        }
-        if rows >= 28 {
-            let mut extra = Vec::new();
-            if let Some(rating) = value["rating"].as_f64() {
-                extra.push(format!("Điểm {rating}"));
-            }
-            if let Some(duration) = value["duration"].as_str() {
-                extra.push(clean(duration));
-            }
-            if let Some(studios) = value["studios"].as_array() {
-                let studios = studios
-                    .iter()
-                    .map(value_text)
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                if !studios.is_empty() {
-                    extra.push(studios);
-                }
-            }
-            if !extra.is_empty() {
-                lines.push(format!(
-                    "{pad}{rail} {}",
-                    color(truncate(&extra.join("  ·  "), width), MUTED)
-                ));
-            }
-        }
-        let description = ["descriptionVi", "description", "descriptionEn"]
-            .iter()
-            .find_map(|key| value[*key].as_str().filter(|s| !s.is_empty()))
-            .unwrap_or("");
-        let mut wrapped = String::new();
-        let mut count = 0;
-        let description = scraper::Html::parse_fragment(description)
-            .root_element()
-            .text()
-            .collect::<Vec<_>>()
-            .join(" ");
-        for word in clean(&description).split_whitespace() {
-            if wrapped.width() + word.width() + 1 > width && !wrapped.is_empty() {
-                lines.push(format!("{pad}{rail} {}", color(&wrapped, SOFT)));
-                wrapped.clear();
-                count += 1;
-                if count >= if rows < 28 { 2 } else { 5 } {
-                    break;
-                }
-            }
-            if !wrapped.is_empty() {
-                wrapped.push(' ');
-            }
-            wrapped.push_str(word);
-        }
-        if !wrapped.is_empty() {
-            lines.push(format!(
-                "{pad}{rail} {}",
-                color(truncate(&wrapped, width), SOFT)
-            ));
-        }
-        lines.push(String::new());
-        return lines;
-    }
-    let mut lines = vec![String::new()];
-    if cols >= 60 && rows >= 25 {
-        for (line, shade) in LOGO.iter().zip([TEXT, "168;168;168", "110;110;110"]) {
-            lines.push(centered(&color(line, shade), line.width(), cols));
-        }
-        let tagline = format!(
-            "{} {}",
-            color("✶", ACCENT),
-            color("stream anime, right in your terminal", SUBTLE)
-        );
-        lines.push(centered(&tagline, 36, cols));
-        lines.push(centered(&color("─".repeat(54), BORDER), 54, cols));
-    } else {
-        lines.push(centered(&color("✶ nekostream", ACCENT), 12, cols));
-    }
-    if let Screen::Home(provider, identity) = screen {
-        let dot = if identity == "chưa đăng nhập" {
-            "○"
-        } else {
-            "●"
-        };
-        let text = clean(&format!(
-            "{dot} {provider}  ·  {identity}  ·  v{}",
-            env!("CARGO_PKG_VERSION")
-        ));
-        let text = truncate(&text, cols.saturating_sub(4));
-        lines.push(centered(&color(&text, MUTED), text.width(), cols));
-    }
-    lines.push(String::new());
-    lines
+
+struct RawTerminal {
+    mouse: bool,
+    bracketed_paste: bool,
 }
-struct RawTerminal;
 impl RawTerminal {
     fn enter() -> Result<Self, String> {
         if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
             return Err("usage: menu cần TTY; dùng nekostream help để xem lệnh".into());
         }
         terminal::enable_raw_mode().map_err(|e| e.to_string())?;
-        let guard = Self;
-        execute!(io::stdout(), Hide, EnableBracketedPaste).map_err(|e| e.to_string())?;
+        let mut guard = Self {
+            mouse: false,
+            bracketed_paste: false,
+        };
+        let mut out = io::stdout().lock();
+        execute!(out, Hide).map_err(|e| e.to_string())?;
+        if view::ansi_available() {
+            guard.bracketed_paste = true;
+            execute!(out, EnableBracketedPaste).map_err(|e| e.to_string())?;
+        }
+        // A terminal that declines mouse reporting can still use every key.
+        guard.mouse = execute!(out, EnableMouseCapture).is_ok();
         Ok(guard)
     }
 }
 impl Drop for RawTerminal {
     fn drop(&mut self) {
-        let _ = execute!(
-            io::stdout(),
-            EndSynchronizedUpdate,
-            Show,
-            DisableBracketedPaste
-        );
+        let mut out = io::stdout().lock();
+        if self.mouse {
+            let _ = execute!(out, DisableMouseCapture);
+        }
+        if self.bracketed_paste {
+            let _ = execute!(out, DisableBracketedPaste);
+        }
+        let _ = execute!(out, EndSynchronizedUpdate, Show);
         let _ = terminal::disable_raw_mode();
     }
 }
-fn frame_row(left: &str, right: &str, width: usize, selected: bool) -> String {
-    let inner = width.saturating_sub(2);
-    let safe = |s: &str| {
-        s.chars()
-            .map(|c| if c.is_control() { ' ' } else { c })
-            .collect::<String>()
-    };
-    let left = safe(left);
-    let right = safe(right);
-    let reserved = right.width().min(inner / 2);
-    let left = truncate(
-        &left,
-        inner.saturating_sub(if reserved > 0 { reserved + 2 } else { 0 }),
-    );
-    let right = truncate(&right, inner.saturating_sub(left.width() + 2));
-    let content = format!(
-        "{left}{}{right}",
-        " ".repeat(inner.saturating_sub(left.width() + right.width()))
-    );
-    let content = if selected && color_enabled() {
-        format!("\x1b[48;2;{PRIMARY}m\x1b[38;2;30;30;30m{content}\x1b[0m")
-    } else {
-        color(content, if selected { TEXT } else { SOFT })
-    };
-    format!("{}{content}{}", color("│", BORDER), color("│", BORDER))
-}
-fn rule(width: usize, left: char, right: char) -> String {
-    color(
-        format!("{left}{}{right}", "─".repeat(width.saturating_sub(2))),
-        BORDER,
-    )
-}
+
 fn paint(lines: &[String]) -> Result<(), String> {
     let mut out = io::stdout().lock();
     execute!(
@@ -588,128 +333,95 @@ fn paint(lines: &[String]) -> Result<(), String> {
     out.flush().map_err(|e| e.to_string())
 }
 fn read() -> Result<Event, String> {
-    event::read().map_err(|e| format!("terminal: {e}"))
+    loop {
+        let event = event::read().map_err(|e| format!("terminal: {e}"))?;
+        match event {
+            Event::Key(key) if key.kind == KeyEventKind::Release => {}
+            Event::Mouse(mouse)
+                if !matches!(
+                    mouse.kind,
+                    MouseEventKind::Down(MouseButton::Left)
+                        | MouseEventKind::ScrollUp
+                        | MouseEventKind::ScrollDown
+                ) => {}
+            Event::FocusGained | Event::FocusLost => {}
+            _ => return Ok(event),
+        }
+    }
 }
 fn aborted() -> String {
     "cancelled: đã quay lại".into()
 }
 
-/// Searchable, paginated menu with the published CLI's centered card and full
-/// orange selection bar. Returning the source index keeps labels out of routing.
+fn filter_choices<'a>(choices: &'a [Choice], query: &str) -> Vec<(usize, &'a Choice)> {
+    let term = normalized(query);
+    choices
+        .iter()
+        .enumerate()
+        .filter(|(_, choice)| {
+            term.is_empty()
+                || normalized(&format!("{} {}", choice.title, choice.description)).contains(&term)
+        })
+        .collect()
+}
+
+/// Searchable, paginated menu. The visible row links to the original choice
+/// index so filtering and paging keep the caller's routing intact.
 pub fn select(prompt: &str, choices: &[Choice]) -> Result<usize, String> {
     if choices.is_empty() {
         return Err("not_found: danh sách trống".into());
     }
     let _raw = RawTerminal::enter()?;
+    let theme = Theme::detect(true);
+    let screen = current_screen();
     let mut query = String::new();
     let mut selected: usize = 0;
     loop {
-        let (cols, rows) = dimensions();
-        let mut lines = header(cols, rows);
-        let width = cols.saturating_sub(4).clamp(4, 104);
-        let pad = " ".repeat(cols.saturating_sub(width) / 2);
-        let term = normalized(&query);
-        let filtered: Vec<_> = choices
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| normalized(&format!("{} {}", c.title, c.description)).contains(&term))
-            .collect();
-        selected = selected.min(filtered.len().saturating_sub(1));
-        // Reserve space for card chrome, optional section labels and the prompt.
-        let page_size = rows.saturating_sub(lines.len() + 12).clamp(1, 12);
-        let start = selected / page_size * page_size;
-        let mut card = vec![
-            rule(width, '╭', '╮'),
-            frame_row(
-                &format!("  {prompt}"),
-                if query.is_empty() { "esc  " } else { &query },
-                width,
-                false,
-            ),
-            rule(width, '├', '┤'),
-        ];
-        if !query.is_empty() {
-            card.push(frame_row(&format!("  ❯ {query}"), "", width, false));
-        }
-        let mut section = String::new();
-        for (position, (_, choice)) in filtered.iter().enumerate().skip(start).take(page_size) {
-            if query.is_empty() && !choice.section.is_empty() && choice.section != section {
-                section.clone_from(&choice.section);
-                card.push(frame_row(
-                    &format!("  ── {}", section.to_uppercase()),
-                    "",
-                    width,
-                    false,
-                ));
-            }
-            let prefix = if position < 9 {
-                format!("{}", position + 1)
-            } else {
-                "·".into()
-            };
-            card.push(frame_row(
-                &format!(
-                    " {} {prefix} {}",
-                    if position == selected { "›" } else { " " },
-                    choice.title
-                ),
-                &format!("{}  ", choice.description),
-                width,
-                position == selected,
-            ));
-        }
-        if filtered.is_empty() {
-            card.push(frame_row("  không tìm thấy mục phù hợp", "", width, false));
-        }
-        card.push(rule(width, '├', '┤'));
-        let page = format!(
-            "{}/{}  ",
-            if filtered.is_empty() {
-                0
-            } else {
-                start / page_size + 1
-            },
-            filtered.len().div_ceil(page_size)
+        let filtered = filter_choices(choices, &query);
+        let last = filtered.len().saturating_sub(1);
+        selected = selected.min(last);
+        let (panel, page) = view::menu(
+            Viewport::current(theme),
+            &screen,
+            prompt,
+            &query,
+            &filtered,
+            selected,
         );
-        let hints = if width >= 68 {
-            "  ↑↓ · 1–9 nhanh · enter chọn · gõ lọc · esc về"
-        } else {
-            "  ↑↓ · enter · esc"
-        };
-        card.push(frame_row(hints, &page, width, false));
-        card.push(rule(width, '╰', '╯'));
-        lines.extend(card.into_iter().map(|line| format!("{pad}{line}")));
-        paint(&lines)?;
+        paint(&panel.lines)?;
         match read()? {
-            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+            Event::Key(key) => match key.code {
                 KeyCode::Esc => return Err(aborted()),
                 KeyCode::Char('c' | 'd') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     return Err(aborted());
                 }
                 KeyCode::Enter if !filtered.is_empty() => return Ok(filtered[selected].0),
                 KeyCode::Up if !filtered.is_empty() => {
-                    selected = (selected + filtered.len() - 1) % filtered.len()
+                    selected = (selected + filtered.len() - 1) % filtered.len();
                 }
                 KeyCode::Down if !filtered.is_empty() => selected = (selected + 1) % filtered.len(),
                 KeyCode::Home => selected = 0,
-                KeyCode::End => selected = filtered.len().saturating_sub(1),
-                KeyCode::PageUp => selected = selected.saturating_sub(page_size),
-                KeyCode::PageDown => {
-                    selected = (selected + page_size).min(filtered.len().saturating_sub(1))
-                }
+                KeyCode::End => selected = last,
+                KeyCode::PageUp => selected = page.previous.unwrap_or(0),
+                KeyCode::PageDown => selected = page.next.unwrap_or(last),
                 KeyCode::Backspace => {
                     query.pop();
+                    selected = 0;
+                }
+                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    query.clear();
                     selected = 0;
                 }
                 KeyCode::Char(c @ '1'..='9')
                     if query.is_empty() && usize::from(c as u8 - b'1') < filtered.len() =>
                 {
-                    selected = usize::from(c as u8 - b'1')
+                    selected = usize::from(c as u8 - b'1');
                 }
                 KeyCode::Char(c)
-                    if !key
-                        .modifiers
-                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+                    if !c.is_control()
+                        && !key
+                            .modifiers
+                            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
                 {
                     query.push(c);
                     selected = 0;
@@ -720,32 +432,31 @@ pub fn select(prompt: &str, choices: &[Choice]) -> Result<usize, String> {
                 query.push_str(&clean(&value));
                 selected = 0;
             }
+            Event::Mouse(mouse) => match mouse.kind {
+                MouseEventKind::ScrollUp => selected = selected.saturating_sub(1),
+                MouseEventKind::ScrollDown => selected = (selected + 1).min(last),
+                _ => match panel.clicked(mouse) {
+                    Some(Action::Choose(index)) => return Ok(index),
+                    Some(Action::Back) => return Err(aborted()),
+                    Some(Action::Focus(index)) => selected = index,
+                    _ => {}
+                },
+            },
             _ => {}
         }
     }
 }
+
 pub fn text(prompt: &str) -> Result<String, String> {
     let _raw = RawTerminal::enter()?;
+    let theme = Theme::detect(true);
+    let screen = current_screen();
     let mut value = String::new();
     loop {
-        let (cols, rows) = dimensions();
-        let width = cols.saturating_sub(4).clamp(4, 74);
-        let pad = " ".repeat(cols.saturating_sub(width) / 2);
-        let mut lines = header(cols, rows);
-        let input = format!("  ❯ {}▏", truncate(&value, width.saturating_sub(8)));
-        let card = [
-            rule(width, '╭', '╮'),
-            frame_row(&format!("  {prompt}"), "esc  ", width, false),
-            rule(width, '├', '┤'),
-            frame_row(&input, "", width, false),
-            rule(width, '├', '┤'),
-            frame_row("  enter xác nhận · esc quay lại", "", width, false),
-            rule(width, '╰', '╯'),
-        ];
-        lines.extend(card.into_iter().map(|line| format!("{pad}{line}")));
-        paint(&lines)?;
+        let panel = view::form(Viewport::current(theme), &screen, prompt, &value);
+        paint(&panel.lines)?;
         match read()? {
-            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+            Event::Key(key) => match key.code {
                 KeyCode::Esc => return Err(aborted()),
                 KeyCode::Char('c' | 'd') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     return Err(aborted());
@@ -755,22 +466,29 @@ pub fn text(prompt: &str) -> Result<String, String> {
                     value.pop();
                 }
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    value.clear()
+                    value.clear();
                 }
                 KeyCode::Char(c)
-                    if !key
-                        .modifiers
-                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+                    if !c.is_control()
+                        && !key
+                            .modifiers
+                            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
                 {
-                    value.push(c)
+                    value.push(c);
                 }
                 _ => {}
             },
             Event::Paste(pasted) => value.push_str(&clean(&pasted)),
+            Event::Mouse(mouse) => match panel.clicked(mouse) {
+                Some(Action::Back) => return Err(aborted()),
+                Some(Action::Submit) => return Ok(value.trim().into()),
+                _ => {}
+            },
             _ => {}
         }
     }
 }
+
 pub fn confirm(prompt: &str) -> Result<bool, String> {
     select(
         prompt,
@@ -790,6 +508,8 @@ pub async fn loading<T>(
     if !io::stdout().is_terminal() {
         return future.await;
     }
+    let theme = Theme::detect(true);
+    let screen = current_screen();
     tokio::pin!(future);
     let mut ticker = tokio::time::interval(std::time::Duration::from_millis(80));
     let frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
@@ -798,11 +518,9 @@ pub async fn loading<T>(
         tokio::select! {
             result = &mut future => return result,
             _ = ticker.tick() => {
-                let (cols, rows) = dimensions();
-                let mut lines = header(cols, rows);
-                let text = truncate(&format!("{} {message}", frames[frame % frames.len()]), cols.saturating_sub(4));
-                lines.push(centered(&color(&text, PRIMARY), text.width(), cols));
-                paint(&lines)?;
+                let text = format!("{}  {message}", frames[frame % frames.len()]);
+                let panel = view::loading(Viewport::current(theme), &screen, &text);
+                paint(&panel.lines)?;
                 frame += 1;
             }
         }
@@ -827,5 +545,172 @@ mod metadata_tests {
         assert!(text.contains("Lịch phát: 2026-11-01"));
         assert!(!text.contains("Unknown"));
         assert!(!text.contains("null"));
+    }
+}
+
+#[cfg(test)]
+mod interaction_tests {
+    use super::*;
+    use crossterm::event::MouseEvent;
+    use view::{Action, Theme, Viewport};
+
+    #[test]
+    fn color_is_automatic_when_term_is_unset_and_vt_is_available() {
+        assert!(view::use_color(true, false, None, true));
+        assert!(!view::use_color(true, true, None, true));
+        assert!(!view::use_color(true, false, Some("dumb"), true));
+        assert!(!view::use_color(false, false, Some("xterm"), true));
+        assert!(!view::use_color(true, false, None, false));
+    }
+
+    #[test]
+    fn clicking_a_filtered_choice_uses_its_source_index() {
+        let choices = [
+            Choice::new("Tìm anime", "Tìm theo tên phim", "Khám phá"),
+            Choice::new("Lịch chiếu", "Xem lịch trong tuần", "Khám phá"),
+        ];
+        let filtered = filter_choices(&choices, "lich");
+        let (panel, _) = view::menu(
+            Viewport::new((80, 40), Theme::plain()),
+            &Screen::Brand,
+            "Trang chủ",
+            "lich",
+            &filtered,
+            0,
+        );
+        let row = panel
+            .lines
+            .iter()
+            .position(|line| line.contains("Lịch chiếu"))
+            .unwrap();
+        let click = |column, kind| MouseEvent {
+            kind,
+            column,
+            row: row as u16,
+            modifiers: KeyModifiers::NONE,
+        };
+        let left = MouseEventKind::Down(MouseButton::Left);
+        assert_eq!(panel.clicked(click(20, left)), Some(Action::Choose(1)));
+        assert_eq!(panel.clicked(click(0, left)), None);
+        assert_eq!(
+            panel.clicked(click(20, MouseEventKind::Up(MouseButton::Left))),
+            None
+        );
+        assert_eq!(
+            panel.clicked(MouseEvent {
+                row: row as u16 + 1,
+                ..click(20, left)
+            }),
+            Some(Action::Choose(1))
+        );
+    }
+
+    #[test]
+    fn menu_fits_small_terminals_and_keeps_the_selected_choice_visible() {
+        let choices: Vec<_> = (0..13)
+            .map(|i| {
+                Choice::new(
+                    format!("Mục {i:02}"),
+                    "Ｍô tả rất dài".repeat(10),
+                    format!("Nhóm {i}"),
+                )
+            })
+            .collect();
+        let filtered = filter_choices(&choices, "");
+        for size @ (cols, rows) in [(16, 8), (44, 12), (80, 25), (120, 50)] {
+            let (panel, _) = view::menu(
+                Viewport::new(size, Theme::plain()),
+                &Screen::Home("AnimeVietsub".into(), "Chưa đăng nhập".into()),
+                "Trang chủ",
+                "",
+                &filtered,
+                12,
+            );
+            assert!(panel.lines.len() < rows);
+            assert!(panel.lines.iter().all(|line| line.width() <= cols));
+            assert!(
+                panel
+                    .lines
+                    .iter()
+                    .any(|line| line.contains("►") && line.contains("Mục 12"))
+            );
+        }
+    }
+
+    #[test]
+    fn long_anime_metadata_stays_within_the_menu_border() {
+        let screen = Screen::Detail(serde_json::json!({
+            "title": format!("Tên anime {}", "東京".repeat(75)),
+            "titleAlt": format!("Другие названия {}", "A long alternate title ".repeat(20)),
+            "type": "TV",
+            "year": 2024,
+            "descriptionVi": format!("<p>Nội dung {}</p>", "mô tả tiếng Việt ".repeat(40)),
+        }));
+        let choices = [Choice::new("Thông tin đầy đủ", "", "")];
+        let filtered = filter_choices(&choices, "");
+
+        for (cols, rows) in [(48, 18), (210, 50)] {
+            let (panel, _) = view::menu(
+                Viewport::new((cols, rows), Theme::plain()),
+                &screen,
+                "Thông tin anime",
+                "",
+                &filtered,
+                0,
+            );
+            let top = panel
+                .lines
+                .iter()
+                .position(|line| line.contains('┏'))
+                .unwrap();
+            let line_width = panel.lines[top].width();
+            assert!(
+                panel.lines[top..]
+                    .iter()
+                    .all(|line| line.width() == line_width)
+            );
+            for text in [
+                "Tên anime",
+                "Другие названия",
+                "Nội dung",
+                "Thông tin đầy đủ",
+            ] {
+                assert!(
+                    panel.lines[top + 1..]
+                        .iter()
+                        .any(|line| line.contains(text)),
+                    "{text} should be visible inside the card at {cols} columns",
+                );
+            }
+            assert!(panel.lines[..top].iter().all(|line| line.trim().is_empty()));
+            assert!(panel.lines.len() < rows);
+        }
+    }
+
+    #[test]
+    fn form_buttons_accept_and_cancel_at_their_visible_positions() {
+        let panel = view::form(
+            Viewport::new((60, 20), Theme::plain()),
+            &Screen::Brand,
+            "Tìm anime",
+            "one",
+        );
+        let click = |label: &str| {
+            let (row, line) = panel
+                .lines
+                .iter()
+                .enumerate()
+                .find(|(_, line)| line.contains(label))
+                .unwrap();
+            let column = line[..line.find(label).unwrap()].width() as u16;
+            panel.clicked(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column,
+                row: row as u16,
+                modifiers: KeyModifiers::NONE,
+            })
+        };
+        assert_eq!(click("Xác nhận"), Some(Action::Submit));
+        assert_eq!(click("Quay lại"), Some(Action::Back));
     }
 }
