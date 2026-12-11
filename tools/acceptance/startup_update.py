@@ -93,15 +93,17 @@ def exercise(binary, current, scenario):
                 assert "Để sau".encode() in output
                 if scenario == "accept":
                     os.write(terminal, b"\r")
-                    # The inline updater can display the error before the
-                    # interactive acknowledgement prompt is ready for input.
-                    wait_for("Enter để trở lại menu")
-                    assert "update: không tải được release asset".encode() in output
+                    # Wait for the error panel's footer before acknowledging it.
+                    # The inline updater can print the same error earlier.
+                    wait_for("Enter quay lại")
+                    error_panel = output.rsplit(b"\x1b[2J", 1)[-1]
+                    assert "Không hoàn tất thao tác".encode() in error_panel
+                    assert "update: không tải được release asset".encode() in error_panel
                     assert any(path.startswith("/download/") for path in requests)
                     os.write(terminal, b"\r")
                 else:
                     os.write(terminal, b"2\r" if scenario == "later" else b"\x1b")
-            wait_for("trang chủ")
+            wait_for("Trang chủ")
             # A number key redraws the selected prompt before Enter. Inspect
             # only the final screen, after the terminal's clear-all sequence.
             home = output.rsplit(b"\x1b[2J", 1)[-1]
