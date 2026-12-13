@@ -666,6 +666,7 @@ impl Browser {
     ) -> Result<Value, String> {
         let origin = url::Url::parse(base).map_err(|e| e.to_string())?.origin();
         let deadline = Instant::now() + Duration::from_secs(180);
+        let mut tried_catalog = false;
         let state = loop {
             if Instant::now() >= deadline {
                 return Err("đăng nhập quá thời gian (180 giây)".into());
@@ -689,9 +690,41 @@ impl Browser {
                 Err(error) => return Err(error),
             };
             let url = state["url"].as_str().unwrap_or_default();
-            let on_provider = url::Url::parse(url).is_ok_and(|url| url.origin() == origin);
+            let provider_url = url::Url::parse(url)
+                .ok()
+                .filter(|url| url.origin() == origin);
+            let on_provider = provider_url.is_some();
             let left_login = !url.contains("/login") && !url.contains("/dang-nhap");
             let ready = matches!(state["ready"].as_str(), Some("interactive" | "complete"));
+            if provider == "animetvn"
+                && ready
+                && let Some(mut page) = provider_url
+            {
+                let status = self.main_status.get(id).copied().unwrap_or(200);
+                if (500..600).contains(&status) {
+                    if tried_catalog || !matches!(page.path(), "/" | "/dang-nhap") {
+                        return Err(format!("AnimeTVN: HTTP {status}"));
+                    }
+                    // The redirect after submitting the form can fail even when
+                    // login succeeded. Check the same site's header exactly once.
+                    tried_catalog = true;
+                    page.set_path(crate::animetvn::CATALOG_PATH);
+                    page.set_query(None);
+                    page.set_fragment(None);
+                    self.command(
+                        "Page.navigate",
+                        json!({"url":page.as_str()}),
+                        Some(id),
+                        cancel,
+                    )
+                    .await?;
+                    self.ready(id, Duration::from_secs(20), cancel).await?;
+                    continue;
+                }
+                if tried_catalog && state["authenticated"] != true {
+                    return Err("AnimeTVN: không xác nhận được tài khoản sau lỗi máy chủ".into());
+                }
+            }
             if on_provider
                 && !left_login
                 && let Some(error) = state["loginError"].as_str().filter(|s| !s.is_empty())

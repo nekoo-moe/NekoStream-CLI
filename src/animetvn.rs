@@ -23,6 +23,8 @@ use tokio::sync::{Mutex, RwLock};
 use tokio_util::sync::CancellationToken;
 use url::Url;
 
+pub(crate) const CATALOG_PATH: &str = "/nhom/anime.html";
+
 pub struct AnimeTvnClient {
     pub(super) transport: Transport,
     pub(super) domains: Domains,
@@ -145,6 +147,23 @@ impl AnimeTvnClient {
         }
         Ok(document)
     }
+    // The homepage can return 500 while the catalog still renders the same
+    // account header, genres and CSRF metadata. Only retry this read, never a POST.
+    async fn header_page(&self, ttl: Duration) -> Result<Document, String> {
+        match self.html("/", ttl).await {
+            Err(error)
+                if error
+                    .strip_prefix("Chromium provider ")
+                    .unwrap_or(&error)
+                    .strip_prefix("HTTP ")
+                    .and_then(|s| s.parse::<u16>().ok())
+                    .is_some_and(|status| (500..600).contains(&status)) =>
+            {
+                self.html(CATALOG_PATH, ttl).await
+            }
+            result => result,
+        }
+    }
     pub(super) async fn ajax(&self, path: &str, body: Option<&str>) -> Result<Document, String> {
         self.ajax_at(path, body, None).await
     }
@@ -153,7 +172,7 @@ impl AnimeTvnClient {
             _ = self.cancel.cancelled() => return Err("cancelled: đã hủy AnimeTVN".into()),
             guard = self.ajax_requests.lock() => guard,
         };
-        let page = self.html("/", Duration::ZERO).await?;
+        let page = self.header_page(Duration::ZERO).await?;
         self.ajax_document(path, Some(&body.to_string()), true, &page)
             .await
     }
@@ -169,7 +188,10 @@ impl AnimeTvnClient {
         };
         // A token from a different anonymous Laravel session causes HTTP 500,
         // so bootstrap and the AJAX request share the same private cookie jar.
-        let page = self.html(referer.unwrap_or("/"), Duration::ZERO).await?;
+        let page = match referer {
+            Some(path) => self.html(path, Duration::ZERO).await?,
+            None => self.header_page(Duration::ZERO).await?,
+        };
         self.ajax_document(path, body, false, &page).await
     }
     async fn ajax_document(
@@ -368,7 +390,7 @@ impl AnimeTvnClient {
             return Err("usage: page phải lớn hơn 0".into());
         }
         let path = match kind {
-            "latest" => "/nhom/anime.html",
+            "latest" => CATALOG_PATH,
             "trending" | "hot" => "/bang-xep-hang.html",
             "upcoming" => "/nhom/phim-sap-chieu.html",
             _ => return Err("usage: AnimeTVN catalog hỗ trợ latest/trending/upcoming".into()),
@@ -488,7 +510,7 @@ impl AnimeTvnClient {
         )
     }
     pub async fn genres(&self) -> Result<Value, String> {
-        let page = self.html("/", Duration::from_secs(60)).await?;
+        let page = self.header_page(Duration::from_secs(60)).await?;
         Ok(json!(parsers::genres(&page.body, &self.base_url().await)))
     }
     pub async fn genre(&self, genre: &str, page: u32) -> Result<Value, String> {

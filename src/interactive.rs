@@ -63,12 +63,15 @@ fn cleanup_notice(store: &Storage) -> Result<(), String> {
     if let Some(report) = saved {
         let removed = report["versionBytesRemoved"].as_u64().unwrap_or(0);
         let remaining = report["bytesRemaining"].as_u64().unwrap_or(0);
-        let mib = |bytes: u64| bytes as f64 / 1_048_576.0;
+        let mb = |bytes: u64| bytes as f64 / 1_000_000.0;
         lines.push(format!(
-            "Từ khi cập nhật đã thu hồi {:.1} MiB. Dữ liệu hiện còn {:.1} MiB (mục tiêu ≤120 MiB).",
-            mib(removed),
-            mib(remaining)
+            "Từ khi cập nhật đã thu hồi {:.1} MB. Dữ liệu hiện còn {:.1} MB (mục tiêu ≤120 MB).",
+            mb(removed),
+            mb(remaining)
         ));
+        if remaining > nekostream::cleanup::storage::AUTO_CLEAN_LIMIT_BYTES {
+            lines.push("Dung lượng vẫn vượt mục tiêu. Đóng các phiên NekoStream cũ để ứng dụng dọn lại khi mở lần sau.".into());
+        }
         if report["blocked"] == true {
             lines.push(
                 "Player đang mở hoặc chưa thể xác minh tiến trình; dọn cache sẽ thử lại sau khi đóng player."

@@ -66,8 +66,11 @@ trong `player/cef/154` được giữ nguyên. CLI cũng giữ các bundle tùy 
 có tệp bổ sung và thư mục dữ liệu không nhận diện được; việc dọn chỉ diễn ra trong
 vùng cài đặt/dữ liệu của ứng dụng.
 
-Tự dọn dữ liệu hướng đến mức 120 MiB: xóa profile Chromium tạm đã bỏ lại và cache
-player trong danh sách có thể tạo lại. Đây là giới hạn mục tiêu; nếu đăng nhập,
+CLI tự dọn dữ liệu về mức 120 MB (120.000.000 byte) bằng cách xóa profile Chromium
+tạm đã bỏ lại và cache player có thể tạo lại. Khi vượt mức này, trên Windows,
+CLI cũng dọn gói cài đặt thành phần Chromium đã tải ít nhất 15 phút trước trong
+profile tạm nếu mã SHA-256 khớp và không có tiến trình đang đọc hoặc ghi tệp.
+Đây là giới hạn mềm. Nếu phiên đăng nhập,
 lịch sử duyệt web hoặc dữ liệu người dùng cần giữ lại khiến thư mục lớn hơn, CLI
 sẽ giữ nguyên chúng. Sau mỗi bản cập nhật, menu tương tác báo kết quả dọn tối đa
 5 lần khởi chạy phiên bản đó.

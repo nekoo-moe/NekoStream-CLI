@@ -14,6 +14,7 @@ use tokio::{
 #[derive(Default)]
 struct State {
     modern: AtomicBool,
+    homepage_down: AtomicBool,
     followed: AtomicBool,
     watching: AtomicBool,
     completed: AtomicBool,
@@ -198,7 +199,10 @@ async fn fixture() -> Fixture {
                             "1".into()
                         }
                     }
-                } else if path == "/" {
+                } else if path == "/" && state.homepage_down.load(Ordering::SeqCst) {
+                    status = 500;
+                    "Server Error".into()
+                } else if matches!(path, "/" | "/nhom/anime.html") {
                     header(authenticated, state.modern.load(Ordering::SeqCst))
                 } else if path.starts_with("/thong-tin-phim/") {
                     format!(
@@ -348,6 +352,24 @@ async fn modern_browser_history_preserves_movie_and_resume_episode() {
         history["items"][0]["thumbnail"],
         "https://cdn.myanimelist.net/images/anime/1343/156268.jpg"
     );
+}
+
+#[tokio::test]
+async fn catalog_header_confirms_the_account_during_a_homepage_outage() {
+    let f = fixture().await;
+    f.state.modern.store(true, Ordering::SeqCst);
+    f.state.homepage_down.store(true, Ordering::SeqCst);
+    let temp = tempfile::tempdir().unwrap();
+    let c = f.client(true, temp.path());
+    assert_eq!(c.auth_status().await["username"], "fixture");
+    assert_eq!(
+        c.set_follow("f7602-title", true, false).await.unwrap()["following"],
+        true
+    );
+    assert_eq!(f.mutations().await.len(), 1);
+    f.state.expired.store(true, Ordering::SeqCst);
+    assert_eq!(c.auth_status().await["authenticated"], false);
+    c.shutdown().await;
 }
 
 #[tokio::test]

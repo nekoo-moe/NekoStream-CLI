@@ -378,7 +378,7 @@ impl AnimeTvnClient {
         if self.session.read().await.is_none() {
             return Err(auth_required());
         }
-        let doc = self.html("/", Duration::ZERO).await?;
+        let doc = self.header_page(Duration::ZERO).await?;
         profile(&doc.body, &self.base_url().await).ok_or_else(auth_required)
     }
     async fn cabinet(&self) -> Result<(Vec<Value>, Value), String> {

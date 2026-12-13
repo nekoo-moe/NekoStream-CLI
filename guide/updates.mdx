@@ -67,9 +67,11 @@ under `player/cef/154` are preserved. Custom or modified bundles and unrecognize
 data directories are also kept; cleanup stays within the application's
 installation and data locations.
 
-Automatic data cleanup targets 120 MiB. It removes abandoned temporary Chromium
-profiles and allowlisted player caches that can be rebuilt. This is a soft
-limit: saved logins, browsing data and other persistent user data remain in
+Automatic data cleanup targets 120 MB (120,000,000 bytes). It removes abandoned
+temporary Chromium profiles and rebuildable player caches. Above that threshold,
+Windows also reclaims Chromium component archives from temporary profiles if
+their SHA-256 matches, they are at least 15 minutes old and no process is reading
+or writing the file. The limit is soft. Saved logins and other persistent data remain in
 place if they keep the directory above the target. After an update, the
 interactive menu reports the cleanup result for up to five launches of that
 version.

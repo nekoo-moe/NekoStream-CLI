@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const AUTO_CLEAN_LIMIT_BYTES: u64 = 120 * 1024 * 1024;
+pub const AUTO_CLEAN_LIMIT_BYTES: u64 = 120_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MaintenanceReport {
@@ -181,6 +181,76 @@ fn inspect_with(data: &Path, processes: Option<&Processes>) -> StorageReport {
     report
 }
 
+// Older CLI versions let Chromium download component installers. These are
+// redundant copies, separate from the installed components and browser state.
+// On Windows we can exclude any reader or writer while validating each file.
+#[cfg(windows)]
+fn trim_component_archives(data: &Path, protected: &[PathBuf]) {
+    use sha2::{Digest, Sha256};
+    use std::{io::Read, os::windows::fs::OpenOptionsExt, time::Duration};
+
+    const FILE_SHARE_DELETE: u32 = 4;
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    let Ok(entries) = fs::read_dir(data) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let profile = entry.path();
+        let cache = profile.join("component_crx_cache");
+        if entry.file_name().to_str().and_then(profile_owner).is_none()
+            || overlaps(&profile, protected)
+            || !plain_directory(&profile)
+            || !super::regular_file(&profile.join("DevToolsActivePort"))
+            || !plain_directory(&cache)
+        {
+            continue;
+        }
+        let Ok(archives) = fs::read_dir(cache) else {
+            continue;
+        };
+        for archive in archives.flatten() {
+            let name = archive.file_name();
+            let Some(hash) = name
+                .to_str()
+                .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            else {
+                continue;
+            };
+            let path = archive.path();
+            let Ok(mut file) = fs::File::options()
+                .read(true)
+                .share_mode(FILE_SHARE_DELETE)
+                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+                .open(&path)
+            else {
+                continue;
+            };
+            let Ok(meta) = file.metadata() else { continue };
+            if !meta.is_file()
+                || link(&meta)
+                || meta.len() > 64 * 1024 * 1024
+                || !meta
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|age| age >= Duration::from_secs(900))
+            {
+                continue;
+            }
+            let mut magic = [0u8; 4];
+            if file.read_exact(&mut magic).is_err() || &magic != b"Cr24" {
+                continue;
+            }
+            let mut digest = Sha256::new_with_prefix(magic);
+            if std::io::copy(&mut file, &mut digest).is_ok()
+                && hex::encode(digest.finalize()) == hash
+            {
+                let _ = fs::remove_file(&path);
+            }
+        }
+    }
+}
+
 /// Always prune abandoned temporary browser profiles, then trim regenerable
 /// player caches while the data directory exceeds the requested soft limit.
 /// User state such as cookies, sessions, settings, history and site storage is
@@ -226,6 +296,11 @@ pub(super) fn maintain_to_limit(
     // whether any current player cache needs to be evicted.
     result.failures = super::clean_obsolete_data(&data, &protected, processes);
     result.total_after_bytes = usage_size(&data, 0);
+    #[cfg(windows)]
+    if result.total_after_bytes > target_bytes {
+        trim_component_archives(&data, &protected);
+        result.total_after_bytes = usage_size(&data, 0);
+    }
     result.bytes_removed = before.saturating_sub(result.total_after_bytes);
     if result.total_after_bytes <= target_bytes {
         return result;
@@ -305,6 +380,51 @@ mod tests {
         assert!(cleanup.try_lock().is_err());
         drop(lease);
         assert!(cleanup.try_lock().is_ok());
+    }
+    #[cfg(windows)]
+    #[test]
+    fn over_budget_live_profile_can_only_lose_verified_idle_component_downloads() {
+        use sha2::{Digest, Sha256};
+        use std::time::{Duration, SystemTime};
+        let dir = tempfile::tempdir().unwrap();
+        let profile = dir.path().join("chromium-101-1796000000000000001");
+        let cache = profile.join("component_crx_cache");
+        fs::create_dir_all(&cache).unwrap();
+        sized_file(&profile.join("DevToolsActivePort"), 8);
+        sized_file(&profile.join("Default/Cookies"), 80);
+        let create = |bytes: &[u8], old: bool| {
+            let path = cache.join(hex::encode(Sha256::digest(bytes)));
+            fs::write(&path, bytes).unwrap();
+            if old {
+                fs::File::options()
+                    .write(true)
+                    .open(&path)
+                    .unwrap()
+                    .set_modified(SystemTime::now() - Duration::from_secs(1800))
+                    .unwrap();
+            }
+            path
+        };
+        let idle = create(b"Cr24idle", true);
+        let recent = create(b"Cr24recent", false);
+        let unrelated = create(b"data", true);
+        let locked = create(b"Cr24busy", true);
+        let handle = fs::File::open(&locked).unwrap();
+        let processes = Processes {
+            pids: [101].into_iter().collect(),
+            ..Processes::default()
+        };
+        let run = |limit, protected: &[PathBuf]| {
+            maintain_to_limit(dir.path(), &processes, protected, limit)
+        };
+        assert_eq!(run(1000, &[]).bytes_removed, 0);
+        assert_eq!(run(1, std::slice::from_ref(&profile)).bytes_removed, 0);
+        assert_eq!(run(1, &[]).bytes_removed, 8);
+        assert!(!idle.exists());
+        assert!(recent.exists() && unrelated.exists() && locked.exists());
+        assert!(profile.join("Default/Cookies").exists());
+        drop(handle);
+        assert_eq!(run(1, &[]).bytes_removed, 8);
     }
     #[test]
     fn previews_then_removes_only_disposable_data() {

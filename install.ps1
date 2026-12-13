@@ -100,7 +100,9 @@ try {
     }
     $launcherTemp = Join-Path $binDir ".nekostream.$PID.cmd"
     $relativeRelease = "..\releases\$version"
-    $launcherContent = "@echo off`r`nsetlocal DisableDelayedExpansion`r`nrem Managed by the NekoStream installer.`r`nset `"NEKOSTREAM_INSTALL_DIR=%~dp0..`"`r`nset `"NEKOSTREAM_BIN_DIR=%~dp0`"`r`nif not defined NEKOSTREAM_PLAYER_DIR set `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n`"%~dp0$relativeRelease\nekostream.exe`" %*`r`nexit /b %errorlevel%`r`n"
+    # Parse the exit with the invocation before an update replaces this running batch file.
+    # CALL expands the exit code after the child returns, with delayed expansion still off.
+    $launcherContent = "@echo off`r`nsetlocal DisableDelayedExpansion`r`nrem Managed by the NekoStream installer.`r`nset `"ERRORLEVEL=`"`r`nset `"NEKOSTREAM_INSTALL_DIR=%~dp0..`"`r`nset `"NEKOSTREAM_BIN_DIR=%~dp0`"`r`nif not defined NEKOSTREAM_PLAYER_DIR set `"NEKOSTREAM_PLAYER_DIR=%~dp0$relativeRelease\player`"`r`n(`r`n  `"%~dp0$relativeRelease\nekostream.exe`" %*`r`n  call exit /b %%errorlevel%%`r`n)`r`n"
     [System.IO.File]::WriteAllText($launcherTemp, $launcherContent, [System.Text.Encoding]::ASCII)
     Move-Item -LiteralPath $launcherTemp -Destination $launcher -Force
 

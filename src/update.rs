@@ -619,8 +619,10 @@ fn activate(
         .and_then(|s| s.to_str())
         .ok_or("update: đường dẫn cài đặt không hợp lệ")?;
     let text = if cfg!(windows) {
+        // Parse the exit with the invocation before an update replaces this running batch file.
+        // CALL expands the exit code after the child returns, with delayed expansion still off.
         format!(
-            "@echo off\r\nsetlocal DisableDelayedExpansion\r\nrem Managed by the NekoStream installer.\r\nset \"NEKOSTREAM_INSTALL_DIR=%~dp0..\"\r\nset \"NEKOSTREAM_BIN_DIR=%~dp0\"\r\nif not defined NEKOSTREAM_PLAYER_DIR set \"NEKOSTREAM_PLAYER_DIR=%~dp0..\\releases\\{relative}\\player\"\r\n\"%~dp0..\\releases\\{relative}\\nekostream.exe\" %*\r\nexit /b %errorlevel%\r\n"
+            "@echo off\r\nsetlocal DisableDelayedExpansion\r\nrem Managed by the NekoStream installer.\r\nset \"ERRORLEVEL=\"\r\nset \"NEKOSTREAM_INSTALL_DIR=%~dp0..\"\r\nset \"NEKOSTREAM_BIN_DIR=%~dp0\"\r\nif not defined NEKOSTREAM_PLAYER_DIR set \"NEKOSTREAM_PLAYER_DIR=%~dp0..\\releases\\{relative}\\player\"\r\n(\r\n  \"%~dp0..\\releases\\{relative}\\nekostream.exe\" %*\r\n  call exit /b %%errorlevel%%\r\n)\r\n"
         )
     } else {
         format!(
@@ -1017,6 +1019,47 @@ mod tests {
         assert_eq!(progress.borrow().stage, UpdateStage::Installing);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn launcher_preserves_exit_code_when_replaced_during_update() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("installed (test)");
+        let mut installed = Installed {
+            version: "v1.0.10".into(),
+            binary: root.join("releases/v1.0.10/nekostream.exe"),
+            player: root.join("releases/v1.0.10/player"),
+            bin: root.join("bin"),
+            root,
+            previous: None,
+        };
+        std::fs::create_dir_all(&installed.player).unwrap();
+        let cmd = std::env::var_os("ComSpec").unwrap();
+        std::fs::copy(&cmd, &installed.binary).unwrap();
+        // The fixture replaces its caller with a launcher two bytes shorter.
+        // Reading the next command at the previous offset would skip 'ex' in 'exit'.
+        std::fs::write(
+            installed.root.join("swap.cmd"),
+            "@move /y bin\\next.cmd bin\\nekostream.cmd >nul\r\n@exit /b %1\r\n",
+        )
+        .unwrap();
+        let launcher = installed.bin.join("nekostream.cmd");
+        for code in [0, 37] {
+            select(&mut installed).unwrap();
+            let original = std::fs::read_to_string(&launcher).unwrap();
+            let next = original.replace("v1.0.10", "v1.1.0");
+            std::fs::write(installed.bin.join("next.cmd"), &next).unwrap();
+            let output = std::process::Command::new(&cmd)
+                .current_dir(&installed.root)
+                .env("ERRORLEVEL", "99")
+                .args(["/d", "/c", "bin\\nekostream.cmd", "/d", "/c", "swap.cmd"])
+                .arg(code.to_string())
+                .output()
+                .unwrap();
+            assert_eq!(std::fs::read_to_string(&launcher).unwrap(), next);
+            assert_eq!(output.status.code(), Some(code), "{output:?}");
+            assert!(output.stderr.is_empty(), "{output:?}");
+        }
+    }
     #[test]
     fn selection_and_spawn_failures_restore_the_previous_managed_install() {
         let directory = tempfile::tempdir().unwrap();
