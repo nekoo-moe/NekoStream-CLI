@@ -1,76 +1,39 @@
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-function Test-DefenderSessionHelper($Process) {
-    if ($Process.Name -ne 'DefenderSessionHelper.exe') { return $false }
-    # PPL processes deny CIM command-line/owner queries. Limited-information
-    # access still lets us verify the actual running image, not just its name.
-    if (-not ('NekoStream.CleanupProcessImage' -as [type])) {
-        Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-using System.Text;
-namespace NekoStream {
-    public static class CleanupProcessImage {
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref uint size);
-        [DllImport("kernel32.dll")]
-        private static extern bool CloseHandle(IntPtr handle);
-        public static string Get(uint pid) {
-            IntPtr handle = OpenProcess(0x1000, false, pid);
-            if (handle == IntPtr.Zero) return null;
-            try {
-                uint size = 32768;
-                StringBuilder name = new StringBuilder((int)size);
-                return QueryFullProcessImageName(handle, 0, name, ref size) ? name.ToString() : null;
-            } finally { CloseHandle(handle); }
-        }
-    }
-}
-'@
-    }
-    $image = [NekoStream.CleanupProcessImage]::Get($Process.ProcessId)
-    if (-not $image -or [IO.Path]::GetFileName($image) -ne 'DefenderSessionHelper.exe') {
-        throw 'Cannot verify the running DefenderSessionHelper.exe image'
-    }
-    $signature = Get-AuthenticodeSignature -LiteralPath $image
-    $verified = ($signature.Status -eq 'Valid' -and $signature.SignerCertificate -and
-        $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -in
-        @('Microsoft Windows Publisher', 'Microsoft Windows', 'Microsoft Corporation'))
-    if (-not $verified) { throw "Cannot verify DefenderSessionHelper.exe Microsoft signature: $($signature.Status)" }
-    return $true
-}
-
 try {
-$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$all = @(Get-CimInstance Win32_Process)
-$visible = @(foreach ($p in $all) {
-    if ($p.ExecutablePath -and $p.CommandLine) {
-        $p | Select-Object ProcessId,Name,ExecutablePath,CommandLine
-    } elseif ($p.ProcessId -gt 4) {
-        # Processes can disappear between enumeration and owner lookup.
-        if (-not (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue)) { continue }
-        if ($p.Name -match '^(nekostream(-player)?|electron|chrome|chromium|msedge)(\.exe)?$') {
+    # The profile name contains the parent CLI's PID. A surviving browser can
+    # still hold the profile after its parent exits, including a custom binary.
+    $overrides = @(foreach ($image in @($env:NEKOSTREAM_CHROMIUM, $env:NEKOSTREAM_PLAYER_PATH)) {
+        if ($image) { [IO.Path]::GetFileName($image.Replace('\', '/')) }
+    })
+    $app = '^(nekostream(-player)?|electron|chrome|chromium|msedge)(\.exe)?$'
+    # Keep this in sync with windows_resource_arguments in cleanup.rs.
+    $resources = '--(user-data|profile|cef|player|data)-dir|player-main\.js'
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId,Name,ExecutablePath,CommandLine)
+    if ($all.Count -eq 0) { throw 'Windows process inventory unavailable' }
+    $visible = @(foreach ($p in $all) {
+        # This PowerShell process includes the script itself on its command line.
+        if ($p.ProcessId -eq $PID) { continue }
+        $hasResources = $p.CommandLine -match $resources
+        $managed = $p.Name -match $app -or $p.Name -in $overrides
+        if (($managed -or $hasResources) -and (-not $p.ExecutablePath -or -not $p.CommandLine)) {
+            # An app can exit between the CIM query and this check.
+            if (-not (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue)) { continue }
             throw "Process inspection unavailable: $($p.Name) [$($p.ProcessId)]"
         }
-        $owner = Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid -ErrorAction SilentlyContinue
-        if ($owner -and $owner.ReturnValue -eq 0 -and $owner.Sid -ne $sid) { continue }
-        # Session-zero Windows processes are protected from non-admin callers.
-        # Only these fixed OS identities can be ignored without an owner; an
-        # unknown or application process always defers this cleanup pass.
-        $unknownOwner = -not $owner -or $owner.ReturnValue -ne 0
-        if (Test-DefenderSessionHelper $p) { continue }
-        if ($unknownOwner -and ($p.Name -eq 'csrss.exe' -or ($p.SessionId -eq 0 -and
-            $p.Name -match '^(smss|wininit|services|lsass|lsm|svchost|fontdrvhost)\.exe$|^(Registry|Memory Compression|Secure System)$'))) { continue }
-        if ($unknownOwner -or $owner.Sid -eq $sid) {
-            throw "Process inspection unavailable: $($p.Name) [$($p.ProcessId)]"
+        # All PIDs protect live profile owners. Retain every readable image
+        # path for release protection, but only forward resource-bearing args.
+        if ($p.ExecutablePath) {
+            [pscustomobject]@{
+                ProcessId = $p.ProcessId
+                Name = $p.Name
+                ExecutablePath = $p.ExecutablePath
+                CommandLine = if ($hasResources) { $p.CommandLine } else { '' }
+            }
         }
-    }
-})
-@{pids=@($all | ForEach-Object {$_.ProcessId}); processes=$visible} |
-    ConvertTo-Json -Depth 4 -Compress
+    })
+    @{pids=@($all.ProcessId); processes=$visible} | ConvertTo-Json -Depth 4 -Compress
 } catch {
     @{inspectionError=$_.Exception.Message} | ConvertTo-Json -Compress
 }

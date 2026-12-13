@@ -11,6 +11,14 @@ versions without release tags follow the package manifests.
 
 - Animate the documentation homepage title reveal and preserve visibility with reduced motion.
 
+## v2026.12.6
+
+- Restore AnimeHay and AnimeTVN search, episode lists, playback server selection, and account login after both sites changed their layouts.
+- Restore AnimeHay genre browsing and pagination, including support for older genre links with numeric IDs.
+- Read AnimeTVN episodes directly from the detail page when available and sync watchlist changes with the current account page.
+- Move known settings, encrypted sessions, history, and provider state from loose JSON files into SQLite, removing imported legacy files after a successful migration.
+- Retry startup cleanup when Windows system processes previously blocked inspection, trim abandoned Chromium profiles and rebuildable caches toward 120 MiB, and report the result up to five interactive launches after updating.
+
 ## v2026.12.5
 
 - Refresh the interactive CLI with a muted blue-gray palette, clearer selection, and layouts that adapt to the terminal size.

@@ -1550,8 +1550,7 @@ async fn run_live() -> SafeResult<()> {
         // entry; auth/session files remain owned by Storage and are never
         // copied into the temporary provider directory.
         let mut settings = store.settings();
-        if let Ok(bytes) = std::fs::read(store.data_dir().join("domain-cache.json"))
-            && let Ok(cache) = serde_json::from_slice::<Value>(&bytes)
+        if let Some(cache) = store.read_json("domain-cache.json")
             && let Some(base) = cache[provider]["baseUrl"].as_str()
         {
             settings["providerDomains"][provider] = Value::String(base.to_owned());

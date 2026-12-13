@@ -1,5 +1,6 @@
 //! AnimeTVN's HTML catalog and session-bound Laravel player API.
 mod account;
+mod player;
 
 use crate::{
     animetvn_parsers as parsers,
@@ -147,6 +148,15 @@ impl AnimeTvnClient {
     pub(super) async fn ajax(&self, path: &str, body: Option<&str>) -> Result<Document, String> {
         self.ajax_at(path, body, None).await
     }
+    pub(super) async fn ajax_json(&self, path: &str, body: &Value) -> Result<Document, String> {
+        let _guard = tokio::select! {
+            _ = self.cancel.cancelled() => return Err("cancelled: đã hủy AnimeTVN".into()),
+            guard = self.ajax_requests.lock() => guard,
+        };
+        let page = self.html("/", Duration::ZERO).await?;
+        self.ajax_document(path, Some(&body.to_string()), true, &page)
+            .await
+    }
     async fn ajax_at(
         &self,
         path: &str,
@@ -160,11 +170,31 @@ impl AnimeTvnClient {
         // A token from a different anonymous Laravel session causes HTTP 500,
         // so bootstrap and the AJAX request share the same private cookie jar.
         let page = self.html(referer.unwrap_or("/"), Duration::ZERO).await?;
+        self.ajax_document(path, body, false, &page).await
+    }
+    async fn ajax_document(
+        &self,
+        path: &str,
+        body: Option<&str>,
+        is_json: bool,
+        page: &Document,
+    ) -> Result<Document, String> {
         let base = self.base_url().await;
         let url = parsers::absolute(&base, path).ok_or("usage: URL AnimeTVN không hợp lệ")?;
         let mut headers = self.headers(&url).await?;
         if self.browser_requests.load(Ordering::Relaxed) {
             let session = self.session.read().await.clone();
+            if is_json {
+                return self
+                    .browser
+                    .ajax_json_csrf(
+                        &page.final_url,
+                        &url,
+                        body.unwrap_or("{}"),
+                        session.as_ref(),
+                    )
+                    .await;
+            }
             return self
                 .browser
                 .ajax_csrf(&page.final_url, &url, body, session.as_ref())
@@ -213,12 +243,16 @@ impl AnimeTvnClient {
             );
             headers.insert(
                 "content-type",
-                HeaderValue::from_static("application/x-www-form-urlencoded; charset=UTF-8"),
+                HeaderValue::from_static(if is_json {
+                    "application/json"
+                } else {
+                    "application/x-www-form-urlencoded; charset=UTF-8"
+                }),
             );
         }
         let result = if let Some(body) = body {
-            // Generic no-redirect POST; Content-Type above deliberately uses
-            // the website's form encoding, not a JSON body.
+            // Preserve the advertised encoding and never replay a POST to a
+            // redirect target.
             self.transport
                 .post_json_no_redirect(&url, headers, body.into(), Duration::from_secs(25))
                 .await
@@ -245,7 +279,24 @@ impl AnimeTvnClient {
         })
     }
     pub async fn episodes(&self, id: &str) -> Result<Value, String> {
-        let detail = self.detail(id).await?;
+        let page = self
+            .html(&Self::detail_path(id)?, Duration::from_secs(30))
+            .await?;
+        let base = self.base_url().await;
+        let detail = parsers::detail(&page.body, &page.final_url, &base)
+            .ok_or("not_found: AnimeTVN thiếu thông tin anime hoặc trang đã thay đổi")?;
+        let complete_detail_list = {
+            let html = scraper::Html::parse_document(&page.body);
+            let selector = scraper::Selector::parse(".ep-list").expect("constant episode selector");
+            html.select(&selector).next().is_some()
+        };
+        if complete_detail_list {
+            return Ok(json!(parsers::episodes(
+                &page.body,
+                detail["id"].as_str().unwrap_or(id),
+                &base
+            )));
+        }
         let Some(watch) = detail["watchUrl"].as_str().filter(|url| !url.is_empty()) else {
             return Ok(json!([]));
         };
@@ -333,9 +384,18 @@ impl AnimeTvnClient {
         Ok(json!({"items":items,"pagination":pagination,"sourceSort":kind}))
     }
     pub async fn servers(&self, episode: &str) -> Result<Value, String> {
+        Ok(json!(self.server_page(episode).await?.0))
+    }
+    async fn server_page(&self, episode: &str) -> Result<(Vec<Value>, Document), String> {
         let document = self
-            .html(&item_path(episode, "/xem-phim/")?, Duration::from_secs(15))
+            .html(&item_path(episode, "/xem-phim/")?, Duration::ZERO)
             .await?;
+        if let Some(servers) = player::servers(&document.body, &document.final_url)? {
+            if servers.is_empty() {
+                return Err("stream_not_found: AnimeTVN không có server cho tập này".into());
+            }
+            return Ok((servers, document));
+        }
         let episode_id = {
             let html = scraper::Html::parse_document(&document.body);
             let selector =
@@ -361,7 +421,7 @@ impl AnimeTvnClient {
         if servers.is_empty() {
             return Err("stream_not_found: AnimeTVN không có server cho tập này".into());
         }
-        Ok(json!(servers))
+        Ok((servers, document))
     }
     pub async fn resolve(&self, server: &Value) -> Result<Value, String> {
         let watch = server["watchUrl"]
@@ -373,11 +433,38 @@ impl AnimeTvnClient {
             .ok_or("stream_not_found: AnimeTVN thiếu ID server")?;
         // Tokens may rotate with the Laravel session or episode. Re-fetch the
         // selected server rather than forwarding an old caller-provided token.
-        let fresh = self.servers(watch).await?;
+        let (fresh, page) = self.server_page(watch).await?;
         let selected = fresh
-            .as_array()
-            .and_then(|items| items.iter().find(|item| item["id"] == id))
+            .iter()
+            .find(|item| item["id"] == id)
             .ok_or("stream_not_found: server AnimeTVN không còn khả dụng")?;
+        if selected["resolveUrl"].is_string() {
+            let url = if let Some(url) = selected["url"].as_str() {
+                Some(url.to_owned())
+            } else {
+                let _guard = tokio::select! {
+                    _ = self.cancel.cancelled() => return Err("cancelled: đã hủy AnimeTVN".into()),
+                    guard = self.ajax_requests.lock() => guard,
+                };
+                let response = self
+                    .ajax_document(
+                        selected["resolveUrl"].as_str().unwrap(),
+                        Some(&json!({"token":selected["link"]}).to_string()),
+                        true,
+                        &page,
+                    )
+                    .await?;
+                let data: Value = serde_json::from_str(&response.body)
+                    .map_err(|_| "AnimeTVN: link phát không phải JSON")?;
+                data["url"]
+                    .as_str()
+                    .and_then(|raw| parsers::absolute(&page.final_url, raw))
+            }
+            .ok_or("stream_not_found: AnimeTVN không trả link phát hợp lệ")?;
+            return Ok(
+                json!({"url":url,"type":"iframe","provider":"animetvn","quality":selected["quality"],"serverName":selected["name"],"headers":{"Referer":watch,"Origin":self.base_url().await,"User-Agent":USER_AGENT}}),
+            );
+        }
         let token = selected["link"]
             .as_str()
             .ok_or("stream_not_found: AnimeTVN thiếu token server")?;
@@ -449,7 +536,11 @@ fn item_path(raw: &str, prefix: &str) -> Result<String, String> {
                 .path()
                 .to_owned()
         };
-        if !path.starts_with(prefix) {
+        if !path
+            .strip_prefix("/index.php")
+            .unwrap_or(&path)
+            .starts_with(prefix)
+        {
             return Err("usage: dùng ID hoặc URL AnimeTVN đúng loại trang".into());
         }
         let slug = parsers::identifier(&path);

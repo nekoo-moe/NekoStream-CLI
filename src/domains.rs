@@ -1,5 +1,8 @@
 //! AnimeVietsub identity, explicit override, and independently persisted discovery.
-use crate::transport::{Document, ErrorKind, Transport, is_challenge, is_origin_down};
+use crate::{
+    storage::Storage,
+    transport::{Document, ErrorKind, Transport, is_challenge, is_origin_down},
+};
 use futures_util::{StreamExt, stream};
 use serde_json::{Value, json};
 use std::{path::PathBuf, time::Duration};
@@ -107,11 +110,9 @@ pub fn verify_for(html: &str, provider: &str) -> bool {
     }
     let lower = html.to_lowercase();
     if provider == "animetvn" {
-        return html.len() >= 2000
+        let safe_page = html.len() >= 2000
             && !is_challenge(html)
             && !is_origin_down(html)
-            && lower.contains("animetvn-main-wrapper")
-            && lower.contains("film-list")
             && lower.contains("/thong-tin-phim/f")
             && ![
                 "domain for sale",
@@ -122,6 +123,28 @@ pub fn verify_for(html: &str, provider: &str) -> bool {
             ]
             .iter()
             .any(|marker| lower.contains(marker));
+        if !safe_page {
+            return false;
+        }
+        if lower.contains("animetvn-main-wrapper") && lower.contains("film-list") {
+            return true;
+        }
+        // The current layout uses semantic landmarks and utility classes.
+        // Require the provider branding and film links inside the main content,
+        // rather than treating any Laravel page as an AnimeTVN catalog.
+        let document = scraper::Html::parse_document(html);
+        return [
+            "meta[name=csrf-token]",
+            "header img[alt=AnimeTVN]",
+            "main#noi-dung a[href*=\"/thong-tin-phim/f\"]",
+        ]
+        .iter()
+        .all(|selector| {
+            document
+                .select(&scraper::Selector::parse(selector).expect("constant identity selector"))
+                .next()
+                .is_some()
+        });
     }
     if provider == "animehay" {
         return html.len() >= 2000
@@ -168,9 +191,8 @@ impl Domains {
                 verified_at: RwLock::new(None),
             });
         }
-        let cache = std::fs::read(data_dir.join("domain-cache.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        let cache = Storage::new(data_dir.clone())
+            .read_json("domain-cache.json")
             .unwrap_or(json!({}));
         let entry = &cache[provider];
         let cached = entry["baseUrl"]
@@ -257,23 +279,14 @@ impl Domains {
         }
         *self.current.write().await = origin.clone();
         *self.verified_at.write().await = Some(chrono::Utc::now());
-        let path = self.data_dir.join("domain-cache.json");
-        let mut cache = std::fs::read(&path)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        let storage = Storage::new(self.data_dir.clone());
+        let mut cache = storage
+            .read_json("domain-cache.json")
             .filter(Value::is_object)
             .unwrap_or(json!({}));
         cache[self.provider] =
             json!({"baseUrl":origin,"verifiedAt":chrono::Utc::now().to_rfc3339()});
-        if let Ok(bytes) = serde_json::to_vec_pretty(&cache) {
-            let _ = std::fs::create_dir_all(&self.data_dir);
-            let tmp = self
-                .data_dir
-                .join(format!("domain-cache.{}.tmp", std::process::id()));
-            if std::fs::write(&tmp, bytes).is_ok() {
-                let _ = std::fs::rename(tmp, path);
-            }
-        }
+        let _ = storage.write_json("domain-cache.json", &cache);
         true
     }
     pub async fn discover(&self, transport: &Transport, force: bool) -> Value {
@@ -289,10 +302,9 @@ impl Domains {
         {
             return json!({"baseUrl":self.base_url().await,"source":"verified","verified":true});
         }
-        let cooldown_path = self.data_dir.join("probe-cooldown.json");
-        let mut cooldown = std::fs::read(&cooldown_path)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        let storage = Storage::new(self.data_dir.clone());
+        let mut cooldown = storage
+            .read_json("probe-cooldown.json")
             .filter(Value::is_object)
             .unwrap_or(json!({}));
         let failed_at = cooldown[self.provider].as_i64().unwrap_or(0);
@@ -342,15 +354,14 @@ impl Domains {
                     if let Some(map) = cooldown.as_object_mut() {
                         map.remove(self.provider);
                     }
-                    let _ = std::fs::write(&cooldown_path, cooldown.to_string());
+                    let _ = storage.write_json("probe-cooldown.json", &cooldown);
                     return json!({"baseUrl":self.base_url().await,"source":"verified",
                         "verified":true,"probes":diagnostics});
                 }
             }
         }
         cooldown[self.provider] = json!(chrono::Utc::now().timestamp_millis());
-        let _ = std::fs::create_dir_all(&self.data_dir);
-        let _ = std::fs::write(cooldown_path, cooldown.to_string());
+        let _ = storage.write_json("probe-cooldown.json", &cooldown);
         json!({"baseUrl":self.base_url().await,"source":"seed","verified":false,"probes":diagnostics})
     }
 }
@@ -486,6 +497,25 @@ mod tests {
             "AnimeTVN /thong-tin-phim/f123-anime.html",
             "animetvn"
         ));
+    }
+    #[test]
+    fn animetvn_identity_accepts_current_layout_without_legacy_classes() {
+        let valid = format!(
+            r#"<!doctype html><html><head><meta name="csrf-token" content="synthetic"></head>
+            <body><header><a aria-label="AnimeTVN trang chủ"><img src="/images/logo.svg" alt="AnimeTVN"></a></header>
+            <main id="noi-dung"><a href="/thong-tin-phim/f123-anime.html">Anime</a></main></body></html>{}"#,
+            "x".repeat(2100)
+        );
+        assert!(verify_for(&valid, "animetvn"));
+        for rejected in [
+            valid.replace("id=\"noi-dung\"", "id=\"other\""),
+            valid.replace("csrf-token", "other"),
+            valid.replace("alt=\"AnimeTVN\"", "alt=\"Other\""),
+            valid.replace("/thong-tin-phim/f123-anime.html", "/other"),
+            format!("{valid} domain for sale"),
+        ] {
+            assert!(!verify_for(&rejected, "animetvn"));
+        }
     }
     #[tokio::test]
     async fn animetvn_discovery_uses_only_verified_seed_or_an_explicit_override() {

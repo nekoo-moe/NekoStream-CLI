@@ -1,10 +1,18 @@
 //! AnimeTVN account cabinet and browser-cookie history, mirroring mylist.js.
 use super::AnimeTvnClient;
 use crate::{animetvn_parsers as parsers, storage::Storage};
+use regex::Regex;
 use scraper::{ElementRef, Html, Selector};
 use serde_json::{Value, json};
-use std::{collections::HashSet, time::Duration};
+use std::{collections::HashSet, sync::LazyLock, time::Duration};
 use url::Url;
+
+static SHELF_STATUS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\s*\{\s*status:\s*([012])\s*,").expect("constant shelf status"));
+static LIST_BUTTON: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\s*listButton\(\s*'((?:\\.|[^'\\])*)'\s*,\s*(true|false)\s*,")
+        .expect("constant list button")
+});
 
 fn select(pattern: &str) -> Selector {
     Selector::parse(pattern).expect("constant AnimeTVN account selector")
@@ -23,7 +31,7 @@ fn auth_required() -> String {
 fn authenticated(html: &str) -> bool {
     let doc = Html::parse_document(html);
     doc.select(&select(
-        ".logged-in-header-box .nav-logout[href],.logged-in-header-box a[href$='/logout']",
+        ".logged-in-header-box .nav-logout[href],.logged-in-header-box a[href$='/logout'],header form[action$='/dang-xuat'][method='post']",
     ))
     .next()
     .is_some()
@@ -33,30 +41,41 @@ fn profile(html: &str, base: &str) -> Option<Value> {
         return None;
     }
     let doc = Html::parse_document(html);
-    let cabinet = doc
+    let cabinet_node = doc
         .select(&select(
-            "a.nav-playlist[href],.logged-in-header-box a[href*='/list-cua-ban/']",
+            "a.nav-playlist[href],.logged-in-header-box a[href*='/list-cua-ban/'],header a[href*='/list-cua-ban/']",
         ))
-        .next()?
-        .value()
-        .attr("href")?;
+        .next()?;
+    let cabinet = cabinet_node.value().attr("href")?;
     let base_url = Url::parse(base).ok()?;
     let url = base_url.join(cabinet).ok()?;
-    if url.origin() != base_url.origin() || !url.path().starts_with("/list-cua-ban/") {
+    if url.origin() != base_url.origin()
+        || !url
+            .path()
+            .trim_start_matches("/index.php")
+            .starts_with("/list-cua-ban/")
+    {
         return None;
     }
     let id = parsers::identifier(url.as_str());
     let user_id = parsers::numeric_id(&id)?;
     let username = id.strip_prefix(&format!("f{user_id}-")).unwrap_or("");
     let avatar = doc
-        .select(&select(".logged-in-header-box img.header-avatar[src]"))
+        .select(&select(".logged-in-header-box img.header-avatar[src],header button[aria-label='Tài khoản'] img[src]"))
         .next()
         .and_then(|n| n.value().attr("src"))
         .and_then(|raw| base_url.join(raw).ok())
         .filter(|u| matches!(u.scheme(), "http" | "https"))
         .map(|u| u.to_string());
+    let display = cabinet_node
+        .parent()
+        .and_then(ElementRef::wrap)
+        .and_then(|parent| parent.select(&select("p")).next())
+        .map(text)
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| username.to_owned());
     Some(
-        json!({"userId":user_id,"username":username,"userDisplayName":username,"userAvatarUrl":avatar,"cabinetUrl":url.as_str()}),
+        json!({"userId":user_id,"username":username,"userDisplayName":display,"userAvatarUrl":avatar,"cabinetUrl":url.as_str()}),
     )
 }
 fn status_name(raw: &str) -> Option<&'static str> {
@@ -70,6 +89,80 @@ fn status_name(raw: &str) -> Option<&'static str> {
 fn cabinet_items(html: &str, base: &str) -> Result<Vec<Value>, String> {
     let doc = Html::parse_document(html);
     let Some(table) = doc.select(&select(".tbl-auth-list-film")).next() else {
+        if let Some(section) = doc
+            .select(&select("main#noi-dung > section"))
+            .find(|section| {
+                section
+                    .select(&select("h1"))
+                    .next()
+                    .is_some_and(|heading| text(heading) == "Tủ phim của bạn")
+            })
+        {
+            if let Some(shelf) = section.select(&select("ul.shelf")).next() {
+                let mut rows = Vec::new();
+                let mut seen = HashSet::new();
+                for row in shelf.select(&select("li[data-id]")) {
+                    let film = row
+                        .value()
+                        .attr("data-id")
+                        .and_then(|id| id.parse::<u64>().ok())
+                        .filter(|id| *id > 0)
+                        .ok_or("AnimeTVN: kho phim thiếu film ID")?;
+                    let link = row
+                        .select(&select("a[href*='/thong-tin-phim/'][title]"))
+                        .next()
+                        .or_else(|| row.select(&select("a[href*='/thong-tin-phim/']")).next())
+                        .ok_or("AnimeTVN: hàng kho phim thiếu URL phim")?;
+                    let url = link
+                        .value()
+                        .attr("href")
+                        .and_then(|raw| parsers::provider_url(base, raw))
+                        .ok_or("AnimeTVN: URL kho phim không hợp lệ")?;
+                    let id = parsers::identifier(&url);
+                    if parsers::numeric_id(&id) != Some(film) {
+                        return Err("AnimeTVN: film ID và trạng thái kho phim không khớp".into());
+                    }
+                    let status = SHELF_STATUS
+                        .captures(row.value().attr("x-data").unwrap_or(""))
+                        .and_then(|captures| match &captures[1] {
+                            "0" => Some("plan_to_watch"),
+                            "1" => Some("watching"),
+                            "2" => Some("completed"),
+                            _ => None,
+                        })
+                        .ok_or("AnimeTVN: trạng thái kho phim không hợp lệ")?;
+                    let title = link
+                        .value()
+                        .attr("title")
+                        .filter(|title| !title.trim().is_empty())
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| text(link));
+                    let thumbnail = row
+                        .select(&select("img[src]"))
+                        .next()
+                        .and_then(|node| node.value().attr("src"))
+                        .and_then(|raw| parsers::absolute(base, raw));
+                    if seen.insert(film) {
+                        rows.push(json!({"id":id,"animeId":id,"providerId":film,"source":"animetvn","title":title,"animeTitle":title,"thumbnail":thumbnail,"url":url,"following":true,"listStatus":status,"status":status,"episodeId":null,"episodeLabel":null,"episodeUrl":null}));
+                    }
+                }
+                return Ok(rows);
+            }
+            if section
+                .select(&select("p"))
+                .any(|node| text(node) == "Kệ này còn trống.")
+                && section
+                    .select(&select("a[href*='/thong-tin-phim/']"))
+                    .next()
+                    .is_none()
+            {
+                return Ok(Vec::new());
+            }
+            return Err(
+                "AnimeTVN: không tìm thấy kho phim tài khoản; provider có thể đã đổi giao diện"
+                    .into(),
+            );
+        }
         // An empty cabinet has only this heading in its content row. Do not
         // mistake that documented state for changed markup, or turn an error
         // page / unrecognized nonempty cabinet into an empty success.
@@ -149,6 +242,12 @@ fn cabinet_items(html: &str, base: &str) -> Result<Vec<Value>, String> {
 }
 fn notifications(html: &str, base: &str) -> Result<Vec<Value>, String> {
     let doc = Html::parse_document(html);
+    if doc.select(&select("main#noi-dung > section")).any(|section| {
+        section.select(&select("h1")).next().is_some_and(|heading|text(heading)=="Thông báo")
+            && section.select(&select("p")).any(|node|text(node)=="Bạn chưa có thông báo nào. Thêm phim vào tủ phim để nhận thông báo khi có tập mới.")
+    }) {
+        return Ok(Vec::new());
+    }
     let list = doc
         .select(&select("#page_list_notifications"))
         .next()
@@ -178,6 +277,59 @@ fn notifications(html: &str, base: &str) -> Result<Vec<Value>, String> {
 
 fn history_items(html: &str, base: &str) -> Result<Vec<Value>, String> {
     let document = Html::parse_document(html);
+    if document
+        .select(&select(".history-films-wrap"))
+        .next()
+        .is_none()
+    {
+        let section = document
+            .select(&select("main#noi-dung > section"))
+            .find(|section| {
+                section
+                    .select(&select("h1"))
+                    .next()
+                    .is_some_and(|heading| text(heading) == "Lịch sử xem phim")
+            })
+            .ok_or("AnimeTVN: không tìm thấy lịch sử trình duyệt")?;
+        let mut items = Vec::new();
+        let mut seen = HashSet::new();
+        for row in section.select(&select("div")) {
+            let Some(movie) = row.select(&select("a[href*='/thong-tin-phim/']")).next() else {
+                continue;
+            };
+            let url = movie
+                .value()
+                .attr("href")
+                .and_then(|raw| parsers::provider_url(base, raw))
+                .ok_or("AnimeTVN: URL phim trong lịch sử không hợp lệ")?;
+            let id = parsers::identifier(&url);
+            let film = parsers::numeric_id(&id).ok_or("AnimeTVN: lịch sử thiếu film ID")?;
+            if !seen.insert(film) {
+                continue;
+            }
+            let resume = row
+                .select(&select("a[href*='/xem-phim/']"))
+                .next()
+                .ok_or("AnimeTVN: lịch sử thiếu tập xem tiếp")?;
+            let episode_url = resume
+                .value()
+                .attr("href")
+                .and_then(|raw| parsers::provider_url(base, raw))
+                .ok_or("AnimeTVN: URL lịch sử không hợp lệ")?;
+            let title = row
+                .select(&select("a[href*='/thong-tin-phim/'] span"))
+                .next()
+                .map(text)
+                .unwrap_or_default();
+            let thumbnail = row
+                .select(&select("img[src]"))
+                .next()
+                .and_then(|node| node.value().attr("src"))
+                .and_then(|raw| parsers::absolute(base, raw));
+            items.push(json!({"id":id,"animeId":id,"providerId":film,"source":"animetvn","title":title,"animeTitle":title,"thumbnail":thumbnail,"url":url,"episodeId":parsers::identifier(&episode_url),"episodeUrl":episode_url,"episodeLabel":text(resume)}));
+        }
+        return Ok(items);
+    }
     let mut items = Vec::new();
     let mut seen = HashSet::new();
     for row in document.select(&select(".film-list .item")) {
@@ -304,32 +456,50 @@ impl AnimeTvnClient {
     }
     pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
         let _guard = self.follow_updates.lock().await;
-        self.read_follow_state(id).await
+        self.read_follow_state(id).await.map(|(state, _)| state)
     }
-    async fn read_follow_state(&self, id: &str) -> Result<Value, String> {
+    async fn read_follow_state(&self, id: &str) -> Result<(Value, Option<String>), String> {
         let path = Self::detail_path(id)?;
         let doc = self.html(&path, Duration::ZERO).await?;
         if !authenticated(&doc.body) {
             return Err(auth_required());
         }
-        let (film, following) = {
+        let base = self.base_url().await;
+        let (film, following, modern_route) = {
             let html = Html::parse_document(&doc.body);
-            let button = html
-                .select(&select(".addToList[data-id]"))
-                .next()
-                .ok_or("AnimeTVN: thiếu trạng thái theo dõi của phim")?;
-            let film = button
-                .value()
-                .attr("data-id")
-                .and_then(|s| s.parse::<u64>().ok())
-                .ok_or("AnimeTVN: film ID theo dõi không hợp lệ")?;
-            (
-                film,
-                button
+            let legacy = html.select(&select(".addToList[data-id]")).next();
+            if let Some(button) = legacy {
+                let film = button
                     .value()
-                    .classes()
-                    .any(|c| c == "film_already_in_like"),
-            )
+                    .attr("data-id")
+                    .and_then(|s| s.parse::<u64>().ok())
+                    .ok_or("AnimeTVN: film ID theo dõi không hợp lệ")?;
+                (
+                    film,
+                    button
+                        .value()
+                        .classes()
+                        .any(|c| c == "film_already_in_like"),
+                    None,
+                )
+            } else {
+                let captures = html
+                    .select(&select("button[x-data]"))
+                    .find_map(|node| LIST_BUTTON.captures(node.value().attr("x-data")?))
+                    .ok_or("AnimeTVN: thiếu trạng thái theo dõi của phim")?;
+                // Read only the advertised static arguments, never evaluate Alpine scripts.
+                let route = parsers::provider_url(&base, &captures[1].replace("\\/", "/"))
+                    .ok_or("AnimeTVN: URL theo dõi không hợp lệ")?;
+                let route_url =
+                    Url::parse(&route).map_err(|_| "AnimeTVN: URL theo dõi không hợp lệ")?;
+                let film = route_url
+                    .path()
+                    .strip_prefix("/tu-phim/")
+                    .and_then(|id| id.parse::<u64>().ok())
+                    .filter(|id| *id > 0)
+                    .ok_or("AnimeTVN: film ID theo dõi không hợp lệ")?;
+                (film, &captures[2] == "true", Some(route))
+            }
         };
         let canonical = parsers::identifier(&doc.final_url);
         if parsers::numeric_id(&canonical) != Some(film) {
@@ -345,9 +515,10 @@ impl AnimeTvnClient {
                     .into(),
             );
         }
-        Ok(
+        Ok((
             json!({"animeId":canonical,"providerId":film,"provider":"animetvn","following":following,"listStatus":row.map(|v|v["listStatus"].clone()),"listStatuses":row.map(|v|vec![v["listStatus"].clone()]).unwrap_or_default()}),
-        )
+            modern_route,
+        ))
     }
     pub async fn set_follow(
         &self,
@@ -364,23 +535,29 @@ impl AnimeTvnClient {
         following: bool,
         dry_run: bool,
     ) -> Result<Value, String> {
-        let mut state = self.read_follow_state(id).await?;
+        let (mut state, modern_route) = self.read_follow_state(id).await?;
         let change = state["following"] != following;
         if change && !dry_run {
             let film = state["providerId"]
                 .as_u64()
                 .ok_or("AnimeTVN: missing film ID")?;
-            let (route, key) = if following {
-                ("/ajax/likefilm", "addid")
+            let response = if let Some(route) = modern_route {
+                // This endpoint toggles membership. Send it once and reconcile
+                // the resulting state even if its response is lost.
+                self.ajax_json(&route, &json!({})).await
             } else {
-                ("/ajax/removeFFilm", "filmid")
+                let (route, key) = if following {
+                    ("/ajax/likefilm", "addid")
+                } else {
+                    ("/ajax/removeFFilm", "filmid")
+                };
+                let body = url::form_urlencoded::Serializer::new(String::new())
+                    .append_pair(key, &film.to_string())
+                    .finish();
+                self.ajax(route, Some(&body)).await
             };
-            let body = url::form_urlencoded::Serializer::new(String::new())
-                .append_pair(key, &film.to_string())
-                .finish();
-            let response = self.ajax(route, Some(&body)).await;
             self.transport.clear_cache().await;
-            let confirmed = self.read_follow_state(id).await?;
+            let confirmed = self.read_follow_state(id).await?.0;
             if confirmed["following"] != following {
                 response?;
                 return Err("AnimeTVN: provider chưa cập nhật theo dõi; chạy follow --check để kiểm tra lại".into());
@@ -406,7 +583,7 @@ impl AnimeTvnClient {
             return Err("usage: AnimeTVN --status hỗ trợ plan_to_watch/watching/completed".into());
         }
         let _guard = self.follow_updates.lock().await;
-        let mut state = self.read_follow_state(id).await?;
+        let (mut state, modern_route) = self.read_follow_state(id).await?;
         let change = state["following"] != true || state["listStatus"] != desired;
         if change && !dry_run {
             if state["following"] != true {
@@ -415,41 +592,59 @@ impl AnimeTvnClient {
             let film = state["providerId"]
                 .as_u64()
                 .ok_or("AnimeTVN: missing film ID")?;
-            // Clear the previous mutually-exclusive category first. Each write
-            // is sent once, with a fresh state read even after a lost response.
-            if let Some(current) = state["listStatus"].as_str().map(str::to_owned)
-                && current != desired
-                && current != "plan_to_watch"
-            {
-                let route = if current == "watching" {
-                    "/ajax/watchingFFilm"
-                } else {
-                    "/ajax/viewedFFilm"
-                };
-                let body = format!("add_id=0&remove_id={film}");
-                let response = self.ajax(route, Some(&body)).await;
-                state = self.read_follow_state(id).await?;
-                if state["listStatus"] == current {
-                    response?;
-                    return Err("AnimeTVN: chưa xóa trạng thái xem trước đó".into());
-                }
-            }
-            if desired != "plan_to_watch" && state["listStatus"] != desired {
-                let route = if desired == "watching" {
-                    "/ajax/watchingFFilm"
-                } else {
-                    "/ajax/viewedFFilm"
-                };
-                let body = format!("add_id={film}&remove_id=0");
-                let response = self.ajax(route, Some(&body)).await;
-                state = self.read_follow_state(id).await?;
+            if let Some(route) = modern_route {
                 if state["listStatus"] != desired {
-                    response?;
-                    return Err("AnimeTVN: provider chưa cập nhật trạng thái xem".into());
+                    let status = match desired {
+                        "watching" => 1,
+                        "completed" => 2,
+                        _ => 0,
+                    };
+                    let response = self
+                        .ajax_json(&format!("{route}/trang-thai"), &json!({"status":status}))
+                        .await;
+                    state = self.read_follow_state(id).await?.0;
+                    if state["listStatus"] != desired {
+                        response?;
+                        return Err("AnimeTVN: provider chưa cập nhật trạng thái xem".into());
+                    }
                 }
-            }
-            if state["listStatus"] != desired {
-                return Err("AnimeTVN: không xác nhận được trạng thái xem trên provider".into());
+            } else {
+                // Clear the previous mutually-exclusive category first. Each write
+                // is sent once, with a fresh state read even after a lost response.
+                if let Some(current) = state["listStatus"].as_str().map(str::to_owned)
+                    && current != desired
+                    && current != "plan_to_watch"
+                {
+                    let route = if current == "watching" {
+                        "/ajax/watchingFFilm"
+                    } else {
+                        "/ajax/viewedFFilm"
+                    };
+                    let body = format!("add_id=0&remove_id={film}");
+                    let response = self.ajax(route, Some(&body)).await;
+                    state = self.read_follow_state(id).await?.0;
+                    if state["listStatus"] == current {
+                        response?;
+                        return Err("AnimeTVN: chưa xóa trạng thái xem trước đó".into());
+                    }
+                }
+                if desired != "plan_to_watch" && state["listStatus"] != desired {
+                    let route = if desired == "watching" {
+                        "/ajax/watchingFFilm"
+                    } else {
+                        "/ajax/viewedFFilm"
+                    };
+                    let body = format!("add_id={film}&remove_id=0");
+                    let response = self.ajax(route, Some(&body)).await;
+                    state = self.read_follow_state(id).await?.0;
+                    if state["listStatus"] != desired {
+                        response?;
+                        return Err("AnimeTVN: provider chưa cập nhật trạng thái xem".into());
+                    }
+                }
+                if state["listStatus"] != desired {
+                    return Err("AnimeTVN: không xác nhận được trạng thái xem trên provider".into());
+                }
             }
         }
         state["desiredStatus"] = json!(desired);
@@ -564,13 +759,7 @@ impl AnimeTvnClient {
     }
     async fn history_list(&self, page: u32) -> Result<Value, String> {
         let doc = self.html("/lich-su", Duration::ZERO).await?;
-        let html = Html::parse_document(&doc.body);
-        let list = html
-            .select(&select(".history-films-wrap"))
-            .next()
-            .ok_or("AnimeTVN: không tìm thấy lịch sử trình duyệt")?
-            .html();
-        let mut items = history_items(&list, &self.base_url().await)?;
+        let mut items = history_items(&doc.body, &self.base_url().await)?;
         let total = items.len();
         if page > 1 {
             items.clear();

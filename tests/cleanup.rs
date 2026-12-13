@@ -3,6 +3,7 @@
 #![cfg(any(target_os = "linux", windows))]
 
 use nekostream::playback::{CEF_BINDING_VERSION, CEF_VERSION};
+use nekostream::storage::Storage;
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -169,8 +170,18 @@ impl Fixture {
     }
 
     fn assert_user_data_preserved(&self) {
+        let store = Storage::new(self.data.clone());
         for (name, contents) in USER_FILES {
-            assert_eq!(fs::read_to_string(self.data.join(name)).unwrap(), *contents);
+            if *name == "provider-personal.json" {
+                assert_eq!(fs::read_to_string(self.data.join(name)).unwrap(), *contents);
+            } else {
+                let expected: Value = serde_json::from_str(contents).unwrap();
+                assert_eq!(store.read_json(name).unwrap(), expected, "{name}");
+                assert!(
+                    !self.data.join(name).exists(),
+                    "migrated data should no longer be stored as a plain JSON file: {name}"
+                );
+            }
         }
         for name in [
             "player/cef/154/default/Cookies",
@@ -194,6 +205,13 @@ impl Fixture {
             .unwrap(),
             "preserve custom release"
         );
+        assert!(self.data.join("nekostream.db").is_file());
+    }
+
+    fn assert_cleanup_report(&self, data: &Path) {
+        let report = store_cleanup_report(data);
+        assert_eq!(report["version"], env!("CARGO_PKG_VERSION"));
+        assert!(report["bytesRemaining"].as_u64().is_some());
     }
 
     fn inventory(&self) -> Vec<String> {
@@ -211,6 +229,12 @@ impl Fixture {
         .map(|p| format!("{}: exists={}", p.display(), p.exists()))
         .collect()
     }
+}
+
+fn store_cleanup_report(data: &Path) -> Value {
+    Storage::new(data.to_owned())
+        .read_json("cleanup-report.json")
+        .expect("startup should record automatic cleanup status in SQLite")
 }
 
 #[cfg(target_os = "linux")]
@@ -331,6 +355,7 @@ fn first_managed_start_migrates_old_files_and_preserves_recovery_and_user_data()
     assert!(fixture.current.join(cli_name()).is_file());
     assert!(fixture.previous.join(cli_name()).is_file());
     fixture.assert_user_data_preserved();
+    fixture.assert_cleanup_report(&fixture.data);
     // Startup housekeeping remains safe and idempotent on the next command.
     fixture.doctor(&fixture.current);
     assert!(fixture.previous.join(cli_name()).is_file());
@@ -414,6 +439,7 @@ fn custom_data_directory_still_migrates_legacy_home_without_touching_user_data()
         fs::read_to_string(custom.join("history.json")).unwrap(),
         "preserve custom watch history"
     );
+    fixture.assert_cleanup_report(&custom);
     fixture.assert_user_data_preserved();
 }
 

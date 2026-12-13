@@ -13,6 +13,94 @@ use tokio::{
 const DETAIL: &str = include_str!("fixtures/animehay/detail.html");
 const CATALOG: &str = include_str!("fixtures/animehay/catalog.html");
 const WATCH: &str = include_str!("fixtures/animehay/watch.html");
+const MODERN_DETAIL: &str = include_str!("fixtures/animehay/detail-modern.html");
+
+#[test]
+fn current_filter_config_exposes_browsable_genres() {
+    let html = r#"<script type="application/json" id="fsheet-cfg">{"GENRES":{"2":"Hành động","3":"Hài hước"},"SECS":{"1":"Anime"}}</script>"#;
+    let genres = parsers::genres(html, "https://animehay17.site");
+    assert_eq!(genres.len(), 2);
+    assert_eq!(genres[0]["slug"], "2");
+    assert_eq!(genres[0]["name"], "Hành động");
+    assert_eq!(
+        genres[1]["url"],
+        "https://animehay17.site/loc-phim/?cates%5B0%5D=3"
+    );
+}
+
+#[test]
+fn current_detail_layout_preserves_full_genres_and_formatted_counts() {
+    let detail = parsers::detail(MODERN_DETAIL, "34", "https://animehay17.site")
+        .expect("current ib-title layout is a valid detail page");
+    assert_eq!(detail["id"], "fixture-34");
+    assert_eq!(detail["title"], "Fixture Anime");
+    assert_eq!(detail["titleAlt"], "Tên tiếng Việt | 日本語");
+    assert_eq!(detail["thumbnail"], "https://animehay17.site/poster.png");
+    assert_eq!(detail["status"], "Completed");
+    assert_eq!(detail["statusLabel"], "Hoàn thành");
+    assert_eq!(detail["year"], 2026);
+    assert_eq!(detail["rating"], 8.9);
+    assert_eq!(detail["ratingCount"], 16494);
+    assert_eq!(detail["commentCount"], 12417);
+    assert_eq!(detail["genres"], json!(["Hành động", "Shounen", "Drama"]));
+    assert_eq!(detail["genreDetails"][2]["slug"], "drama-25");
+    assert_eq!(detail["availableEpisodeCount"], 2);
+    assert_eq!(detail["currentEpisode"], 2.0);
+    assert!(detail["episodeCount"].is_null());
+    assert_eq!(detail["following"], false);
+}
+
+#[test]
+fn current_detail_layout_reads_ongoing_status_and_known_episode_total() {
+    for (label, total) in [("2/12 tập", 12), ("183 tập", 183)] {
+        let html = MODERN_DETAIL
+            .replace("ib-chip--done", "ib-chip--live")
+            .replace("Hoàn thành", "● Đang chiếu")
+            .replace("2/?? tập", label);
+        let detail = parsers::detail(&html, "34", "https://animehay17.site").unwrap();
+        assert_eq!(detail["status"], "Ongoing");
+        assert_eq!(detail["episodeCount"], total);
+    }
+}
+
+#[test]
+fn current_cards_publish_watch_label_and_url_without_inventing_missing_links() {
+    let html = r#"<article class="mc"><a class="mc__link" href="/thong-tin-phim/fixture-34.html"><div class="mc__name">Fixture Anime</div></a><div class="mc__foot"><a class="mc__watch" href="/xem-phim/fixture-tap-1180-77715.html"><span class="material-icons-round">play_arrow</span><span class="mc__watch-text">Tập 1180</span></a></div></article>
+    <article class="mc"><a class="mc__link" href="/thong-tin-phim/fixture-35.html"><div class="mc__name">No episode yet</div></a></article>"#;
+    let cards = parsers::cards(html, "https://animehay17.site");
+    assert_eq!(cards[0]["episodeLabel"], "Tập 1180");
+    assert_eq!(cards[0]["currentEpisode"], 1180.0);
+    assert_eq!(
+        cards[0]["latestEpisodeUrl"],
+        "https://animehay17.site/xem-phim/fixture-tap-1180-77715.html"
+    );
+    assert!(cards[1]["latestEpisodeUrl"].is_null());
+    assert!(cards[1]["thumbnail"].is_null());
+}
+
+#[test]
+fn special_card_labels_do_not_become_numbered_episodes() {
+    let html = r#"<article class="mc"><a class="mc__link" href="/thong-tin-phim/fixture-34.html"><div class="mc__name">Fixture Anime</div></a><a class="mc__watch" href="/xem-phim/fixture-tap-sp-101.html"><span class="mc__watch-text">Tập SP 1</span></a></article>"#;
+    let cards = parsers::cards(html, "https://animehay17.site");
+    assert_eq!(cards[0]["episodeLabel"], "Tập SP 1");
+    assert!(cards[0]["currentEpisode"].is_null());
+}
+
+#[test]
+fn current_schedule_includes_hidden_weekdays_and_excludes_icon_text_from_time() {
+    let schedule = parsers::schedule(
+        include_str!("fixtures/animehay/schedule-modern.html"),
+        "https://animehay17.site",
+    );
+    assert_eq!(schedule.len(), 2);
+    assert_eq!(schedule[0]["day"], "Thứ 2 · 07/12");
+    assert_eq!(schedule[0]["animes"][0]["id"], "fixture-4809");
+    assert_eq!(schedule[0]["animes"][0]["title"], "Fixture Anime");
+    assert_eq!(schedule[0]["animes"][0]["time"], "khoảng 10:58");
+    assert_eq!(schedule[0]["animes"][0]["episodeLabel"], "Tập 21");
+    assert_eq!(schedule[1]["day"], "Thứ 6 · hôm nay");
+    assert_eq!(schedule[1]["animes"], json!([]));
+}
 
 #[test]
 fn complete_metadata_and_episode_identifiers_preserve_fractional_and_special_episodes() {
@@ -540,7 +628,7 @@ async fn authenticated_cli_auto_next_preserves_fractional_special_order_and_sync
     let bundle = fake_player_bundle(
         temp.path(),
         r#"#!/usr/bin/env python3
-import json, pathlib, stat, sys
+import json, pathlib, sqlite3, stat, sys
 context_path = pathlib.Path(sys.argv[2])
 assert stat.S_IMODE(context_path.stat().st_mode) == 0o600
 context = json.loads(context_path.read_text())
@@ -550,8 +638,10 @@ assert stream['provider'] == 'animehay'
 assert stream['serverName'] == 'HY'
 assert len(context['sessions']) == 1
 assert context['sessions'][0]['cookies'][0]['value'] == 'fixture-session'
-history_path = pathlib.Path(context['dataDir']) / 'history.json'
-history = json.loads(history_path.read_text()) if history_path.exists() else []
+database = sqlite3.connect(pathlib.Path(context['dataDir']) / 'nekostream.db')
+row = database.execute("SELECT value FROM json_documents WHERE name='history.json'").fetchone()
+history = json.loads(row[0]) if row else []
+database.close()
 record = {
     'number': stream['episodeNumber'],
     'title': stream['episodeTitle'],

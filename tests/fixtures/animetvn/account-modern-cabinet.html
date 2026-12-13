@@ -1,0 +1,9 @@
+<!-- Shelf markup observed 2026-12-11; synthetic film route and title. -->
+<main id="noi-dung"><section><h1>Tủ phim của bạn</h1>
+  <ul class="shelf" x-ref="list"><li data-id="7602" x-data="{ status: 0, gone: false, busy: false, set(v) { api('/tu-phim/7602/trang-thai', { status: v }) } }" x-show="!gone">
+    <a href="/thong-tin-phim/f7602-title.html"><img src="/poster.jpg"><span x-text="labels[status]">Chưa xem</span><span>Mới nhất: Tập 12 (hết)</span></a>
+    <a href="/thong-tin-phim/f7602-title.html" title="Anime fixture">Anime fixture</a><span>Q3 2026</span>
+    <div role="group" aria-label="Trạng thái"><button @click="set(0)">Chưa xem</button><button @click="set(1)">Đang xem</button><button @click="set(2)">Đã xem</button></div>
+    <button @click="api('/tu-phim/7602').then(() => gone = true)">Bỏ khỏi tủ</button>
+  </li></ul>
+</section></main>

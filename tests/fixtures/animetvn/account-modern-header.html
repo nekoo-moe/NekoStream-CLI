@@ -1,0 +1,9 @@
+<!-- Authenticated header structure observed 2026-12-11; synthetic identity/token. -->
+<meta name="csrf-token" content="fixture-csrf">
+<header><div x-data="{ open: false }">
+  <button aria-label="Tài khoản"><img src="/avatar.png"></button>
+  <div x-show="open"><p>Fixture User</p><a href="/list-cua-ban/f42-fixture.html">Kho phim của bạn</a>
+    <a href="/lich-su">Lịch sử xem</a><a href="/chinh-sua-thong-tin">Trang cá nhân</a>
+    <form action="/dang-xuat" method="post"><input type="hidden" name="_token" value="fixture-csrf"><button>Đăng xuất</button></form>
+  </div>
+</div></header>

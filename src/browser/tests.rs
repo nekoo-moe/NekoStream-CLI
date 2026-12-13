@@ -121,6 +121,23 @@ async fn cancelled_browser_launch_reaps_child_before_removing_profile() {
     .expect("cancelled launch must clean up its temporary profile");
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn explicit_browser_shutdown_removes_its_ephemeral_profile() {
+    let temp = tempfile::tempdir().unwrap();
+    let profile = BrowserProfile::create(temp.path()).unwrap();
+    let path = profile.path().to_owned();
+    let mut process = BrowserProcess {
+        child: Some(Command::new("sleep").arg("60").spawn().unwrap()),
+        profile,
+    };
+
+    process.stop().await;
+    drop(process);
+
+    assert!(!path.exists(), "reaped browser profile should be removed");
+}
+
 struct Fixture {
     base: String,
     requests: Arc<Mutex<Vec<String>>>,
@@ -142,8 +159,30 @@ async fn fixture() -> Fixture {
             let saved = saved.clone();
             tokio::spawn(async move {
                 let mut buffer = [0; 8192];
-                let count = socket.read(&mut buffer).await.unwrap_or_default();
-                let request = String::from_utf8_lossy(&buffer[..count]);
+                let mut request_bytes = Vec::new();
+                loop {
+                    let count = socket.read(&mut buffer).await.unwrap_or_default();
+                    if count == 0 {
+                        break;
+                    }
+                    request_bytes.extend_from_slice(&buffer[..count]);
+                    if let Some(headers_end) = request_bytes
+                        .windows(4)
+                        .position(|bytes| bytes == b"\r\n\r\n")
+                    {
+                        let headers = String::from_utf8_lossy(&request_bytes[..headers_end]);
+                        let length = headers
+                            .lines()
+                            .filter_map(|line| line.split_once(':'))
+                            .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+                            .and_then(|(_, value)| value.trim().parse::<usize>().ok())
+                            .unwrap_or_default();
+                        if request_bytes.len() >= headers_end + 4 + length {
+                            break;
+                        }
+                    }
+                }
+                let request = String::from_utf8_lossy(&request_bytes);
                 let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
                 saved.lock().await.push(path.clone());
                 let (mime, body): (&str, Vec<u8>) = if path.starts_with("/ads/") {
@@ -174,6 +213,23 @@ async fn fixture() -> Fixture {
                     );
                     assert!(request.to_ascii_lowercase().contains("session=synthetic"));
                     ("application/json", b"{\"success\":true}".to_vec())
+                } else if path == "/csrf-json-post" {
+                    let headers = request.to_ascii_lowercase();
+                    assert!(headers.contains("x-csrf-token: fixture-csrf"));
+                    assert!(headers.contains("session=synthetic"));
+                    assert!(headers.contains("content-type: application/json"));
+                    assert!(headers.contains("accept: application/json"));
+                    assert!(request.ends_with(r#"{"token":"fixture-player-token"}"#));
+                    (
+                        "application/json",
+                        b"{\"url\":\"https://media.example/fixture.m3u8\"}".to_vec(),
+                    )
+                } else if path == "/modern-tvn/dang-nhap" {
+                    ("text/html", br#"<html><body><form method='post' action='/dang-nhap' class='relative flex flex-col gap-4'><input name='login' autocomplete='username' required><input name='password' type='password' required><input name='remember' type='checkbox'><button>Login</button></form><script>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.login.value==='fixture-user'&&f.password.value==='fixture-password'&&f.remember.checked){document.cookie='session=synthetic;path=/';location.href='/tvn-dashboard'}})</script></body></html>"#.to_vec())
+                } else if path == "/modern-hay/dang-nhap" {
+                    ("text/html", br#"<html><body><form data-auth-form='register' action='/dang-ky'><input name='email'><input name='password' type='password'></form><form data-auth-form='login' method='post' action='/dang-nhap' class='auth-ui__form'><input name='email' type='email' required><input name='password' type='password' required><input name='remember' type='checkbox'><button>Login</button></form><script>document.querySelector('[data-auth-form=login]').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.email.value==='fixture-user@example.test'&&f.password.value==='fixture-password'&&f.remember.checked){document.cookie='session=synthetic;path=/';location.href='/hay-dashboard'}})</script></body></html>"#.to_vec())
+                } else if path == "/hay-dashboard" {
+                    ("text/html", b"<html><body><script>const $user={id:42,nickname:'fixture-user'};</script><a href='/dang-xuat'>Logout</a></body></html>".to_vec())
                 } else if path == "/dang-nhap" {
                     ("text/html", br#"<html><body><form class='login-form'><input name='username'><input name='password' type='password'><input name='remember' type='checkbox'><button>Login</button></form><script>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.username.value==='fixture-user'&&f.password.value==='fixture-password'&&f.remember.checked){document.cookie='session=synthetic;path=/';location.href='/tvn-dashboard'}else{const m=document.createElement('p');m.className='login-form-errors';m.textContent='Invalid fixture login';f.appendChild(m)}})</script></body></html>"#.to_vec())
                 } else if path == "/tvn-dashboard" {
@@ -345,7 +401,9 @@ async fn headed_login_captures_synthetic_jwt_without_waiting_for_slow_images() {
     );
     println!("launch_ms={launch_ms} login_ms={elapsed}");
     let requests = fixture.requests.lock().await.clone();
-    assert!(requests.iter().any(|p| p == "/slow-image"));
+    assert!(requests.iter().any(|p| p == "/dashboard"));
+    // Closing the authenticated target may cancel an image before its request
+    // reaches the fixture; reaching its page is the stable navigation signal.
     assert!(
         !requests.iter().any(|p| p == "/slow-image:completed"),
         "login unnecessarily awaited an irrelevant image"
@@ -465,6 +523,138 @@ async fn headed_animetvn_credentials_capture_cookie_session_and_profile() {
 }
 
 #[tokio::test]
+async fn headed_credentials_use_current_animehay_and_animetvn_login_forms() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER_HEADED").is_none() {
+        return;
+    }
+    let fixture = fixture().await;
+    for (provider, prefix, identity) in [
+        ("animetvn", "modern-tvn", "fixture-user"),
+        ("animehay", "modern-hay", "fixture-user@example.test"),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let browser = BrowserPool::new(temp.path().into(), CancellationToken::new());
+        let session = browser
+            .login_credentials(
+                &format!("{}/{prefix}", fixture.base),
+                provider,
+                identity,
+                "fixture-password",
+            )
+            .await;
+        browser.shutdown().await;
+        let session = session.unwrap();
+        assert_eq!(session["provider"], provider);
+        assert_eq!(session["authConfirmed"], true);
+        assert_eq!(session["userId"], 42);
+        assert_eq!(session["userDisplayName"], "fixture-user");
+    }
+}
+
+async fn login_state_for_html(html: &str) -> Value {
+    let fixture = fixture().await;
+    let temp = tempfile::tempdir().unwrap();
+    let cancel = CancellationToken::new();
+    let mut browser = Browser::launch(temp.path(), true, &cancel).await.unwrap();
+    let (_, id) = browser
+        .page(&fixture.base, None, false, &cancel)
+        .await
+        .unwrap();
+    browser
+        .ready(&id, Duration::from_secs(10), &cancel)
+        .await
+        .unwrap();
+    let state = browser
+        .evaluate(
+            &id,
+            &format!(
+                "document.body.innerHTML={};{}",
+                json!(html),
+                include_str!("login-state.js")
+            ),
+            &cancel,
+        )
+        .await
+        .unwrap();
+    browser.process.stop().await;
+    state
+}
+
+#[tokio::test]
+async fn login_state_recognizes_modern_animetvn_logout_form_and_cabinet() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER").is_none() {
+        return;
+    }
+    let state = login_state_for_html("<a href='/list-cua-ban/f42-fixture-user.html'>Kho phim</a><form method='post' action='/dang-xuat'><button>Logout</button></form>").await;
+    assert_eq!(state["authenticated"], true);
+    assert_eq!(state["userId"], 42);
+    assert_eq!(state["userDisplayName"], "fixture-user");
+    let foreign = login_state_for_html("<a href='https://foreign.invalid/list-cua-ban/f42-fixture-user.html'>Kho phim</a><form method='post' action='/dang-xuat'><button>Logout</button></form>").await;
+    assert_eq!(foreign["authenticated"], false);
+    assert!(foreign["userId"].is_null());
+    let foreign_logout = login_state_for_html("<a href='/list-cua-ban/f42-fixture-user.html'>Kho phim</a><form method='post' action='https://foreign.invalid/dang-xuat'><button>Logout</button></form>").await;
+    assert_eq!(foreign_logout["authenticated"], false);
+    assert!(foreign_logout["userId"].is_null());
+}
+
+#[tokio::test]
+async fn login_state_reports_current_animehay_errors_and_ignores_hidden_alerts() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER").is_none() {
+        return;
+    }
+    let alert = login_state_for_html("<div data-auth-alert class='auth-ui__alert is-error'><span data-auth-alert-msg>Invalid fixture login</span></div>").await;
+    assert_eq!(alert["loginError"], "Invalid fixture login");
+    let field = login_state_for_html("<form data-auth-form='register' hidden><p data-auth-msg='password' class='is-error'>Registration error</p></form><form data-auth-form='login'><p data-auth-msg='password' class='is-error'>Invalid fixture password</p></form>").await;
+    assert_eq!(field["loginError"], "Invalid fixture password");
+    let hidden = login_state_for_html("<div data-auth-alert class='auth-ui__alert is-error' hidden><span data-auth-alert-msg>Stale fixture error</span></div>").await;
+    assert!(hidden["loginError"].is_null());
+}
+
+#[tokio::test]
+async fn login_state_reports_current_animetvn_form_alert() {
+    if std::env::var_os("NEKOSTREAM_TEST_BROWSER").is_none() {
+        return;
+    }
+    let state = login_state_for_html("<form method='post' action='/dang-nhap'><input name='login'><input type='password' name='password'><p role='alert'>Invalid fixture login</p></form>").await;
+    assert_eq!(state["loginError"], "Invalid fixture login");
+}
+
+#[tokio::test]
+async fn live_credentials_capture_current_provider_without_logging_session() {
+    let (Ok(base), Ok(provider), Ok(identity), Ok(password)) = (
+        std::env::var("NEKOSTREAM_TEST_LIVE_LOGIN_BASE"),
+        std::env::var("NEKOSTREAM_TEST_LIVE_LOGIN_PROVIDER"),
+        std::env::var("NEKOSTREAM_TEST_LIVE_LOGIN_IDENTITY"),
+        std::env::var("NEKOSTREAM_TEST_LIVE_LOGIN_PASSWORD"),
+    ) else {
+        return;
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let browser = BrowserPool::new(temp.path().into(), CancellationToken::new());
+    let session = browser
+        .login_credentials(&base, &provider, &identity, &password)
+        .await;
+    browser.shutdown().await;
+    let session = session.unwrap();
+    assert_eq!(session["provider"], provider);
+    assert_eq!(session["authConfirmed"], true);
+    assert!(session["userId"].as_u64().unwrap_or_default() > 0);
+    assert!(
+        !session["userDisplayName"]
+            .as_str()
+            .unwrap_or_default()
+            .is_empty()
+    );
+    if let Some(path) = std::env::var_os("NEKOSTREAM_TEST_LIVE_LOGIN_SESSION_PATH") {
+        std::fs::write(path, serde_json::to_vec(&session).unwrap()).unwrap();
+    }
+    println!(
+        "{}",
+        json!({"provider":provider,"authenticated":true,"identity_captured":true})
+    );
+}
+
+#[tokio::test]
 async fn browser_laravel_ajax_uses_fresh_csrf_cookie_and_rejects_redirects() {
     if std::env::var_os("NEKOSTREAM_TEST_BROWSER").is_none() {
         return;
@@ -480,6 +670,36 @@ async fn browser_laravel_ajax_uses_fresh_csrf_cookie_and_rejects_redirects() {
         .await
         .unwrap();
     assert_eq!(result.body, "{\"success\":true}");
+    let json_result = browser
+        .ajax_json_csrf(
+            &page,
+            "/csrf-json-post",
+            r#"{"token":"fixture-player-token"}"#,
+            Some(&session),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&json_result.body).unwrap()["url"],
+        "https://media.example/fixture.m3u8"
+    );
+    assert!(
+        browser
+            .ajax_json_csrf(&page, "/csrf-redirect", "{}", Some(&session))
+            .await
+            .is_err()
+    );
+    assert!(
+        browser
+            .ajax_json_csrf(
+                &page,
+                "https://attacker.invalid/write",
+                "{}",
+                Some(&session)
+            )
+            .await
+            .is_err()
+    );
     assert!(
         browser
             .ajax_csrf(&page, "/csrf-redirect", Some("filmid=7602"), Some(&session))

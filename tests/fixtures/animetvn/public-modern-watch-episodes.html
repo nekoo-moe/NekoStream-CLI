@@ -1,0 +1,5 @@
+<div class="panel-sm" x-data="{ g: 0 }"><div class="flex">
+<span class="font-display">Nhóm sub</span><button type="button" class="tab cursor-pointer" x-bind:class="g === 0 && 'tab-on'" @click="g = 0">Vietsub <span class="text-xs">(9)</span></button><button type="button" class="tab cursor-pointer" x-bind:class="g === 1 && 'tab-on'" @click="g = 1">Trailer <span class="text-xs">(1)</span></button>
+<button type="button" @click="$dispatch('mark-toggle')">Đánh dấu tập đã xem</button></div>
+<div class="ep-list" x-show="g === 0"><a class="ep-btn" data-ep="01" href="/xem-phim/f194075-gensou-suikoden-tap-01.html" title="Tập 01">01</a></div>
+<div class="ep-list" x-show="g === 1" x-cloak><a class="ep-btn" data-ep="trailer" href="/xem-phim/f192052-gensou-suikoden-tap-trailer.html" title="Trailer">Trailer</a></div></div>

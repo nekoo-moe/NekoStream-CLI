@@ -35,6 +35,11 @@ bundle, and restarts the CLI. Settings, history, saved sessions, selected provid
 and data directory are carried forward. If no newer version is available, the
 command reports that the installed version is current.
 
+On first launch, known settings, history, encrypted sessions, provider caches,
+and update state are migrated from legacy JSON files into `nekostream.db`
+(SQLite). Successfully imported legacy files are removed after the database
+transaction commits; unrelated or unrecognized files are left in place.
+
 After restarting:
 
 ```sh
@@ -61,6 +66,13 @@ Settings, watch history, saved sessions, provider data, and the active CEF profi
 under `player/cef/154` are preserved. Custom or modified bundles and unrecognized
 data directories are also kept; cleanup stays within the application's
 installation and data locations.
+
+Automatic data cleanup targets 120 MiB. It removes abandoned temporary Chromium
+profiles and allowlisted player caches that can be rebuilt. This is a soft
+limit: saved logins, browsing data and other persistent user data remain in
+place if they keep the directory above the target. After an update, the
+interactive menu reports the cleanup result for up to five launches of that
+version.
 
 ## Installation failures
 

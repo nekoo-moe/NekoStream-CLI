@@ -2,7 +2,7 @@
 use regex::Regex;
 use scraper::{ElementRef, Html, Selector};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::{collections::HashSet, sync::LazyLock};
 use url::Url;
 
 fn select(pattern: &str) -> Selector {
@@ -10,9 +10,7 @@ fn select(pattern: &str) -> Selector {
 }
 fn text(node: ElementRef<'_>) -> String {
     node.text()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .split_whitespace()
+        .flat_map(str::split_whitespace)
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -30,6 +28,9 @@ fn attr(root: ElementRef<'_>, pattern: &str, name: &str) -> String {
         .into()
 }
 pub fn absolute(base: &str, raw: &str) -> Option<String> {
+    if raw.trim().is_empty() {
+        return None;
+    }
     Url::parse(base)
         .ok()?
         .join(raw)
@@ -56,10 +57,17 @@ pub fn numeric_id(raw: &str) -> Option<u64> {
     identifier(raw).rsplit('-').next()?.parse().ok()
 }
 fn number(raw: &str) -> Option<f64> {
-    Regex::new(r"[0-9]+(?:\.[0-9]+)?")
-        .expect("constant number")
+    static NUMBER: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)?").expect("constant number"));
+    NUMBER.find(raw)?.as_str().parse().ok()
+}
+fn integer_count(raw: &str) -> Option<u64> {
+    static COUNT: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[0-9][0-9,.]*").expect("constant count"));
+    COUNT
         .find(raw)?
         .as_str()
+        .replace([',', '.'], "")
         .parse()
         .ok()
 }
@@ -89,10 +97,10 @@ fn card(node: ElementRef<'_>, base: &str) -> Option<Value> {
     if title.is_empty() || link.is_empty() {
         return None;
     }
-    let label = value(node, ".mc__ep-badge");
+    let label = value(node, ".mc__ep-badge, .mc__watch-text");
     let mut out = json!({"id":identifier(&url),"providerId":numeric_id(&url),"title":title,
         "source":"animehay","url":url,"thumbnail":absolute(base,&attr(node,"img","src")),
-        "episodeLabel":label,"latestEpisodeUrl":absolute(base,&attr(node,".mc__ep-badge","href"))});
+        "episodeLabel":label,"latestEpisodeUrl":absolute(base,&attr(node,".mc__ep-badge, .mc__watch","href"))});
     if let Some(n) = number(&value(node, ".mc__score")) {
         out["rating"] = json!(n);
     }
@@ -102,11 +110,20 @@ fn card(node: ElementRef<'_>, base: &str) -> Option<Value> {
             .ok()
             .map_or(Value::Null, |n| json!(n));
         out["totalEpisodes"] = total.parse::<u64>().ok().map_or(Value::Null, |n| json!(n));
+    } else if let Some(current) = label
+        .strip_prefix("Tập ")
+        .and_then(|label| label.trim().parse::<f64>().ok())
+        .filter(|number| number.is_finite() && *number >= 0.0)
+    {
+        out["currentEpisode"] = json!(current);
     }
     Some(out)
 }
 pub fn cards(html: &str, base: &str) -> Vec<Value> {
     let document = Html::parse_document(html);
+    cards_from(&document, base)
+}
+fn cards_from(document: &Html, base: &str) -> Vec<Value> {
     let mut seen = HashSet::new();
     document
         .select(&select(".mc"))
@@ -129,15 +146,15 @@ pub fn pagination(html: &str, page: u32, count: usize) -> Value {
         .and_then(|v| v.trim().parse::<u32>().ok())
         .unwrap_or(1);
     let total_text = value(root, ".sp-meta__count, .sp-result-count, .sp-count");
-    let total = Regex::new(r"([0-9][0-9,.]*)")
-        .expect("constant count")
-        .captures(&total_text)
-        .and_then(|c| c[1].replace([',', '.'], "").parse::<u64>().ok());
+    let total = integer_count(&total_text);
     json!({"currentPage":current_page,"totalPages":total_pages,"totalItems":total,
         "hasNextPage":count>0 && current_page<total_pages,"nextPage":(count>0 && current_page<total_pages).then_some(current_page+1)})
 }
 pub fn episodes(html: &str, anime_id: &str, base: &str) -> Vec<Value> {
     let document = Html::parse_document(html);
+    episodes_from(&document, anime_id, base)
+}
+fn episodes_from(document: &Html, anime_id: &str, base: &str) -> Vec<Value> {
     let mut seen = HashSet::new();
     let mut out: Vec<_> = document
         .select(&select("a.aim-ep-btn, a.wp-ep"))
@@ -175,7 +192,7 @@ pub fn episodes(html: &str, anime_id: &str, base: &str) -> Vec<Value> {
 pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
     let document = Html::parse_document(html);
     let root = document.root_element();
-    let title = value(root, "h1.aim-hero__title");
+    let title = value(root, "h1.aim-hero__title, h1.ib-title");
     if title.is_empty() {
         return None;
     }
@@ -185,19 +202,19 @@ pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
     } else {
         identifier(requested)
     };
-    let eps = episodes(html, &id, base);
-    let alternate = value(root, ".aim-hero__alt-name");
-    let meta = value(root, ".aim-hero__meta");
+    let eps = episodes_from(&document, &id, base);
+    let alternate = value(root, ".aim-hero__alt-name, .ib-alt");
+    let meta = value(root, ".aim-hero__meta, .ib-chips");
     let mut genres = Vec::new();
     let mut genre_details = Vec::new();
-    for node in root.select(&select(".aim-hero__cates a")) {
+    for node in root.select(&select(".aim-hero__cates a, .ib-info .ib-tags a")) {
         let name = text(node);
         genres.push(name.clone());
         genre_details.push(json!({"name":name,"slug":identifier(node.value().attr("href").unwrap_or("")),"url":absolute(base,node.value().attr("href").unwrap_or(""))}));
     }
     let status_label = value(
         root,
-        ".aim-status--airing, .aim-status--completed, .aim-status--upcoming",
+        ".aim-status--airing, .aim-status--completed, .aim-status--upcoming, .ib-chip--live, .ib-chip--done, .ib-chip--soon",
     );
     let status = if meta.contains("Hoàn thành") {
         "Completed"
@@ -208,17 +225,20 @@ pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
     } else {
         "Unknown"
     };
-    let year = Regex::new(r"\b(?:19|20)\d{2}\b")
-        .expect("constant year")
+    static YEAR: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\b(?:19|20)\d{2}\b").expect("constant year"));
+    let year = YEAR
         .find(&meta)
         .and_then(|m| m.as_str().parse::<u32>().ok());
-    let total = Regex::new(r"(\d+)\s*Tập")
-        .expect("constant episodes")
+    static TOTAL: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)(?:\d+|\?\?)\s*/\s*(\d+)\s*tập|\b(\d+)\s*tập").expect("constant episodes")
+    });
+    let total = TOTAL
         .captures(&meta)
-        .and_then(|c| c[1].parse::<u32>().ok());
-    let count_text = value(root, ".aim-meta-score__count");
-    let rating_count = number(&count_text).map(|v| v as u64);
-    let score = value(root, ".aim-meta-score");
+        .and_then(|c| c.get(1).or_else(|| c.get(2))?.as_str().parse::<u32>().ok());
+    let count_text = value(root, ".aim-meta-score__count, .ib-chip--score small");
+    let rating_count = integer_count(&count_text);
+    let score = value(root, ".aim-meta-score, .ib-chip--score");
     let description_html = root
         .select(&select("#aim-desc-content, .aim-desc__content"))
         .next()
@@ -229,11 +249,10 @@ pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
         .expect("constant follow")
         .captures(html)
         .map(|c| &c[1] == "true");
-    let related_html = root
-        .select(&select(".mc"))
-        .map(|n| n.html())
-        .collect::<String>();
-    let thumbnail = absolute(base, &attr(root, ".aim-hero__poster img", "src"));
+    let thumbnail = absolute(
+        base,
+        &attr(root, ".aim-hero__poster img, img.ib-poster", "src"),
+    );
     let json_ld: Vec<Value> = root
         .select(&select("script[type='application/ld+json']"))
         .filter_map(|n| serde_json::from_str(&n.inner_html()).ok())
@@ -250,8 +269,8 @@ pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
         "genres":genres,"genreDetails":genre_details,"rating":number(&score),"ratingCount":rating_count,
         "episodeCount":total,"availableEpisodeCount":eps.len(),"currentEpisode":eps.iter().filter_map(|e|e["number"].as_f64()).max_by(f64::total_cmp),
         "watchUrl":absolute(base,&attr(root,".aim-btn-watch","href")),"following":followed,
-        "commentCount":number(&value(root,"#cmt-total-count, #count-comments, #comments-count, #count_comments")).map(|n|n as u64),
-        "related":cards(&related_html,base),"animeGroups":linked,"providerMetadata":{"metaText":meta,"jsonLd":json_ld}}),
+        "commentCount":integer_count(&value(root,"#cmt-total-count, #count-comments, #comments-count, #count_comments")),
+        "related":cards_from(&document,base),"animeGroups":linked,"providerMetadata":{"metaText":meta,"jsonLd":json_ld}}),
     )
 }
 pub fn servers(html: &str, watch_url: &str, base: &str) -> Vec<Value> {
@@ -276,6 +295,21 @@ pub fn servers(html: &str, watch_url: &str, base: &str) -> Vec<Value> {
 }
 pub fn genres(html: &str, base: &str) -> Vec<Value> {
     let document = Html::parse_document(html);
+    let config = document
+        .select(&select("script#fsheet-cfg[type='application/json']"))
+        .next()
+        .and_then(|node| serde_json::from_str::<Value>(&node.inner_html()).ok());
+    if let Some(genres) = config.as_ref().and_then(|cfg| cfg["GENRES"].as_object()) {
+        return genres
+            .iter()
+            .filter_map(|(id, name)| {
+                let id = id.parse::<u64>().ok()?;
+                let name = name.as_str()?;
+                let url = absolute(base, &format!("/loc-phim/?cates%5B0%5D={id}"))?;
+                Some(json!({"slug":id.to_string(),"name":name,"url":url}))
+            })
+            .collect();
+    }
     let mut seen = HashSet::new();
     document
         .select(&select("a[href*='/the-loai/']"))
@@ -291,14 +325,17 @@ pub fn genres(html: &str, base: &str) -> Vec<Value> {
 }
 pub fn schedule(html: &str, base: &str) -> Vec<Value> {
     let document = Html::parse_document(html);
-    document.select(&select(".schedule-col")).map(|column|{
-        let animes:Vec<_>=column.select(&select("a.schedule-item")).filter_map(|node|{
+    document.select(&select(".schedule-col, .sc-day")).map(|column|{
+        let animes:Vec<_>=column.select(&select("a.schedule-item, a.sc-card__link")).filter_map(|node|{
             let url=absolute(base,node.value().attr("href")?)?;
-            Some(json!({"id":identifier(&url),"title":value(node,".schedule-item-name"),"url":url,
-                "thumbnail":absolute(base,&attr(node,"img","src")),"time":value(node,".air-time").trim_start_matches('🕐').trim(),
-                "episodeLabel":value(node,".schedule-item-meta"),"source":"animehay"}))
+            let time = node.select(&select(".air-time, .sc-time")).next().map(|time| {
+                time.text().filter(|part| part.trim() != "schedule").flat_map(str::split_whitespace).collect::<Vec<_>>().join(" ")
+            }).unwrap_or_default();
+            Some(json!({"id":identifier(&url),"title":value(node,".schedule-item-name, .sc-card__name"),"url":url,
+                "thumbnail":absolute(base,&attr(node,"img","src")),"time":time.trim_start_matches('🕐').trim(),
+                "episodeLabel":value(node,".schedule-item-meta, .sc-chip"),"source":"animehay"}))
         }).collect();
-        json!({"day":value(column,".schedule-col-header"),"animes":animes})
+        json!({"day":value(column,".schedule-col-header, .sc-day__title"),"animes":animes})
     }).collect()
 }
 pub fn account_item(item: &Value, base: &str) -> Value {

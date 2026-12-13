@@ -1,5 +1,30 @@
 # AnimeTVN provider
 
+## Cập nhật scraper ngày 2026-12-11
+
+Nguồn đã thay giao diện cũ bằng các thẻ poster, `main#noi-dung`, metadata
+`dt`/`dd` và `.ep-list`. Parser giữ hỗ trợ giao diện cũ, nhận các link có tiền tố
+`/index.php`, đọc phân trang được công bố và dùng danh sách tập đầy đủ ngay trên
+trang chi tiết khi có để tránh tải thêm trang xem. Bộ xác minh domain cũng nhận
+diện giao diện mới bằng logo, CSRF và link phim trong nội dung chính.
+
+Player mới nhúng danh sách server dưới dạng dữ liệu `player(JSON.parse(...))`.
+CLI giải mã literal dữ liệu, giữ nguyên iframe được công bố và dùng JSON POST
+`/xem-phim/nguon` với token/CSRF cùng phiên khi server cần resolve. Không chạy
+JavaScript của provider trong parser và không lấy preroll làm nguồn phim.
+
+Form đăng nhập hiện tại dùng trường `login`; đăng xuất là POST form. Kho phim
+dùng `.shelf`, `POST /tu-phim/{filmId}` để đảo trạng thái theo dõi và
+`POST /tu-phim/{filmId}/trang-thai` với JSON `status: 0|1|2` tương ứng chưa xem,
+đang xem, đã xem. CLI chỉ gửi toggle một lần và đọc lại trạng thái sau phản hồi,
+kể cả khi mất phản hồi. Cả HTTP và browser fallback hỗ trợ JSON/CSRF cùng origin.
+Lịch tuần hiện hiển thị trạng thái đang cập nhật; danh sách mùa ở tab khác không
+được biến thành lịch tuần giả.
+
+`tests/animetvn_live.rs` kiểm tra nguồn công khai từ danh mục/tìm kiếm tới nguồn
+iframe. Những kiểm tra tài khoản trực tiếp vẫn dùng phiên riêng qua biến môi
+trường; fixture và log không chứa thông tin đăng nhập hoặc URL phát có chữ ký.
+
 Kiểm tra nguồn trực tiếp ngày 2026-11-30 tại https://animetvn.gay/.
 Implementation nằm ở `src/animetvn.rs`, `src/animetvn_parsers.rs` và
 `src/animetvn/account.rs`. Không lưu thông tin đăng nhập trong source/fixture.

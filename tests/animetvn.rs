@@ -42,6 +42,8 @@ struct State {
     malformed_servers: AtomicBool,
     redirect_resolution: AtomicBool,
     unsafe_embed: AtomicBool,
+    modern_player: AtomicBool,
+    modern_detail: AtomicBool,
     redirect_hits: AtomicUsize,
 }
 struct Fixture {
@@ -193,13 +195,41 @@ fn catalog(page: u32, wrong: bool, search: bool) -> String {
 }
 fn response(base: &str, request: &Request, state: &State) -> (&'static str, String, String) {
     let url = url::Url::parse(&format!("{base}{}", request.path)).unwrap();
-    let path = url.path();
+    let path = url.path().strip_prefix("/index.php").unwrap_or(url.path());
     let page = url
         .query_pairs()
         .find(|(key, _)| key == "page")
         .and_then(|(_, value)| value.parse::<u32>().ok())
         .unwrap_or(1);
     let html_headers = "Content-Type: text/html; charset=UTF-8\r\nSet-Cookie: animetvn_session=fixture-session; Path=/; HttpOnly\r\n".to_owned();
+    if path == "/xem-phim/nguon" {
+        let token = serde_json::from_str::<Value>(&request.body).unwrap_or(Value::Null);
+        let expected = format!("fixture-token-{}", state.generation.load(Ordering::SeqCst));
+        if request.method != "POST"
+            || !request
+                .header("cookie")
+                .contains("animetvn_session=fixture-session")
+            || request.header("x-csrf-token") != "fixture-csrf"
+            || !request
+                .header("content-type")
+                .starts_with("application/json")
+            || !request
+                .header("referer")
+                .starts_with(&format!("{base}/xem-phim/"))
+            || token["token"] != expected
+        {
+            return (
+                "419 Authentication Timeout",
+                String::new(),
+                "invalid modern playback request".into(),
+            );
+        }
+        return (
+            "200 OK",
+            "Content-Type: application/json\r\n".into(),
+            json!({"url":"https://player.example/embed/fresh?signature=a%2Fb"}).to_string(),
+        );
+    }
     if path.starts_with("/ajax/") {
         if request.method != "POST"
             || !request
@@ -268,8 +298,15 @@ fn response(base: &str, request: &Request, state: &State) -> (&'static str, Stri
     }
     let body = match path {
         "/" => include_str!("fixtures/animetvn/genres.html").to_owned(),
+        "/thong-tin-phim/f7489-gensou-suikoden.html" if state.modern_detail.load(Ordering::SeqCst) => include_str!("fixtures/animetvn/public-modern-detail.html").to_owned(),
         "/thong-tin-phim/f7489-gensou-suikoden.html" => include_str!("fixtures/animetvn/detail-latest.html").to_owned(),
         "/thong-tin-phim/f999-malformed.html" => "<p>Changed provider markup</p>".into(),
+        "/xem-phim/f194075-gensou-suikoden-tap-01.html" if state.modern_player.load(Ordering::SeqCst) => {
+            let generation = state.generation.fetch_add(1, Ordering::SeqCst) + 1;
+            include_str!("fixtures/animetvn/modern-player.html")
+                .replace("fixture-token-generation", &format!("fixture-token-{generation}"))
+                .replace("https://animetvn.gay", base)
+        },
         "/xem-phim/f194075-gensou-suikoden-tap-01.html" => format!("{}<div class='eplist'><ul><li class='svep'><span class='svname'>Special</span><a class='tapphim' href='/xem-phim/f200000-special-85.html'>8.5</a><a class='tapphim' href='/xem-phim/f200001-ova.html'>OVA</a></li></ul></div>", include_str!("fixtures/animetvn/watch.html")),
         "/nhom/anime.html" | "/nhom/phim-sap-chieu.html" | "/bang-xep-hang.html" => catalog(page, state.wrong_page.load(Ordering::SeqCst), false),
         "/lich-chieu-phim.html" => "<div class='row-lcp'><h3 class='lcp-day-title'>Thứ 2</h3><div class='lcp-film'><a class='lcp-film-name' href='/thong-tin-phim/f7489-gensou-suikoden.html'>Gensou Suikoden</a><img src='/poster.jpg'><span class='lcp-film-timer'>20:30</span><span class='lcp-film-latest-ep'>Tập 09</span></div></div><div class='row-lcp'><h3 class='lcp-day-title'>Thứ 3</h3></div>".into(),
@@ -279,6 +316,96 @@ fn response(base: &str, request: &Request, state: &State) -> (&'static str, Stri
         _ => return ("404 Not Found", String::new(), "fixture not found".into()),
     };
     ("200 OK", html_headers, wrap(base, &body))
+}
+
+#[tokio::test]
+async fn modern_player_uses_advertised_embeds_without_legacy_ajax_or_preroll() {
+    let fixture = Fixture::new().await;
+    fixture.state.modern_player.store(true, Ordering::SeqCst);
+    let client = fixture.client();
+    let servers = client.servers(EPISODE).await.unwrap();
+    assert_eq!(servers.as_array().unwrap().len(), 2);
+    assert_eq!(servers[0]["id"], "3");
+    assert_eq!(servers[0]["name"], "#4-HYD");
+    let stream = client.resolve(&servers[0]).await.unwrap();
+    assert_eq!(stream["url"], "https://playhydrax.com/?v=fixture%2Fvideo");
+    assert_eq!(stream["type"], "iframe");
+    assert!(
+        fixture
+            .state
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|request| request.method == "GET")
+    );
+    assert!(!stream.to_string().contains("advertisement"));
+    client.shutdown().await;
+}
+
+#[tokio::test]
+async fn modern_player_resolves_fresh_encrypted_tokens_with_json_and_matching_csrf() {
+    let fixture = Fixture::new().await;
+    fixture.state.modern_player.store(true, Ordering::SeqCst);
+    let client = fixture.client();
+    let servers = client.servers(EPISODE).await.unwrap();
+    let mut server = servers[1].clone();
+    server["link"] = json!("caller-supplied-stale-token");
+    let stream = client.resolve(&server).await.unwrap();
+    assert_eq!(
+        stream["url"],
+        "https://player.example/embed/fresh?signature=a%2Fb"
+    );
+    assert_eq!(stream["serverName"], "#1-TVN");
+    assert!(fixture.state.generation.load(Ordering::SeqCst) >= 2);
+    assert_eq!(
+        fixture
+            .state
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|request| request.method == "POST")
+            .count(),
+        1
+    );
+    let public = stream.to_string();
+    assert!(!public.contains("fixture-token"));
+    assert!(!public.contains("fixture-csrf"));
+    client.shutdown().await;
+}
+
+#[tokio::test]
+async fn modern_episode_list_uses_complete_detail_markup_without_a_watch_request() {
+    let fixture = Fixture::new().await;
+    fixture.state.modern_detail.store(true, Ordering::SeqCst);
+    let client = fixture.client();
+    let episodes = client.episodes(ANIME).await.unwrap();
+    assert_eq!(episodes.as_array().unwrap().len(), 3);
+    assert_eq!(episodes[0]["providerId"], 194075);
+    assert_eq!(episodes[1]["number"], 8.5);
+    assert_eq!(episodes[2]["label"], "Trailer");
+    assert_eq!(
+        fixture.state.requests.lock().unwrap().len(),
+        1,
+        "the complete detail list already includes every server group"
+    );
+    client.shutdown().await;
+}
+
+#[tokio::test]
+async fn front_controller_watch_urls_from_provider_navigation_are_accepted() {
+    let fixture = Fixture::new().await;
+    fixture.state.modern_player.store(true, Ordering::SeqCst);
+    let client = fixture.client();
+    let watch = format!("{}/index.php/xem-phim/{EPISODE}.html", fixture.base);
+    let servers = client.servers(&watch).await.unwrap();
+    assert_eq!(servers[0]["watchUrl"], watch);
+    assert_eq!(
+        client.resolve(&servers[0]).await.unwrap()["serverName"],
+        "#4-HYD"
+    );
+    client.shutdown().await;
 }
 fn ok(output: Output) -> Value {
     assert!(

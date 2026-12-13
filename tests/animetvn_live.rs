@@ -43,8 +43,31 @@ async fn public_catalog_search_and_episode_navigation() {
         );
         assert!(episodes.iter().any(|row| row["number"] == 1.0));
         assert!(episodes.iter().any(|row| row["label"] == "Trailer"));
+        let episode = episodes.iter().find(|row| row["number"] == 1.0).unwrap();
+        let servers = client.servers(episode["id"].as_str().unwrap()).await?;
+        let servers = servers.as_array().unwrap();
+        assert!(!servers.is_empty());
+        let mut resolved = false;
+        for server in servers {
+            if let Ok(stream) = client.resolve(server).await {
+                assert_eq!(stream["provider"], "animetvn");
+                assert_eq!(stream["type"], "iframe");
+                assert!(url::Url::parse(stream["url"].as_str().unwrap()).is_ok());
+                resolved = true;
+                break;
+            }
+        }
+        assert!(resolved, "at least one advertised server must resolve");
         assert!(!client.genres().await?.as_array().unwrap().is_empty());
-        assert_eq!(client.schedule().await?.as_array().unwrap().len(), 7);
+        // The redesigned weekly schedule explicitly advertises no daily rows
+        // while it is being updated. Keep any days it publishes later.
+        let schedule = client.schedule().await?;
+        let days = schedule.as_array().unwrap();
+        assert!(days.len() <= 7);
+        for day in days {
+            assert!(!day["day"].as_str().unwrap().is_empty());
+            assert!(day["animes"].is_array());
+        }
         Ok::<(), String>(())
     }
     .await;

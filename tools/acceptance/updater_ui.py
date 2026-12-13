@@ -17,6 +17,7 @@ import pty
 import re
 import select
 import signal
+import sqlite3
 import struct
 import subprocess
 import tarfile
@@ -29,6 +30,71 @@ import unicodedata
 TAG = "v9999.1.0"
 ASSET = "nekostream-linux-x64.tar.gz"
 PACKAGE = "nekostream-linux-x64"
+AUTH_FIXTURE = f"gcm1:{'00' * 12}:{'00' * 16}:AA=="
+
+
+def seed_user_database(data):
+    """Create the current SQLite schema with representative user state."""
+    settings = {"defaultProvider": "anime47", "discordRpcEnabled": False}
+    history = [{"provider": "anime47", "animeId": "acceptance-history"}]
+    database = data / "nekostream.db"
+    connection = sqlite3.connect(database)
+    try:
+        connection.executescript("""
+            CREATE TABLE json_documents (
+                name TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE auth_sessions (
+                provider TEXT PRIMARY KEY NOT NULL,
+                encrypted_payload TEXT NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE app_state (
+                key TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL
+            ) WITHOUT ROWID;
+            PRAGMA user_version = 1;
+        """)
+        connection.executemany(
+            "INSERT INTO json_documents(name, value) VALUES (?, ?)",
+            [("settings.json", json.dumps(settings, separators=(",", ":"))),
+             ("history.json", json.dumps(history, separators=(",", ":")))],
+        )
+        connection.execute(
+            "INSERT INTO auth_sessions(provider, encrypted_payload) VALUES (?, ?)",
+            ("anime47", AUTH_FIXTURE),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    return settings, history
+
+
+def assert_user_database(data, settings, history):
+    connection = sqlite3.connect(data / "nekostream.db")
+    try:
+        documents = dict(connection.execute(
+            "SELECT name, value FROM json_documents WHERE name IN (?, ?)",
+            ("settings.json", "history.json"),
+        ))
+        sessions = dict(connection.execute(
+            "SELECT provider, encrypted_payload FROM auth_sessions"
+        ))
+    finally:
+        connection.close()
+    assert json.loads(documents["settings.json"]) == settings
+    assert json.loads(documents["history.json"]) == history
+    assert sessions == {"anime47": AUTH_FIXTURE}
+
+
+def assert_unauthenticated(binary, data, env):
+    result = subprocess.run(
+        [str(binary), "--json", "--provider", "anime47", "--data-dir", str(data),
+         "auth", "status"],
+        env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=20,
+    )
+    assert result.returncode == 0, result.stderr.decode(errors="replace")
+    assert json.loads(result.stdout)["data"]["authenticated"] is False
 
 
 def compact_frames(text, columns):
@@ -176,8 +242,7 @@ def exercise(binary, scenario, columns, capture_directory=None):
             root = Path(temporary)
             data = root / "data"
             data.mkdir()
-            history = data / "history.json"
-            history.write_text('[{"animeId":"keep"}]')
+            settings, history = seed_user_database(data)
             launcher = root / "install/bin/nekostream"
             launcher.parent.mkdir(parents=True)
             previous_launcher = b"#!/bin/sh\n# Managed by the NekoStream installer.\nexit 0\n"
@@ -190,6 +255,7 @@ def exercise(binary, scenario, columns, capture_directory=None):
                         "NEKOSTREAM_RELEASE_BASE_URL": f"http://127.0.0.1:{server.server_port}/releases",
                         "NEKOSTREAM_INSTALL_DIR": str(root / "install"),
                         "NEKOSTREAM_BIN_DIR": str(root / "install/bin")})
+            assert_unauthenticated(binary, data, env)
             args = [str(binary), "--data-dir", str(data), "update"]
             if scenario == "json":
                 args.append("--json")
@@ -266,7 +332,8 @@ def exercise(binary, scenario, columns, capture_directory=None):
                 else:
                     assert "fixture restarted" in text
                     assert (root / "install/current/nekostream").is_file()
-            assert history.read_text() == '[{"animeId":"keep"}]'
+            assert_user_database(data, settings, history)
+            assert_unauthenticated(binary, data, env)
     finally:
         if child:
             os.kill(child, signal.SIGKILL)

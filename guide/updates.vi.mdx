@@ -35,6 +35,11 @@ CLI. Cấu hình, lịch sử, phiên đăng nhập, provider đang chọn và t
 được giữ lại. Nếu chưa có bản mới hơn, lệnh báo đang dùng phiên bản hiện tại mới
 nhất.
 
+Ở lần khởi chạy đầu tiên, cấu hình, lịch sử, phiên đăng nhập đã mã hóa, cache
+provider và trạng thái cập nhật được chuyển từ các tệp JSON cũ đã nhận diện vào
+`nekostream.db` (SQLite). Tệp cũ được nhập thành công sẽ bị xóa sau khi giao dịch
+cơ sở dữ liệu hoàn tất; các tệp không nhận diện được vẫn được giữ lại.
+
 Sau khi khởi động lại:
 
 ```sh
@@ -60,6 +65,12 @@ Cài đặt, lịch sử xem, phiên đăng nhập, dữ liệu provider và pro
 trong `player/cef/154` được giữ nguyên. CLI cũng giữ các bundle tùy chỉnh, bundle
 có tệp bổ sung và thư mục dữ liệu không nhận diện được; việc dọn chỉ diễn ra trong
 vùng cài đặt/dữ liệu của ứng dụng.
+
+Tự dọn dữ liệu hướng đến mức 120 MiB: xóa profile Chromium tạm đã bỏ lại và cache
+player trong danh sách có thể tạo lại. Đây là giới hạn mục tiêu; nếu đăng nhập,
+lịch sử duyệt web hoặc dữ liệu người dùng cần giữ lại khiến thư mục lớn hơn, CLI
+sẽ giữ nguyên chúng. Sau mỗi bản cập nhật, menu tương tác báo kết quả dọn tối đa
+5 lần khởi chạy phiên bản đó.
 
 ## Cài cập nhật thất bại
 

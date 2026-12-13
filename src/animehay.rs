@@ -333,24 +333,20 @@ impl AnimeHayClient {
         )
     }
     pub async fn genres(&self) -> Result<Value, String> {
-        let document = self.html("/", Duration::from_secs(60)).await?;
+        let document = self.html("/loc-phim/", Duration::from_secs(60)).await?;
         Ok(json!(parsers::genres(
             &document.body,
             &self.base_url().await
         )))
     }
     pub async fn genre(&self, genre: &str, page: u32) -> Result<Value, String> {
-        let slug = parsers::identifier(genre);
-        if slug.contains("..") || slug.contains('\\') || parsers::numeric_id(&slug).is_none() {
-            return Err("usage: dùng slug trả về từ scrape genres".into());
-        }
+        let id = parsers::numeric_id(genre)
+            .filter(|id| *id > 0)
+            .ok_or("usage: dùng slug trả về từ scrape genres")?;
         let path = if page > 1 {
-            format!(
-                "/the-loai/{slug}.html/trang-{page}.html?cate_id={}",
-                parsers::numeric_id(&slug).ok_or("usage: genre thiếu ID")?
-            )
+            format!("/loc-phim/trang-{page}.html?cates%5B0%5D={id}")
         } else {
-            format!("/the-loai/{slug}.html")
+            format!("/loc-phim/?cates%5B0%5D={id}")
         };
         let document = self.html(&path, Duration::from_secs(30)).await?;
         Ok(json!(parsers::cards(

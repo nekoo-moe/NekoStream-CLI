@@ -9,8 +9,23 @@ The Python standard-library harness installs the old package with the actual
 installer, outside the checkout and with a new home directory. It checks the
 real old CLI's update detection and SHA-256 rejection, then runs its actual
 download/apply/restart path to the new CLI. It checks the selected global
-launcher, new version, packaged runtime, provider/data directory, and exact
-history/session/settings fixture bytes. No real account or session is used.
+launcher, new version, packaged runtime, and provider/data directory.
+
+For previous versions before `2026.12.6`, the harness seeds the legacy settings,
+history, and encrypted-session JSON files that the old CLI reads. The current
+package must migrate them into `nekostream.db`; Python's standard-library
+`sqlite3` verifies settings/history and the opaque session row were preserved,
+and checks that all three imported legacy files were removed after migration.
+The current package must be at least `2026.12.6` for this migration scenario.
+For previous versions `2026.12.6` or newer, the harness seeds the current SQLite
+schema and verifies that state survives the update. In either scenario, the
+synthetic Anime47 session is deliberately undecryptable and `auth status` must
+remain unauthenticated before and after the update. No real account or session
+is used.
+
+The updater UI acceptance uses the same SQLite schema and user-state fixtures
+for successful, piped, JSON and checksum-failure runs. It reads the settings,
+history and opaque session rows back from SQLite after each updater process.
 
 Reports include source commits, versions, archive hashes and booleans. They omit
 filesystem paths, endpoint URLs, environment values and subprocess output.

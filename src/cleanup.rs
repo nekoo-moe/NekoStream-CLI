@@ -4,7 +4,7 @@ mod downloads;
 mod legacy;
 pub mod storage;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     collections::HashSet,
     fs::{self, File, OpenOptions},
@@ -76,18 +76,45 @@ pub fn on_start(data_dir: &Path, player_override: Option<&Path>) -> Option<Relea
     }
     // Data snapshots (settings, auth, history, provider caches) and all persistent
     // player profiles, including player/cef/154, are deliberately outside this list.
-    if let Some(processes) = Processes::snapshot() {
-        maintain(root, release, &data_dir, &protected, &processes);
+    let report = if let Some(processes) = Processes::snapshot() {
+        let report = maintain(root, release, &data_dir, &protected, &processes);
         // The npm runtime always used this location, even with --data-dir.
         if let Some(legacy) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
             .map(|home| absolute(&PathBuf::from(home).join(".nekostream-cli")))
             .filter(|legacy| legacy != &data_dir)
         {
-            protected.push(data_dir);
-            clean_data(&legacy, &protected, &processes);
+            protected.push(data_dir.clone());
+            storage::maintain_to_limit(&legacy, &processes, &protected, u64::MAX);
         }
-    }
+        report
+    } else {
+        storage::MaintenanceReport::blocked(&data_dir, storage::AUTO_CLEAN_LIMIT_BYTES)
+    };
+    save_maintenance_report(&data_dir, report);
     Some(lease)
+}
+
+fn save_maintenance_report(data_dir: &Path, report: storage::MaintenanceReport) {
+    // The updater can run `doctor` before the first interactive launch. Keep
+    // its savings visible throughout this release's notice cycle. The caller
+    // holds the installation maintenance lock until this report is saved.
+    let store = crate::storage::Storage::new(data_dir.to_owned());
+    let previous = store
+        .read_json("cleanup-report.json")
+        .filter(|value| value["version"] == env!("CARGO_PKG_VERSION"))
+        .and_then(|value| value["versionBytesRemoved"].as_u64())
+        .unwrap_or(0);
+    let value = json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "targetBytes": report.target_bytes,
+        "bytesBefore": report.total_before_bytes,
+        "bytesRemoved": report.bytes_removed,
+        "versionBytesRemoved": previous.saturating_add(report.bytes_removed),
+        "bytesRemaining": report.total_after_bytes,
+        "failures": report.failures,
+        "blocked": report.blocked,
+    });
+    let _ = store.write_json("cleanup-report.json", &value);
 }
 
 fn absolute(path: &Path) -> PathBuf {
@@ -155,14 +182,26 @@ fn release_name(name: &str) -> Option<[u64; 3]> {
     let name = name.strip_prefix('v')?;
     let mut parts = name.split('-');
     let result = version(parts.next()?)?;
-    if let Some(hash) = parts.next() {
-        let pid = parts.next()?;
-        if hash.len() != 12
-            || !hash.bytes().all(|b| b.is_ascii_hexdigit())
-            || pid.parse::<u32>().ok()? == 0
-            || parts.next().is_some()
-        {
-            return None;
+    match parts.next() {
+        None => {}
+        Some("local") => {
+            let digest = parts.next()?;
+            if digest.len() != 12
+                || !digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+                || parts.next().is_some()
+            {
+                return None;
+            }
+        }
+        Some(hash) => {
+            let pid = parts.next()?;
+            if hash.len() != 12
+                || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+                || pid.parse::<u32>().ok()? == 0
+                || parts.next().is_some()
+            {
+                return None;
+            }
         }
     }
     Some(result)
@@ -250,9 +289,26 @@ struct Processes {
     paths: Vec<PathBuf>,
 }
 
+#[cfg(windows)]
+fn windows_path_key(path: &Path) -> PathBuf {
+    let value = absolute(path).to_string_lossy().replace('/', "\\");
+    let value = value.strip_prefix(r"\\?\").unwrap_or(&value);
+    PathBuf::from(value.to_lowercase())
+}
+
 impl Processes {
     fn uses(&self, directory: &Path) -> bool {
-        self.paths.iter().any(|p| p.starts_with(directory))
+        #[cfg(windows)]
+        {
+            let directory = windows_path_key(directory);
+            self.paths
+                .iter()
+                .any(|path| windows_path_key(path).starts_with(&directory))
+        }
+        #[cfg(not(windows))]
+        {
+            self.paths.iter().any(|path| path.starts_with(directory))
+        }
     }
 
     fn arguments(&mut self, arguments: &[String], cwd: Option<&Path>) -> Option<()> {
@@ -384,9 +440,7 @@ impl Processes {
                 .read_to_end(&mut bytes)
                 .map(|_| bytes)
         });
-        // Cold CIM startup plus verification of a protected Defender image can
-        // exceed four seconds. Keep inspection bounded without dropping that
-        // verification on freshly provisioned Windows runners.
+        // Bound cold CIM startup on freshly provisioned Windows runners.
         let deadline = Instant::now() + Duration::from_secs(8);
         let success = loop {
             match child.try_wait() {
@@ -556,9 +610,18 @@ fn windows_arguments(command: &str) -> Option<Vec<String>> {
 }
 
 fn overlaps(path: &Path, protected: &[PathBuf]) -> bool {
-    protected
-        .iter()
-        .any(|p| p.starts_with(path) || path.starts_with(p))
+    fn intersects(path: &Path, other: &Path) -> bool {
+        path.starts_with(other) || other.starts_with(path)
+    }
+    #[cfg(windows)]
+    {
+        let path = windows_path_key(path);
+        protected
+            .iter()
+            .any(|p| intersects(&path, &windows_path_key(p)))
+    }
+    #[cfg(not(windows))]
+    protected.iter().any(|p| intersects(path, p))
 }
 
 fn maintain(
@@ -567,13 +630,13 @@ fn maintain(
     data_dir: &Path,
     protected: &[PathBuf],
     processes: &Processes,
-) {
+) -> storage::MaintenanceReport {
     let Some(current_version) = release_version(current) else {
-        return;
+        return storage::MaintenanceReport::blocked(data_dir, storage::AUTO_CLEAN_LIMIT_BYTES);
     };
     let releases = root.join("releases");
     let Ok(entries) = fs::read_dir(&releases) else {
-        return;
+        return storage::MaintenanceReport::blocked(data_dir, storage::AUTO_CLEAN_LIMIT_BYTES);
     };
     let mut older: Vec<_> = entries
         .flatten()
@@ -620,7 +683,12 @@ fn maintain(
     }
     clean_interrupted_installs(root, current_version, data_dir, protected, processes);
     downloads::clean(root, current_version, data_dir, protected, processes);
-    clean_data(data_dir, protected, processes);
+    storage::maintain_to_limit(
+        data_dir,
+        processes,
+        protected,
+        storage::AUTO_CLEAN_LIMIT_BYTES,
+    )
 }
 
 fn interrupted_install(name: &str) -> Option<([u64; 3], u32)> {
@@ -677,9 +745,10 @@ fn clean_interrupted_installs(
     }
 }
 
-fn clean_data(data_dir: &Path, protected: &[PathBuf], processes: &Processes) {
+fn clean_obsolete_data(data_dir: &Path, protected: &[PathBuf], processes: &Processes) -> u32 {
+    let mut failures = 0;
     if !plain_directory(data_dir) {
-        return;
+        return failures;
     }
     if let Ok(entries) = fs::read_dir(data_dir) {
         for entry in entries.flatten() {
@@ -697,10 +766,14 @@ fn clean_data(data_dir: &Path, protected: &[PathBuf], processes: &Processes) {
                     || regular_file(&path.join("DevToolsActivePort")))
             {
                 remove_tree(&path, true);
+                if path.exists() {
+                    failures += 1;
+                }
             }
         }
     }
     clean_electron(data_dir, protected, processes);
+    failures
 }
 
 fn profile_owner(name: &str) -> Option<u32> {
@@ -952,6 +1025,30 @@ fn remove_tree(path: &Path, chromium_profile: bool) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn first_interactive_launch_keeps_savings_from_the_updaters_doctor_run() {
+        let data = tempfile::tempdir().unwrap();
+        let store = crate::storage::Storage::new(data.path().to_owned());
+        let mut report = storage::MaintenanceReport::blocked(data.path(), 120);
+        report.blocked = false;
+        report.bytes_removed = 613;
+        save_maintenance_report(data.path(), report);
+        report.bytes_removed = 0;
+        save_maintenance_report(data.path(), report);
+        let latest = store.read_json("cleanup-report.json").unwrap();
+        assert_eq!(latest["bytesRemoved"], 0);
+        assert_eq!(latest["versionBytesRemoved"], 613);
+    }
+
+    #[test]
+    fn local_release_directories_are_eligible_for_startup_maintenance() {
+        assert_eq!(
+            release_name("v2026.12.5-local-8c8b819ebe96"),
+            Some([2026, 12, 5])
+        );
+        assert!(release_name("v2026.12.5-local-not-a-digest").is_none());
+    }
+
     struct Fixture {
         temp: tempfile::TempDir,
         root: PathBuf,
@@ -1137,6 +1234,11 @@ mod tests {
             paths: vec![running.join("player/helper")],
             ..Processes::default()
         };
+        assert!(
+            processes.uses(&running),
+            "running path: {:?}",
+            processes.paths
+        );
         let user_data = data.join("personal data");
         fs::create_dir_all(&user_data).unwrap();
         maintain(
@@ -1210,7 +1312,7 @@ mod tests {
         fixture.run(std::slice::from_ref(&override_profile), &processes);
         assert!(!stale.exists());
         for keep in [live, orphan_child, override_profile, unknown] {
-            assert!(keep.exists());
+            assert!(keep.exists(), "unexpectedly removed {}", keep.display());
         }
         assert_eq!(
             fs::read_to_string(cef.join("Cookies")).unwrap(),

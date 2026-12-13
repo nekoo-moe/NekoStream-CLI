@@ -2,6 +2,9 @@
 /target/
 **/target/
 
+# Python acceptance and release checks
+__pycache__/
+
 # Player dependencies and generated assets
 node_modules/
 dist/
@@ -17,6 +20,8 @@ player-runtime/
 # Private runtime state and local diagnostics
 .data/
 .nekostream-data/
+nekostream.db
+nekostream.db-journal
 logs/
 *.log
 *.pid

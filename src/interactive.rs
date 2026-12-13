@@ -9,7 +9,7 @@ use nekostream::{
     terminal::{self, Choice},
 };
 use serde_json::Value;
-use std::sync::Arc;
+use std::{io::IsTerminal, sync::Arc};
 
 pub(crate) fn choose(items: &[Value], prompt: &str) -> Result<Value, String> {
     if items.is_empty() {
@@ -49,6 +49,51 @@ pub(crate) fn choose(items: &[Value], prompt: &str) -> Result<Value, String> {
 fn cancelled(error: &str) -> bool {
     error.starts_with("cancelled:")
 }
+
+fn cleanup_notice(store: &Storage) -> Result<(), String> {
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+    const MAX_RUNS: u32 = 5;
+    let Some(run) = store.take_cleanup_notice(VERSION, MAX_RUNS).ok().flatten() else {
+        return Ok(());
+    };
+    let saved = store
+        .read_json("cleanup-report.json")
+        .filter(|report| report["version"].as_str() == Some(VERSION));
+    let mut lines = vec![format!("Thông báo sau cập nhật · lần {run}/{MAX_RUNS}")];
+    if let Some(report) = saved {
+        let removed = report["versionBytesRemoved"].as_u64().unwrap_or(0);
+        let remaining = report["bytesRemaining"].as_u64().unwrap_or(0);
+        let mib = |bytes: u64| bytes as f64 / 1_048_576.0;
+        lines.push(format!(
+            "Từ khi cập nhật đã thu hồi {:.1} MiB. Dữ liệu hiện còn {:.1} MiB (mục tiêu ≤120 MiB).",
+            mib(removed),
+            mib(remaining)
+        ));
+        if report["blocked"] == true {
+            lines.push(
+                "Player đang mở hoặc chưa thể xác minh tiến trình; dọn cache sẽ thử lại sau khi đóng player."
+                    .into(),
+            );
+        }
+        if report["failures"].as_u64().unwrap_or(0) > 0 {
+            lines.push(
+                "Một số cache tạm chưa xóa được; NekoStream sẽ thử lại ở lần chạy sau.".into(),
+            );
+        }
+    } else {
+        lines.push(
+            "NekoStream tự dọn profile Chromium tạm và cache có thể tạo lại khi khởi động.".into(),
+        );
+    }
+    lines.extend([
+        String::new(),
+        "Đăng nhập, cookie, lịch sử và dữ liệu trang web được giữ lại.".into(),
+        "Muốn kiểm tra hoặc dọn cache ngay: Cài đặt → Dung lượng & dọn dữ liệu cũ.".into(),
+        "Thông báo này tự ẩn sau tối đa 5 lần mở menu phiên bản mới.".into(),
+    ]);
+    terminal::document("dọn dữ liệu sau cập nhật", &lines.join("\n"))
+}
+
 pub async fn run(
     options: &Cli,
     store: &Storage,
@@ -84,6 +129,9 @@ pub async fn run(
     } else {
         false
     };
+    if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+        cleanup_notice(store)?;
+    }
     let mut restarted = false;
     loop {
         presence.browsing("Menu chính", client.id());

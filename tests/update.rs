@@ -1,4 +1,5 @@
 //! Native update installation/restart against a deterministic loopback release.
+use nekostream::storage::Storage;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -375,14 +376,18 @@ fn native_update_contract() {
     );
     assert_eq!(Path::new(values[3]), user_data);
     assert_eq!(values[4], "anime47");
+    let storage = Storage::new(user_data.clone());
     assert_eq!(
-        std::fs::read_to_string(user_data.join("history.json")).unwrap(),
-        "[\"keep history\"]"
+        storage.read_json("history.json").unwrap(),
+        json!(["keep history"])
     );
     assert_eq!(
-        std::fs::read_to_string(user_data.join("auth-sessions.json")).unwrap(),
-        "{\"keep\":\"encrypted session\"}"
+        storage.read_json("auth-sessions.json").unwrap(),
+        json!({"keep":"encrypted session"})
     );
+    assert!(user_data.join("nekostream.db").is_file());
+    assert!(!user_data.join("history.json").exists());
+    assert!(!user_data.join("auth-sessions.json").exists());
     let global = temp
         .path()
         .join("install path's & spaces/bin")

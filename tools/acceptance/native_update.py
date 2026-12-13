@@ -12,9 +12,100 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import threading
+
+AUTH_FIXTURE = f"gcm1:{'00' * 12}:{'00' * 16}:AA=="
+SQLITE_STORAGE_VERSION = (2026, 12, 6)
+
+
+def user_fixtures():
+    return (
+        {"defaultProvider": "anime47", "discordRpcEnabled": False},
+        [{"provider": "anime47", "animeId": "acceptance-history"}],
+    )
+
+
+def seed_user_database(data):
+    """Create current-schema user state without relying on legacy JSON files."""
+    settings, history = user_fixtures()
+    connection = sqlite3.connect(data / "nekostream.db")
+    try:
+        connection.executescript("""
+            CREATE TABLE json_documents (
+                name TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE auth_sessions (
+                provider TEXT PRIMARY KEY NOT NULL,
+                encrypted_payload TEXT NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE app_state (
+                key TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL
+            ) WITHOUT ROWID;
+            PRAGMA user_version = 1;
+        """)
+        connection.executemany(
+            "INSERT INTO json_documents(name, value) VALUES (?, ?)",
+            [("settings.json", json.dumps(settings, separators=(",", ":"))),
+             ("history.json", json.dumps(history, separators=(",", ":")))],
+        )
+        connection.execute(
+            "INSERT INTO auth_sessions(provider, encrypted_payload) VALUES (?, ?)",
+            ("anime47", AUTH_FIXTURE),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    return settings, history
+
+
+def seed_legacy_user_data(data):
+    """Seed files read by native packages predating SQLite storage."""
+    settings, history = user_fixtures()
+    fixtures = {
+        "settings.json": settings,
+        "history.json": history,
+        "auth-sessions.json": {"anime47": AUTH_FIXTURE},
+    }
+    for name, value in fixtures.items():
+        (data / name).write_text(json.dumps(value, separators=(",", ":")) + "\n",
+                                 encoding="utf-8")
+    return settings, history
+
+
+def assert_user_database(data, settings, history):
+    connection = sqlite3.connect(data / "nekostream.db")
+    try:
+        documents = dict(connection.execute(
+            "SELECT name, value FROM json_documents WHERE name IN (?, ?)",
+            ("settings.json", "history.json"),
+        ))
+        sessions = dict(connection.execute(
+            "SELECT provider, encrypted_payload FROM auth_sessions"
+        ))
+    finally:
+        connection.close()
+    assert json.loads(documents["settings.json"]) == settings
+    assert json.loads(documents["history.json"]) == history
+    assert sessions == {"anime47": AUTH_FIXTURE}
+
+
+def assert_legacy_data_migrated(data):
+    remaining = [name for name in ("settings.json", "history.json", "auth-sessions.json")
+                 if (data / name).exists()]
+    assert not remaining, f"legacy state was not fully migrated: {remaining}"
+
+
+def assert_unauthenticated(binary, data, env, cwd):
+    status = json.loads(run(
+        [str(binary), "--json", "--provider", "anime47", "--data-dir", str(data),
+         "auth", "status"], cwd, env,
+    ).stdout)["data"]
+    assert status["authenticated"] is False
 
 
 def digest(path):
@@ -29,6 +120,14 @@ def version(value):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value):
         raise ValueError("acceptance requires real stable three-part versions")
     return tuple(map(int, value.split(".")))
+
+
+def storage_mode(previous, current):
+    """Select fixtures based on when the previous package adopted SQLite."""
+    mode = "sqlite" if version(previous) >= SQLITE_STORAGE_VERSION else "legacy-json"
+    if mode == "legacy-json" and version(current) < SQLITE_STORAGE_VERSION:
+        raise ValueError("a pre-SQLite previous package requires a current package with JSON-to-SQLite migration")
+    return mode
 
 
 def package(directory, target):
@@ -66,6 +165,7 @@ def exercise(args, report):
         raise ValueError("previous source version must be lower; relabeling artifacts is forbidden")
     if old["commit"] == new["commit"] or old_hash == new_hash:
         raise ValueError("two different source revisions and built artifacts are required")
+    previous_storage_mode = storage_mode(old["version"], new["version"])
     windows = args.target == "win32-x64"
     if windows != (os.name == "nt"):
         raise ValueError("acceptance must run on the package's real operating system")
@@ -140,12 +240,12 @@ def exercise(args, report):
             old_binary = install / "releases" / ("v" + old["version"]) / ("nekostream.exe" if windows else "nekostream")
             assert run([str(old_binary), "--version"], work, env).stdout.strip() == "nekostream v" + old["version"]
             report["checks"]["cleanInstallActualPreviousPackage"] = True
-            fixtures = {"history.json": b'["acceptance history"]\n',
-                        "auth-sessions.json": b'{"acceptance":"inert session marker"}\n',
-                        "settings.json": b'{"defaultProvider":"anime47"}\n'}
-            for name, content in fixtures.items():
-                (data / name).write_bytes(content)
+            if previous_storage_mode == "sqlite":
+                settings, history = seed_user_database(data)
+            else:
+                settings, history = seed_legacy_user_data(data)
             cli = [str(old_binary), "--json", "--provider", "anime47", "--data-dir", str(data)]
+            assert_unauthenticated(old_binary, data, env, work)
             checked = json.loads(run(cli + ["update", "--check"], work, env).stdout)["data"]
             assert checked["available"] and checked["latestVersion"] == "v" + new["version"]
             report["checks"]["realVersionIncreaseDetected"] = True
@@ -184,8 +284,15 @@ def exercise(args, report):
             # case aliases, instead of treating equivalent spellings as a
             # runtime-discovery failure.
             assert Path(doctor["playerDir"]).samefile(releases[0] / "player")
-            assert all((data / name).read_bytes() == content for name, content in fixtures.items())
-            report["checks"]["historySessionSettingsBytesPreserved"] = True
+            assert_user_database(data, settings, history)
+            if previous_storage_mode == "legacy-json":
+                assert_legacy_data_migrated(data)
+            assert_unauthenticated(new_binary, data, env, work)
+            report["checks"]["userDataPreservedThroughStorageMigration"] = True
+            if previous_storage_mode == "legacy-json":
+                report["checks"]["legacyJsonMigratedToSqlite"] = True
+            else:
+                report["checks"]["existingSqliteStatePreserved"] = True
             report["checks"]["providerDataAndPackagedRuntimeAvailable"] = True
             report["checks"]["oldReleaseStillAvailable"] = old_binary.is_file()
             assert report["checks"]["oldReleaseStillAvailable"]

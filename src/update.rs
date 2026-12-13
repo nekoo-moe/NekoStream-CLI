@@ -949,6 +949,9 @@ async fn apply_inner(
         previous: None,
     };
     select(&mut installed)?;
+    // The new interactive launch should explain the cleanup pass at most five
+    // times. Failure to persist a notice must not undo a successful install.
+    let _ = store.mark_update_version(installed.version.trim_start_matches('v'));
     let _ = store.write_json(
         "rust-update-cache.json",
         &json!({"currentVersion":installed.version.trim_start_matches('v'),"checkedAt":now_ms()}),

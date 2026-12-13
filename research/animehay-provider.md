@@ -1,5 +1,21 @@
 # AnimeHay provider — 2026-11-30
 
+## Cập nhật scraper ngày 2026-12-11
+
+Nguồn đã đổi phần thông tin phim sang `ib-*`, nhãn xem trên thẻ phim sang
+`.mc__watch-text` và lịch chiếu sang `.sc-day`/`.sc-card__link`. Parser nhận cả
+cấu trúc hiện tại và cấu trúc cũ; giữ các ngày đang ẩn, loại chữ của icon khỏi
+giờ chiếu, đọc đầy đủ thể loại và các bộ đếm có dấu phân cách hàng nghìn.
+Nhãn `Tập SP 1` không bị biến thành tập số 1, và link không có trên nguồn trả
+`null`. Trang chi tiết dùng lại DOM đã parse cho tập phim và phim liên quan;
+các regex dùng thường xuyên được khởi tạo một lần.
+
+Form đăng nhập hiện tại là `form[data-auth-form=login]`, với thông báo lỗi
+`data-auth-alert`/`data-auth-msg`. Browser adapter hỗ trợ form mới cùng form cũ.
+Test public không cần tài khoản nằm trong `tests/animehay_live.rs`, tên
+`public_catalog_search_detail_episode_servers_and_schedule`; chạy riêng với
+`cargo test --locked --test animehay_live public_catalog -- --ignored`.
+
 Source khảo sát: https://animehay17.site/ và https://animehay.tv/.
 Tài khoản mẫu được dùng theo yêu cầu maintainer. Không lưu email, mật khẩu,
 cookie hoặc session trong tài liệu/fixture. Phiên CLI dùng data directory riêng.
@@ -20,7 +36,7 @@ Domain cache và override dùng chung cơ chế `Domains` của CLI.
 | Top rated | `/loc-phim/?sort=score`; `/xep-hang` hiện trả home nên không coi là trending |
 | Detail | `/thong-tin-phim/{slug}-{movieId}.html`, `.aim-hero`, `#aim-desc-content` |
 | Episodes | Tất cả `.aim-ep-btn` trên detail hoặc `.wp-ep` trên watch, gồm tập trong các nhóm đang ẩn |
-| Genres | `/the-loai/{slug}-{genreId}.html`; phân trang giữ `.html/trang-N.html?cate_id=...` |
+| Genres | Đọc `GENRES` từ cấu hình JSON trên `/loc-phim/`; trang đầu dùng `/loc-phim/?cates%5B0%5D={genreId}`, trang sau dùng `/loc-phim/trang-N.html?cates%5B0%5D={genreId}`. ID số trong slug cũ vẫn dùng được. |
 | Schedule | `/lich-phat-song`, `.schedule-col`, `.schedule-item`, `.air-time` |
 
 Metadata lấy theo đúng nội dung nguồn: title, tên khác/synonyms, ảnh, mô tả text

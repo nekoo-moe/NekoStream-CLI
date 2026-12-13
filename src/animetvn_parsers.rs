@@ -111,11 +111,19 @@ fn image(root: ElementRef<'_>, base: &str) -> Option<String> {
         .find_map(|raw| absolute(base, raw))
 }
 fn card(node: ElementRef<'_>, base: &str) -> Option<Value> {
-    let link = node.select(&select("a[href*='/thong-tin-phim/']")).next()?;
+    let modern = node.value().name() == "a";
+    if modern && node.value().classes().any(|class| class == "snap-start") {
+        return None;
+    }
+    let link = if modern {
+        node
+    } else {
+        node.select(&select("a[href*='/thong-tin-phim/']")).next()?
+    };
     let url = provider_url(base, link.value().attr("href")?)?;
     let id = identifier(&url);
     let provider_id = numeric_id(&id)?;
-    let title = value(node, ".title");
+    let title = value(node, ".title, .clamp-2, .font-bold.truncate");
     let title = if title.is_empty() {
         link.value().attr("title").unwrap_or("").to_owned()
     } else {
@@ -124,12 +132,26 @@ fn card(node: ElementRef<'_>, base: &str) -> Option<Value> {
     if title.is_empty() {
         return None;
     }
-    let label = value(node, ".time")
+    let mut label = value(node, ".time, .tag-ep")
         .trim_start_matches("Thời lượng:")
         .trim()
         .to_owned();
-    let (current, total) = episode_counts(&label);
-    let year_label = value(node, ".year");
+    let mut year_label = value(node, ".year");
+    if modern {
+        if year_label.is_empty() {
+            year_label = value(node, ".text-xs.text-muted");
+        }
+        if label.is_empty() {
+            label = year_label.split('·').next().unwrap_or("").trim().to_owned();
+        }
+    }
+    let (mut current, mut total) = episode_counts(&label);
+    if modern && current.is_none() && label.starts_with("Tập ") {
+        current = number(label.trim_start_matches("Tập "));
+        if label.contains("hết") {
+            total = current.map(|n| n as u64);
+        }
+    }
     let year = Regex::new(r"\b(?:19|20)\d{2}\b")
         .expect("constant year")
         .find(&year_label)
@@ -147,13 +169,44 @@ fn card(node: ElementRef<'_>, base: &str) -> Option<Value> {
         .trim_start_matches("Giới thiệu:")
         .trim()
         .to_owned();
+    let modern_views = node
+        .select(&select(".whitespace-nowrap"))
+        .last()
+        .map(text)
+        .and_then(|s| compact_count(&s));
+    let views = count(&value(node, ".viewed")).or(modern_views);
+    let rank = count(&value(node, ".r_c")).or_else(|| {
+        if modern {
+            count(&value(node, ".font-jp"))
+        } else {
+            None
+        }
+    });
     Some(
         json!({"id":id,"providerId":provider_id,"source":"animetvn","title":title,"titleAlt":title_alt,
         "url":url,"thumbnail":image(node,base),"episodeLabel":label,"currentEpisode":current,"totalEpisodes":total,
-        "year":year,"season":season,"viewCount":count(&value(node,".viewed")),"description":description,
-        "views":count(&value(node,".viewed")),"status":episode_status(current,total),
-        "rank":count(&value(node,".r_c"))}),
+        "year":year,"season":season,"viewCount":views,"description":description,
+        "views":views,"status":if modern && label.contains("Sắp chiếu") {"Upcoming"}else{episode_status(current,total)},
+        "rank":rank}),
     )
+}
+fn compact_count(raw: &str) -> Option<u64> {
+    let lower = raw.to_lowercase();
+    let factor = if lower.contains('k') {
+        1_000.0
+    } else if lower.contains('m') {
+        1_000_000.0
+    } else {
+        return count(raw);
+    };
+    let digits = raw
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(|c| c.is_ascii_digit() || matches!(c, ',' | '.'))
+        .collect::<String>()
+        .replace(',', ".");
+    let value = digits.parse::<f64>().ok()? * factor;
+    (value.is_finite() && value >= 0.0 && value < u64::MAX as f64).then_some(value.round() as u64)
 }
 pub fn cards(html: &str, base: &str) -> Vec<Value> {
     let document = Html::parse_document(html);
@@ -164,20 +217,25 @@ pub fn cards(html: &str, base: &str) -> Vec<Value> {
         .select(&select("#list-rank-global"))
         .next()
         .unwrap_or_else(|| document.root_element());
-    root.select(&select(".film-list .item, .rank-film-list.page > li.item"))
+    root.select(&select(".film-list .item, .rank-film-list.page > li.item, main a.group[href*='/thong-tin-phim/'], main ol li > a[href*='/thong-tin-phim/']"))
         .filter_map(|n| card(n, base))
         .filter(|item| seen.insert(item["id"].as_str().unwrap_or("").to_owned()))
         .collect()
 }
 pub fn pagination(html: &str, page: u32, item_count: usize) -> Value {
     let document = Html::parse_document(html);
-    let current = value(document.root_element(), ".pagination .active")
-        .parse::<u32>()
-        .ok()
-        .filter(|n| *n > 0)
-        .unwrap_or(page);
+    let current = value(
+        document.root_element(),
+        ".pagination .active, nav[aria-label='Phân trang'] [aria-current='page']",
+    )
+    .parse::<u32>()
+    .ok()
+    .filter(|n| *n > 0)
+    .unwrap_or(page);
     let pages: Vec<u32> = document
-        .select(&select(".pagination a[href]"))
+        .select(&select(
+            ".pagination a[href], nav[aria-label='Phân trang'] a[href]",
+        ))
         .filter_map(|n| {
             let href = n.value().attr("href")?;
             Url::parse("https://pagination.invalid/")
@@ -202,11 +260,24 @@ pub fn pagination(html: &str, page: u32, item_count: usize) -> Value {
 pub fn episodes(html: &str, anime_id: &str, base: &str) -> Vec<Value> {
     let document = Html::parse_document(html);
     let mut seen = HashSet::new();
-    let mut out:Vec<_>=document.select(&select(".eplist .svep")).flat_map(|group|{
-        let group_name=value(group,".svname");
-        group.select(&select("a.tapphim[href]")).filter_map(|node|{
+    let mut out:Vec<_>=document.select(&select(".eplist .svep, .ep-list")).flat_map(|group|{
+        let mut group_name=value(group,".svname");
+        if group_name.is_empty() {
+            let position = group.value().attr("x-show").and_then(|s| s.split("===").nth(1)).and_then(|s| s.trim().parse::<usize>().ok());
+            group_name = group.ancestors().filter_map(ElementRef::wrap).find_map(|parent| {
+                let mut labels = parent.select(&select("[role='tablist'][aria-label='Server'] [role='tab']")).map(text).collect::<Vec<_>>();
+                if labels.is_empty() {
+                    let variable = group.value().attr("x-show").and_then(|s| s.split("===").next()).unwrap_or("").trim();
+                    labels = parent.select(&select("button.tab")).filter(|button| {
+                        button.value().attr("x-bind:class").and_then(|s| s.split("===").next()).is_some_and(|name| name.trim() == variable)
+                    }).map(|button| button.text().next().unwrap_or("").trim().to_owned()).collect();
+                }
+                position.and_then(|i| labels.get(i).cloned())
+            }).unwrap_or_default();
+        }
+        group.select(&select("a.tapphim[href], a[data-ep][href]")).filter_map(|node|{
             let href=provider_url(base,node.value().attr("href")?)?;
-            if !Url::parse(&href).ok()?.path().starts_with("/xem-phim/"){return None;}
+            if !Url::parse(&href).ok()?.path().trim_start_matches("/index.php").starts_with("/xem-phim/"){return None;}
             let id=identifier(&href);let provider_id=numeric_id(&id)?;
             if !seen.insert(id.clone()){return None;}
             let label=text(node);
@@ -229,7 +300,7 @@ pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
     let root = document.root_element();
     let title = value(root, ".name-vi, h1.h1_main_title2");
     if title.is_empty() {
-        return None;
+        return modern_detail(&document, html, requested, base);
     }
     let canonical = attr(root, "link[rel='canonical']", "href");
     let og = attr(root, "meta[property='og:url']", "content");
@@ -355,6 +426,170 @@ pub fn detail(html: &str, requested: &str, base: &str) -> Option<Value> {
     detail["duration"] = json!(field("Thời gian của tập"));
     detail["premiered"] = json!(season_label);
     detail["views"] = detail["viewCount"].clone();
+    Some(detail)
+}
+fn modern_detail(document: &Html, html: &str, requested: &str, base: &str) -> Option<Value> {
+    let root = document.root_element();
+    let heading = root.select(&select("main h1.h-display")).next()?;
+    let hero = heading
+        .ancestors()
+        .filter_map(ElementRef::wrap)
+        .find(|node| node.value().name() == "section")?;
+    let requested_url = if requested.starts_with("http") || requested.starts_with('/') {
+        requested.to_owned()
+    } else {
+        format!("/thong-tin-phim/{}.html", identifier(requested))
+    };
+    let url = provider_url(base, &attr(root, "link[rel='canonical']", "href"))
+        .or_else(|| provider_url(base, &requested_url))?;
+    if !Url::parse(&url)
+        .ok()?
+        .path()
+        .trim_start_matches("/index.php")
+        .starts_with("/thong-tin-phim/")
+    {
+        return None;
+    }
+    let id = identifier(&url);
+    let provider_id = numeric_id(&id)?;
+    let title = text(heading);
+    let alt = heading
+        .next_siblings()
+        .filter_map(ElementRef::wrap)
+        .next()
+        .filter(|node| node.value().name() == "p")
+        .map(text)
+        .unwrap_or_default();
+    let mut fields = serde_json::Map::new();
+    for row in hero.select(&select("dl > div")) {
+        let key = value(row, "dt").trim_end_matches(':').trim().to_owned();
+        if !key.is_empty() {
+            fields.insert(key, json!(value(row, "dd")));
+        }
+    }
+    let field = |name: &str| fields.get(name).and_then(Value::as_str).unwrap_or("");
+    let season_label = field("Mùa");
+    let year = Regex::new(r"\b(?:19|20)\d{2}\b")
+        .expect("constant year")
+        .find(season_label)
+        .and_then(|m| m.as_str().parse::<u32>().ok());
+    let season = Regex::new(r"Q([1-4])")
+        .expect("constant season")
+        .captures(season_label)
+        .and_then(|m| m[1].parse::<u32>().ok());
+    let (current, total) = episode_counts(field("Số tập"));
+    let description_node = hero.select(&select("p.whitespace-pre-line")).next();
+    let description = description_node.map(text).unwrap_or_default();
+    let description_html = description_node
+        .map(|node| node.inner_html())
+        .unwrap_or_default();
+    let watch_url = hero
+        .select(&select("a[href*='/xem-phim/']"))
+        .find_map(|node| provider_url(base, node.value().attr("href")?));
+    let status = if watch_url.is_none() {
+        "Upcoming"
+    } else {
+        episode_status(current, total)
+    };
+    let json_ld = root
+        .select(&select("script[type='application/ld+json']"))
+        .filter_map(|node| serde_json::from_str::<Value>(&node.inner_html()).ok())
+        .collect::<Vec<_>>();
+    let structured = json_ld.iter().find(|value| {
+        matches!(
+            value["@type"].as_str(),
+            Some("TVSeries" | "Movie" | "CreativeWorkSeries")
+        )
+    });
+    let rating = structured.and_then(|value| value["aggregateRating"]["ratingValue"].as_f64());
+    let rating_count =
+        structured.and_then(|value| value["aggregateRating"]["ratingCount"].as_u64());
+    let metrics = text(hero);
+    let metric = |suffix: &str| {
+        Regex::new(&format!(r"([0-9][0-9,.]*)\s+{}", regex::escape(suffix)))
+            .ok()
+            .and_then(|re| re.captures(&metrics).and_then(|m| count(&m[1])))
+    };
+    let mut genre_details = Vec::new();
+    let mut studios = Vec::new();
+    let mut fansubs = Vec::new();
+    for link in hero.select(&select("a[href]")) {
+        let Some(url) = link
+            .value()
+            .attr("href")
+            .and_then(|raw| provider_url(base, raw))
+        else {
+            continue;
+        };
+        let parsed = Url::parse(&url).ok()?;
+        let path = parsed.path().trim_start_matches("/index.php");
+        if path.starts_with("/the-loai/") {
+            genre_details.push(json!({"name":text(link),"slug":identifier(&url),"url":url}));
+        } else if path.starts_with("/nha-san-xuat/") {
+            studios.push(json!({"name":text(link),"id":identifier(&url),"url":url}));
+        } else if path.starts_with("/fansub/") {
+            fansubs.push(json!({"name":text(link),"slug":identifier(&url),"url":url}));
+        }
+    }
+    let genres = genre_details
+        .iter()
+        .map(|item| item["name"].clone())
+        .collect::<Vec<_>>();
+    let thumbnail = hero
+        .select(&select(".poster img"))
+        .next()
+        .and_then(|node| node.value().attr("src"))
+        .and_then(|raw| absolute(base, raw));
+    let cover = hero
+        .select(&select("img"))
+        .find(|node| {
+            !node
+                .ancestors()
+                .filter_map(ElementRef::wrap)
+                .any(|parent| parent.value().classes().any(|class| class == "poster"))
+        })
+        .and_then(|node| node.value().attr("src"))
+        .and_then(|raw| absolute(base, raw));
+    let views = metric("lượt xem");
+    let mut detail = json!({"id":id,"providerId":provider_id,"source":"animetvn","title":title,"titleAlt":alt,
+        "synonyms":alt.split('|').map(str::trim).filter(|s|!s.is_empty()).collect::<Vec<_>>(),"url":url,
+        "thumbnail":thumbnail,"cover":cover,"description":description,"descriptionHtml":description_html,
+        "genres":genres,"genreDetails":genre_details,"studios":studios,"fansubs":fansubs});
+    let metadata = json!({"year":year,"season":season,"seasonLabel":season_label,"premiered":season_label,"status":status,
+        "statusLabel":field("Số tập"),"currentEpisode":current,"episodeCount":total,"totalEpisodes":total,"episodeLabel":field("Số tập"),
+        "type":fields.get("Loại"),"duration":field("Thời lượng"),"rating":rating,"ratingCount":rating_count.or_else(||metric("đánh giá")),
+        "viewCount":views,"views":views,"followerCount":metric("người theo dõi"),"rank":null,"commentCount":null,
+        "watchUrl":watch_url,"following":null,"related":cards(html,base)});
+    detail
+        .as_object_mut()?
+        .extend(metadata.as_object()?.clone());
+    let groups = root
+        .select(&select("main a.snap-start[href*='/thong-tin-phim/']"))
+        .filter_map(|node| {
+            let url = provider_url(base, node.value().attr("href")?)?;
+            let group_id = identifier(&url);
+            numeric_id(&group_id)?;
+            Some(json!({"id":group_id,"title":value(node,"b"),"url":url,"current":group_id == id}))
+        })
+        .collect::<Vec<_>>();
+    let music = root
+        .select(&select("main h3"))
+        .filter(|heading| text(*heading).starts_with("♪ Nhạc"))
+        .flat_map(|heading| {
+            heading
+                .parent()
+                .and_then(ElementRef::wrap)
+                .map(|parent| {
+                    parent
+                        .select(&select("ol li"))
+                        .map(text)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>();
+    detail["animeGroups"] = json!(groups);
+    detail["providerMetadata"] = json!({"fields":fields,"music":music,"jsonLd":json_ld});
     Some(detail)
 }
 pub fn genres(html: &str, base: &str) -> Vec<Value> {

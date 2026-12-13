@@ -1,8 +1,95 @@
-//! Opt-in checks against an existing encrypted session. Never stores credentials
-//! or signed player URLs in test output or fixtures.
+//! Opt-in public checks and account checks against an existing encrypted session.
+//! Never stores credentials or signed player URLs in test output or fixtures.
 use nekostream::{provider::ProviderClient, storage::Storage};
 use serde_json::json;
 use std::path::PathBuf;
+
+#[tokio::test]
+#[ignore = "live AnimeHay network: public catalog, detail, episodes, server map and schedule"]
+async fn public_catalog_search_detail_episode_servers_and_schedule() {
+    let data = tempfile::tempdir().unwrap();
+    let origin = std::env::var("NEKOSTREAM_ANIMEHAY_TEST_BASE_URL")
+        .unwrap_or_else(|_| "https://animehay17.site".into());
+    let client = ProviderClient::new(
+        "animehay",
+        json!({"providerDomains":{"animehay":origin}}),
+        None,
+        data.path().to_owned(),
+    )
+    .unwrap();
+    let operation = async {
+        let first = client.catalog_listing("latest", 1).await?;
+        assert!(!first["items"].as_array().unwrap().is_empty());
+        if first["pagination"]["hasNextPage"] == true {
+            let second = client.catalog_listing("latest", 2).await?;
+            assert_eq!(second["pagination"]["currentPage"], 2);
+            assert_ne!(first["items"][0]["id"], second["items"][0]["id"]);
+        }
+        let matches = client.search("đảo hải tặc").await?;
+        let anime = matches
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["providerId"] == 34)
+            .expect("provider alias search still finds One Piece");
+        assert!(!anime["episodeLabel"].as_str().unwrap().is_empty());
+        let latest = anime["latestEpisodeUrl"].as_str().unwrap();
+        assert!(latest.contains("/xem-phim/"));
+        let detail = client.detail(anime["id"].as_str().unwrap()).await?;
+        assert_eq!(detail["source"], "animehay");
+        assert_eq!(detail["providerId"], 34);
+        assert!(!detail["description"].as_str().unwrap().is_empty());
+        assert!(!detail["genres"].as_array().unwrap().is_empty());
+        assert!(detail["ratingCount"].as_u64().unwrap() > 0);
+        assert!(detail["commentCount"].as_u64().unwrap() > 0);
+        let episodes = client.episodes(anime["id"].as_str().unwrap()).await?;
+        let episodes = episodes.as_array().unwrap();
+        assert!(episodes.iter().any(|row| row["number"] == 1.0));
+        assert!(episodes.iter().any(|row| row["number"].is_null()));
+        let watch = episodes[0]["href"].as_str().unwrap();
+        let servers = client.servers(watch).await?;
+        let servers = servers.as_array().unwrap();
+        assert!(!servers.is_empty());
+        for server in servers {
+            let stream = client.resolve(server).await?;
+            // Never emit or persist signed embed URLs in the test report.
+            assert!(stream["url"].as_str().unwrap().starts_with("https://"));
+            assert_eq!(stream["type"], "iframe");
+            assert!(stream["headers"]["Referer"] == watch);
+        }
+        let genres = client.genres().await?;
+        let genre = genres
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|genre| genre["slug"] == "2")
+            .expect("Hành động is available");
+        let slug = genre["slug"].as_str().unwrap();
+        let first = client.genre(slug, 1).await?;
+        let second = client.genre(slug, 2).await?;
+        assert!(!first.as_array().unwrap().is_empty());
+        assert!(!second.as_array().unwrap().is_empty());
+        assert_ne!(first[0]["id"], second[0]["id"]);
+        let schedule = client.schedule().await?;
+        let days = schedule.as_array().unwrap();
+        assert_eq!(days.len(), 7);
+        assert!(
+            days.iter()
+                .any(|day| !day["animes"].as_array().unwrap().is_empty())
+        );
+        for anime in days
+            .iter()
+            .flat_map(|day| day["animes"].as_array().unwrap())
+        {
+            assert!(!anime["title"].as_str().unwrap().is_empty());
+            assert!(!anime["time"].as_str().unwrap().contains("schedule"));
+        }
+        Ok::<(), String>(())
+    }
+    .await;
+    client.shutdown().await;
+    operation.unwrap();
+}
 
 fn live_client() -> ProviderClient {
     let path = PathBuf::from(

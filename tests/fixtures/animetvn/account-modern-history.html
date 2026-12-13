@@ -1,0 +1,11 @@
+<!-- Public history markup observed 2026-12-11, reduced to the semantic content. -->
+<main id="noi-dung"><section class="panel flex flex-col gap-2">
+  <span class="ghost-jp">履歴</span><h1>Lịch sử xem phim</h1>
+  <p>Lịch sử được lưu trên trình duyệt này. Xóa dữ liệu trình duyệt thì lịch sử cũng mất.</p>
+  <div class="relative flex items-center gap-3 py-2.5 dash-top" x-data="{ gone: false }" x-show="!gone">
+    <a href="/thong-tin-phim/f7602-tai-ari.html" class="relative w-12"><img src="https://cdn.myanimelist.net/images/anime/1343/156268.jpg"></a>
+    <a href="/thong-tin-phim/f7602-tai-ari.html" class="flex-1"><span class="block font-bold truncate">Tai-Ari deshita.</span><span>Mới nhất: Tập 12 (hết)</span></a>
+    <a href="/xem-phim/f194022-tai-ari-tap-12-end.html" class="btn btn-red">Xem tiếp tập 12 (hết)</a>
+    <button @click="removeHistory(7602); gone = true">Xóa</button>
+  </div>
+</section></main>

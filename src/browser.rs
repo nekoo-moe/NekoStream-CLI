@@ -169,7 +169,8 @@ impl BrowserPool {
         body: Option<&str>,
         session: Option<&Value>,
     ) -> Result<Document, String> {
-        self.ajax_with(base, path, body, session, false).await
+        self.ajax_with(base, path, body, session, false, false)
+            .await
     }
     /// Same-origin Laravel request using the token from the freshly loaded
     /// browser document. A redirect fails rather than replaying a mutation.
@@ -179,6 +180,27 @@ impl BrowserPool {
         path: &str,
         body: Option<&str>,
         session: Option<&Value>,
+    ) -> Result<Document, String> {
+        self.ajax_csrf_body(base, path, body, session, false).await
+    }
+    /// Same-origin JSON request using the current browser document's CSRF token.
+    pub async fn ajax_json_csrf(
+        &self,
+        base: &str,
+        path: &str,
+        body: &str,
+        session: Option<&Value>,
+    ) -> Result<Document, String> {
+        self.ajax_csrf_body(base, path, Some(body), session, true)
+            .await
+    }
+    async fn ajax_csrf_body(
+        &self,
+        base: &str,
+        path: &str,
+        body: Option<&str>,
+        session: Option<&Value>,
+        json_body: bool,
     ) -> Result<Document, String> {
         let origin = url::Url::parse(base).map_err(|_| "browser AJAX origin không hợp lệ")?;
         let target = origin
@@ -190,7 +212,7 @@ impl BrowserPool {
         {
             return Err("browser AJAX từ chối URL khác origin".into());
         }
-        self.ajax_with(base, target.as_str(), body, session, true)
+        self.ajax_with(base, target.as_str(), body, session, true, json_body)
             .await
     }
     async fn ajax_with(
@@ -200,6 +222,7 @@ impl BrowserPool {
         body: Option<&str>,
         session: Option<&Value>,
         csrf: bool,
+        json_body: bool,
     ) -> Result<Document, String> {
         let mut lock = self.inner.lock().await;
         if lock
@@ -221,7 +244,8 @@ impl BrowserPool {
             let result=async{
         browser.ready(&id,Duration::from_secs(20),&self.cancel).await?;
         let mut options=json!({"method":if body.is_some(){"POST"}else{"GET"},"credentials":"include","headers":{"X-Requested-With":"XMLHttpRequest"}});
-        if let Some(body)=body{options["body"]=json!(body);options["headers"]["Content-Type"]=json!("application/x-www-form-urlencoded");}
+        if let Some(body)=body{options["body"]=json!(body);options["headers"]["Content-Type"]=json!(if json_body{"application/json"}else{"application/x-www-form-urlencoded"});}
+        if json_body{options["headers"]["Accept"]=json!("application/json");}
         let expression = if csrf {
             options["redirect"] = json!("error");
             let origin = url::Url::parse(base).map_err(|_| "browser AJAX origin không hợp lệ")?.origin().ascii_serialization();
@@ -368,14 +392,17 @@ impl BrowserPool {
                     .ready(&id, Duration::from_secs(20), &self.cancel)
                     .await?;
                 let (form, identity) = if provider == "animetvn" {
-                    ("form.login-form", "username")
+                    (
+                        "form:has(input[name=login][autocomplete=username]),form.login-form",
+                        "[name=login],[name=username]",
+                    )
                 } else {
-                    ("#login-form", "email")
+                    ("form[data-auth-form=login],#login-form", "[name=email]")
                 };
                 let script = format!(
                     "(()=>{{const f=document.querySelector({});if(!f)return false;const e=f.querySelector({});const p=f.querySelector('[name=password]');if(!e||!p)return false;e.value={};p.value={};const r=f.querySelector('[name=remember]');if(r)r.checked=true;f.requestSubmit();return true}})()",
                     json!(form),
-                    json!(format!("[name={identity}]")),
+                    json!(identity),
                     json!(email),
                     json!(password)
                 );
@@ -749,6 +776,13 @@ impl Browser {
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--disable-background-networking",
+                "--disable-component-update",
+                "--disable-default-apps",
+                "--disable-extensions",
+                "--disable-sync",
+                "--disable-features=OptimizationHints,OptimizationGuideModelDownloading",
+                "--disk-cache-size=8388608",
+                "--media-cache-size=4194304",
                 "--disable-dev-shm-usage",
                 "--disable-blink-features=AutomationControlled",
                 "--lang=vi-VN",
@@ -825,6 +859,18 @@ impl Browser {
                 .command(
                     "Target.setDiscoverTargets",
                     json!({"discover":true}),
+                    None,
+                    cancel,
+                )
+                .await?;
+            // Attach and pause popup pages at the browser target level. A popup
+            // can issue its first document request before targetCreated is
+            // delivered to the event loop, so attaching after that event races
+            // the request-level ad policy.
+            browser
+                .command(
+                    "Target.setAutoAttach",
+                    json!({"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}),
                     None,
                     cancel,
                 )

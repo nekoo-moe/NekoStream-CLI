@@ -3,6 +3,143 @@ mod parsers;
 use serde_json::json;
 const BASE: &str = "https://animetvn.gay";
 #[test]
+fn modern_catalog_reads_poster_cards_without_losing_single_episode_counts() {
+    let cards = parsers::cards(
+        include_str!("fixtures/animetvn/public-modern-catalog.html"),
+        BASE,
+    );
+    assert_eq!(cards.len(), 2);
+    assert_eq!(cards[0]["id"], "f7489-gensou-suikoden");
+    assert_eq!(cards[0]["title"], "Gensou Suikoden");
+    assert_eq!(cards[0]["currentEpisode"], 9.0);
+    assert!(cards[0]["totalEpisodes"].is_null());
+    assert_eq!(cards[0]["year"], 2026);
+    assert_eq!(cards[0]["season"], 4);
+    assert_eq!(cards[1]["status"], "Completed");
+    assert_eq!(cards[1]["totalEpisodes"], 37);
+}
+#[test]
+fn modern_pagination_uses_the_advertised_current_and_last_pages() {
+    let info = parsers::pagination(
+        include_str!("fixtures/animetvn/public-modern-catalog.html"),
+        1,
+        2,
+    );
+    assert_eq!(info["currentPage"], 2);
+    assert_eq!(info["totalPages"], 170);
+    assert_eq!(info["hasNextPage"], true);
+    assert_eq!(info["nextPage"], 3);
+}
+#[test]
+fn modern_ranking_reads_compact_vietnamese_view_totals() {
+    let cards = parsers::cards(
+        include_str!("fixtures/animetvn/public-modern-ranking.html"),
+        BASE,
+    );
+    assert_eq!(cards.len(), 1);
+    assert_eq!(cards[0]["title"], "One Piece");
+    assert_eq!(cards[0]["rank"], 1);
+    assert_eq!(cards[0]["viewCount"], 270800);
+    assert_eq!(cards[0]["currentEpisode"], 1180.0);
+    assert_eq!(cards[0]["year"], 1999);
+}
+#[test]
+fn modern_detail_reads_definition_metadata_and_limits_genres_to_the_anime() {
+    let detail = parsers::detail(
+        include_str!("fixtures/animetvn/public-modern-detail.html"),
+        "f7489-gensou-suikoden",
+        BASE,
+    )
+    .unwrap();
+    assert_eq!(detail["title"], "Gensou Suikoden");
+    assert_eq!(
+        detail["titleAlt"],
+        "Suikoden: The Anime | Thủy Hử 108 vị anh hùng"
+    );
+    assert_eq!(detail["currentEpisode"], 9.0);
+    assert_eq!(detail["totalEpisodes"], 24);
+    assert_eq!(detail["rating"], 10.0);
+    assert_eq!(detail["ratingCount"], 4);
+    assert_eq!(detail["viewCount"], 1151);
+    assert_eq!(detail["followerCount"], 18);
+    assert_eq!(detail["season"], 4);
+    assert_eq!(detail["year"], 2026);
+    assert_eq!(detail["type"], "TV Series");
+    assert_eq!(detail["duration"], "24 phút");
+    assert_eq!(detail["genres"], json!(["Hành Động", "Phiêu Lưu"]));
+    assert_eq!(detail["studios"][0]["name"], "Konami animation");
+    assert!(detail["descriptionHtml"].as_str().unwrap().contains("<br>"));
+    assert_eq!(detail["thumbnail"], "https://cdn.example/suikoden.jpg");
+    assert_eq!(detail["cover"], "https://cdn.example/cover.jpg");
+    assert_eq!(detail["status"], "Ongoing");
+    assert_eq!(
+        detail["watchUrl"],
+        "https://animetvn.gay/xem-phim/f194075-gensou-suikoden-tap-01.html"
+    );
+}
+#[test]
+fn modern_episode_lists_keep_tab_groups_specials_and_front_controller_paths() {
+    let episodes = parsers::episodes(
+        include_str!("fixtures/animetvn/public-modern-detail.html"),
+        "f7489-gensou-suikoden",
+        BASE,
+    );
+    assert_eq!(episodes.len(), 3);
+    assert_eq!(episodes[0]["number"], 1.0);
+    assert_eq!(episodes[0]["group"], "Vietsub");
+    assert_eq!(episodes[1]["number"], 8.5);
+    assert_eq!(episodes[2]["label"], "Trailer");
+    assert_eq!(episodes[2]["group"], "Trailer");
+    assert!(episodes[2]["number"].is_null());
+}
+#[test]
+fn modern_watch_episode_groups_exclude_the_tab_count_and_action_buttons() {
+    let episodes = parsers::episodes(
+        include_str!("fixtures/animetvn/public-modern-watch-episodes.html"),
+        "f7489-gensou-suikoden",
+        BASE,
+    );
+    assert_eq!(episodes.len(), 2);
+    assert_eq!(episodes[0]["group"], "Vietsub");
+    assert_eq!(episodes[1]["group"], "Trailer");
+}
+#[test]
+fn modern_series_parts_and_music_keep_published_metadata() {
+    let html = include_str!("fixtures/animetvn/public-modern-detail.html").replace(
+        "</main>",
+        &format!(
+            "{}</main>",
+            include_str!("fixtures/animetvn/public-modern-extras.html")
+        ),
+    );
+    let detail = parsers::detail(&html, "f7489-gensou-suikoden", BASE).unwrap();
+    assert_eq!(detail["animeGroups"].as_array().unwrap().len(), 2);
+    assert_eq!(detail["animeGroups"][0]["current"], true);
+    assert_eq!(detail["animeGroups"][0]["title"], "TV Series");
+    assert_eq!(detail["animeGroups"][1]["title"], "Movie 1");
+    assert_eq!(
+        detail["providerMetadata"]["music"],
+        json!([
+            "\"Kanashimi sae Otonabite\" by amazarashi",
+            "\"closed eye sun\" by Koji Nakamura"
+        ])
+    );
+    assert!(
+        detail["related"].as_array().unwrap().is_empty(),
+        "series-part labels must not become unrelated catalog titles"
+    );
+}
+#[test]
+fn modern_empty_weekly_schedule_does_not_invent_days_from_the_season_tab() {
+    assert!(
+        parsers::schedule(
+            include_str!("fixtures/animetvn/public-modern-schedule.html"),
+            BASE
+        )
+        .is_empty()
+    );
+}
+#[test]
 fn real_catalog_preserves_cards_counts_alt_titles_and_actual_pagination() {
     let html = include_str!("fixtures/animetvn/catalog.html");
     let cards = parsers::cards(html, BASE);
