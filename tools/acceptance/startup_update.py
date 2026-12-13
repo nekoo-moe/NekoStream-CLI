@@ -65,6 +65,16 @@ def exercise(binary, current, scenario):
                 output.extend(block)
         raise AssertionError(f"{scenario}: missing {text!r}\n{output.decode(errors='replace')}")
 
+    def dismiss_cleanup_notice():
+        # The legacy JSON fixtures are imported into SQLite on first startup,
+        # which schedules the one-time-per-run cleanup notice before home.
+        wait_for("Enter quay lại")
+        notice = output.rsplit(b"\x1b[2J", 1)[-1]
+        assert "Thông báo sau cập nhật".encode() in notice
+        assert "lần 1/5".encode() in notice
+        assert "Đăng nhập, cookie, lịch sử".encode() in notice
+        os.write(terminal, b"\r")
+
     try:
         with tempfile.TemporaryDirectory(prefix="nekostream-startup-update-") as temporary:
             data = Path(temporary)
@@ -93,6 +103,7 @@ def exercise(binary, current, scenario):
                 assert "Để sau".encode() in output
                 if scenario == "accept":
                     os.write(terminal, b"\r")
+                    dismiss_cleanup_notice()
                     # Wait for the error panel's footer before acknowledging it.
                     # The inline updater can print the same error earlier.
                     wait_for("Enter quay lại")
@@ -103,6 +114,11 @@ def exercise(binary, current, scenario):
                     os.write(terminal, b"\r")
                 else:
                     os.write(terminal, b"2\r" if scenario == "later" else b"\x1b")
+                    dismiss_cleanup_notice()
+            else:
+                # Current/offline fixtures still migrate settings.json, so
+                # verify the same notice without weakening the home assertions.
+                dismiss_cleanup_notice()
             wait_for("Trang chủ")
             # A number key redraws the selected prompt before Enter. Inspect
             # only the final screen, after the terminal's clear-all sequence.

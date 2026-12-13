@@ -291,7 +291,21 @@ struct Processes {
 
 #[cfg(windows)]
 fn windows_path_key(path: &Path) -> PathBuf {
-    let value = absolute(path).to_string_lossy().replace('/', "\\");
+    // A process may name a file which has not been created yet. Resolve the
+    // deepest existing prefix so short aliases such as RUNNER~1 still match
+    // the long path returned for its parent directory by canonicalize().
+    let resolved = path
+        .ancestors()
+        .find_map(|parent| {
+            let mut resolved = fs::canonicalize(parent).ok()?;
+            if parent != path {
+                resolved.push(path.strip_prefix(parent).ok()?);
+            }
+            Some(resolved)
+        })
+        .unwrap_or_else(|| absolute(path));
+    let value = resolved.to_string_lossy().replace('/', "\\");
+    let value = value.replacen(r"\\?\UNC\", r"\\", 1);
     let value = value.strip_prefix(r"\\?\").unwrap_or(&value);
     PathBuf::from(value.to_lowercase())
 }
