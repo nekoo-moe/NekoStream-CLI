@@ -4,6 +4,7 @@ use crate::{
     anime47_parsers as parsers,
     browser::BrowserPool,
     domains::Domains,
+    storage::Storage,
     transport::{Document, ErrorKind, Transport},
 };
 use base64::Engine;
@@ -20,7 +21,9 @@ pub struct Anime47Client {
     session: RwLock<Option<Value>>,
     api_override: Option<String>,
     data_dir: PathBuf,
-    refresh: Mutex<()>,
+    // Serialize refreshes. Only a session supplied directly to a fresh store
+    // may create a row. A missing row later means the user signed out.
+    allow_initial_save: Mutex<bool>,
     pub cancel: CancellationToken,
 }
 impl Anime47Client {
@@ -221,6 +224,10 @@ impl Anime47Client {
 
     pub fn new(settings: Value, session: Option<Value>, data_dir: PathBuf) -> Result<Self, String> {
         let cancel = CancellationToken::new();
+        let allow_initial_save = session.is_some()
+            && Storage::new(data_dir.clone())
+                .auth_session("anime47")
+                .is_none();
         let api_override = std::env::var("NEKOSTREAM_ANIME47_API_BASE")
             .ok()
             .map(|s| crate::domains::normalize(&s).map(|origin| format!("{origin}/api")))
@@ -230,7 +237,7 @@ impl Anime47Client {
             domains: Domains::for_provider("anime47", &settings, data_dir.clone())?,
             browser: BrowserPool::new(data_dir.clone(), cancel.clone()),
             data_dir,
-            refresh: Mutex::new(()),
+            allow_initial_save: Mutex::new(allow_initial_save),
             session: RwLock::new(session),
             api_override,
             cancel,
@@ -255,6 +262,7 @@ impl Anime47Client {
         self.browser.shutdown().await;
     }
     pub async fn set_session(&self, session: Option<Value>) {
+        *self.allow_initial_save.lock().await = false;
         *self.session.write().await = session;
         self.transport.clear_cache().await;
         self.browser.shutdown().await;
@@ -351,7 +359,9 @@ impl Anime47Client {
             )
             .await
             .map_err(|e| {
-                if e.message.contains("401") || e.message.contains("403") {
+                if e.message == "HTTP 401"
+                    || (path != "/auth/user-profile" && e.message.contains("403"))
+                {
                     login_required(&e.message)
                 } else {
                     e.to_string()
@@ -864,7 +874,7 @@ impl Anime47Client {
         Err("usage: Anime47 không công bố lịch tổng; lịch từng phim có trong metadata broadcast khi provider cung cấp".into())
     }
     async fn ensure_token(&self) -> Result<(), String> {
-        let _guard = self.refresh.lock().await;
+        let mut allow_initial_save = self.allow_initial_save.lock().await;
         let mut session = match self.session.read().await.clone() {
             Some(s) => s,
             None => return Ok(()),
@@ -872,6 +882,11 @@ impl Anime47Client {
         let now = chrono::Utc::now().timestamp_millis();
         if token_expiry(&session).is_none_or(|at| at > now + 30_000) {
             return Ok(());
+        }
+        let store = Storage::new(self.data_dir.clone());
+        let expected = store.auth_session("anime47");
+        if expected.as_ref() != Some(&session) && !(expected.is_none() && *allow_initial_save) {
+            return Err("session_changed".into());
         }
         if session["localStorageState"]["refresh_token_expires_at"]
             .as_str()
@@ -898,7 +913,15 @@ impl Anime47Client {
                 Duration::from_secs(15),
             )
             .await
-            .map_err(|e| login_required(&format!("không làm mới được phiên: {e}")))?;
+            .map_err(|e| {
+                // Only an explicit rejection invalidates a saved login. A
+                // gateway failure while refreshing can be retried later.
+                if e.message == "HTTP 401" {
+                    login_required("phiên đăng nhập hết hạn")
+                } else {
+                    format!("Anime47: không làm mới được phiên: {e}")
+                }
+            })?;
         let response: Value =
             serde_json::from_str(&doc.body).map_err(|e| format!("Anime47 refresh JSON: {e}"))?;
         check_access(&response)?;
@@ -910,7 +933,7 @@ impl Anime47Client {
             .as_str()
             .or_else(|| data["accessToken"].as_str())
             .or_else(|| data["token"].as_str())
-            .ok_or_else(|| login_required("refresh không trả access token"))?;
+            .ok_or("Anime47: refresh không trả access token")?;
         session["accessToken"] = json!(access);
         session["sessionStorageState"]["access_token"] = json!(access);
         session["sessionStorageState"]["token_expires_at"] =
@@ -929,11 +952,44 @@ impl Anime47Client {
             session["userId"] = user["id"].clone();
         }
         session["authConfirmed"] = json!(true);
-        crate::storage::Storage::new(self.data_dir.clone())
-            .save_auth_session("anime47", session.clone())?;
-        *self.session.write().await = Some(session);
+        let mut active = self.session.write().await;
+        if !store.save_auth_session_if_unchanged("anime47", expected.as_ref(), session.clone())? {
+            return Err("session_changed".into());
+        }
+        *allow_initial_save = false;
+        *active = Some(session);
+        drop(active);
         self.transport.clear_cache().await;
         Ok(())
+    }
+    pub(crate) async fn desktop_profile(&self) -> Result<Value, String> {
+        if self.auth_status().await["authenticated"] != true {
+            return Err(login_required("chưa đăng nhập"));
+        }
+        let data = self
+            .api_with_ttl("/auth/user-profile", Duration::ZERO)
+            .await?;
+        let payload = data.get("data").unwrap_or(&data);
+        let u = payload.get("user").unwrap_or(payload);
+        if !u["id"].as_u64().is_some_and(|id| id > 0)
+            && !u["id"]
+                .as_str()
+                .is_some_and(|s| !matches!(s.trim(), "" | "0"))
+        {
+            return Err("profile_missing".into());
+        }
+        let string = |keys: &[&str]| {
+            keys.iter()
+                .find_map(|k| u[k].as_str().map(str::trim).filter(|s| !s.is_empty()))
+        };
+        Ok(json!({
+            "authenticated":true,
+            "userId":u["id"],
+            "username":string(&["username"]),
+            "userDisplayName":string(&["display_name", "nickname", "name", "username"]),
+            "userAvatarUrl":string(&["avatar_url", "avatar", "photo_url"]),
+            "joinedDate":string(&["created_at"]),
+        }))
     }
     pub async fn auth_status(&self) -> Value {
         let s = self.session.read().await;

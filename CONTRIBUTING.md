@@ -12,7 +12,9 @@ giữ iframe để playback HDX/DU.
   giữ nguyên origin, cookie, header và frame semantics của provider.
 - Rust Anything migration records và gate harnesses nằm tại các thư mục `*-rs/`, `reference/` và `research/` ở root; không sửa
   recordings để ép kết quả khớp.
-- Không khôi phục desktop app, local website, watch party hoặc TypeScript CLI.
+- Phát triển giao diện Rust mới trong `desktop/`. Giữ gói CLI mặc định độc lập với
+  thư viện GUI. Không khôi phục Electron, local website, watch party hoặc TypeScript CLI.
+  Chạy thêm các kiểm tra trong [desktop/README.md](desktop/README.md) khi sửa desktop.
 
 ## Kiểm tra
 

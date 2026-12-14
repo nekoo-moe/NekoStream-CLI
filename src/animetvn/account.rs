@@ -374,6 +374,26 @@ fn history_items(html: &str, base: &str) -> Result<Vec<Value>, String> {
 }
 
 impl AnimeTvnClient {
+    pub(crate) async fn desktop_profile(&self) -> Result<Value, String> {
+        if self.session.read().await.is_none() {
+            return Err(auth_required());
+        }
+        let doc = self.header_page(Duration::ZERO).await?;
+        if let Some(mut user) = profile(&doc.body, &self.base_url().await) {
+            user["authenticated"] = json!(true);
+            return Ok(user);
+        }
+        let login = select("a[href*='/dang-nhap'], form[action*='/dang-nhap']");
+        if doc.final_url.contains("/dang-nhap")
+            || Html::parse_document(&doc.body)
+                .select(&login)
+                .next()
+                .is_some()
+        {
+            return Err(auth_required());
+        }
+        Err("profile_missing".into())
+    }
     async fn account_profile(&self) -> Result<Value, String> {
         if self.session.read().await.is_none() {
             return Err(auth_required());
@@ -662,10 +682,11 @@ impl AnimeTvnClient {
             .or_else(|| episode["id"].as_str().and_then(parsers::numeric_id))
             .ok_or("AnimeTVN: lịch sử thiếu episode ID")?;
         let _guard = self.follow_updates.lock().await;
-        let mut session =
-            self.session.read().await.clone().unwrap_or_else(
-                || json!({"provider":"animetvn","authConfirmed":false,"cookies":[]}),
-            );
+        let base = Url::parse(&self.base_url().await).map_err(|_| "AnimeTVN: invalid origin")?;
+        let mut active_session = self.session.write().await;
+        let mut session = active_session
+            .clone()
+            .unwrap_or_else(|| json!({"provider":"animetvn","authConfirmed":false,"cookies":[]}));
         let history_cookie = session["cookies"]
             .as_array()
             .into_iter()
@@ -683,7 +704,6 @@ impl AnimeTvnClient {
         rows.truncate(100);
         let value =
             serde_json::to_string(&rows).map_err(|_| "AnimeTVN: không mã hóa được lịch sử")?;
-        let base = Url::parse(&self.base_url().await).map_err(|_| "AnimeTVN: invalid origin")?;
         let expiry = chrono::Utc::now().timestamp() + 365 * 24 * 60 * 60;
         let cookie = json!({"name":"animetvn_saved_films1","value":value,"domain":base.host_str(),"path":"/","secure":base.scheme()=="https","expirationDate":expiry});
         let cookies = session["cookies"]
@@ -691,6 +711,15 @@ impl AnimeTvnClient {
             .ok_or("AnimeTVN: session cookie không hợp lệ")?;
         cookies.retain(|c| c["name"] != "animetvn_saved_films1");
         cookies.push(cookie);
+        session["provider"] = json!("animetvn");
+        let store = Storage::new(self.data_dir.clone());
+        if !store.save_auth_session_if_unchanged(
+            "animetvn",
+            active_session.as_ref(),
+            session.clone(),
+        )? {
+            return Ok(());
+        }
         self.cookies.add_cookie_str(
             &format!(
                 "animetvn_saved_films1={value}; Path=/; Max-Age=31536000{}",
@@ -702,8 +731,8 @@ impl AnimeTvnClient {
             ),
             &base,
         );
-        *self.session.write().await = Some(session.clone());
-        Storage::new(self.data_dir.clone()).save_auth_session("animetvn", session)?;
+        *active_session = Some(session);
+        drop(active_session);
         self.transport.clear_cache().await;
         Ok(())
     }
@@ -803,5 +832,65 @@ impl AnimeTvnClient {
         result[key] = json!(items);
         result["limitReached"] = json!(result["hasNextPage"] == true);
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::storage::default_settings;
+
+    #[tokio::test]
+    async fn record_watch_preserves_logout_and_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Storage::new(dir.path().to_owned());
+        let original = json!({
+            "provider":"animetvn", "authConfirmed":true, "userId":"original", "cookies":[]
+        });
+        store
+            .save_auth_session("animetvn", original.clone())
+            .unwrap();
+        let client = AnimeTvnClient::new(
+            default_settings(),
+            store.auth_session("animetvn"),
+            dir.path().to_owned(),
+        )
+        .unwrap();
+        let episode = json!({"providerId":42});
+
+        store.clear_auth_session("animetvn").unwrap();
+        client.record_watch("1", &episode).await.unwrap();
+        assert_eq!(store.auth_session("animetvn"), None);
+        assert_eq!(client.session.read().await.as_ref(), Some(&original));
+
+        let replacement = json!({
+            "provider":"animetvn", "authConfirmed":true, "userId":"replacement", "cookies":[]
+        });
+        store
+            .save_auth_session("animetvn", replacement.clone())
+            .unwrap();
+        client.record_watch("1", &episode).await.unwrap();
+        assert_eq!(store.auth_session("animetvn"), Some(replacement));
+        assert_eq!(client.session.read().await.as_ref(), Some(&original));
+    }
+
+    #[tokio::test]
+    async fn record_watch_saves_guest_history_when_session_is_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Storage::new(dir.path().to_owned());
+        let client = AnimeTvnClient::new(default_settings(), None, dir.path().to_owned()).unwrap();
+
+        client
+            .record_watch("1", &json!({"providerId":41}))
+            .await
+            .unwrap();
+        client
+            .record_watch("2", &json!({"providerId":42}))
+            .await
+            .unwrap();
+        let guest = store.auth_session("animetvn").unwrap();
+        assert_eq!(guest["authConfirmed"], false);
+        assert_eq!(guest["cookies"][0]["name"], "animetvn_saved_films1");
+        assert_eq!(guest["cookies"][0]["value"], r#"["2|42","1|41"]"#);
     }
 }

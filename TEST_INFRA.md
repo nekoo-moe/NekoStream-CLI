@@ -150,3 +150,12 @@ media-playback. Các báo cáo Electron là baseline lịch sử. Fixture networ
 `research/cef-network-fixture.md` chứng minh network contract trong phạm vi test,
 không chứng minh remote video/audio decode. Không gộp chúng thành tốc độ hoặc độ ổn
 định chung cho mọi phim/server.
+
+## Kiểm thử desktop
+
+Chạy [các lệnh của desktop](desktop/README.md) riêng vì root là thành viên
+mặc định của workspace. Dùng dữ liệu tạm khi thử đăng nhập, lịch sử và thoát.
+Fixture của worker dùng HTTP loopback để kiểm tra chuyển đổi dữ liệu và luồng
+chọn phim. Gói thử nghiệm phải qua `check-package --desktop` trên từng OS.
+Tách kết quả fixture, chạy giao diện với nguồn thật và phát CEF thực tế.
+Áp dụng các kiểm tra native player ở trên trước khi công bố hỗ trợ phát.

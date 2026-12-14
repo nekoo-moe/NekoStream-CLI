@@ -71,7 +71,7 @@ lto = "thin"
 strip = true
 
 [workspace]
-members = ["tools/player-windows"]
+members = ["tools/player-windows", "desktop"]
 default-members = ["."]
 exclude = [
     "avs-parsers-rs",

@@ -1,5 +1,16 @@
 # Kiến trúc NekoStream CLI
 
+## Desktop Rust
+
+Theo ADR-012, [desktop/](desktop/README.md) là thành viên workspace độc lập.
+eframe/egui sở hữu cửa sổ. Worker Tokio giữ client và phiên, trả dữ liệu hiển thị
+theo ID yêu cầu qua kênh có giới hạn. Hàng gợi ý được tạo trên máy từ hai danh
+sách và lịch sử của cùng nguồn. CLI và desktop dùng chung `src/watch.rs`,
+`src/storage.rs` và `src/playback.rs`. Chỉ tiến trình player tải CEF.
+Giao diện Electron cũ và máy chủ web cục bộ vẫn đã được gỡ.
+
+## CLI và trình phát
+
 Nghiệp vụ CLI/AnimeVietsub/Anime47/AnimeHay chạy bằng Rust tại root (`Cargo.toml`, `src/`, `tests/`). TypeScript CLI đã được gỡ khỏi `main`; các asset JavaScript còn lại chỉ là giao diện iframe chạy bên trong native CEF player. Standalone desktop shell, local web/API, watch party và build riêng của chúng đã bị xóa. HDX/DU và AnimeHay AHS/HY tiếp tục là iframe thật trong CEF.
 
 ```text

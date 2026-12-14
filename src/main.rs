@@ -2,19 +2,22 @@
 mod cli;
 mod interactive;
 mod units;
-mod update;
 use clap::{CommandFactory, Parser};
 use cli::*;
 use futures_util::{StreamExt, stream};
 use nekostream::{
-    metadata::MetadataClient, playback, presence::Presence, provider::ProviderClient,
-    storage::Storage,
+    metadata::MetadataClient,
+    playback,
+    presence::Presence,
+    provider::ProviderClient,
+    storage::{Storage, default_data_dir},
+    update,
+    watch::{self, Selection, episode_number},
 };
 use serde_json::{Value, json};
 use std::{
     collections::HashSet,
     io::{IsTerminal, Write},
-    path::PathBuf,
     process::ExitCode,
     sync::Arc,
 };
@@ -180,12 +183,6 @@ pub(crate) fn label(item: &Value) -> String {
         format!("{title} [{id}]")
     }
 }
-fn default_data_dir() -> PathBuf {
-    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join(".nekostream-cli")
-}
 async fn run(mut options: Cli) -> Result<(), String> {
     // Clap fills this field from the legacy directory environment variable too.
     // Let native discovery resolve environment overrides, preserving flag priority.
@@ -321,11 +318,16 @@ fn settings_command(
             output(store.settings(), structured)
         }
         SettingsCommand::Set { key, value } => {
+            if let Some(provider) = key.strip_prefix("providerDomains.")
+                && ProviderClient::SUPPORTED.contains(&provider)
+            {
+                let domain = (!value.is_empty()).then_some(value.as_str());
+                return output(store.save_provider_domain(provider, domain)?, structured);
+            }
             let value=match key.as_str(){
   "autoPlayNext"|"debugMode"|"discordRpcEnabled"=>json!(value.parse::<bool>().map_err(|_|"usage: giá trị phải là true hoặc false")?),
    "defaultProvider" if !ProviderClient::SUPPORTED.contains(&value.as_str())=>return Err("provider_deferred: chọn animevietsub, anime47, animehay hoặc animetvn".into()),
   "defaultProvider"|"defaultQuality"=>json!(value),
-   "providerDomains.animevietsub"|"providerDomains.anime47"|"providerDomains.animehay"|"providerDomains.animetvn"=>{let provider=key.trim_start_matches("providerDomains.");let mut settings=store.settings();if value.is_empty(){if let Some(map)=settings["providerDomains"].as_object_mut(){map.remove(provider);}}else{settings["providerDomains"][provider]=json!(nekostream::domains::normalize(value)?);}return output(store.save_settings(&settings)?,structured)},
    _=>return Err("usage: key hỗ trợ defaultProvider/defaultQuality/autoPlayNext/debugMode/discordRpcEnabled/providerDomains.animevietsub/providerDomains.anime47/providerDomains.animehay/providerDomains.animetvn".into())};
             output(store.save_settings(&json!({key:value}))?, structured)
         }
@@ -506,12 +508,6 @@ fn redact(source: &Value) -> Value {
     }
     v
 }
-pub(crate) fn episode_number(value: &Value) -> Option<u32> {
-    value
-        .as_f64()
-        .filter(|n| n.is_finite() && n.fract() == 0.0 && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .map(|n| n as u32)
-}
 pub(crate) fn select_server(
     servers: &Value,
     selector: Option<&str>,
@@ -590,58 +586,43 @@ pub(crate) async fn watch(
         .as_array()
         .filter(|e| !e.is_empty())
         .ok_or("not_found: không có tập phim")?;
-    let mut episode = if let Some(id) = requested_episode_id {
+    let mut index = if let Some(id) = requested_episode_id {
         episodes
             .iter()
-            .find(|episode| episode["id"].as_str() == Some(id))
-            .cloned()
+            .position(|episode| episode["id"].as_str() == Some(id))
             .ok_or("not_found: không có episode-id đã chọn")?
     } else if let Some(number) = requested_episode {
         episodes
             .iter()
-            .find(|e| episode_number(&e["number"]) == Some(number))
-            .cloned()
+            .position(|e| episode_number(&e["number"]) == Some(number))
             .ok_or_else(|| format!("not_found: không có tập {number}"))?
     } else {
-        interactive::choose(episodes, "Chọn tập phim")?
+        let episode = interactive::choose(episodes, "Chọn tập phim")?;
+        episodes
+            .iter()
+            .position(|e| *e == episode)
+            .ok_or("not_found: không có tập phim")?
     };
     loop {
-        let reference = episode["href"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .or_else(|| episode["id"].as_str())
-            .ok_or("stream_not_found: tập phim thiếu id/href")?;
+        let episode = &episodes[index];
+        let reference = watch::episode_ref(episode)?;
         let servers =
             nekostream::terminal::loading("Đang tải server phát", client.servers(reference))
                 .await?;
         let selected = select_server(&servers, server_name, interactive)?;
-        let mut source =
+        let source =
             nekostream::terminal::loading("Đang chuẩn bị trình phát", client.resolve(&selected))
                 .await?;
-        if let Some(quality) = quality {
-            source["quality"] = json!(quality);
-            if let Some(url) = source["qualities"]
-                .as_array()
-                .and_then(|q| q.iter().find(|q| q["quality"] == quality))
-                .and_then(|q| q["url"].as_str())
-                .map(str::to_owned)
-            {
-                source["url"] = json!(url);
-            }
-        }
-        playback::validate_stream(&source)?;
-        let title = detail["title"].as_str().unwrap_or(id);
-        let episode_title = episode["title"]
-            .as_str()
-            .map(str::to_owned)
-            .unwrap_or_else(|| format!("Tập {}", episode["number"]));
-        source["title"] = json!(title);
-        source["episodeTitle"] = json!(episode_title);
-        source["episodeNumber"] = episode["number"].clone();
-        source["serverName"] = selected["name"].clone();
+        let selection = Selection {
+            anime_id: id,
+            detail: &detail,
+            episode,
+            server: &selected,
+        };
+        let source = watch::prepare(source, &selection, quality)?;
         presence.watching(
-            title,
-            &episode_title,
+            source["title"].as_str().unwrap_or_default(),
+            source["episodeTitle"].as_str().unwrap_or_default(),
             client.id(),
             detail["thumbnail"].as_str(),
         );
@@ -653,33 +634,18 @@ pub(crate) async fn watch(
             options.player_dir.as_deref(),
         )
         .await?;
-        store.save_history_entry(json!({"provider":client.id(),"animeId":id,"animeTitle":title,"episodeId":episode["id"],"episodeTitle":episode_title}))?;
-        if let Err(error) = client.record_watch(id, &episode).await {
+        watch::record(store, client.id(), &selection)?;
+        if let Err(error) = client.record_watch(id, episode).await {
             eprintln!("{error}; lịch sử trên máy đã được lưu");
         }
         presence.browsing("Đang duyệt anime", client.id());
         if settings["autoPlayNext"] != true {
             break;
         }
-        if matches!(client.id(), "animehay" | "animetvn") {
-            let Some(next) = episodes
-                .iter()
-                .position(|item| item["id"] == episode["id"])
-                .and_then(|index| episodes.get(index + 1))
-            else {
-                break;
-            };
-            episode = next.clone();
-            continue;
-        }
-        let current = episode_number(&episode["number"]).unwrap_or(0);
-        let Some(next) = episodes
-            .iter()
-            .find(|e| episode_number(&e["number"]).is_some_and(|n| n > current))
-        else {
+        let Some(next) = watch::next_episode(client.id(), episodes, index) else {
             break;
         };
-        episode = next.clone();
+        index = next;
     }
     Ok(())
 }

@@ -97,3 +97,13 @@ phải kiểm ResourceHandler và async transport. Thiếu codec-enabled bundle 
 iframe compatibility thì blocked, không publish/dùng Electron ngầm. DOM/HLS assets
 và bundled C++ engine được khai rõ. Root Cargo project và nhánh npm-version giữ nguyên.
 Chi tiết, nguồn và matrix: [PLAYER_MIGRATION_PLAN](PLAYER_MIGRATION_PLAN.md).
+
+## ADR-012 · Giao diện desktop Rust riêng
+
+Ngày 14/12/2026. Yêu cầu mới thay phần giới hạn phạm vi desktop của ADR-002.
+Dùng `desktop/` làm package Cargo riêng, tái sử dụng thư viện Rust ở root,
+SQLite và tiến trình player CEF. CLI vẫn là đích mặc định. Không khôi phục
+Electron, ứng dụng web cục bộ hoặc thiết kế desktop cũ. Ứng dụng mới dùng
+logo NekoStream trong assets, màu và chuyển động lấy cảm hứng từ osu!lazer,
+bố cục Khám phá dựa trên hai ảnh Roblox. Bản thử nghiệm có artifact riêng.
+Xem [hướng dẫn desktop](desktop/README.md).

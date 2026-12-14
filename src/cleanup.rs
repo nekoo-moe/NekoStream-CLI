@@ -256,6 +256,18 @@ fn native_bundle_version(path: &Path) -> Option<[u64; 3]> {
     .then_some(tag)
 }
 
+/// Resolve the installer's active CLI without executing the launcher. A
+/// desktop build can have a different version than the CLI on this machine.
+pub(crate) fn selected_version(root: &Path) -> Option<[u64; 3]> {
+    let releases = fs::canonicalize(root.join("releases")).ok()?;
+    fs::read_dir(releases).ok()?.flatten().find_map(|entry| {
+        let path = entry.path();
+        selected(root, &path)
+            .then(|| release_version(&path))
+            .flatten()
+    })
+}
+
 fn selected(root: &Path, release: &Path) -> bool {
     #[cfg(unix)]
     {
@@ -1152,6 +1164,23 @@ mod tests {
         path
     }
 
+    #[test]
+    fn updater_only_sees_the_selected_complete_release() {
+        let fixture = Fixture::new();
+        let root = &fixture.root;
+        bundle(root, "v2027.1.1", "2027.1.1");
+        assert_eq!(selected_version(root), None);
+        #[cfg(windows)]
+        {
+            fs::create_dir_all(root.join("bin")).unwrap();
+            fs::write(root.join("bin/nekostream.cmd"), "rem Managed by the NekoStream installer\r\n\"%~dp0..\\releases\\v2026.12.1\\nekostream.exe\" %*\r\n").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("releases/v2026.12.1", root.join("current")).unwrap();
+        assert_eq!(selected_version(root), Some([2026, 12, 1]));
+        fs::remove_file(fixture.current.join("player/player-bundle.json")).unwrap();
+        assert_eq!(selected_version(root), None);
+    }
     #[test]
     fn migrates_old_bundles_and_duplicate_installs_but_retains_recovery_and_newer_versions() {
         let fixture = Fixture::new();

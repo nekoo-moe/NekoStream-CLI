@@ -110,6 +110,14 @@ impl Presence {
             None,
         )
     }
+    pub fn desktop_browsing(&self, provider: &str) {
+        self.set(
+            "Đang duyệt anime",
+            &format!("{} - Desktop", provider.to_uppercase()),
+            None,
+            None,
+        )
+    }
     pub fn watching(&self, title: &str, episode: &str, provider: &str, image: Option<&str>) {
         self.set(
             title,
@@ -151,5 +159,23 @@ mod tests {
         let disabled = Presence::new(false);
         disabled.browsing("test", "animevietsub");
         disabled.clear();
+    }
+
+    #[test]
+    fn desktop_browsing_and_watching_share_the_same_rpc_channel() {
+        let (sender, receiver) = mpsc::sync_channel(4);
+        let presence = Presence {
+            sender: Some(sender),
+        };
+        presence.desktop_browsing("animehay");
+        presence.watching("Phim", "Tập 1.5", "animehay", None);
+        presence.desktop_browsing("animehay");
+        for expected in [
+            "ANIMEHAY - Desktop",
+            "Tập 1.5 - ANIMEHAY",
+            "ANIMEHAY - Desktop",
+        ] {
+            assert!(matches!(receiver.try_recv(), Ok(Update::Set{state, ..}) if state == expected));
+        }
     }
 }

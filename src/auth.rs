@@ -145,6 +145,49 @@ impl AvsClient {
         }
         Ok(data)
     }
+    pub(crate) async fn desktop_profile(&self) -> Result<Value, String> {
+        if self.auth_status().await["authenticated"] != true {
+            return Err(avs_login_required());
+        }
+        let base = self.base_url().await;
+        let doc = self
+            .fresh_account_html(&format!("{base}/account/info/?tab=hoso"))
+            .await?;
+        if doc.final_url.contains("/login") || doc.final_url.contains("/dang-nhap") {
+            return Err(avs_login_required());
+        }
+        // The compatibility parser also matches generic member links and
+        // avatars. A public comments page is not a signed-in profile.
+        let html = scraper::Html::parse_document(&doc.body);
+        let editor = scraper::Selector::parse(
+            ".upe-handle, #upe-current-username, #upe-fullname, .upe-name, #upe-avatar-img",
+        )
+        .expect("constant profile selector");
+        if html.select(&editor).next().is_none() && !avs_remote_authenticated(&doc) {
+            let login = scraper::Selector::parse("a[href*='/dang-nhap'], form[action*='/login']")
+                .expect("constant login selector");
+            if html.select(&login).next().is_some() {
+                return Err(avs_login_required());
+            }
+            return Err("profile_missing".into());
+        }
+        // Preserve protocol-relative avatar URLs for the shared resolver.
+        let mut user = parse_value("profile", &doc.body, "", "", now());
+        if !["userId", "username", "userDisplayName"]
+            .iter()
+            .any(|k| user.get(k).is_some())
+        {
+            return Err("profile_missing".into());
+        }
+        if let Some(joined) = user["joinedDate"]
+            .as_str()
+            .and_then(|s| s.strip_prefix("Tham gia "))
+        {
+            user["joinedDate"] = json!(joined);
+        }
+        user["authenticated"] = json!(true);
+        Ok(user)
+    }
     pub async fn auth_status(&self) -> Value {
         let session = self.session.read().await;
         match session.as_ref() {

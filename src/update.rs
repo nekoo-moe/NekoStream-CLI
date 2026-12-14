@@ -1,7 +1,7 @@
 //! Checksummed native updates, installed beside the running version.
+use crate::storage::{Storage, now_ms};
+use crate::terminal::{self, UpdateProgress, UpdateStage};
 use futures_util::StreamExt;
-use nekostream::storage::{Storage, now_ms};
-use nekostream::terminal::{self, UpdateProgress, UpdateStage};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -98,6 +98,8 @@ fn gh_allowed() -> bool {
 }
 async fn gh(args: &[&str], timeout: u64) -> Result<Vec<u8>, String> {
     let mut command = Command::new("gh");
+    #[cfg(windows)]
+    command.creation_flags(0x08000000); // CREATE_NO_WINDOW
     command
         .args(args)
         .env("GH_HOST", "github.com")
@@ -427,7 +429,7 @@ fn package_valid(directory: &Path, release: &str) -> bool {
 fn absolute(path: PathBuf) -> Result<PathBuf, String> {
     std::path::absolute(path).map_err(|e| format!("update: {e}"))
 }
-fn install_paths() -> Result<(PathBuf, PathBuf), String> {
+fn configured_paths() -> Result<(PathBuf, PathBuf), String> {
     let existing = std::env::current_exe().ok().and_then(|p| {
         let release = p.parent()?;
         (release.parent()?.file_name()? == "releases")
@@ -462,6 +464,50 @@ fn install_paths() -> Result<(PathBuf, PathBuf), String> {
                 home.join(".local/bin")
             }
         });
+    Ok((absolute(root)?, absolute(bin)?))
+}
+
+/// Unlike the CLI itself, desktop must compare releases against the managed
+/// installation. Reading the manifest avoids invoking a command from PATH.
+#[derive(Debug)]
+pub struct CliRelease {
+    pub installed: Option<String>,
+    pub latest: String,
+    pub download_size: Option<u64>,
+    pub available: bool,
+    pub destination: PathBuf,
+}
+
+fn cli_release(root: PathBuf, release: &Release) -> CliRelease {
+    let current = crate::cleanup::selected_version(&root);
+    CliRelease {
+        installed: current.map(|[a, b, c]| format!("v{a}.{b}.{c}")),
+        latest: release.tag.clone(),
+        download_size: release.download_size,
+        available: version(&release.tag) > current,
+        destination: root,
+    }
+}
+
+pub async fn check_cli() -> Result<CliRelease, String> {
+    target()?;
+    let (root, _) = configured_paths()?;
+    Ok(cli_release(root, &latest().await?))
+}
+
+/// Install precisely the release the desktop user approved. Run the same
+/// post-install health check and rollback as a non-interactive CLI update.
+pub async fn update_cli(store: &Storage, expected: &str, provider: &str) -> Result<bool, String> {
+    let (progress, _) = watch::channel(UpdateProgress::default());
+    let Some(installed) = apply_inner(store, &progress, &mut None, Some(expected)).await? else {
+        return Ok(false);
+    };
+    restart_with_mode(&installed, store, provider, false)?;
+    Ok(true)
+}
+
+fn install_paths() -> Result<(PathBuf, PathBuf), String> {
+    let (root, bin) = configured_paths()?;
     if cfg!(windows) {
         // Relative launcher paths preserve Unicode without embedding user
         // directory names in a batch file's code page.
@@ -474,7 +520,7 @@ fn install_paths() -> Result<(PathBuf, PathBuf), String> {
             return Err("update: Windows cần launcher trong thư mục install/bin".into());
         }
     }
-    Ok((absolute(root)?, absolute(bin)?))
+    Ok((root, bin))
 }
 fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
@@ -520,7 +566,7 @@ fn remove_if_present(path: &Path) -> Result<(), String> {
     }
 }
 fn restore(installed: &Installed) -> Result<(), String> {
-    let _maintenance = nekostream::cleanup::lock_installation(&installed.root)?;
+    let _maintenance = crate::cleanup::lock_installation(&installed.root)?;
     restore_locked(installed)
 }
 fn restore_locked(installed: &Installed) -> Result<(), String> {
@@ -586,7 +632,11 @@ fn select_with(
     installed: &mut Installed,
     finish: impl FnOnce(tempfile::NamedTempFile, &Path) -> Result<(), String>,
 ) -> Result<(), String> {
-    let _maintenance = nekostream::cleanup::lock_installation(&installed.root)?;
+    let _maintenance = crate::cleanup::lock_installation(&installed.root)?;
+    // A second updater could have selected a newer CLI during the download.
+    if crate::cleanup::selected_version(&installed.root) > version(&installed.version) {
+        return Err("update: đã có bản CLI mới hơn, hãy kiểm tra lại".into());
+    }
     let previous = selection(installed)?;
     if previous.contents.as_ref().is_some_and(|(bytes, _)| {
         !String::from_utf8_lossy(bytes).contains("Managed by the NekoStream installer")
@@ -669,7 +719,7 @@ pub async fn apply(store: &Storage, show_progress: bool) -> Result<Option<Instal
     let renderer =
         visible.then(|| tokio::spawn(terminal::render_update_progress(receiver, rendered)));
     let mut acknowledgement = visible.then_some(acknowledgement);
-    let result = apply_inner(store, &progress, &mut acknowledgement).await;
+    let result = apply_inner(store, &progress, &mut acknowledgement, None).await;
     match &result {
         Ok(Some(_)) => {
             update_stage(
@@ -727,17 +777,25 @@ async fn apply_inner(
     store: &Storage,
     progress: &watch::Sender<UpdateProgress>,
     acknowledgement: &mut Option<watch::Receiver<u64>>,
+    expected_cli: Option<&str>,
 ) -> Result<Option<Installed>, String> {
     let release = latest().await?;
     progress.send_modify(|state| state.release = report(&release));
-    if version(&release.tag) <= version(env!("CARGO_PKG_VERSION")) {
+    if let Some(tag) = expected_cli {
+        if tag != release.tag {
+            return Err("update: phiên bản đã thay đổi, hãy kiểm tra lại".into());
+        }
+        if !cli_release(configured_paths()?.0, &release).available {
+            return Ok(None);
+        }
+    } else if version(&release.tag) <= version(env!("CARGO_PKG_VERSION")) {
         return Ok(None);
     }
     let target = target()?;
     let (root, bin) = install_paths()?;
     let releases = root.join("releases");
     std::fs::create_dir_all(&releases).map_err(|e| format!("update: {e}"))?;
-    let temporary = nekostream::cleanup::new_update_directory(&releases, &release.tag)?;
+    let temporary = crate::cleanup::new_update_directory(&releases, &release.tag)?;
     let asset = asset_name()?;
     let archive = temporary.path().join(&asset);
     let sums = temporary.path().join(format!("{asset}.sha256"));
@@ -906,9 +964,12 @@ async fn apply_inner(
         std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o755))
             .map_err(|e| format!("update: {e}"))?;
     }
+    let mut probe = Command::new(&executable);
+    #[cfg(windows)]
+    probe.creation_flags(0x08000000); // CREATE_NO_WINDOW
     let probe = tokio::time::timeout(
         Duration::from_secs(10),
-        Command::new(&executable)
+        probe
             .arg("--version")
             .stdin(Stdio::null())
             .kill_on_drop(true)
@@ -962,6 +1023,14 @@ async fn apply_inner(
 }
 pub fn restart(installed: &Installed, store: &Storage, provider: &str) -> Result<(), String> {
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    restart_with_mode(installed, store, provider, interactive)
+}
+fn restart_with_mode(
+    installed: &Installed,
+    store: &Storage,
+    provider: &str,
+    interactive: bool,
+) -> Result<(), String> {
     let mut command = std::process::Command::new(&installed.binary);
     command
         .env("NEKOSTREAM_PLAYER_DIR", &installed.player)
@@ -970,6 +1039,8 @@ pub fn restart(installed: &Installed, store: &Storage, provider: &str) -> Result
         .args(["--provider", provider, "--data-dir"])
         .arg(absolute(store.data_dir().to_owned()).map_err(|error| rolled_back(installed, error))?);
     if !interactive {
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x08000000);
         command
             .arg("doctor")
             .arg("--json")

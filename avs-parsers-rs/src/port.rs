@@ -977,11 +977,16 @@ fn backup(root: ElementRef<'_>, id: &str, base: &str) -> Value {
             .append_pair("play", &play)
             .append_pair("id", e.attr("data-id").unwrap_or_default())
             .append_pair("referer", &watch);
-        out.push(server(
-            server_name(trim(&text(e)), href),
-            p.finish(),
-            Some(play),
-        ))
+        // data-href is usually an opaque lookup key. A random "du" in it
+        // must not rename HDX and move the backup ahead of the main server.
+        let label = text(e);
+        let name = server_name(trim(&label), "");
+        let name = if name == "Server" {
+            server_name("", href)
+        } else {
+            name
+        };
+        out.push(server(name, p.finish(), Some(play)))
     }
     sort_servers(&mut out);
     json!(out)

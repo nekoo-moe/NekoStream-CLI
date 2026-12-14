@@ -2,13 +2,13 @@
 
 Behavior the port must keep exactly, learned from corrections. Every agent prompt rust-anything writes includes these rules. Edit them by hand, or add one with `rust-anything rules --add`.
 
-- Current scope is the standalone CLI with AnimeVietsub, Anime47 and AnimeHay (AnimeHay enabled by the user's request on 2026-11-30). No provider may silently fall back through Node in the Rust CLI.
-- Remove the standalone desktop shell and local website; retain the CLI iframe player as a supported external playback runtime in the final Rust CLI.
+- ADR-012 adds a separate native Rust desktop package for AnimeVietsub, Anime47, AnimeHay and AnimeTVN. The default build stays CLI-only. No provider may silently fall back through Node.
+- Keep the former Electron desktop and local website removed. CLI and desktop use the separate native iframe player.
 - Preserve existing Rust search-ranking implementation, recordings, tests, and reports; never claim a new port or scrape speedup from its historical ranking benchmark.
 - Preserve AnimeVietsub iframe and nekostream-media proxy URLs, headers, localStorage state, host policy and the existing player handoff. Do not pass iframe or custom-scheme URLs to mpv.
 - User correction: HDX and DU must continue to play as iframes. Preserve the iframe playback contract and its existing player runtime; do not require direct-media extraction or mpv for these servers. This supersedes any earlier plan to remove the CLI iframe player after a Rust media resolver.
 - User correction: Native Chrome must include ad blocking and avoid waiting on advertising resources; login, challenge widgets, provider iframes, and media must remain functional.
-- User correction: Restore the latest npm CLI's terminal theme in Rust and improve the retained player's top bar; do not restore the standalone desktop catalog or local website.
+- Preserve the Rust terminal theme and the retained player's controls. The new desktop catalog has its own design and uses the bundled NekoStream logo.
 - Anime47 stores access_token/user/token_expires_at in sessionStorage and refresh_token/device_name in localStorage; replay these namespaces separately before the SPA runs, and send bearer headers only to the exact configured provider or current HTTPS animevui.com/api origin/path.
 - Episode numbers returned by JavaScript parsers can be integral JSON floats (1.0); native watch/resume/auto-next must accept them as episode 1 while rejecting fractional, negative and out-of-range numbers.
 - User correction: Anime47 catalog browsing must expose the complete paginated filter/upcoming listings and provider metadata; home-page rails alone do not represent the full catalog.

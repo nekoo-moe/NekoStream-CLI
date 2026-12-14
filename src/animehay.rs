@@ -143,8 +143,8 @@ impl AnimeHayClient {
         Ok(document)
     }
     async fn api(&self, body: Value, authenticated: bool) -> Result<Value, String> {
-        if authenticated && self.auth_status().await["authenticated"] != true {
-            return Err(auth_required());
+        if authenticated {
+            self.require_account().await?;
         }
         let base = self.origin().await;
         let url = format!("{base}/api");
@@ -363,6 +363,31 @@ impl AnimeHayClient {
             &self.base_url().await
         )))
     }
+    pub(crate) async fn desktop_profile(&self) -> Result<Value, String> {
+        if self.session.read().await.is_none() {
+            return Err(auth_required());
+        }
+        let document = self.html("/", Duration::ZERO).await?;
+        let user = parsers::user(&document.body);
+        if user.is_null() {
+            let login =
+                scraper::Selector::parse("a[href*='/dang-nhap'], form[action*='/dang-nhap']")
+                    .expect("constant login selector");
+            let guest = scraper::Html::parse_document(&document.body)
+                .select(&login)
+                .next()
+                .is_some();
+            if guest || document.final_url.contains("/dang-nhap") {
+                return Err(auth_required());
+            }
+            return Err("profile_missing".into());
+        }
+        Ok(json!({
+            "authenticated": true, "userId": user["id"], "userDisplayName": user["nickname"],
+            "userAvatarUrl": user["avatar"], "isVip": user["isVip"],
+            "level": user["level"], "exp": user["exp"],
+        }))
+    }
     pub async fn auth_status(&self) -> Value {
         if self.session.read().await.is_none() {
             return json!({"provider":"animehay","authenticated":false});
@@ -392,10 +417,18 @@ impl AnimeHayClient {
         self.set_session(Some(session.clone())).await;
         Ok(session)
     }
-    pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
-        if self.auth_status().await["authenticated"] != true {
+    async fn require_account(&self) -> Result<(), String> {
+        let status = self.auth_status().await;
+        if status["checkFailed"] == true {
+            return Err("account_unavailable: chưa thể kiểm tra tài khoản AnimeHay".into());
+        }
+        if status["authenticated"] != true {
             return Err(auth_required());
         }
+        Ok(())
+    }
+    pub async fn follow_state(&self, id: &str) -> Result<Value, String> {
+        self.require_account().await?;
         let document = self.html(&Self::detail_path(id)?, Duration::ZERO).await?;
         if parsers::user(&document.body).is_null() {
             return Err(auth_required());
@@ -613,4 +646,49 @@ fn notification_cursor(
 }
 fn auth_required() -> String {
     "auth_required: chạy nekostream --provider animehay auth login".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    #[tokio::test]
+    async fn follow_and_library_distinguish_unavailable_account_from_signed_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut buffer = [0; 4096];
+                let n = stream.read(&mut buffer).await.unwrap();
+                assert!(buffer[..n].starts_with(b"GET / "));
+                stream
+                    .write_all(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                    .await
+                    .unwrap();
+            }
+        });
+        let client = AnimeHayClient::new(
+            json!({"providerDomains":{"animehay":base}}),
+            Some(json!({"authConfirmed":true,"cookies":[]})),
+            dir.path().to_owned(),
+        )
+        .unwrap();
+        let error = client.follow_state("example-1").await.unwrap_err();
+        assert!(error.starts_with("account_unavailable:"), "{error}");
+        let error = client.list("following", 1).await.unwrap_err();
+        assert!(error.starts_with("account_unavailable:"), "{error}");
+        server.await.unwrap();
+        client.set_session(None).await;
+        assert_eq!(
+            client.follow_state("example-1").await.unwrap_err(),
+            auth_required()
+        );
+        assert_eq!(
+            client.list("following", 1).await.unwrap_err(),
+            auth_required()
+        );
+    }
 }

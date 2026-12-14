@@ -36,6 +36,13 @@ pub fn now_ms() -> u64 {
         .map_or(0, |v| v.as_millis().min(u128::from(u64::MAX)) as u64)
 }
 
+pub fn default_data_dir() -> PathBuf {
+    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join(".nekostream-cli")
+}
+
 pub fn default_settings() -> Value {
     json!({"defaultProvider":"animevietsub","defaultQuality":"1080p","autoPlayNext":false,
         "debugMode":false,"developerMode":false,"providerDomains":{},"discordRpcEnabled":true})
@@ -229,17 +236,22 @@ impl Storage {
             }
             return Some(Value::Object(result));
         }
-        self.connection()
-            .ok()?
+        Self::read_document(&self.connection().ok()?, name)
+            .ok()
+            .flatten()
+    }
+    fn read_document(connection: &Connection, name: &str) -> Result<Option<Value>, String> {
+        let serialized = connection
             .query_row(
                 "SELECT value FROM json_documents WHERE name = ?1",
                 [name],
                 |row| row.get::<_, String>(0),
             )
             .optional()
-            .ok()
-            .flatten()
-            .and_then(|text| serde_json::from_str(&text).ok())
+            .map_err(|e| format!("Cannot read local database: {e}"))?;
+        serialized
+            .map(|text| serde_json::from_str(&text).map_err(|e| format!("Cannot read {name}: {e}")))
+            .transpose()
     }
     pub fn read_json(&self, name: &str) -> Option<Value> {
         if Path::new(name).components().count() != 1 {
@@ -256,9 +268,12 @@ impl Storage {
                 "Use save_auth_session or clear_auth_session for encrypted sessions".into(),
             );
         }
+        Self::write_document(&self.connection()?, name, value)
+    }
+    fn write_document(connection: &Connection, name: &str, value: &Value) -> Result<(), String> {
         let serialized =
             serde_json::to_string(value).map_err(|e| format!("Cannot serialize storage: {e}"))?;
-        self.connection()?
+        connection
             .execute(
                 "INSERT INTO json_documents(name, value) VALUES (?1, ?2)
                  ON CONFLICT(name) DO UPDATE SET value = excluded.value",
@@ -268,23 +283,72 @@ impl Storage {
         Ok(())
     }
     pub fn settings(&self) -> Value {
-        let mut result = default_settings();
-        if let Some(Value::Object(stored)) = self.read("settings.json")
-            && let Some(target) = result.as_object_mut()
-        {
-            target.extend(stored);
+        self.connection()
+            .and_then(|connection| Self::read_settings(&connection))
+            .map(Value::Object)
+            .unwrap_or_else(|_| default_settings())
+    }
+    fn read_settings(connection: &Connection) -> Result<Map<String, Value>, String> {
+        let Value::Object(mut result) = default_settings() else {
+            return Err("Default settings must be an object".into());
+        };
+        if let Some(value) = Self::read_document(connection, "settings.json")? {
+            let Value::Object(stored) = value else {
+                return Err("Cannot read settings.json: expected an object".into());
+            };
+            result.extend(stored);
         }
-        result
+        Ok(result)
     }
     pub fn save_settings(&self, patch: &Value) -> Result<Value, String> {
         let Some(patch) = patch.as_object() else {
             return Err("Settings must be an object".into());
         };
-        let mut settings = self.settings();
-        if let Some(target) = settings.as_object_mut() {
-            target.extend(patch.clone());
+        self.update_settings(|settings| {
+            settings.extend(patch.clone());
+            Ok(())
+        })
+    }
+    /// Change just one provider, even when the other app has a newer domain map.
+    /// Passing `None` resumes automatic domain discovery for this provider.
+    pub fn save_provider_domain(
+        &self,
+        provider: &str,
+        value: Option<&str>,
+    ) -> Result<Value, String> {
+        if !crate::provider::ProviderClient::SUPPORTED.contains(&provider) {
+            return Err("Invalid domain provider".into());
         }
-        self.write_json("settings.json", &settings)?;
+        let origin = value.map(crate::domains::normalize).transpose()?;
+        self.update_settings(|settings| {
+            let domains = settings
+                .get_mut("providerDomains")
+                .and_then(Value::as_object_mut)
+                .ok_or("Cannot read settings.json: expected providerDomains to be an object")?;
+            if let Some(origin) = origin {
+                domains.insert(provider.into(), Value::String(origin));
+            } else {
+                domains.remove(provider);
+            }
+            Ok(())
+        })
+    }
+    fn update_settings(
+        &self,
+        edit: impl FnOnce(&mut Map<String, Value>) -> Result<(), String>,
+    ) -> Result<Value, String> {
+        // Lock before reading so simultaneous CLI and desktop edits merge in order.
+        let mut connection = self.connection()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| format!("Cannot start settings update: {e}"))?;
+        let mut settings = Self::read_settings(&transaction)?;
+        edit(&mut settings)?;
+        let settings = Value::Object(settings);
+        Self::write_document(&transaction, "settings.json", &settings)?;
+        transaction
+            .commit()
+            .map_err(|e| format!("Cannot commit settings update: {e}"))?;
         Ok(settings)
     }
     pub fn history(&self) -> Value {
@@ -307,42 +371,80 @@ impl Storage {
                 return Err(format!("History entry requires {field}"));
             }
         }
+        let mut connection = self.connection()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| format!("Cannot start history update: {e}"))?;
+        let mut history = match Self::read_document(&transaction, "history.json")? {
+            Some(Value::Array(history)) => history,
+            Some(_) => return Err("Cannot read history.json: expected an array".into()),
+            None => Vec::new(),
+        };
         object.insert("timestamp".into(), now_ms().into());
-        let mut history: Vec<Value> = self
-            .history()
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|old| {
-                old["animeId"] != entry["animeId"] || old["provider"] != entry["provider"]
-            })
-            .collect();
+        history.retain(|old| {
+            old["animeId"] != entry["animeId"] || old["provider"] != entry["provider"]
+        });
         history.insert(0, entry);
         history.truncate(100);
-        self.write_json("history.json", &Value::Array(history))
+        Self::write_document(&transaction, "history.json", &Value::Array(history))?;
+        transaction
+            .commit()
+            .map_err(|e| format!("Cannot commit history update: {e}"))
     }
     pub fn clear_history(&self) -> Result<(), String> {
         self.write_json("history.json", &json!([]))
     }
     pub fn auth_session(&self, provider: &str) -> Option<Value> {
-        let encoded: String = self
-            .connection()
-            .ok()?
+        self.read_auth_session(&self.connection().ok()?, provider)
+            .ok()
+            .flatten()
+    }
+    fn read_auth_session(
+        &self,
+        connection: &Connection,
+        provider: &str,
+    ) -> Result<Option<Value>, String> {
+        let encoded = connection
             .query_row(
                 "SELECT encrypted_payload FROM auth_sessions WHERE provider = ?1",
                 [provider],
-                |row| row.get(0),
+                |row| row.get::<_, String>(0),
             )
-            .ok()?;
-        serde_json::from_str(&codec::decrypt_payload(
-            &encoded,
-            &self.hostname,
-            &self.username,
-        )?)
-        .ok()
+            .optional()
+            .map_err(|e| format!("Cannot read encrypted session: {e}"))?;
+        encoded
+            .map(|encoded| {
+                let payload = codec::decrypt_payload(&encoded, &self.hostname, &self.username)
+                    .ok_or("Cannot decrypt stored session")?;
+                serde_json::from_str(&payload).map_err(|_| "Cannot decode stored session".into())
+            })
+            .transpose()
     }
-    pub fn save_auth_session(&self, provider: &str, mut session: Value) -> Result<(), String> {
+    pub fn save_auth_session(&self, provider: &str, session: Value) -> Result<(), String> {
+        let encoded = self.encode_auth_session(provider, session)?;
+        Self::write_auth_session(&self.connection()?, provider, &encoded)
+    }
+    pub(crate) fn save_auth_session_if_unchanged(
+        &self,
+        provider: &str,
+        expected: Option<&Value>,
+        session: Value,
+    ) -> Result<bool, String> {
+        let mut connection = self.connection()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| format!("Cannot start encrypted session update: {e}"))?;
+        if self.read_auth_session(&transaction, provider)?.as_ref() != expected {
+            return Ok(false);
+        }
+        let encoded = self.encode_auth_session(provider, session)?;
+        Self::write_auth_session(&transaction, provider, &encoded)?;
+        transaction
+            .commit()
+            .map_err(|e| format!("Cannot commit encrypted session update: {e}"))?;
+        Ok(true)
+    }
+    fn encode_auth_session(&self, provider: &str, mut session: Value) -> Result<String, String> {
         if !["animevietsub", "anime47", "animehay", "animetvn"].contains(&provider) {
             return Err("Invalid session provider".into());
         }
@@ -357,9 +459,14 @@ impl Storage {
         rand::rngs::OsRng
             .try_fill_bytes(&mut iv)
             .map_err(|_| "Cannot obtain encryption nonce")?;
-        let encoded =
-            codec::encrypt_payload(&session.to_string(), &self.hostname, &self.username, &iv)?;
-        self.connection()?
+        codec::encrypt_payload(&session.to_string(), &self.hostname, &self.username, &iv)
+    }
+    fn write_auth_session(
+        connection: &Connection,
+        provider: &str,
+        encoded: &str,
+    ) -> Result<(), String> {
+        connection
             .execute(
                 "INSERT INTO auth_sessions(provider, encrypted_payload) VALUES (?1, ?2)
              ON CONFLICT(provider) DO UPDATE SET encrypted_payload = excluded.encrypted_payload",
@@ -573,6 +680,166 @@ mod tests {
             "fixture-user".into(),
         ))
     }
+
+    #[test]
+    fn concurrent_history_preserves_both() -> Result<(), String> {
+        let store = temporary_storage()?;
+        store.clear_history()?;
+        let barrier = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            let workers = ["anime47", "animevietsub"].map(|provider| {
+                let store = store.clone();
+                let barrier = &barrier;
+                scope.spawn(move || {
+                    barrier.wait();
+                    store.save_history_entry(json!({
+                        "provider":provider, "animeId":"same-id", "animeTitle":"Title",
+                        "episodeId":"1", "episodeTitle":"Tập 1"
+                    }))
+                })
+            });
+            for worker in workers {
+                worker.join().unwrap()?;
+            }
+            Ok::<_, String>(())
+        })?;
+        assert_eq!(store.history().as_array().unwrap().len(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn unreadable_history_is_preserved() -> Result<(), String> {
+        let store = temporary_storage()?;
+        let connection = store.connection()?;
+        let sql = "SELECT value FROM json_documents WHERE name = 'history.json'";
+        for invalid in ["{", "{}"] {
+            connection
+                .execute(
+                    "INSERT OR REPLACE INTO json_documents(name, value) VALUES ('history.json', ?1)",
+                    [invalid],
+                )
+                .map_err(|error| error.to_string())?;
+            assert!(
+                store
+                    .save_history_entry(json!({
+                        "provider":"anime47", "animeId":"id", "animeTitle":"Title",
+                        "episodeId":"1", "episodeTitle":"Tập 1"
+                    }))
+                    .is_err()
+            );
+            let stored = connection
+                .query_row(sql, [], |row| row.get::<_, String>(0))
+                .map_err(|error| error.to_string())?;
+            assert_eq!(stored, invalid);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn settings_patches_preserve_concurrent_cli_and_desktop_changes() -> Result<(), String> {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Storage::new(temp.path().to_owned());
+        store.write_json("settings.json", &json!({"custom":"keep"}))?;
+        let patches = [
+            json!({"defaultProvider":"anime47"}),
+            json!({"desktopReducedMotion":true}),
+        ];
+        let start = std::sync::Barrier::new(patches.len());
+        std::thread::scope(|scope| {
+            for patch in &patches {
+                scope.spawn(|| {
+                    start.wait();
+                    store.save_settings(patch).unwrap();
+                });
+            }
+        });
+        let saved = store.read_json("settings.json").unwrap();
+        assert_eq!(saved["custom"], "keep");
+        assert_eq!(saved["defaultProvider"], "anime47");
+        assert_eq!(saved["desktopReducedMotion"], true);
+        assert_eq!(
+            saved["defaultQuality"],
+            default_settings()["defaultQuality"]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn provider_domain_edits_merge_and_clear_only_the_selected_source() -> Result<(), String> {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Storage::new(temp.path().to_owned());
+        store.save_settings(&json!({
+            "desktopReducedMotion": true,
+            "providerDomains": {"animehay": "https://hay.test"}
+        }))?;
+        let start = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            for provider in ["anime47", "animetvn"] {
+                let start = &start;
+                let store = &store;
+                scope.spawn(move || {
+                    start.wait();
+                    store
+                        .save_provider_domain(provider, Some(&format!("{provider}.test/path")))
+                        .unwrap();
+                });
+            }
+        });
+        let saved = store.save_provider_domain("animehay", None)?;
+        assert_eq!(saved, store.settings());
+        assert_eq!(saved["desktopReducedMotion"], true);
+        assert_eq!(
+            saved["providerDomains"],
+            json!({"anime47":"https://anime47.test", "animetvn":"https://animetvn.test"})
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn provider_domain_rejects_invalid_input_and_preserves_malformed_maps() -> Result<(), String> {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Storage::new(temp.path().to_owned());
+        let saved = store.save_provider_domain("anime47", Some("http://127.0.0.1:9432/"))?;
+        assert_eq!(saved["providerDomains"]["anime47"], "http://127.0.0.1:9432");
+        assert!(store.save_provider_domain("unsupported", None).is_err());
+        assert!(
+            store
+                .save_provider_domain("anime47", Some("http://example.test"))
+                .is_err()
+        );
+        assert_eq!(saved, store.settings());
+        let invalid = store.save_settings(&json!({"providerDomains":["bad"]}))?;
+        assert!(store.save_provider_domain("anime47", None).is_err());
+        assert_eq!(invalid, store.settings());
+        Ok(())
+    }
+
+    #[test]
+    fn settings_patches_preserve_unreadable_documents() -> Result<(), String> {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Storage::new(temp.path().to_owned());
+        let connection = store.connection()?;
+        for invalid in ["{", "[]", "null"] {
+            connection
+                .execute(
+                    "INSERT OR REPLACE INTO json_documents(name, value) VALUES ('settings.json', ?1)",
+                    [invalid],
+                )
+                .unwrap();
+            assert_eq!(store.settings(), default_settings());
+            assert!(store.save_settings(&json!({"debugMode":true})).is_err());
+            let stored: String = connection
+                .query_row(
+                    "SELECT value FROM json_documents WHERE name = 'settings.json'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(stored, invalid);
+        }
+        Ok(())
+    }
+
     #[test]
     fn settings_history_and_session_preserve_other_provider_data() -> Result<(), String> {
         let storage = temporary_storage()?;

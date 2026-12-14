@@ -47,12 +47,15 @@ enum Task {
         #[arg(long)]
         archive: PathBuf,
     },
-    /// Package built CLI/helper binaries with a verified CEF distribution.
+    /// Package built application and helper binaries with a verified CEF distribution.
     Package(PackageArgs),
     /// Check a staged or extracted package's complete, exclusive file layout.
     CheckPackage {
         #[command(flatten)]
         target: TargetArgs,
+        /// Check the desktop preview layout.
+        #[arg(long)]
+        desktop: bool,
         #[arg(long)]
         directory: PathBuf,
     },
@@ -116,10 +119,44 @@ impl TargetArgs {
     }
 }
 
+#[derive(Clone, Copy)]
+enum PackageKind {
+    Cli,
+    Desktop,
+}
+
+const DESKTOP_LICENSES: [(&str, &str); 3] = [
+    ("LICENSE.txt", include_str!("../LICENSE")),
+    (
+        "Nunito-OFL.txt",
+        include_str!("../desktop/assets/fonts/OFL.txt"),
+    ),
+    (
+        "Phosphor-LICENSE.txt",
+        include_str!("../desktop/assets/fonts/Phosphor-LICENSE.txt"),
+    ),
+];
+
+impl PackageKind {
+    fn from_desktop_flag(desktop: bool) -> Self {
+        if desktop { Self::Desktop } else { Self::Cli }
+    }
+
+    fn binary_name(self) -> &'static str {
+        match self {
+            Self::Cli => "nekostream",
+            Self::Desktop => "nekostream-desktop",
+        }
+    }
+}
+
 #[derive(Args)]
 struct PackageArgs {
     #[command(flatten)]
     target: TargetArgs,
+    /// Package the compiled desktop executable and player helper.
+    #[arg(long)]
+    desktop: bool,
     /// Extracted minimal CEF distribution; Release/Resources or flattened layout.
     #[arg(long)]
     cef_dir: PathBuf,
@@ -249,8 +286,17 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Task::Package(args) => package(root, &pin, args, cli.json),
-        Task::CheckPackage { target, directory } => {
-            check_package(&directory, target.resolve()?, &pin)?;
+        Task::CheckPackage {
+            target,
+            desktop,
+            directory,
+        } => {
+            check_package(
+                &directory,
+                target.resolve()?,
+                PackageKind::from_desktop_flag(desktop),
+                &pin,
+            )?;
             report(
                 cli.json,
                 json!({"verified": true, "directory": directory}),
@@ -355,6 +401,7 @@ fn verify_archive(archive: &Path, pin: &TargetPin) -> Result<()> {
 
 fn package(root: &Path, pin: &BundlePin, args: PackageArgs, json: bool) -> Result<()> {
     let target = args.target.resolve()?;
+    let kind = PackageKind::from_desktop_flag(args.desktop);
     let engine = pin.target(target)?;
     let cef_dir = root.join(args.cef_dir);
     let cef_archive = args.cef_archive.map_or_else(
@@ -369,7 +416,7 @@ fn package(root: &Path, pin: &BundlePin, args: PackageArgs, json: bool) -> Resul
     let binary = args.binary.map_or_else(
         || {
             root.join("target/release")
-                .join(target.executable("nekostream"))
+                .join(target.executable(kind.binary_name()))
         },
         |path| root.join(path),
     );
@@ -393,10 +440,18 @@ fn package(root: &Path, pin: &BundlePin, args: PackageArgs, json: bool) -> Resul
     let temporary = tempfile::Builder::new()
         .prefix(".native-package-")
         .tempdir_in(&output)?;
-    let name = format!("nekostream-{}", target.name());
+    let name = format!("{}-{}", kind.binary_name(), target.name());
     let staged = temporary.path().join(&name);
-    stage_package(&staged, target, pin, &cef_dir, &binary, &player_binary)?;
-    check_package(&staged, target, pin)?;
+    stage_package(
+        &staged,
+        target,
+        kind,
+        pin,
+        &cef_dir,
+        &binary,
+        &player_binary,
+    )?;
+    check_package(&staged, target, kind, pin)?;
     verify_staged_cef(&staged, target, pin, &cef_archive)?;
     let extension = match target {
         Target::LinuxX64 => "tar.gz",
@@ -440,7 +495,7 @@ fn package(root: &Path, pin: &BundlePin, args: PackageArgs, json: bool) -> Resul
 fn validate_binary(path: &Path, target: Target) -> Result<()> {
     let mut file = File::open(path).map_err(|error| {
         format!(
-            "missing built binary {}: {error}; build CLI and cef-player helper first",
+            "missing built binary {}: {error}; build the application and player helper first",
             path.display()
         )
     })?;
@@ -486,6 +541,7 @@ fn validate_windows_player_dll(path: &Path) -> Result<()> {
 fn stage_package(
     directory: &Path,
     target: Target,
+    kind: PackageKind,
     pin: &BundlePin,
     cef_dir: &Path,
     binary: &Path,
@@ -493,7 +549,15 @@ fn stage_package(
 ) -> Result<()> {
     validate_source_dir(cef_dir)?;
     fs::create_dir_all(directory.join(target.cef_subdir()))?;
-    copy_file(binary, &directory.join(target.executable("nekostream")))?;
+    copy_file(
+        binary,
+        &directory.join(target.executable(kind.binary_name())),
+    )?;
+    if matches!(kind, PackageKind::Desktop) {
+        for (name, license) in DESKTOP_LICENSES {
+            fs::write(directory.join(name), license)?;
+        }
+    }
     let helper = directory
         .join("player")
         .join(target.executable("nekostream-player"));
@@ -738,7 +802,12 @@ fn package_files(directory: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-fn check_package(directory: &Path, target: Target, pin: &BundlePin) -> Result<()> {
+fn check_package(
+    directory: &Path,
+    target: Target,
+    kind: PackageKind,
+    pin: &BundlePin,
+) -> Result<()> {
     let manifest: serde_json::Value =
         serde_json::from_slice(&fs::read(directory.join("player/player-bundle.json"))?)?;
     if manifest
@@ -748,10 +817,13 @@ fn check_package(directory: &Path, target: Target, pin: &BundlePin) -> Result<()
         return Err("player-bundle.json does not match this CLI/CEF release".into());
     }
     let mut required = vec![
-        PathBuf::from(target.executable("nekostream")),
+        PathBuf::from(target.executable(kind.binary_name())),
         PathBuf::from("player").join(target.executable("nekostream-player")),
         PathBuf::from("player/player-bundle.json"),
     ];
+    if matches!(kind, PackageKind::Desktop) {
+        required.extend(DESKTOP_LICENSES.map(|(name, _)| PathBuf::from(name)));
+    }
     if matches!(target, Target::Win32X64) {
         required.extend([
             PathBuf::from("player/nekostream-player.dll"),
@@ -795,7 +867,7 @@ fn check_package(directory: &Path, target: Target, pin: &BundlePin) -> Result<()
 
 fn executable_mode(path: &Path) -> u32 {
     match path.file_name().and_then(|name| name.to_str()) {
-        Some("nekostream" | "nekostream-player" | "chrome-sandbox") => 0o755,
+        Some("nekostream" | "nekostream-desktop" | "nekostream-player" | "chrome-sandbox") => 0o755,
         _ => 0o644,
     }
 }
@@ -873,7 +945,15 @@ mod tests {
         let directory = temporary
             .path()
             .join(format!("nekostream-{}", target.name()));
-        stage_package(&directory, target, &pin, &source, &binary, &binary)?;
+        stage_package(
+            &directory,
+            target,
+            PackageKind::Cli,
+            &pin,
+            &source,
+            &binary,
+            &binary,
+        )?;
         Ok((temporary, directory))
     }
 
@@ -960,6 +1040,7 @@ mod tests {
             target: TargetArgs {
                 target: Some(target),
             },
+            desktop: false,
             cef_dir: source,
             cef_archive: None,
             binary: Some(binary),
@@ -1000,7 +1081,7 @@ mod tests {
                 let output = args.out_dir.clone();
                 package(temporary.path(), &pin, args, false)?;
                 let staged = output.join(format!("nekostream-{}", target.name()));
-                check_package(&staged, target, &pin)?;
+                check_package(&staged, target, PackageKind::Cli, &pin)?;
                 let engine_file = &pin.target(target)?.binary_files[0];
                 let source = temporary.path().join("cef-source");
                 let source = if flattened {
@@ -1021,6 +1102,7 @@ mod tests {
                     target: TargetArgs {
                         target: Some(target),
                     },
+                    desktop: false,
                     cef_dir: temporary.path().join("cef-source"),
                     cef_archive: None,
                     binary: Some(temporary.path().join("binary")),
@@ -1069,7 +1151,7 @@ mod tests {
     fn windows_package_requires_bootstrap_named_dll_and_manifest() -> Result<()> {
         let (_temporary, directory) = fixture(Target::Win32X64)?;
         let pin = BundlePin::load()?;
-        check_package(&directory, Target::Win32X64, &pin)?;
+        check_package(&directory, Target::Win32X64, PackageKind::Cli, &pin)?;
         for filename in [
             "nekostream-player.exe",
             "nekostream-player.dll",
@@ -1079,7 +1161,7 @@ mod tests {
             let bytes = fs::read(&path)?;
             fs::remove_file(&path)?;
             assert!(
-                check_package(&directory, Target::Win32X64, &pin).is_err(),
+                check_package(&directory, Target::Win32X64, PackageKind::Cli, &pin).is_err(),
                 "{filename}"
             );
             fs::write(path, bytes)?;
@@ -1267,31 +1349,116 @@ mod tests {
     }
 
     #[test]
+    fn desktop_layout_is_exclusive() -> Result<()> {
+        assert_eq!(executable_mode(Path::new("nekostream-desktop")), 0o755);
+        for target in [Target::LinuxX64, Target::Win32X64] {
+            let (temporary, cli_directory) = fixture(target)?;
+            let (pin, _) = cef_archive_fixture(&temporary, target, None, None)?;
+            let mut args = package_args(&temporary, target)?;
+            let release = temporary.path().join("target/release");
+            let executable = target.executable("nekostream-desktop");
+            let mut desktop_binary = fs::read(args.binary.take().ok_or("missing fixture binary")?)?;
+            desktop_binary.extend_from_slice(b"desktop fixture");
+            fs::create_dir_all(&release)?;
+            fs::write(release.join(&executable), &desktop_binary)?;
+            args.desktop = true;
+            let output = args.out_dir.clone();
+            package(temporary.path(), &pin, args, false)?;
+
+            let name = format!("nekostream-desktop-{}", target.name());
+            let desktop_directory = output.join(&name);
+            assert_eq!(
+                fs::read(desktop_directory.join(&executable))?,
+                desktop_binary
+            );
+            check_package(&desktop_directory, target, PackageKind::Desktop, &pin)?;
+            check_package(&cli_directory, target, PackageKind::Cli, &pin)?;
+            assert!(check_package(&cli_directory, target, PackageKind::Desktop, &pin).is_err());
+            assert!(check_package(&desktop_directory, target, PackageKind::Cli, &pin).is_err());
+
+            let extension = match target {
+                Target::LinuxX64 => "tar.gz",
+                Target::Win32X64 => "zip",
+            };
+            let archive_name = format!("{name}.{extension}");
+            let archive = output.join(&archive_name);
+            assert_eq!(
+                fs::read_to_string(output.join(format!("{archive_name}.sha256")))?,
+                format!("{}  {archive_name}\n", sha256(&archive)?)
+            );
+            let extracted = temporary.path().join("extracted");
+            extract_test_archive(&archive, &extracted, target)?;
+            let unpacked = extracted.join(&name);
+            check_package(&unpacked, target, PackageKind::Desktop, &pin)?;
+            for (filename, license) in DESKTOP_LICENSES {
+                let path = unpacked.join(filename);
+                assert_eq!(fs::read_to_string(&path)?, license);
+                assert!(!cli_directory.join(filename).exists());
+                fs::remove_file(&path)?;
+                assert!(check_package(&unpacked, target, PackageKind::Desktop, &pin).is_err());
+                fs::write(path, license)?;
+            }
+
+            let cli_executable = target.executable("nekostream");
+            fs::copy(
+                cli_directory.join(&cli_executable),
+                desktop_directory.join(&cli_executable),
+            )?;
+            fs::copy(
+                desktop_directory.join(&executable),
+                cli_directory.join(&executable),
+            )?;
+            for (directory, kind) in [
+                (&cli_directory, PackageKind::Cli),
+                (&desktop_directory, PackageKind::Desktop),
+            ] {
+                let error = check_package(directory, target, kind, &pin)
+                    .err()
+                    .ok_or("mixed layout was accepted")?;
+                assert!(
+                    error
+                        .to_string()
+                        .contains("outside the native package allowlist")
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn extract_test_archive(archive: &Path, extracted: &Path, target: Target) -> Result<()> {
+        fs::create_dir(extracted)?;
+        match target {
+            Target::LinuxX64 => {
+                tar::Archive::new(flate2::read::GzDecoder::new(File::open(archive)?))
+                    .unpack(extracted)?;
+            }
+            Target::Win32X64 => {
+                zip::ZipArchive::new(File::open(archive)?)?.extract(extracted)?;
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn archives_contain_only_complete_native_layouts() -> Result<()> {
         for target in [Target::LinuxX64, Target::Win32X64] {
             let (temporary, directory) = fixture(target)?;
-            check_package(&directory, target, &BundlePin::load()?)?;
+            check_package(&directory, target, PackageKind::Cli, &BundlePin::load()?)?;
             let archive = temporary.path().join("package");
             write_archive(&directory, &archive, target)?;
             let extracted = temporary.path().join("extracted");
-            fs::create_dir(&extracted)?;
-            match target {
-                Target::LinuxX64 => {
-                    tar::Archive::new(flate2::read::GzDecoder::new(File::open(&archive)?))
-                        .unpack(&extracted)?
-                }
-                Target::Win32X64 => {
-                    zip::ZipArchive::new(File::open(&archive)?)?.extract(&extracted)?
-                }
-            }
+            extract_test_archive(&archive, &extracted, target)?;
             check_package(
                 &extracted.join(directory.file_name().ok_or("missing fixture name")?),
                 target,
+                PackageKind::Cli,
                 &BundlePin::load()?,
             )?;
             assert_eq!(sha256(&archive)?.len(), 64);
             fs::write(directory.join("player/electron.exe"), b"forbidden")?;
-            assert!(check_package(&directory, target, &BundlePin::load()?).is_err());
+            assert!(
+                check_package(&directory, target, PackageKind::Cli, &BundlePin::load()?).is_err()
+            );
         }
         Ok(())
     }
@@ -1309,11 +1476,12 @@ mod tests {
     #[test]
     fn missing_locale_and_legacy_files_are_rejected() -> Result<()> {
         let (_temporary, directory) = fixture(Target::LinuxX64)?;
+        let pin = BundlePin::load()?;
         let locale = directory.join("player/cef/locales/en-US.pak");
         fs::write(&locale, b"")?;
-        assert!(check_package(&directory, Target::LinuxX64, &BundlePin::load()?).is_err());
+        assert!(check_package(&directory, Target::LinuxX64, PackageKind::Cli, &pin).is_err());
         fs::remove_file(locale)?;
-        assert!(check_package(&directory, Target::LinuxX64, &BundlePin::load()?).is_err());
+        assert!(check_package(&directory, Target::LinuxX64, PackageKind::Cli, &pin).is_err());
         Ok(())
     }
 

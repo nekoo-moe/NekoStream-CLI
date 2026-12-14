@@ -46,7 +46,7 @@
     feedback.hidden = false;
     feedback.dataset.kind = state.kind;
     find('feedback-title').textContent = state.kind === 'error' ? 'Không phát được video' : 'Đang tải video';
-    find('feedback-detail').textContent = state.kind === 'error' ? 'Nguồn phát gặp lỗi. Thử kết nối lại hoặc chọn server khác trong CLI.' : 'Đang kết nối nguồn phát.';
+    find('feedback-detail').textContent = state.kind === 'error' ? 'Nguồn phát gặp lỗi. Thử kết nối lại hoặc chọn máy chủ khác.' : 'Đang kết nối nguồn phát.';
     find('recovery').hidden = state.kind !== 'error';
   };
   const hideFeedback = () => {
@@ -124,7 +124,10 @@
     if (source.type === 'hls' && window.Hls?.isSupported()) {
       hls = new window.Hls();
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        fillSelect('quality', [{label: 'Tự động', value: -1}, ...hls.levels.map((level, index) => ({label: `${level.height || index + 1}p`, value: index}))], -1, (value) => { hls.currentLevel = Number(value); });
+        // Keep adaptive playback if the manifest lacks the requested resolution.
+        const selected = hls.levels.findIndex(({height}) => height > 0 && `${height}p` === source.requestedQuality);
+        if (selected >= 0) hls.loadLevel = selected;
+        fillSelect('quality', [{label: 'Tự động', value: -1}, ...hls.levels.map((level, index) => ({label: `${level.height || index + 1}p`, value: index}))], selected, (value) => { hls.currentLevel = Number(value); });
         fillSelect('audio', hls.audioTracks.map((track, index) => ({label: track.name || track.lang || `Track ${index + 1}`, value: index})), hls.audioTrack, (value) => { hls.audioTrack = Number(value); });
         media.play().catch(() => {});
       });

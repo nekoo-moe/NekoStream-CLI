@@ -119,6 +119,35 @@ impl ProviderClient {
     pub async fn genre(&self, id: &str, page: u32) -> Result<Value, String> {
         forward!(self, genre, id, page)
     }
+    /// Read a signed-in profile without exposing provider sessions to the UI.
+    pub async fn account_profile(&self) -> Result<Value, String> {
+        // Neither raw provider errors nor private nested objects belong in
+        // the desktop response. Distinguish expiry from a failed refresh.
+        let user = forward!(self, desktop_profile).map_err(|error| {
+            if error.starts_with("auth_required:") || error == "HTTP 401" {
+                "auth_required:"
+            } else {
+                "profile_unavailable"
+            }
+        })?;
+        let mut out = serde_json::json!({"provider":self.id(),"authenticated":true});
+        for key in [
+            "userId",
+            "username",
+            "userDisplayName",
+            "userAvatarUrl",
+            "joinedDate",
+            "level",
+            "exp",
+            "isVip",
+        ] {
+            let value = &user[key];
+            if value.is_string() || value.is_number() || value.is_boolean() {
+                out[key] = value.clone();
+            }
+        }
+        Ok(out)
+    }
     pub async fn auth_status(&self) -> Value {
         forward!(self, auth_status)
     }

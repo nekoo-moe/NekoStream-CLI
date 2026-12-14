@@ -182,6 +182,32 @@ pub fn initialization_script(
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn neutral_player_copy() {
+        let html = std::str::from_utf8(asset("index.html").unwrap().bytes).unwrap();
+        let js = std::str::from_utf8(asset("player.js").unwrap().bytes).unwrap();
+        assert!(html.contains("Esc để quay lại"));
+        assert!(js.contains("Nguồn phát gặp lỗi. Thử kết nối lại hoặc chọn máy chủ khác."));
+        assert!(!html.contains("CLI"));
+        assert!(!js.contains("CLI"));
+    }
+
+    #[test]
+    fn hls_quality_preference_is_optional_and_independent_of_provider_metadata() {
+        let mut stream =
+            json!({"type":"hls", "url":"https://example.org/playlist.m3u8", "quality":"HD"});
+        for preference in [None, Some("720p"), Some("auto")] {
+            if let Some(value) = preference {
+                stream["requestedQuality"] = json!(value);
+            }
+            let context = PlayerContext::new(&stream, None, Path::new("data"), false).unwrap();
+            let config = shell_config(&context);
+            assert_eq!(config["stream"]["requestedQuality"].as_str(), preference);
+            assert_eq!(config["stream"]["quality"], "HD");
+        }
+    }
+
     #[test]
     fn iframe_bootstrap_keeps_provider_parent_without_exposing_session_to_cdn() {
         let context = PlayerContext::new(

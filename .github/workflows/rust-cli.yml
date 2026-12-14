@@ -53,7 +53,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo xtask verify-ports
-          cargo fmt --check
+          cargo fmt --all --check
       - name: Check Rust behavior without CEF
         shell: bash
         run: |
@@ -157,6 +157,35 @@ jobs:
             release/nekostream-${{ matrix.target }}.tar.gz.sha256
             release/nekostream-${{ matrix.target }}.zip
             release/nekostream-${{ matrix.target }}.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Check and build the desktop preview
+        shell: pwsh
+        run: |
+          cargo clippy --locked -p nekostream-desktop --all-targets --all-features -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p nekostream-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p nekostream-desktop --all-features
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked -p nekostream-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package and audit the desktop preview layout
+        shell: pwsh
+        run: |
+          cargo xtask package --desktop --cef-dir $env:CEF_PATH --cef-archive $env:NEKOSTREAM_CEF_ARCHIVE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo xtask check-package --desktop --directory "release/nekostream-desktop-$env:NEKOSTREAM_PACKAGE_TARGET"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-preview-${{ matrix.target }}
+          path: |
+            release/nekostream-desktop-${{ matrix.target }}.tar.gz
+            release/nekostream-desktop-${{ matrix.target }}.tar.gz.sha256
+            release/nekostream-desktop-${{ matrix.target }}.zip
+            release/nekostream-desktop-${{ matrix.target }}.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

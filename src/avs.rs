@@ -721,6 +721,17 @@ fn backup_servers(body: &str, episode: &str, base: &str) -> Option<Value> {
 mod backup_tests {
     use super::*;
     #[test]
+    fn opaque_link_cannot_change_server_priority() {
+        let html = r#"<a data-href="du-hash" data-play="api" data-id="0">DU</a><a data-href="AbCdU23k" data-play="embed" data-id="3">HDX(ADS)</a>"#;
+        let body = json!({"success":1,"html":html}).to_string();
+        let list = backup_servers(&body, "123", "https://animevietsub.zone").unwrap();
+        assert_eq!(list[0]["type"], "embed");
+        assert!(list[0]["name"].as_str().unwrap().starts_with("HDX"));
+        assert!(list[0]["embedUrl"].as_str().unwrap().contains("AbCdU23k"));
+        assert_eq!(list[1]["type"], "api");
+        assert!(list[1]["name"].as_str().unwrap().starts_with("DU"));
+    }
+    #[test]
     fn numeric_success_preserves_hdx_and_du() {
         let html = r#"<a data-href="du-hash" data-play="api" data-id="0">DU</a><a data-href="hdx-hash" data-play="embed" data-id="3">HDX(ADS)</a>"#;
         for success in [json!(true), json!(1), json!("1")] {

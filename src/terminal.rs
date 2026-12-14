@@ -19,6 +19,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 mod updater;
 mod view;
 pub use updater::{UpdateProgress, UpdateStage, render_update_progress};
+pub use view::LOGO;
 use view::{Action, Theme, Viewport};
 
 #[derive(Clone, Default)]

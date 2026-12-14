@@ -363,6 +363,53 @@ async fn expired_token_refreshes_and_persists_native_session() {
 }
 
 #[tokio::test]
+async fn token_refresh_cannot_undo_a_concurrent_logout_or_account_switch() {
+    for replace in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Storage::new(temp.path().into());
+        let mut old = session();
+        old["sessionStorageState"]["token_expires_at"] = json!("100");
+        store.save_auth_session("anime47", old.clone()).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let client =
+            ProviderClient::new("anime47", settings(&base), Some(old), temp.path().into()).unwrap();
+        let replacement = json!({"provider":"anime47", "userId":99});
+        let during_refresh = async {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = [0; 4096];
+            let n = socket.read(&mut buf).await.unwrap();
+            assert!(buf[..n].starts_with(b"POST /api/auth/refresh-token "));
+            if replace {
+                store
+                    .save_auth_session("anime47", replacement.clone())
+                    .unwrap();
+            } else {
+                store.clear_auth_session("anime47").unwrap();
+            }
+            let body = r#"{"access_token":"fixture-new","expires_in":900}"#;
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        };
+        let server = json!({"embedUrl":"/xem/fixture", "type":"iframe"});
+        let (result, ()) = tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::join!(client.resolve(&server), during_refresh)
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            store.auth_session("anime47"),
+            replace.then_some(replacement)
+        );
+        assert!(result.is_err());
+        client.shutdown().await;
+    }
+}
+
+#[tokio::test]
 async fn catalog_uses_real_filter_pagination_and_account_maps_current_profile_shape() {
     let (base, requests, task) = fixture().await;
     let temp = tempfile::tempdir().unwrap();
