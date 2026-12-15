@@ -96,7 +96,7 @@ impl Updater {
         }
         let mut review = false;
         let mut dismiss = false;
-        Area::new(Id::new("desktop-update-notice"))
+        Area::new(Id::unique("desktop-update-notice"))
             .order(Order::Foreground)
             .anchor(Align2::RIGHT_BOTTOM, vec2(-24., -24.))
             .movable(false)
