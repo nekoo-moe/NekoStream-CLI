@@ -8,6 +8,7 @@ mod discovery;
 mod explorer;
 mod library;
 mod login;
+mod maintenance;
 mod model;
 mod movie;
 mod posters;

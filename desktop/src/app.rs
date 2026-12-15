@@ -5,6 +5,7 @@ use nekostream::storage::Storage;
 pub struct App {
     pub(crate) m: Model,
     pub(crate) updater: crate::updater::Updater,
+    pub(crate) maintenance: crate::maintenance::Maintenance,
     pub(crate) advanced: crate::advanced::Panel,
     pub(crate) prefs: crate::views::Preferences,
     pub(crate) tools: crate::utilities::Tools,
@@ -32,9 +33,6 @@ impl App {
     pub fn new(ctx: &Context, store: Storage) -> Self {
         let mut app = Self::init(ctx, store);
         app.reload();
-        if app.settings["desktopAutoCheck"] != false {
-            app.updater.start(ctx, None);
-        }
         app
     }
     pub(crate) fn init(ctx: &Context, store: Storage) -> Self {
@@ -58,6 +56,7 @@ impl App {
         Self {
             m,
             updater: Default::default(),
+            maintenance: Default::default(),
             advanced: Default::default(),
             prefs: Default::default(),
             tools: Default::default(),
@@ -300,7 +299,18 @@ impl App {
 }
 impl eframe::App for App {
     fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
-        self.updater.poll(ctx);
+        let idle = !self.m.busy(Slot::Player)
+            && !self.m.busy(Slot::Auth)
+            && !self.m.busy(Slot::Tool)
+            && !self.updater.installing;
+        self.updater
+            .poll(ctx, self.settings["desktopAutoCheck"] != false && idle);
+        self.maintenance.tick(
+            ctx,
+            &self.store,
+            self.settings["desktopAutoClean"] != false,
+            idle,
+        );
         if self.updater.installing && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
         }
@@ -347,6 +357,9 @@ impl eframe::App for App {
             self.overlay_ui(ui, screen);
         } else {
             self.overlay_time = None;
+            if !Popup::is_any_open(ui.ctx()) && self.updater.notification(ui.ctx()) {
+                self.open_update_settings(ui.ctx());
+            }
         }
     }
 }

@@ -22,6 +22,8 @@ EXPECTED = {
 
 DESKTOP = {target: name.replace("nekostream-", "nekostream-desktop-", 1)
            for target, name in EXPECTED.items()}
+SETUP = {"win32-x64": "nekostream-desktop-win32-x64-setup.exe",
+         "linux-x64": "nekostream-desktop-linux-x64-setup.run"}
 
 
 class GitHub:
@@ -132,14 +134,20 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def validate_package(directory, target, version, expected_files=EXPECTED):
-    archive = Path(directory) / expected_files[target]
+def verify_checksum(archive):
     checksum = Path(str(archive) + ".sha256")
     if not archive.is_file() or not archive.stat().st_size or not checksum.is_file():
-        raise ValueError(f"Missing package/checksum for {target}")
+        raise ValueError(f"Missing package/checksum for {archive.name}")
     expected = re.fullmatch(r"([a-fA-F0-9]{64})  " + re.escape(archive.name) + r"\n?", checksum.read_text())
     if not expected or expected[1].lower() != sha256(archive):
-        raise ValueError(f"Checksum mismatch for {target}")
+        raise ValueError(f"Checksum mismatch for {archive.name}")
+
+
+def validate_package(directory, target, version, expected_files=EXPECTED):
+    archive = Path(directory) / expected_files[target]
+    verify_checksum(archive)
+    if expected_files == DESKTOP:
+        verify_checksum(Path(directory) / SETUP[target])
     root = archive.name.removesuffix(".tar.gz").removesuffix(".zip")
     name = f"{root}/player/player-bundle.json"
     if target == "linux-x64":
@@ -180,8 +188,10 @@ def download_packages(api, artifacts, assets, expected_files=EXPECTED):
             api.download(f"actions/artifacts/{artifact['id']}/zip", bundle)
             with zipfile.ZipFile(bundle) as archive:
                 expected = {expected_files[target], expected_files[target] + ".sha256"}
+                if expected_files == DESKTOP:
+                    expected.update({SETUP[target], SETUP[target] + ".sha256"})
                 entries = archive.infolist()
-                if {entry.filename for entry in entries} != expected or len(entries) != 2:
+                if {entry.filename for entry in entries} != expected or len(entries) != len(expected):
                     raise ValueError(f"Unexpected files in {target} artifact")
                 for entry in entries:
                     if entry.is_dir() or not 0 < entry.file_size < 2_000_000_000:
@@ -220,10 +230,10 @@ def ensure_assets(api, release, assets):
 def desktop_notes(repo, sha, run, version):
     return f"""## NekoStream Desktop {version} · Bản thử nghiệm
 
-- **Windows x64** · Giải nén toàn bộ ZIP rồi mở `nekostream-desktop.exe`.
-- **Linux x64** · Giải nén tar.gz rồi chạy `./nekostream-desktop`.
+- **Windows x64** · Chạy `nekostream-desktop-win32-x64-setup.exe` rồi mở NekoStream Desktop từ Start.
+- **Linux x64** · Chạy `sh nekostream-desktop-linux-x64-setup.run`. Thêm `--uninstall` để gỡ.
 
-Giữ thư mục `player/` cạnh ứng dụng. Từ Desktop 0.2.0, vào **Cài đặt → Hệ thống** để cập nhật.
+Gói ZIP và tar.gz vẫn có sẵn cho bản di động. Giữ thư mục `player/` cạnh ứng dụng. Vào **Cài đặt → Hệ thống** để cập nhật và quản lý dọn dẹp.
 
 [Hướng dẫn](https://github.com/{repo}/blob/{sha}/desktop/README.md) · [Kiểm thử và đóng gói]({run['html_url']})
 """

@@ -178,6 +178,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo xtask check-package --desktop --directory "release/nekostream-desktop-$env:NEKOSTREAM_PACKAGE_TARGET"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and test Windows Desktop setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./desktop/installer/build-windows.ps1
+      - name: Build and test Linux Desktop setup
+        if: runner.os == 'Linux'
+        run: python3 desktop/installer/build-linux.py
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-preview-${{ matrix.target }}
@@ -186,6 +193,7 @@ jobs:
             release/nekostream-desktop-${{ matrix.target }}.tar.gz.sha256
             release/nekostream-desktop-${{ matrix.target }}.zip
             release/nekostream-desktop-${{ matrix.target }}.zip.sha256
+            release/nekostream-desktop-${{ matrix.target }}-setup.*
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

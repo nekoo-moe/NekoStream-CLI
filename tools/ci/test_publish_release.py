@@ -140,7 +140,8 @@ class PublishIntegrationTests(unittest.TestCase):
         self.assertTrue(api.release["prerelease"])
         self.assertEqual(api.published, {"draft": False, "prerelease": True, "make_latest": "false"})
         self.assertEqual({a["name"] for a in api.release["assets"]},
-                         {name + suffix for name in publisher.DESKTOP.values() for suffix in ("", ".sha256")})
+                         {name + suffix for name in [*publisher.DESKTOP.values(), *publisher.SETUP.values()]
+                          for suffix in ("", ".sha256")})
         self.assertEqual(api.source_reads, [("desktop/Cargo.toml", SHA), ("Cargo.toml", SHA)])
 
     def test_desktop_existing_tag_and_rollback_skip_before_download(self):
@@ -194,6 +195,12 @@ class PublishIntegrationTests(unittest.TestCase):
                 target = "linux-x64" if path.endswith(("/1/zip", "/3/zip")) else "win32-x64"
                 with tempfile.TemporaryDirectory() as temp:
                     files = make_package(Path(temp), target, packages=publisher.DESKTOP if desktop else publisher.EXPECTED)
+                    if desktop:
+                        installer = Path(temp) / publisher.SETUP[target]
+                        installer.write_bytes(b"installer")
+                        digest = Path(str(installer) + ".sha256")
+                        digest.write_text(f"{publisher.sha256(installer)}  {installer.name}\n")
+                        files += (installer, digest)
                     with zipfile.ZipFile(destination, "w") as bundle:
                         for file in files:
                             bundle.write(file, file.name)

@@ -161,6 +161,10 @@ fn activate(
         }
         return Err(err);
     }
+    // Only completed backups are eligible for later housekeeping.
+    if let Some(name) = backup.file_name() {
+        let _ = fs::write(backup.join(".desktop-backup"), name.as_encoded_bytes());
+    }
     Ok(backup)
 }
 pub async fn install(expected: &DesktopRelease, current: &str) -> Result<(), String> {

@@ -1,9 +1,18 @@
 # NekoStream Desktop
 
-Tải [NekoStream Desktop 0.2.0 Preview](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/desktop-v0.2.0) cho Windows hoặc Linux x64. Giải nén toàn bộ gói và giữ nguyên thư mục `player/` bên cạnh ứng dụng. Hướng dẫn bên dưới mô tả mã nguồn trên `main`, bao gồm các thay đổi giao diện sau 0.1.0.
+Tải **NekoStream Desktop** từ [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases?q=desktop-v). Chọn bản có tag `desktop-v` phù hợp hệ điều hành x64.
 
-- **Windows** · Giải nén `nekostream-desktop-win32-x64.zip` và chạy `nekostream-desktop.exe`.
-- **Linux** · Giải nén `nekostream-desktop-linux-x64.tar.gz` và chạy `./nekostream-desktop` bên trong thư mục vừa giải nén.
+- **Windows** · Chạy `nekostream-desktop-win32-x64-setup.exe`. Bộ cài đặt ứng dụng và player CEF cho tài khoản hiện tại, tạo lối tắt Start Menu và tùy chọn biểu tượng Desktop. Để gỡ, vào **Settings → Apps → Installed apps**.
+- **Linux** · Trong thư mục tải xuống, chạy `sh nekostream-desktop-linux-x64-setup.run`. Mở **NekoStream Desktop** trong menu ứng dụng. Để gỡ, chạy lại lệnh với `--uninstall`. Bộ cài sử dụng `~/.local/share/nekostream-desktop`, không cần sudo.
+- **Bản di động** · Giải nén toàn bộ ZIP hoặc tar.gz và giữ `player/` cạnh ứng dụng. Đóng bản di động trước khi chuyển sang bộ cài. Hai bản dùng chung dữ liệu mặc định.
+
+### Bảo trì tự động từ 0.3.0
+
+Trong **Cài đặt → Hệ thống**, có thể tắt riêng từng tính năng.
+
+- **Tự kiểm tra cập nhật** khi mở ứng dụng và mỗi 6 giờ khi đang chạy. Khi có bản mới, chọn **Xem cập nhật** hoặc **Để sau** để ẩn thông báo đó trong phiên hiện tại. Ứng dụng chỉ tải và cài sau khi xác nhận. Nếu mất mạng, ứng dụng thử lại sau 30 phút.
+- **Tự dọn dữ liệu tạm** tối đa một lần mỗi 24 giờ sau lần thành công. Dọn hồ sơ trình duyệt tạm đã bỏ lại và cache có thể tạo lại khi dữ liệu vượt 120 MB. Nếu player đang dùng dữ liệu, ứng dụng sẽ thử lại sau. Giữ bản sao lưu cập nhật gần nhất, bỏ qua thư mục lạ, tài khoản, cookie, cài đặt và lịch sử.
+- Các tác vụ chạy trong ứng dụng. Khi đóng ứng dụng, chúng dừng cho đến lần mở tiếp theo. Gỡ cài đặt giữ lại dữ liệu dùng chung với CLI.
 
 Để chạy từ mã nguồn, dùng Rust 1.97 trở lên tại thư mục gốc dự án.
 
@@ -76,7 +85,7 @@ Tự phát mở tập tiếp theo sau khi cửa sổ trình phát đóng thành 
 
 ## Phát hành tự động
 
-Tăng `package.version` trong `desktop/Cargo.toml` theo dạng `X.Y.Z`, chạy `cargo check -p nekostream-desktop` để cập nhật `Cargo.lock` rồi đẩy cả hai tệp lên `main`. Sau khi workflow **Rust CLI** thành công trên Windows và Linux, **Publish Rust CLI release → Publish desktop** tự tạo tag `desktop-vX.Y.Z` tại commit đã build và đăng hai gói cùng tệp SHA-256 dưới dạng Preview. Phiên bản CLI được xét riêng và giữ vị trí Latest.
+Tăng `package.version` trong `desktop/Cargo.toml` theo dạng `X.Y.Z`, chạy `cargo check -p nekostream-desktop` để cập nhật `Cargo.lock` rồi đẩy cả hai tệp lên `main`. Sau khi workflow **Rust CLI** thành công trên Windows và Linux, **Publish Rust CLI release → Publish desktop** tự tạo tag `desktop-vX.Y.Z` tại commit đã build và đăng hai bộ cài và hai gói di động cùng tệp SHA-256 dưới dạng Preview. Phiên bản CLI được xét riêng và giữ vị trí Latest.
 
 Nếu phiên bản đã có tag ở commit khác hoặc thấp hơn bản đã phát hành, Desktop bỏ qua. Để thử lại khi tải gói bị gián đoạn, chạy **Publish Rust CLI release** trên `main` với `run_id` của lần build thành công ban đầu khi các gói vẫn còn trên GitHub Actions.
 

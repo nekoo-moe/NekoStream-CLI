@@ -446,16 +446,30 @@ impl App {
         }
     }
 
+    pub(crate) fn open_update_settings(&mut self, ctx: &Context) {
+        self.refresh_preferences(ctx);
+        self.settings_open = true;
+        self.prefs.section = Section::System;
+    }
+
     fn system_settings(&mut self, ui: &mut Ui) {
         ui.add_enabled_ui(!self.m.busy(Slot::Tool), |ui| {
             self.updater.ui(ui);
             self.toggle(
                 ui,
                 "desktopAutoCheck",
-                "Kiểm tra cập nhật khi mở",
-                "Chỉ thông báo khi có bản Desktop mới.",
+                "Tự kiểm tra cập nhật",
+                "Khi mở và mỗi 6 giờ. Hỏi trước khi cài đặt.",
                 self.settings["desktopAutoCheck"] != false,
             );
+            self.toggle(
+                ui,
+                "desktopAutoClean",
+                "Tự dọn dữ liệu tạm",
+                "Mỗi ngày · dọn cache khi dữ liệu vượt 120 MB.",
+                self.settings["desktopAutoClean"] != false,
+            );
+            self.maintenance.ui(ui);
         });
         self.utilities_ui(ui);
         section(ui, "Phím tắt");

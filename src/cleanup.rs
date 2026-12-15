@@ -1,5 +1,6 @@
 //! Conservative housekeeping for installer-owned bundles and disposable CDP profiles.
 //! Nothing here treats an arbitrary cache/data directory as disposable.
+pub mod desktop;
 mod downloads;
 mod legacy;
 pub mod storage;
@@ -941,6 +942,21 @@ fn extension_inventory(path: &Path) -> bool {
         })
 }
 
+fn cef_file(name: &str, path: &Path) -> bool {
+    let pin: Value =
+        serde_json::from_str(include_str!("../cef-bundle.json")).expect("embedded CEF pin");
+    (name == "CEF-BUILD-NOTICE.txt"
+        || ["resourceFiles", "licenseFiles"].iter().any(|key| {
+            pin[*key]
+                .as_array()
+                .is_some_and(|files| files.iter().any(|f| f == name))
+        })
+        || pin["targets"]["win32-x64"]["binaryFiles"]
+            .as_array()
+            .is_some_and(|files| files.iter().any(|f| f == name)))
+        && regular_file(path)
+}
+
 fn bundle_inventory(path: &Path) -> bool {
     only_entries(path, |name, path| match name {
         "nekostream" | "nekostream.exe" | ".nekostream-in-use" => regular_file(path),
@@ -957,18 +973,7 @@ fn bundle_inventory(path: &Path) -> bool {
                 if name == "locales" {
                     locales_inventory(path)
                 } else {
-                    let pin: Value = serde_json::from_str(include_str!("../cef-bundle.json"))
-                        .expect("embedded CEF pin");
-                    (name == "CEF-BUILD-NOTICE.txt"
-                        || ["resourceFiles", "licenseFiles"].iter().any(|key| {
-                            pin[*key]
-                                .as_array()
-                                .is_some_and(|files| files.iter().any(|f| f == name))
-                        })
-                        || pin["targets"]["win32-x64"]["binaryFiles"]
-                            .as_array()
-                            .is_some_and(|files| files.iter().any(|f| f == name)))
-                        && regular_file(path)
+                    cef_file(name, path)
                 }
             }
             _ => false,
