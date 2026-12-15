@@ -572,6 +572,12 @@ wrap_life_span_handler! {
             }
         }
         fn on_before_popup(&self, _browser: Option<&mut Browser>, _frame: Option<&mut Frame>, _popup_id:i32, _target_url:Option<&CefString>, _target_frame_name:Option<&CefString>, _target_disposition:WindowOpenDisposition, _user_gesture:i32, _popup_features:Option<&PopupFeatures>, _window_info:Option<&mut WindowInfo>, _client:Option<&mut Option<Client>>, _settings:Option<&mut BrowserSettings>, _extra_info:Option<&mut Option<DictionaryValue>>, _no_javascript_access:Option<&mut i32>) -> i32 {1}
+        fn do_close(&self, browser:Option<&mut Browser>)->i32{
+            if !embedded::active(){return 0;}
+            // CEF's default closes the top-level ancestor, which is Desktop.
+            if let Some(browser)=browser{embedded::detach(browser);}
+            1
+        }
         fn on_before_close(&self, _browser: Option<&mut Browser>) {quit_message_loop();}
     }
 }

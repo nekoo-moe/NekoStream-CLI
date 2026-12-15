@@ -182,3 +182,45 @@ pub fn command(browser: &Browser, command: WindowCommand) {
         WindowCommand::Retry => {}
     }
 }
+
+// Defer destruction until CEF has returned from DoClose on the UI thread.
+pub fn detach(browser: &Browser) {
+    let mut task = DetachTask::new(browser.clone());
+    post_task(ThreadId::UI, Some(&mut task));
+}
+wrap_task! {
+    struct DetachTask { browser:Browser }
+    impl Task {
+        fn execute(&self){
+            if self.browser.is_valid()!=0 && let Some(host)=self.browser.host(){
+                destroy_child(host.window_handle());
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn destroy_child(child: sys::cef_window_handle_t) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, GetParent};
+    // SAFETY: this is the CEF UI thread and the handle belongs to the live
+    // browser. Only destroy a direct child of the original Desktop window.
+    unsafe {
+        let hwnd = child.0.cast();
+        if PARENT.get().copied() == Some(GetParent(hwnd) as usize) {
+            DestroyWindow(hwnd);
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn destroy_child(child: sys::cef_window_handle_t) {
+    use x11rb::protocol::xproto::ConnectionExt;
+    DISPLAY.with(|d| {
+        if let Some(c) = d
+            && PARENT.get().copied() != Some(child as usize)
+            && let Ok(cookie) = c.destroy_window(child as u32)
+        {
+            let _ = cookie.check();
+        }
+    });
+}
