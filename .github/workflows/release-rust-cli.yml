@@ -39,7 +39,8 @@ jobs:
           [[ "$BUILD_ID" =~ ^[0-9]+$ ]]
           sha=$(gh api "repos/$GH_REPO/actions/runs/$BUILD_ID" | jq -er --arg repo "$GH_REPO" --arg branch "$GITHUB_REF_NAME" '
             select(.conclusion == "success" and .head_repository.full_name == $repo and
-                   .head_branch == $branch and .event == "workflow_dispatch" and
+                   ((.head_branch == $branch and .event == "workflow_dispatch") or
+                    (.head_branch == "main" and (.event == "push" or .event == "workflow_dispatch"))) and
                    .path == ".github/workflows/rust-cli.yml") | .head_sha')
           [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           version=$(gh api "repos/$GH_REPO/contents/desktop/Cargo.toml?ref=$sha" --jq .content | base64 -d | python3 -c 'import sys,tomllib; print(tomllib.load(sys.stdin.buffer)["package"]["version"])')
@@ -62,7 +63,11 @@ jobs:
           cat > notes.md <<EOF
           ## NekoStream Desktop $VERSION · Bản thử nghiệm
 
-          Thẻ phim dùng poster dọc 5:7, tự đổi số cột theo kích thước cửa sổ. Khung chờ tải, Đề xuất, Xem tiếp, Thư viện và Lịch sử đều dùng cùng tỷ lệ.
+          Xem mô tả tiếng Việt, lịch phát và phim liên quan. Lịch sử ưu tiên tài khoản, sau đó bổ sung dữ liệu trên máy. Anime47 hiển thị đầy đủ các danh sách đã lưu.
+
+          Trong Cài đặt, bạn có thể tùy chỉnh chất lượng, dùng tên miền tạm thời, chọn thư mục dữ liệu và xuất truy vấn JSON.
+
+          Nếu đang dùng 0.1.0, tải thủ công và giải nén vào thư mục mới. Từ 0.2.0, vào **Cài đặt → Hệ thống** để kiểm tra và cài bản Desktop tiếp theo.
 
           - **Windows x64** · Giải nén toàn bộ tệp ZIP rồi mở \`nekostream-desktop.exe\`.
           - **Linux x64** · Giải nén tệp tar.gz rồi chạy \`./nekostream-desktop\` trong thư mục vừa giải nén.
