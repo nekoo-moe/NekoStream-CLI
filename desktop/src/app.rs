@@ -8,6 +8,7 @@ pub struct App {
     pub(crate) tools: crate::utilities::Tools,
     pub(crate) login: crate::login::Form,
     pub(crate) posters: Posters,
+    pub(crate) atmosphere: theme::Atmosphere,
     pub(crate) logo: TextureHandle,
     worker: Worker,
     pub(crate) account_open: bool,
@@ -56,6 +57,7 @@ impl App {
             login: Default::default(),
             logo,
             posters: Posters::new(ctx.clone()),
+            atmosphere: Default::default(),
             worker: Worker::start(ctx.clone(), store.clone()),
             account_open: false,
             settings_open: false,
@@ -143,6 +145,7 @@ impl App {
         }
     }
     pub(crate) fn change_provider(&mut self, provider: String) {
+        self.atmosphere = Default::default();
         let tab = self.m.tab;
         self.login = Default::default();
         self.tools = Default::default();
@@ -156,6 +159,13 @@ impl App {
         self.reload();
     }
     pub(crate) fn navigate(&mut self, tab: Tab) {
+        if self.m.tab != tab || self.m.local_only {
+            self.m.forget(Slot::Library);
+            self.m.library = None;
+            self.m.list_page = 1;
+            self.m.list_all = false;
+            self.m.local_only = false;
+        }
         self.m.confirm_clear = false;
         self.m.tab = tab;
         self.m.page = 1;
@@ -166,11 +176,17 @@ impl App {
         self.m.forget(Slot::Results);
         self.scroll_reset = true;
         self.load_discovery();
-        if matches!(tab, Tab::Library | Tab::History) && !self.m.busy(Slot::Bootstrap) {
+        if matches!(tab, Tab::Library | Tab::History | Tab::Explore)
+            && !self.m.busy(Slot::Bootstrap)
+        {
             self.send(Action::Bootstrap);
         }
     }
     pub(crate) fn select_list(&mut self, kind: &'static str) {
+        if kind == "history" {
+            self.navigate(Tab::History);
+            return;
+        }
         self.m.list_kind = kind;
         self.m.list_page = 1;
         self.m.list_all = false;
@@ -300,6 +316,7 @@ impl eframe::App for App {
             }
             let content = self.shell(ui, screen);
             self.browse(ui, content);
+            self.atmosphere.finish_frame(ui.ctx());
         });
         if self.overlay() {
             self.overlay_ui(ui, screen);

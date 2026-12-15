@@ -6,9 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use eframe::egui::{
-    self, Color32, ColorImage, Rect, TextureHandle, TextureOptions, Vec2, pos2, vec2,
-};
+use eframe::egui::{self, Color32, ColorImage, Rect, TextureHandle, TextureOptions, pos2, vec2};
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits};
 use reqwest::{Client, Url, redirect::Policy};
 use tokio::sync::mpsc as async_mpsc;
@@ -22,18 +20,11 @@ const MAX_CACHE_ENTRIES: usize = 64;
 const MAX_CACHE_BYTES: usize = 64 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(12);
 
-/// Returns the painted rectangle and the centered region sampled from the image.
-pub fn fit_art(area: Rect, [width, height]: [usize; 2], zoom: f32) -> (Rect, Rect) {
-    let aspect = width as f32 / height as f32;
-    let (rect, sample) = if area.width() > area.height() && width < height {
-        // Only the wide detail banner needs a backdrop around a portrait.
-        let size = vec2(area.height() * aspect, area.height());
-        (Rect::from_center_size(area.center(), size), Vec2::splat(1.))
-    } else {
-        let scale = area.aspect_ratio() / aspect;
-        (area, vec2(scale.min(1.), scale.recip().min(1.)))
-    };
-    (rect, Rect::from_center_size(pos2(0.5, 0.5), sample / zoom))
+/// Center-crop to fill a poster or wide background without stretching it.
+pub fn cover_uv(area: Rect, [width, height]: [usize; 2], zoom: f32) -> Rect {
+    let scale = area.aspect_ratio() * height as f32 / width as f32;
+    let sample = vec2(scale.min(1.), scale.recip().min(1.));
+    Rect::from_center_size(pos2(0.5, 0.5), sample / zoom)
 }
 
 pub struct Posters {
@@ -162,9 +153,12 @@ impl Posters {
                     && Url::parse(url).is_ok_and(|url| poster_url_allowed(&url))))
     }
 
-    pub fn backdrop(&self, url: &str) -> Option<TextureHandle> {
+    pub fn backdrop(&self, url: &str) -> Option<crate::theme::BackgroundArt> {
         match &self.entries.get(url)?.state {
-            State::Ready { backdrop, .. } => backdrop.clone(),
+            State::Ready { texture, backdrop } => Some(crate::theme::BackgroundArt {
+                poster: texture.clone(),
+                palette: backdrop.clone()?,
+            }),
             State::Retry { .. } => None,
         }
     }
@@ -188,7 +182,7 @@ impl Posters {
             self.pending.remove(&job.key);
             let state = match image {
                 Some(image) => State::Ready {
-                    backdrop: (image.width() < image.height()).then(|| {
+                    backdrop: Some({
                         self.ctx.load_texture(
                             "ambient",
                             sample_backdrop(&image),
@@ -360,8 +354,7 @@ fn retry_delay(failures: u8) -> Duration {
     Duration::from_secs(5 << failures.saturating_sub(1).min(4))
 }
 
-// A tiny, linearly filtered palette continues the poster colours into the side
-// margins. Only 8x5 texels are uploaded, even on a high-DPI display.
+// A tiny, linearly filtered palette supplies the header glow without a second download.
 fn sample_backdrop(image: &ColorImage) -> ColorImage {
     let mut result = ColorImage::filled([8, 5], Color32::BLACK);
     for (i, pixel) in result.pixels_mut().iter_mut().enumerate() {
@@ -475,8 +468,7 @@ mod tests {
         let card = Rect::from_min_size(pos2(12., 34.), vec2(200., 280.));
         for size @ [w, h] in [[200, 280], [320, 480], [400, 500], [320, 320], [1280, 720]] {
             for zoom in [1., 1.045] {
-                let (rect, uv) = fit_art(card, size, zoom);
-                assert_eq!(rect, card);
+                let uv = cover_uv(card, size, zoom);
                 assert_eq!(uv.center(), pos2(0.5, 0.5));
                 assert!(Rect::from_min_max(pos2(0., 0.), pos2(1., 1.)).contains_rect(uv));
                 let sampled_aspect = uv.aspect_ratio() * w as f32 / h as f32;
@@ -487,13 +479,12 @@ mod tests {
     }
 
     #[test]
-    fn portrait_stays_whole_in_the_detail_banner() {
+    fn portrait_is_cropped_vertically_for_a_wide_background() {
         let banner = Rect::from_min_size(pos2(12., 34.), vec2(400., 210.));
-        let (rect, uv) = fit_art(banner, [320, 480], 1.);
-        assert_eq!(rect.center(), banner.center());
-        assert_eq!(rect.size(), vec2(140., 210.));
-        assert_eq!(uv.size(), Vec2::splat(1.));
-        assert_eq!(fit_art(banner, [1280, 720], 1.).0, banner);
+        let uv = cover_uv(banner, [320, 480], 1.);
+        assert_eq!(uv.center(), pos2(0.5, 0.5));
+        assert_eq!(uv.width(), 1.);
+        assert!((uv.height() - 0.35).abs() < 0.001);
     }
 
     #[test]

@@ -43,7 +43,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.spacing_mut().interact_size.y = 36.;
             let width = if statuses.is_empty() {
-                ui.available_width() - 100.
+                ui.available_width() - 56.
             } else {
                 132.
             };
@@ -56,7 +56,7 @@ impl App {
                 } else {
                     "Theo dõi"
                 },
-                !following,
+                false,
                 true,
             ) {
                 op = Some(if following {
@@ -67,7 +67,8 @@ impl App {
             }
             if !statuses.is_empty() {
                 ComboBox::from_id_salt("membership")
-                    .width(ui.available_width())
+                    .width(ui.available_width() - 56.)
+                    .truncate()
                     .selected_text(selected)
                     .show_ui(ui, |ui| {
                         for &(key, label) in statuses {
@@ -78,37 +79,37 @@ impl App {
                             }
                         }
                     });
-            } else if ui.button("Kiểm tra").clicked() {
-                op = Some(FollowOp::Check);
             }
-        });
-        ui.menu_button("Kiểm tra và xem trước", |ui| {
-            if ui.button("Kiểm tra lại trạng thái").clicked() {
-                op = Some(FollowOp::Check);
-                ui.close();
-            }
-            ui.separator();
-            if ui
-                .button(if following {
-                    "Xem trước bỏ theo dõi"
-                } else {
-                    "Xem trước theo dõi"
-                })
-                .clicked()
-            {
-                op = Some(FollowOp::Preview(Box::new(if following {
-                    FollowOp::Remove
-                } else {
-                    FollowOp::Add
-                })));
-                ui.close();
-            }
-            for &(key, label) in statuses {
-                if ui.button(format!("Xem trước · {label}")).clicked() {
-                    op = Some(FollowOp::Preview(Box::new(FollowOp::Status(key.into()))));
+            ui.menu_button("•••", |ui| {
+                if ui.button("Kiểm tra lại trạng thái").clicked() {
+                    op = Some(FollowOp::Check);
                     ui.close();
                 }
-            }
+                ui.separator();
+                if ui
+                    .button(if following {
+                        "Xem trước bỏ theo dõi"
+                    } else {
+                        "Xem trước theo dõi"
+                    })
+                    .clicked()
+                {
+                    op = Some(FollowOp::Preview(Box::new(if following {
+                        FollowOp::Remove
+                    } else {
+                        FollowOp::Add
+                    })));
+                    ui.close();
+                }
+                for &(key, label) in statuses {
+                    if ui.button(format!("Xem trước · {label}")).clicked() {
+                        op = Some(FollowOp::Preview(Box::new(FollowOp::Status(key.into()))));
+                        ui.close();
+                    }
+                }
+            })
+            .response
+            .on_hover_text("Kiểm tra và xem trước");
         });
         if let Some(target) = &self.m.preview
             && let Some(change) = state.preview

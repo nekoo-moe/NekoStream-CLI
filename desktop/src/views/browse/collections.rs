@@ -8,18 +8,38 @@ fn button(ui: &mut Ui, width: f32, text: &str, active: bool) -> bool {
 
 impl App {
     pub(super) fn history_ui(&mut self, ui: &mut Ui, cols: usize) {
-        let header = heading_row(ui, "\u{e1a0}", "Lịch sử trên máy");
         let source = source_name(&self.m.provider);
-        let remote = if self.m.provider == "animetvn" {
-            "Lịch sử trình duyệt"
+        heading_row(ui, "\u{e1a0}", "Lịch sử");
+        let label = if self.m.provider == "animetvn" {
+            "Trình duyệt AnimeTVN".to_owned()
         } else {
-            "Lịch sử tài khoản"
+            format!("Tài khoản {source}")
         };
-        let area = Rect::from_center_size(header.right_center() - vec2(89., 0.), vec2(178., 36.));
-        if action_button(ui, area, remote, false, true) {
-            self.select_list("history");
-            return;
+        ui.horizontal(|ui| {
+            if button(ui, 210., &label, !self.m.local_only) {
+                self.navigate(Tab::History);
+            }
+            if button(ui, 132., "Trên máy", self.m.local_only) {
+                self.local_history();
+            }
+        });
+        ui.add_space(14.);
+        if self.m.local_only {
+            self.local_grid(ui, cols);
+        } else {
+            self.provider_grid(ui, cols);
         }
+    }
+
+    fn local_history(&mut self) {
+        self.navigate(Tab::History);
+        self.m.local_only = true;
+        self.m.forget(Slot::Library);
+        self.m.library = None;
+    }
+
+    fn local_grid(&mut self, ui: &mut Ui, cols: usize) {
+        let source = source_name(&self.m.provider);
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing = vec2(8.,10.);
             ui.spacing_mut().interact_size.y = 36.;
@@ -115,7 +135,7 @@ impl App {
         let header = heading_row(ui, "\u{e2f0}", &format!("Thư viện · {provider}"));
         let area = Rect::from_center_size(header.right_center() - vec2(83., 0.), vec2(166., 36.));
         if action_button(ui, area, "Lịch sử trên máy", false, true) {
-            self.navigate(Tab::History);
+            self.local_history();
             return;
         }
         let lists = library::lists(&self.m.provider);
@@ -141,7 +161,34 @@ impl App {
             return;
         }
         ui.add_space(18.);
-        let guest = library::guest_list(&self.m.provider, self.m.list_kind);
+        self.provider_grid(ui, cols);
+    }
+
+    fn local_fallback(&mut self, ui: &mut Ui, cols: usize) {
+        if self.m.list_page > 1
+            || self.m.all_history.is_empty()
+            || self.m.list_key() == "notifications"
+        {
+            return;
+        }
+        ui.add_space(18.);
+        heading_row(ui, "\u{e1a0}", "Đã xem trên máy");
+        let cards = self
+            .m
+            .all_history
+            .iter()
+            .map(|(provider, item)| {
+                let mut card = item.card.clone();
+                card.meta = format!("{}  ·  {}", source_name(provider), card.meta);
+                card
+            })
+            .collect::<Vec<_>>();
+        self.grid(ui, Content::Cards(&cards), cols, Section::History);
+    }
+
+    fn provider_grid(&mut self, ui: &mut Ui, cols: usize) {
+        let provider = source_name(&self.m.provider);
+        let guest = library::guest_list(&self.m.provider, self.m.list_key());
         if !guest && self.m.account.is_none() {
             if self.m.busy(Slot::Bootstrap) {
                 self.catalog_loading(ui, cols);
@@ -169,6 +216,7 @@ impl App {
                         self.open_account();
                     }
                 });
+            self.local_fallback(ui, cols);
             return;
         }
         let busy = self.m.busy(Slot::Library) || self.m.busy(Slot::Bootstrap);
@@ -232,6 +280,7 @@ impl App {
         }
         if let Some(error) = self.m.errors.get(&Slot::Library) {
             ui.colored_label(ROSE, error);
+            self.local_fallback(ui, cols);
             return;
         }
         let Some(page) = self.m.library.as_ref() else {
@@ -239,9 +288,10 @@ impl App {
         };
         if page.items.is_empty() {
             empty(ui, "Danh sách này chưa có nội dung.");
+            self.local_fallback(ui, cols);
             return;
         }
-        if self.m.list_kind == "notifications" {
+        if self.m.list_key() == "notifications" {
             let mut selected = None;
             for (i, item) in page.items.iter().enumerate() {
                 let row = Frame::new()
@@ -303,6 +353,7 @@ fn collections_fit_minimum_window_for_every_provider() {
         app.m.history = vec![item.clone()];
         for mode in 0..6 {
             app.m.tab = if mode < 3 { Tab::History } else { Tab::Library };
+            app.m.local_only = mode < 3;
             app.m.confirm_clear = mode == 2;
             app.m.history_current = mode == 1;
             app.m.account = (mode > 3).then(|| "Mai".into());

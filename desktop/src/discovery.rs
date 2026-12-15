@@ -41,14 +41,20 @@ pub struct Feed {
 }
 
 /// Builds a discovery feed from listings and history for the same provider.
-pub fn build_feed(
+pub fn build_feed<'a>(
     trending: &[Card],
     latest: &[Card],
-    history: &[HistoryItem],
+    history: impl IntoIterator<Item = &'a HistoryItem>,
     layout: Layout,
     group: usize,
 ) -> Feed {
-    let mut seen: HashSet<_> = history.iter().map(|entry| entry.card.id.as_str()).collect();
+    let mut seen = HashSet::new();
+    let mut resume = Vec::new();
+    for entry in history {
+        if seen.insert(entry.card.id.as_str()) && resume.len() < layout.resume {
+            resume.push(entry.clone());
+        }
+    }
     let mut trending = trending.iter();
     let mut new_releases = latest.iter();
     let mut recommendations = Vec::new();
@@ -87,12 +93,8 @@ pub fn build_feed(
         .chain(&feed.regular)
         .map(|card| card.id.as_str())
         .collect();
-    feed.resume = history
-        .iter()
-        .filter(|entry| displayed.insert(entry.card.id.as_str()))
-        .take(layout.resume)
-        .cloned()
-        .collect();
+    feed.resume = resume;
+    displayed.extend(feed.resume.iter().map(|entry| entry.card.id.as_str()));
     feed.updates = latest
         .iter()
         .filter(|card| displayed.insert(card.id.as_str()))

@@ -1,6 +1,6 @@
 # NekoStream Desktop
 
-Tải [NekoStream Desktop 0.1.0 Preview](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/desktop-v0.1.0) cho Windows hoặc Linux x64. Giải nén toàn bộ gói và giữ nguyên thư mục `player/` bên cạnh ứng dụng.
+Tải [NekoStream Desktop 0.1.0 Preview](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/desktop-v0.1.0) cho Windows hoặc Linux x64. Giải nén toàn bộ gói và giữ nguyên thư mục `player/` bên cạnh ứng dụng. Hướng dẫn bên dưới mô tả mã nguồn trên `main`, bao gồm các thay đổi giao diện sau 0.1.0.
 
 - **Windows** · Giải nén `nekostream-desktop-win32-x64.zip` và chạy `nekostream-desktop.exe`.
 - **Linux** · Giải nén `nekostream-desktop-linux-x64.tar.gz` và chạy `./nekostream-desktop` bên trong thư mục vừa giải nén.
@@ -21,7 +21,9 @@ Lần đầu mở ứng dụng, trang **Khám phá** sử dụng nguồn mặc �
 
 ## Theo dõi và lịch sử
 
-Mở chi tiết phim để **Theo dõi**, **Bỏ theo dõi** hoặc chuyển danh sách. **Kiểm tra và xem trước** cho biết thay đổi dự kiến. Chọn **Áp dụng** nếu muốn ghi thay đổi lên tài khoản. Khi không tải được danh sách tập, bạn vẫn xem được thông tin và thao tác theo dõi.
+Rê chuột hoặc dùng bàn phím để chọn thẻ phim. Nền đầu trang sẽ đổi theo poster đã tải. Bấm thẻ để xem mô tả dưới tên phim. Chọn **Đọc tiếp** nếu mô tả dài. Bấm vùng tối bên ngoài, dấu **×** hoặc **Esc** để quay lại. Khi đang phát, ứng dụng sẽ hỏi trước khi đóng trình phát.
+
+Mở chi tiết phim để **Theo dõi**, **Bỏ theo dõi** hoặc chuyển danh sách. Menu **•••** cho phép kiểm tra và xem trước thay đổi. Chọn **Áp dụng** nếu muốn ghi thay đổi lên tài khoản. Khi không tải được danh sách tập, bạn vẫn xem được thông tin và thao tác theo dõi.
 
 | Nguồn | Danh sách trong Thư viện | Khi bấm Theo dõi |
 | --- | --- | --- |
@@ -31,14 +33,15 @@ Mở chi tiết phim để **Theo dõi**, **Bỏ theo dõi** hoặc chuyển dan
 | AnimeTVN | Tủ phim, lịch sử trình duyệt, đang xem, đã xem, chưa xem, thông báo | Thêm vào Chưa xem |
 
 - **Thư viện** đọc danh sách từ nguồn. Chọn trang hoặc bật **Tất cả trang** để tải theo giới hạn của CLI. Những lệnh trỏ đến cùng một danh sách được gộp lại. Lịch sử trình duyệt AnimeTVN dùng được cả khi chưa đăng nhập.
-- **Lịch sử** hiển thị tối đa 100 phim gần nhất trên máy. Có thể lọc theo nguồn hiện tại. Khi chọn phim thuộc nguồn khác, desktop chuyển nguồn và tìm đúng mã tập đã lưu. Nếu nguồn không cung cấp mã tập hoặc tập không còn, hãy chọn tập trong chi tiết phim.
+- **Lịch sử** mở lịch sử của nguồn hiện tại trước. Chọn **Trên máy** để xem tối đa 100 phim gần nhất trên máy và lọc theo nguồn. Khi chưa đăng nhập, danh sách đầu tiên trống hoặc tải lỗi, Lịch sử và Thư viện hiển thị riêng mục **Đã xem trên máy** nếu có dữ liệu. Thông báo chỉ hiển thị dữ liệu từ nguồn.
+- **Xem tiếp** ưu tiên trang lịch sử đầu tiên của nguồn, sau đó bổ sung phim chưa trùng từ lịch sử máy của cùng nguồn. Nếu nguồn không cung cấp mã tập hoặc tập không còn, hãy chọn tập trong chi tiết phim.
 - **Xóa toàn bộ** trong Lịch sử cần xác nhận và áp dụng cho tất cả nguồn trên máy, kể cả khi đang lọc. Dữ liệu tài khoản và lịch sử trình duyệt vẫn được giữ lại.
 
 ## Duyệt phim và xuất dữ liệu
 
 **Duyệt phim** có thể loại, lịch chiếu, danh mục và trang nguồn. Chọn **Sắp chiếu** ở các nguồn hỗ trợ. Anime47 chỉ cung cấp lịch chiếu trong thông tin từng phim. Mục **Xuất dữ liệu** lưu JSON hoặc JSONL trong `exports/` thuộc thư mục dữ liệu. Chọn trang bắt đầu, số trang (1–1000) và số yêu cầu đồng thời (1–4). Có thể dừng và tiếp tục từ trang còn thiếu.
 
-Trong chi tiết phim, mở **Nội dung và thông tin phim** để xem dữ liệu của nguồn hoặc tra cứu bổ sung qua AniList và Jikan. Sau khi chọn máy chủ, bấm **Xem chất lượng** để kiểm tra loại luồng, số phụ đề và lựa chọn chất lượng khả dụng. Trình phát nhúng quản lý độ phân giải riêng. Với HLS, dùng player được build cùng mã nguồn để áp dụng lựa chọn chất lượng.
+Trong chi tiết phim, mở **Thông tin bổ sung** để xem dữ liệu của nguồn hoặc tra cứu qua AniList và Jikan. Sau khi chọn máy chủ, bấm **Xem chất lượng** để kiểm tra loại luồng, số phụ đề và lựa chọn chất lượng khả dụng. Trình phát nhúng quản lý độ phân giải riêng. Với HLS, dùng player được build cùng mã nguồn để áp dụng lựa chọn chất lượng.
 
 ## Tài khoản và cài đặt
 

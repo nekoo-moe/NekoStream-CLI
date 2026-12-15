@@ -73,6 +73,7 @@ pub struct Model {
     pub history: Vec<HistoryItem>,
     pub all_history: Vec<(String, HistoryItem)>,
     pub history_current: bool,
+    pub local_only: bool,
     pub confirm_clear: bool,
     pub explorer: explorer::Explorer,
     pub discovered: Option<explorer::Results>,
@@ -233,14 +234,39 @@ impl Model {
         self.updating_follow = false;
         self.library = None;
     }
+    pub fn list_key(&self) -> &'static str {
+        if matches!(self.tab, Tab::Explore | Tab::History) {
+            "history"
+        } else {
+            self.list_kind
+        }
+    }
     pub fn library_action(&self) -> Option<Action> {
-        (self.account.is_some() || library::guest_list(&self.provider, self.list_kind)).then(|| {
-            Action::Library {
-                kind: self.list_kind.into(),
+        let kind = self.list_key();
+        (!self.local_only && (self.account.is_some() || library::guest_list(&self.provider, kind)))
+            .then(|| Action::Library {
+                kind: kind.into(),
                 page: self.list_page,
                 all: self.list_all,
-            }
-        })
+            })
+    }
+    fn collection_request(&self) -> Option<Action> {
+        if !matches!(self.tab, Tab::Library | Tab::History | Tab::Explore)
+            || self.busy(Slot::Library)
+        {
+            return None;
+        }
+        self.library_action()
+    }
+
+    // Account entries win, even when the local episode for a matching ID differs.
+    // Never write provider history back to the shared CLI database.
+    pub fn resume_items(&self) -> impl Iterator<Item = &HistoryItem> {
+        self.library
+            .iter()
+            .filter(|_| self.tab == Tab::Explore)
+            .flat_map(|p| &p.items)
+            .chain(&self.history)
     }
     pub fn play(&mut self) -> Option<Request> {
         if self.busy(Slot::Player) {
@@ -343,8 +369,8 @@ impl Model {
                     self.account = Some("Đã đăng nhập".into());
                 }
                 self.profile = Some(profile);
-                if was_guest && self.tab == Tab::Library {
-                    actions.extend(self.library_action());
+                if was_guest {
+                    actions.extend(self.collection_request());
                 }
                 if was_guest
                     && let Some(detail) = &self.title
@@ -378,11 +404,12 @@ impl Model {
                 if self.account.is_some() && self.profile.is_none() && !self.busy(Slot::Profile) {
                     actions.push(Action::Profile);
                 }
-                if self.tab == Tab::Library && !self.busy(Slot::Library) {
-                    actions.extend(self.library_action());
-                }
+                actions.extend(self.collection_request());
             }
-            Reply::Library(page) => self.library = Some(page),
+            Reply::Library(page) => {
+                self.library = Some(page);
+                self.fill_images();
+            }
             Reply::HistoryCleared => {
                 self.all_history.clear();
                 self.history.clear();
@@ -417,7 +444,13 @@ impl Model {
                 }
                 self.fill_images();
             }
-            Reply::Detail(detail) => {
+            Reply::Detail(mut detail) => {
+                if detail.card.image.is_empty()
+                    && let Some(previous) = &self.title
+                    && previous.card.id == detail.card.id
+                {
+                    detail.card.image.clone_from(&previous.card.image);
+                }
                 let index = match &self.episode {
                     _ if detail.episodes_unavailable => None,
                     Some(id) => {
@@ -469,8 +502,8 @@ impl Model {
                         self.profile_expired = true;
                         self.account = None;
                         self.profile = None;
-                        if self.tab == Tab::Library && slot != Slot::Library {
-                            actions.extend(self.library_action());
+                        if slot != Slot::Library {
+                            actions.extend(self.collection_request());
                         }
                     } else if self.profile_expired {
                         message = "Chưa thể xác minh lại hồ sơ. Vui lòng thử lại sau.".into();
@@ -491,7 +524,11 @@ impl Model {
         actions
     }
     fn fill_images(&mut self) {
-        for h in &mut self.history {
+        for h in self
+            .history
+            .iter_mut()
+            .chain(self.library.iter_mut().flat_map(|page| &mut page.items))
+        {
             if h.card.image.is_empty()
                 && let Some(card) = self
                     .latest
@@ -550,6 +587,61 @@ mod tests {
             }),
         }
     }
+    #[test]
+    fn provider_history_comes_first_and_never_overwrites_local_history() {
+        let mut m = app();
+        let entry = |id: &str, episode: &str| HistoryItem {
+            card: Card {
+                id: id.into(),
+                ..Default::default()
+            },
+            episode_id: episode.into(),
+        };
+        let actions = bootstrap(&mut m, Some("Mai"));
+        assert!(
+            matches!(&actions[..], [Action::Profile, Action::Library{kind,page:1,all:false}] if kind=="history")
+        );
+        m.history = vec![entry("local", "2"), entry("same", "3")];
+        let id = m.request(m.library_action().unwrap()).id;
+        m.apply(Event {
+            id,
+            reply: Reply::Library(LibraryPage {
+                items: vec![entry("same", "ova"), entry("remote", "4")],
+                next: None,
+            }),
+        });
+        let merged = crate::discovery::build_feed(
+            &[],
+            &[],
+            m.resume_items(),
+            crate::discovery::layout(800.),
+            0,
+        )
+        .resume;
+        assert_eq!(
+            merged
+                .iter()
+                .map(|h| h.episode_id.as_str())
+                .collect::<Vec<_>>(),
+            ["ova", "4", "2"]
+        );
+        assert_eq!(m.history[1].episode_id, "3");
+        m.tab = Tab::History;
+        assert_eq!(m.list_key(), "history");
+        m.local_only = true;
+        assert!(m.library_action().is_none());
+        m.local_only = false;
+        m.tab = Tab::Library;
+        assert_eq!(m.list_key(), "favorites");
+        m.switch("animetvn".into());
+        assert!(
+            matches!(&bootstrap(&mut m,None)[..], [Action::Library{kind,..}] if kind=="history")
+        );
+        m.switch("animehay".into());
+        assert!(bootstrap(&mut m, None).is_empty());
+        assert!(m.resume_items().next().is_none());
+    }
+
     #[test]
     fn expired_list_invalidates_profile_and_previous_account_replies() {
         let mut m = app();
@@ -680,6 +772,7 @@ mod tests {
     #[test]
     fn fetch_profile_once_per_signed_in_session() {
         let mut m = app();
+        m.tab = Tab::Latest;
         assert!(bootstrap(&mut m, None).is_empty());
         assert!(matches!(
             bootstrap(&mut m, Some("saved")).as_slice(),
@@ -741,6 +834,7 @@ mod tests {
     #[test]
     fn failed_login_cannot_revive_an_expired_session() {
         let mut m = app();
+        m.tab = Tab::Latest;
         m.profile_expired = true;
         let id = m.request(Action::Login).id;
         m.apply(Event {

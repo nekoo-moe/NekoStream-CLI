@@ -4,33 +4,38 @@ use crate::protocol::{Action, Episode};
 
 impl App {
     pub(super) fn title_ui(&mut self, ui: &mut Ui, area: Rect) {
-        let mut card = self.m.title.as_ref().unwrap().card.clone();
-        let metadata = self
-            .m
-            .info
-            .as_ref()
-            .unwrap_or(&self.m.title.as_ref().unwrap().metadata);
-        if let Some(artwork) = &metadata.artwork {
-            card.image.clone_from(artwork);
-        }
-        let body = Rect::from_min_max(area.min + vec2(24., 68.), area.max - vec2(24., 176.));
-        let mut content = child(ui, body, "title-content");
+        let card = self.m.title.as_ref().unwrap().card.clone();
         let busy = self.m.busy(Slot::Player);
+        let footer_height = if busy
+            || self.m.login_required
+            || self.m.episode.is_some()
+            || !self.m.servers.is_empty()
+            || self.m.busy(Slot::Servers)
+        {
+            165.
+        } else if self.m.notice.is_some() || !self.m.player_available {
+            96.
+        } else {
+            64.
+        };
+        let body = Rect::from_min_max(
+            area.min + vec2(24., 68.),
+            area.max - vec2(24., footer_height + 12.),
+        );
+        let mut content = child(ui, body, "title-content");
         if busy {
             content.disable();
         }
         ScrollArea::vertical()
-            .id_salt(("detail", &card.id))
+            .id_salt(("detail", &self.m.provider, &card.id))
             .show(&mut content, |ui| {
                 ui.set_width(ui.available_width());
                 let width = ui.available_width();
-                let height = (width * 9. / 16.).min(area.height() * 0.26);
-                let (art, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
-                self.art(ui, art, &card, 0.);
-                title(ui, &card.title);
-                if !card.meta.is_empty() {
-                    ui.colored_label(ROSE, &card.meta);
-                }
+                ui.spacing_mut().item_spacing.y = 8.;
+                self.movie_header(ui, &card, area.height());
+                ui.add_space(6.);
+                let detail = self.m.title.as_ref().unwrap();
+                let info = self.m.info.as_ref().unwrap_or(&detail.metadata);
                 if self.m.busy(Slot::Title) {
                     for factor in [0.95, 0.72, 0.35] {
                         let (line, _) =
@@ -48,10 +53,43 @@ impl App {
                     }
                     return;
                 }
+                let description = [
+                    &detail.metadata.description,
+                    &info.description,
+                    &detail.description,
+                ]
+                .into_iter()
+                .map(|s| s.trim())
+                .find(|s| !s.is_empty());
+                if let Some(description) = description {
+                    let expanded = ui.make_persistent_id(("synopsis", &self.m.provider, &card.id));
+                    let full = ui.data(|d| d.get_temp::<bool>(expanded).unwrap_or(false));
+                    let mut job = text::LayoutJob::simple(
+                        description.into(),
+                        FontId::proportional(16.),
+                        TEXT,
+                        width,
+                    );
+                    if !full {
+                        job.wrap.max_rows = if area.height() < 750. { 4 } else { 7 };
+                    }
+                    let galley = ui.painter().layout_job(job);
+                    let clipped = galley.elided;
+                    ui.label(galley);
+                    if (full || clipped)
+                        && ui.link(if full { "Thu gọn" } else { "Đọc tiếp" }).clicked()
+                    {
+                        ui.data_mut(|d| d.insert_temp(expanded, !full));
+                    }
+                } else {
+                    ui.colored_label(MUTED, "Nguồn chưa có mô tả phim.");
+                }
+                ui.add_space(5.);
                 self.follow_ui(ui);
-                CollapsingHeader::new("Nội dung và thông tin phim")
+                CollapsingHeader::new("Thông tin bổ sung")
                     .id_salt(("metadata", &self.m.provider, &card.id))
                     .show(ui, |ui| self.metadata_ui(ui));
+                ui.separator();
                 let detail = self.m.title.as_ref().unwrap();
                 if detail.episodes_unavailable {
                     ui.colored_label(ROSE, "Chưa tải được danh sách tập.");
@@ -85,7 +123,7 @@ impl App {
                 }
             });
         let footer = Rect::from_min_max(
-            pos2(area.left() + 24., area.bottom() - 165.),
+            pos2(area.left() + 24., area.bottom() - footer_height),
             area.max - vec2(24., 8.),
         );
         let mut controls = child(ui, footer, "controls");
@@ -214,14 +252,6 @@ impl App {
                 },
             );
         }
-        let description = if info.description.is_empty() {
-            &detail.description
-        } else {
-            &info.description
-        };
-        if !description.is_empty() {
-            ui.label(description);
-        }
     }
 
     fn stream_ui(&mut self, ui: &mut Ui) {
@@ -327,8 +357,74 @@ impl App {
         ui.add(Label::new(RichText::new(text).size(13.).color(tint)).truncate());
     }
 }
-fn title(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).font(bold(25.)));
+impl App {
+    fn movie_header(&mut self, ui: &mut Ui, card: &crate::protocol::Card, height: f32) {
+        let detail = self.m.title.as_ref().unwrap();
+        let info = self.m.info.as_ref().unwrap_or(&detail.metadata);
+        let background = info.artwork.as_deref().unwrap_or(&card.image);
+        let cover = self.posters.get(background);
+        let poster_height = (height * 0.20).clamp(120., 186.);
+        let poster_width = if card.image.is_empty() {
+            0.
+        } else {
+            poster_height * 5. / 7.
+        };
+        let width = ui.available_width();
+        let text_width = width - poster_width - 36.;
+        let p = ui.painter().clone();
+        let title = p.layout(card.title.clone(), bold(23.), TEXT, text_width);
+        let genres = info
+            .rows
+            .iter()
+            .find(|(key, _)| *key == "Thể loại")
+            .map(|(_, value)| value.as_str())
+            .unwrap_or_default();
+        let facts = [card.meta.trim_start_matches('●').trim(), genres]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("  ·  ");
+        let mut job = text::LayoutJob::simple(facts.clone(), bold(14.), ROSE, text_width);
+        job.wrap.max_rows = 2;
+        let meta = p.layout_job(job);
+        let text_height = title.size().y
+            + if facts.is_empty() {
+                0.
+            } else {
+                8. + meta.size().y
+            };
+        let (panel, response) = ui.allocate_exact_size(
+            vec2(width, poster_height.max(text_height + 28.)),
+            Sense::hover(),
+        );
+        p.rect_filled(panel, 12, BG);
+        if let Some(tex) = cover {
+            let mut image = p.clone();
+            image.multiply_opacity(0.19);
+            image.add(egui_image(
+                tex.id(),
+                panel,
+                crate::posters::cover_uv(panel, tex.resolution(), 1.),
+                12,
+            ));
+        }
+        if poster_width > 0. {
+            let poster = Rect::from_center_size(
+                panel.left_center() + vec2(poster_width * 0.5, 0.),
+                vec2(poster_width, poster_height),
+            );
+            self.art(ui, poster, card, 0.);
+        }
+        let start = panel.left_center() + vec2(poster_width + 18., -text_height * 0.5);
+        let below = start + vec2(0., title.size().y + 8.);
+        p.galley(start, title, TEXT);
+        if !facts.is_empty() {
+            if meta.elided {
+                response.on_hover_text(facts);
+            }
+            p.galley(below, meta, ROSE);
+        }
+    }
 }
 fn primary(ui: &mut Ui, text: &str, enabled: bool, patterns: bool) -> bool {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.), Sense::hover());

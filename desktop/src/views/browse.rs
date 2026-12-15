@@ -2,7 +2,7 @@ mod collections;
 use super::*;
 use crate::{
     discovery::{build_feed, layout},
-    posters::fit_art,
+    posters::cover_uv,
     protocol::*,
 };
 
@@ -38,7 +38,14 @@ impl App {
     pub(crate) fn browse(&mut self, ui: &mut Ui, rect: Rect) {
         let mut body = child(ui, rect, "body");
         let cols = layout(ui.max_rect().width());
-        let key = Id::unique((&self.m.provider, self.m.tab, &self.m.search, self.m.page));
+        let key = Id::unique((
+            &self.m.provider,
+            self.m.tab,
+            &self.m.search,
+            self.m.page,
+            self.m.local_only,
+            self.m.list_key(),
+        ));
         if !self.reduced {
             let age = elapsed(ui.ctx(), body.scope_id().with("page"), key);
             if age < 0.2 {
@@ -66,19 +73,19 @@ impl App {
                 let feed = build_feed(
                     &self.m.trending.cards,
                     &self.m.latest.cards,
-                    &self.m.history,
+                    self.m.resume_items(),
                     cols,
                     self.m.group,
                 );
                 let n = feed.groups;
                 self.m.group = self.m.group.min(n.saturating_sub(1));
-                let heading = if self.m.history.is_empty() {
+                let heading = if feed.resume.is_empty() {
                     "Nổi bật"
                 } else {
                     "Đề xuất cho bạn"
                 };
                 if n > 0
-                    || self.m.history.is_empty()
+                    || feed.resume.is_empty()
                     || self.m.busy(Slot::Hot)
                     || self.m.busy(Slot::New)
                 {
@@ -380,6 +387,11 @@ impl App {
                 };
                 let art = art.translate(vec2(0., lift));
                 self.art(ui, art, card, t);
+                if ui.is_enabled()
+                    && (r.hovered() || (r.has_focus() && self.atmosphere.hovered.is_none()))
+                {
+                    self.atmosphere.hovered = self.posters.backdrop(&card.image);
+                }
                 let p = ui.painter();
                 let at = art.left_bottom() + vec2(0., 8.);
                 short_text(
@@ -426,8 +438,7 @@ impl App {
                             })
                     } else if section == Section::Resume {
                         self.m
-                            .history
-                            .iter()
+                            .resume_items()
                             .find(|h| h.card.id == card.id)
                             .map(|h| h.episode_id.clone())
                             .filter(|id| !id.is_empty())
@@ -474,29 +485,15 @@ impl App {
             poster.multiply_opacity(reveal);
             let p = &poster;
             let zoom = if self.reduced { 1. } else { 1. + t * 0.045 };
-            let (rect, uv) = fit_art(area, tex.resolution(), zoom);
-            if rect != area {
-                if let Some(bg) = self.posters.backdrop(&card.image) {
-                    p.add(egui_image(
-                        bg.id(),
-                        area,
-                        Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
-                        12,
-                    ));
-                }
-                if self.show_patterns {
-                    facets(p, area.shrink(4.), seed, 1.8);
-                }
-            }
             p.add(egui_image(
                 tex.id(),
-                rect,
-                uv,
-                if rect == area { 12 } else { 2 },
+                area,
+                cover_uv(area, tex.resolution(), zoom),
+                12,
             ));
         } else if !pending {
             if self.show_patterns {
-                facets(p, area.shrink(4.), seed, 2.);
+                facets(p, area.shrink(4.), 1.);
             }
             glyph(p, center, "\u{e792}", 36., Color32::from_white_alpha(135));
         }

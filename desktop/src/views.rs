@@ -45,9 +45,10 @@ impl App {
             pos2(rect.left() + rail, rect.bottom()),
         );
         let p = ui.painter().clone();
-        p.rect_filled(header, 0, TOP);
+        self.atmosphere.paint(ui, rect, self.reduced);
+        p.rect_filled(header, 0, TOP.gamma_multiply(0.44));
         if self.show_patterns {
-            facets(&p, header, 278, 0.4);
+            facets(&p, header, 1.);
         }
         p.rect_filled(side, 0, NAV);
         let mark = Rect::from_center_size(pos2(x, y), Vec2::splat(if small { 39. } else { 46. }));
@@ -237,9 +238,6 @@ impl App {
                         (26. * weight).max(if r.hovered() { 12. } else { 0. }) as u8,
                     ),
                 );
-                if self.show_patterns {
-                    facets(&p, item, 12, 1.);
-                }
             }
             if weight > 0.01 {
                 p.rect_filled(
@@ -281,11 +279,6 @@ impl App {
             self.refresh_preferences(ui.ctx());
         }
         let body = Rect::from_min_max(side.right_top(), rect.max);
-        let banner = Rect::from_min_size(body.min, vec2(body.width(), 290.));
-        gradient(&p, banner, Color32::from_rgb(66, 39, 67), BG);
-        if self.show_patterns {
-            facets(&p, banner, 42, 1.3);
-        }
         body.shrink2(vec2(pad, 0.))
     }
 }

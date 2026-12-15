@@ -51,41 +51,131 @@ pub fn gradient(p: &Painter, rect: Rect, from: Color32, to: Color32) {
     p.add(mesh);
 }
 
-/// Fixed seeds keep the facets in place when cards repaint asynchronously.
-pub fn facets(p: &Painter, rect: Rect, seed: u32, strength: f32) {
-    let p = p.with_clip_rect(rect.intersect(p.clip_rect()));
-    if !p.clip_rect().is_positive() {
+/// A repeated strip of equilateral tiles, fading towards the content.
+pub fn facets(p: &Painter, rect: Rect, strength: f32) {
+    let clip = rect.intersect(p.clip_rect());
+    if !clip.is_positive() {
         return;
     }
-    let mut rng = seed;
-    let mut next = || {
-        rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
-        (rng >> 8) as f32 / 16777216.0
-    };
-    let count = (rect.width() / 14.0).clamp(8., 130.) as usize;
-    for i in 0..count {
-        let x = next();
-        let y = next();
-        let center = rect.min + vec2(x * rect.width(), y * rect.height());
-        let radius = (next() * 0.31 + 0.05) * rect.height().min(210.);
-        let angle = next() * std::f32::consts::TAU;
-        let a = angle + std::f32::consts::TAU / 3.;
-        let b = a + std::f32::consts::TAU / 3.;
-        let points = [angle, a, b].map(|theta| center + Vec2::angled(theta) * radius);
-        let alpha = ((next() * 26. + 5.) * strength * (1. - y * 0.87)) as u8;
-        let colour = if i % 3 == 0 {
-            Color32::from_rgba_unmultiplied(181, 162, 255, alpha)
-        } else {
-            Color32::from_rgba_unmultiplied(255, 150, 209, alpha)
-        };
-        if i % 5 == 0 {
-            p.add(Shape::closed_line(
-                points.to_vec(),
-                Stroke::new(1.5, colour),
-            ));
-        } else {
-            p.add(Shape::convex_polygon(points.to_vec(), colour, Stroke::NONE));
+    let side = (rect.height() * 0.72).clamp(18., 56.);
+    let h = side * 0.866;
+    let rhythm = [19, 5, 0, 12, 8, 22, 0, 5, 12, 0, 16, 7];
+    let mut mesh = Mesh::default();
+    for row in 0..2 {
+        let y = rect.top() + h * row as f32;
+        for col in 0..=(rect.width() / side).ceil() as usize + 1 {
+            let x = rect.left() + side * (col as f32 - 1. + row as f32 * 0.5);
+            for half in 0..2 {
+                let alpha = rhythm[(col * 2 + half + row * 5) % rhythm.len()] as f32 * strength;
+                if alpha == 0. {
+                    continue;
+                }
+                let a = pos2(x, y);
+                let b = a + vec2(side, 0.);
+                let c = a + vec2(side * 0.5, h);
+                let points = if half == 0 {
+                    [a, b, c]
+                } else {
+                    [b, c + vec2(side, 0.), c]
+                };
+                let base = mesh.vertices.len() as u32;
+                for point in points {
+                    let fade = (1. - (point.y - rect.top()) / rect.height()).clamp(0., 1.);
+                    mesh.colored_vertex(point, Color32::from_white_alpha((alpha * fade) as u8));
+                }
+                mesh.add_triangle(base, base + 1, base + 2);
+            }
         }
+    }
+    p.with_clip_rect(clip).add(mesh);
+}
+
+#[derive(Clone)]
+pub struct BackgroundArt {
+    pub poster: TextureHandle,
+    pub palette: TextureHandle,
+}
+
+impl BackgroundArt {
+    fn id(&self) -> TextureId {
+        self.poster.id()
+    }
+
+    fn paint(&self, p: &Painter, band: Rect, opacity: f32) {
+        p.image(
+            self.palette.id(),
+            band,
+            Rect::from_min_max(pos2(0., 0.), pos2(1., 1.)),
+            Color32::from_white_alpha((218. * opacity) as u8),
+        );
+        // Keep the outer edges quiet and let the artwork show through in the middle.
+        let mut mesh = Mesh::with_texture(self.poster.id());
+        let uv = crate::posters::cover_uv(band, self.poster.resolution(), 1.);
+        for (i, (x, weight)) in [(0., 0.), (0.28, 1.), (0.72, 1.), (1., 0.)]
+            .into_iter()
+            .enumerate()
+        {
+            for y in [0., 1.] {
+                let at = vec2(x, y);
+                mesh.vertices.push(epaint::Vertex {
+                    pos: band.min + at * band.size(),
+                    uv: uv.min + at * uv.size(),
+                    color: Color32::from_white_alpha((opacity * weight * 64.) as u8),
+                });
+            }
+            if i > 0 {
+                let n = (i * 2) as u32;
+                mesh.add_triangle(n - 2, n - 1, n);
+                mesh.add_triangle(n, n - 1, n + 1);
+            }
+        }
+        p.add(mesh);
+    }
+}
+
+#[derive(Default)]
+pub struct Atmosphere {
+    pub hovered: Option<BackgroundArt>,
+    current: Option<BackgroundArt>,
+    previous: Option<BackgroundArt>,
+    since: f64,
+}
+
+impl Atmosphere {
+    pub fn finish_frame(&self, ctx: &Context) {
+        if self.hovered.as_ref().map(BackgroundArt::id)
+            != self.current.as_ref().map(BackgroundArt::id)
+        {
+            ctx.request_repaint();
+        }
+    }
+
+    pub fn paint(&mut self, ui: &Ui, screen: Rect, reduced: bool) {
+        let next = self.hovered.take();
+        let now = ui.input(|i| i.time);
+        if next.as_ref().map(BackgroundArt::id) != self.current.as_ref().map(BackgroundArt::id) {
+            self.previous = std::mem::replace(&mut self.current, next);
+            self.since = now;
+        }
+        let t = if reduced {
+            1.
+        } else {
+            smooth(((now - self.since) as f32 / 0.24).clamp(0., 1.))
+        };
+        if t < 1. {
+            ui.ctx().request_repaint();
+        } else {
+            self.previous = None;
+        }
+        let p = ui.painter();
+        let band = Rect::from_min_size(screen.min, vec2(screen.width(), screen.height().min(440.)));
+        gradient(p, band, Color32::from_rgb(65, 55, 119), BG);
+        for (texture, opacity) in [(&self.previous, 1. - t), (&self.current, t)] {
+            if let Some(texture) = texture {
+                texture.paint(p, band, opacity);
+            }
+        }
+        gradient(p, band, Color32::from_black_alpha(45), BG);
     }
 }
 pub fn focus(ui: &Ui, rect: Rect, r: &Response) {
@@ -175,7 +265,7 @@ pub fn action_button_with_pattern(
     };
     ui.painter().rect_filled(rect.shrink(1.5 * press), 10, bg);
     if patterns && enabled {
-        facets(ui.painter(), rect.shrink(4.), 899, 1.5);
+        facets(ui.painter(), rect.shrink(4.), 1.5);
     }
     let mut job = text::LayoutJob::simple(label.into(), bold(15.), fg, rect.width() - 16.);
     job.wrap.max_rows = 1;

@@ -41,15 +41,24 @@ impl App {
         let shade = Color32::from_black_alpha((142. * t) as u8);
         if drawer {
             let width = if layout(screen.width()).detail == DetailMode::Drawer {
-                440.
+                (screen.width() * 0.38).clamp(490., 620.)
             } else {
-                screen.width()
+                screen.width() - 64.
             };
             let rect = Rect::from_min_size(
                 screen.right_top() - vec2(width - 76. * (1. - t), 0.),
                 vec2(width, screen.height()),
             );
             ui.painter().rect_filled(screen, 0, shade);
+            let outside = Rect::from_min_max(screen.min, rect.left_bottom());
+            if ui
+                .interact(outside, id.with("backdrop"), Sense::click())
+                .clicked()
+                && !Popup::is_any_open(ui.ctx())
+            {
+                self.dismiss(ui.ctx());
+                return;
+            }
             let mut layer = child(ui, rect, "title-panel");
             layer.multiply_opacity(t);
             layer.painter().rect_filled(rect, 0, PANEL);
@@ -344,7 +353,7 @@ fn header(ui: &mut Ui, label: &str, icon: &str, patterns: bool) -> bool {
     let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 68.), Sense::hover());
     let p = ui.painter();
     if patterns {
-        facets(p, head.shrink2(vec2(12., 1.)), 142, 1.5);
+        facets(p, head.shrink2(vec2(12., 1.)), 0.85);
     }
     glyph(p, head.left_center() + vec2(36., 0.), icon, 25., ROSE);
     p.text(
@@ -385,6 +394,55 @@ mod tests {
             "{rect:?} in {screen:?}"
         );
         rect
+    }
+
+    #[test]
+    fn only_clicking_the_shade_closes_the_title_and_playback_still_confirms() {
+        let temp = tempfile::tempdir().unwrap();
+        let ctx = Context::default();
+        let mut app = App::init(&ctx, Storage::new(temp.path().into()));
+        app.reduced = true;
+        for width in [800., 1440.] {
+            let screen = Rect::from_min_size(Pos2::ZERO, vec2(width, 780.));
+            app.m.title = Some(crate::protocol::Detail {
+                description: "Nội dung phim hiển thị ngay".into(),
+                ..Default::default()
+            });
+            let click = |app: &mut App, pos| {
+                for pressed in [None, Some(true), Some(false)] {
+                    let mut events = vec![Event::PointerMoved(pos)];
+                    if let Some(pressed) = pressed {
+                        events.push(Event::PointerButton {
+                            pos,
+                            button: PointerButton::Primary,
+                            pressed,
+                            modifiers: Modifiers::NONE,
+                        });
+                    }
+                    let mut output = ctx.run_ui(
+                        RawInput {
+                            screen_rect: Some(screen),
+                            events,
+                            ..Default::default()
+                        },
+                        |ui| app.overlay_ui(ui, screen),
+                    );
+                    if pressed.is_none() {
+                        assert!(output.shapes.iter().any(|s| matches!(&s.shape, Shape::Text(t) if t.galley.text()=="Nội dung phim hiển thị ngay")));
+                    }
+                    output.textures_delta.clear();
+                }
+            };
+            click(&mut app, pos2(width - 120., 50.));
+            assert!(app.m.title.is_some());
+            app.m.request(Action::Play(0, None));
+            click(&mut app, pos2(22., 300.));
+            assert!(app.exit_confirm && app.m.title.is_some());
+            app.exit_confirm = false;
+            app.m.forget(Slot::Player);
+            click(&mut app, pos2(22., 300.));
+            assert!(app.m.title.is_none());
+        }
     }
 
     #[test]

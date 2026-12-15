@@ -268,14 +268,17 @@ fn bootstrap_distinguishes_expired_logins_from_guest_history() {
         assert!(!format!("{reply:?}").contains("Old name"));
         let mut model = crate::model::Model::new(provider.into());
         let request = model.request(Action::Bootstrap);
-        assert!(
-            model
-                .apply(Event {
-                    id: request.id,
-                    reply
-                })
-                .is_empty()
-        );
+        let actions = model.apply(Event {
+            id: request.id,
+            reply,
+        });
+        if provider == "animetvn" {
+            assert!(
+                matches!(actions.as_slice(), [Action::Library { kind, page: 1, all: false }] if kind == "history")
+            );
+        } else {
+            assert!(actions.is_empty());
+        }
         assert!(model.account.is_none());
         assert_eq!(model.profile_expired, confirmed);
     }
