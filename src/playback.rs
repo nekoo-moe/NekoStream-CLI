@@ -255,13 +255,38 @@ pub async fn launch(
     data_dir: &Path,
     explicit: Option<&Path>,
 ) -> Result<(), String> {
+    launch_in(stream, session, settings, data_dir, explicit, None)
+        .await
+        .map(|_| ())
+}
+
+pub type DesktopWindow<'a> = (usize, &'a (dyn Fn(bool) + Sync));
+
+/// Returns true when the viewer explicitly left the embedded player.
+pub async fn launch_in(
+    stream: &Value,
+    session: Option<Value>,
+    settings: &Value,
+    data_dir: &Path,
+    explicit: Option<&Path>,
+    desktop: Option<DesktopWindow<'_>>,
+) -> Result<bool, String> {
     validate_stream(stream)?;
     let runtime = native_runtime(explicit)?;
     let debug = settings["debugMode"].as_bool() == Some(true);
     let context = PlayerContext::new(stream, session, data_dir, debug)?;
     let prepared = PreparedContext::new(&context)?;
-    let mut child = Command::new(&runtime.executable)
-        .arg("--context-file")
+    let mut command = Command::new(&runtime.executable);
+    if let Some((parent, _)) = desktop {
+        // Older helpers must fail before creating a standalone player.
+        command
+            .arg("--desktop-parent")
+            .arg(parent.to_string())
+            .arg("--desktop-context");
+    } else {
+        command.arg("--context-file");
+    }
+    let mut child = command
         .arg(prepared.path())
         .arg("--cef-dir")
         .arg(&runtime.cef_directory)
@@ -271,7 +296,11 @@ pub async fn launch(
         .env_remove("NEKOSTREAM_CLI_CONTEXT_FILE")
         .env_remove("NEKOSTREAM_CLI_DEBUG")
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(if desktop.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stderr(if debug {
             Stdio::inherit()
         } else {
@@ -280,12 +309,30 @@ pub async fn launch(
         .kill_on_drop(true)
         .spawn()
         .map_err(|e| format!("player_launch: {e}"))?;
-    let status = child
-        .wait()
-        .await
-        .map_err(|e| format!("player_exit: {e}"))?;
-    if status.success() {
-        Ok(())
+    let status = if let (Some((_, fullscreen)), Some(pipe)) = (desktop, child.stdout.take()) {
+        use tokio::io::{AsyncBufReadExt, BufReader};
+        let mut lines = BufReader::new(pipe).lines();
+        loop {
+            tokio::select! {
+                exit=child.wait()=>break exit,
+                line=lines.next_line()=>match line {
+                    Ok(Some(line))=>match line.as_str(){
+                        "neko-fullscreen-on"=>fullscreen(true),
+                        "neko-fullscreen-off"=>fullscreen(false),
+                        _=>{}
+                    },
+                    _=>break child.wait().await,
+                }
+            }
+        }
+    } else {
+        child.wait().await
+    }
+    .map_err(|e| format!("player_exit: {e}"))?;
+    if desktop.is_some() && status.code() == Some(10) {
+        Ok(true)
+    } else if status.success() {
+        Ok(false)
     } else {
         Err(format!(
             "player_exit: {status}; enable debugMode for player diagnostics"

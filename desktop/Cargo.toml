@@ -1,14 +1,15 @@
 [package]
 name = "nekostream-desktop"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.97"
 publish = false
 
 [dependencies]
+raw-window-handle = "0.6"
 scraper = "0.27"
 nekostream = { path = ".." }
-eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "default_fonts", "clipboard", "accesskit"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "x11", "default_fonts", "clipboard", "accesskit"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"

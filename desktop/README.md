@@ -25,7 +25,7 @@ Lần đầu mở ứng dụng, trang **Khám phá** sử dụng nguồn mặc �
 - Khám phá lấy phim thịnh hành và phim mới theo tỷ lệ 2:1. Khi có lịch sử, app lọc phim đã xem khỏi đề xuất và đưa tập gần nhất của từng phim vào Xem tiếp. Chưa lưu vị trí theo giây.
 - Thẻ phim dùng poster dọc 5:7, tự điều chỉnh số cột theo chiều rộng cửa sổ. Nếu ảnh khác tỷ lệ, ứng dụng cắt đều quanh tâm để lấp đầy khung. Rê chuột lên thẻ để đọc tên đầy đủ.
 - Dữ liệu nằm trong `~/.nekostream-cli/nekostream.db` hoặc thư mục do `NEKOSTREAM_DATA_DIR` chỉ định.
-- Cửa sổ xem phim dùng helper CEF của bản NekoStream tương ứng. Giữ thư mục `player/` cạnh executable. Khi chạy từ mã nguồn có thể đặt `NEKOSTREAM_PLAYER_DIR` tới thư mục player của bản CLI cùng phiên bản. Windows tự tìm bản cài ở `%LOCALAPPDATA%\Programs\NekoStream\releases\v<phiên bản>\player` nếu chưa có cấu hình hoặc player đi kèm.
+- Desktop nhúng video bằng helper CEF đi kèm. Helper chạy ở tiến trình riêng để giữ sandbox. Giữ thư mục `player/` cạnh executable. Khi chạy từ mã nguồn có thể đặt `NEKOSTREAM_PLAYER_DIR` tới thư mục player được build cùng mã nguồn Desktop. Helper cũ thiếu hỗ trợ nhúng sẽ không phát được. Windows tự tìm bản cài ở `%LOCALAPPDATA%\Programs\NekoStream\releases\v<phiên bản>\player` nếu chưa có cấu hình hoặc player đi kèm.
 - Không có CEF vẫn dùng được danh mục và lịch sử. Nút Phát sẽ hiển thị hướng dẫn khi thiếu player. Nếu nguồn yêu cầu xác thực, mở Tài khoản để đăng nhập.
 
 ## Theo dõi và lịch sử
@@ -71,7 +71,7 @@ Trong **Tài khoản**, chọn AnimeVietsub, Anime47, AnimeHay hoặc AnimeTVN �
 | Hệ thống | Chẩn đoán trình phát và trình duyệt, quét dung lượng, dọn dữ liệu tạm, kiểm tra và cài bản mới của CLI. Chẩn đoán bao gồm kiểm tra gói CEF đi kèm tương ứng với `runtime status` và `runtime install`. Cập nhật CLI giữ nguyên phiên bản desktop. |
 | Đặt lại cài đặt | Sau khi xác nhận, khôi phục mặc định của CLI và desktop. Tài khoản và lịch sử được giữ lại. |
 
-Tự phát mở tập tiếp theo sau khi cửa sổ trình phát đóng thành công, như CLI. **Dừng** trong desktop sẽ kết thúc chuỗi. Với Discord bật, ứng dụng chia sẻ hoạt động và tên phim, tập, nguồn khi xem. Tùy chọn giảm chuyển động và họa tiết chỉ áp dụng cho desktop.
+Từ 0.4.0, video mở trong cửa sổ Desktop. **F11** bật hoặc tắt toàn màn hình. **Esc** thoát toàn màn hình trước. Bấm **Quay lại** hoặc **Esc** ở chế độ cửa sổ để về trang phim, lưu lịch sử và dừng tự phát. Khi video trực tiếp báo đã hết, ứng dụng có thể phát tiếp theo cài đặt. Trình phát iframe có thể không báo hết tập. Trên Linux cần X11 hoặc XWayland. Với Discord bật, ứng dụng chia sẻ hoạt động và tên phim, tập, nguồn khi xem. Tùy chọn giảm chuyển động và họa tiết chỉ áp dụng cho desktop.
 
 ## Tính năng từ mã nguồn Desktop 0.2.0
 
@@ -117,7 +117,7 @@ Bản debug Windows dùng thư mục dữ liệu riêng và player từ bản CL
 | Windows x64 | Anime47, AnimeTVN | Chưa chạy | Chưa chạy | Chưa chạy |
 | Linux x64 | Cả bốn nguồn | Chưa chạy | Chưa chạy | Chưa chạy |
 
-Với AnimeVietsub, chọn **HDX** nếu có. Chờ nút ▶ xuất hiện trong cửa sổ video và bấm để phát. Một số trình phát nhúng cần thêm một lượt bấm sau khi cửa sổ nhận tiêu điểm. Nếu máy chủ báo `Forbidden` hoặc không tải, bấm **Dừng** trong ứng dụng rồi thử máy chủ khác. Với video nhúng, desktop không xác nhận được trình phát bên trong đã hiển thị hình. Kiểm thử bằng dữ liệu mô phỏng và kiểm tra gói phát hành được mô tả riêng trong [TEST_INFRA.md](../TEST_INFRA.md).
+Với AnimeVietsub, chọn **HDX** nếu có. Chờ nút ▶ xuất hiện ngay trong Desktop và bấm để phát. Một số trình phát nhúng cần thêm một lượt bấm sau khi vùng video nhận tiêu điểm. Nếu máy chủ báo `Forbidden` hoặc không tải, bấm **Quay lại** rồi thử máy chủ khác. Với video nhúng, desktop không xác nhận được trình phát bên trong đã hiển thị hình. Kiểm thử bằng dữ liệu mô phỏng và kiểm tra gói phát hành được mô tả riêng trong [TEST_INFRA.md](../TEST_INFRA.md).
 
 ## Đóng gói thử nghiệm
 

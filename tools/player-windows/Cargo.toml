@@ -14,6 +14,7 @@ crate-type = ["cdylib"]
 [target.'cfg(windows)'.dependencies]
 nekostream = { path = "../.." }
 cef = { version = "=154.5.0" }
+windows-sys = { version="0.61", features=["Win32_Foundation","Win32_UI_WindowsAndMessaging"] }
 bytes = "1"
 chrono = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "gzip", "brotli", "rustls-tls", "stream"] }

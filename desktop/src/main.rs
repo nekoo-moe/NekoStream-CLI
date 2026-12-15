@@ -54,6 +54,8 @@ fn player_dir() -> Option<PathBuf> {
     None
 }
 
+static PARENT: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
 fn main() -> eframe::Result {
     if std::env::args_os().nth(1).as_deref()
         == Some(std::ffi::OsStr::new("--verify-desktop-bundle"))
@@ -93,6 +95,18 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "NekoStream",
         options,
-        Box::new(move |cc| Ok(Box::new(app::App::new(&cc.egui_ctx, store)))),
+        Box::new(move |cc| {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            let parent = match cc.window_handle()?.as_raw() {
+                RawWindowHandle::Win32(h) => h.hwnd.get() as usize,
+                RawWindowHandle::Xlib(h) => h.window as usize,
+                RawWindowHandle::Xcb(h) => h.window.get() as usize,
+                _ => 0,
+            };
+            if parent != 0 {
+                let _ = PARENT.set(parent);
+            }
+            Ok(Box::new(app::App::new(&cc.egui_ctx, store)))
+        }),
     )
 }

@@ -134,7 +134,7 @@ impl App {
             loading(
                 ui,
                 if self.m.playing {
-                    "Kiểm tra video trong cửa sổ trình phát."
+                    "Đang tải video…"
                 } else {
                     "Đang chuẩn bị trình phát…"
                 },

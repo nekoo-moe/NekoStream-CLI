@@ -273,9 +273,10 @@ impl App {
             self.m.forget(Slot::Auth);
         } else if self.settings_open {
             self.settings_open = false;
-        } else if self.m.busy(Slot::Player) {
-            self.exit_confirm = true;
         } else if self.m.title.is_some() {
+            if self.m.busy(Slot::Player) {
+                return;
+            }
             let refresh = self.m.updating_follow && self.m.tab == Tab::Library;
             if self.m.busy(Slot::Title) || self.m.busy(Slot::Servers) {
                 self.cancel();
@@ -334,10 +335,25 @@ impl eframe::App for App {
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.m.busy(Slot::Player) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            self.exit_confirm = true;
+            if self.m.playing {
+                self.cancel();
+            } else {
+                self.exit_confirm = true;
+            }
         }
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if self.m.playing {
+            ui.painter().rect_filled(ui.max_rect(), 0, theme::BG);
+            ui.centered_and_justified(|ui| {
+                if ui.button("Quay lại").clicked()
+                    || ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+                {
+                    self.cancel();
+                }
+            });
+            return;
+        }
         if !Popup::is_any_open(ui.ctx())
             && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
         {

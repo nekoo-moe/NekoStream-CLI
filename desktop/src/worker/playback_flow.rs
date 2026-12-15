@@ -28,14 +28,42 @@ pub(super) async fn play(
     playback::native_runtime(dir.as_deref()).map_err(|_| "missing_player")?;
     let settings = store.settings();
     let preferred = quality.or_else(|| settings["defaultQuality"].as_str());
+    let parent = *crate::PARENT.get().ok_or("missing_player")?;
+    let back = std::sync::atomic::AtomicBool::new(false);
     play_sequence(
         state,
         store,
         out,
         index,
         preferred,
+        &back,
         async |stream, session| {
-            playback::launch(stream, session, &settings, store.data_dir(), dir.as_deref()).await
+            use eframe::egui::{Context, ViewportCommand};
+            use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+            struct Restore<'a>(&'a Context, AtomicBool);
+            impl Drop for Restore<'_> {
+                fn drop(&mut self) {
+                    if self.1.load(Relaxed) {
+                        self.0.send_viewport_cmd(ViewportCommand::Fullscreen(false));
+                    }
+                }
+            }
+            let restore = Restore(&out.ctx, AtomicBool::new(false));
+            let fullscreen = |on| {
+                restore.1.store(on, Relaxed);
+                out.ctx.send_viewport_cmd(ViewportCommand::Fullscreen(on));
+            };
+            let left = playback::launch_in(
+                stream,
+                session,
+                &settings,
+                store.data_dir(),
+                dir.as_deref(),
+                Some((parent, &fullscreen)),
+            )
+            .await?;
+            back.store(left, Relaxed);
+            Ok(())
         },
     )
     .await
@@ -47,6 +75,7 @@ async fn play_sequence(
     out: &Output,
     mut index: usize,
     quality: Option<&str>,
+    back: &std::sync::atomic::AtomicBool,
     launch: impl AsyncFn(&Value, Option<Value>) -> Result<(), String>,
 ) -> Result<Reply, String> {
     let mut warning = None;
@@ -74,7 +103,10 @@ async fn play_sequence(
         if out.cancel.is_cancelled() {
             return Err("cancelled".into());
         }
-        if store.settings()["autoPlayNext"] != true || state.session_changed(store) {
+        if back.load(std::sync::atomic::Ordering::Relaxed)
+            || store.settings()["autoPlayNext"] != true
+            || state.session_changed(store)
+        {
             break;
         }
         match state.advance(index, out).await {
@@ -303,7 +335,12 @@ mod tests {
                 socket.write_all(reply.as_bytes()).await.unwrap();
             }
         });
-        for (auto, fail_second, count) in [(false, false, 1), (true, false, 3), (true, true, 2)] {
+        for (auto, leave, fail_second, count) in [
+            (false, false, false, 1),
+            (true, true, false, 1),
+            (true, false, false, 3),
+            (true, false, true, 2),
+        ] {
             let temp = tempfile::tempdir().unwrap();
             let store = Storage::new(temp.path().into());
             store.save_settings(&json!({
@@ -330,12 +367,14 @@ mod tests {
                 cancel: CancellationToken::new(),
             };
             let calls = Cell::new(0_usize);
+            let back = std::sync::atomic::AtomicBool::new(false);
             let execute = play_sequence(
                 &mut state,
                 &store,
                 &out,
                 0,
                 None,
+                &back,
                 async |stream, session| {
                     let index = calls.get();
                     assert_eq!(stream["episodeTitle"], episodes[index]["title"]);
@@ -348,6 +387,7 @@ mod tests {
                         assert_eq!(saved, format!(r#"["123|{}"]"#, 100 + index));
                     }
                     calls.set(index + 1);
+                    back.store(leave, std::sync::atomic::Ordering::Relaxed);
                     if fail_second && index == 1 {
                         return Err("player_exit".to_owned());
                     }

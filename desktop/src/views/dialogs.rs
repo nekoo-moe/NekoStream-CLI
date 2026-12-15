@@ -127,7 +127,7 @@ impl App {
         if action_button(ui, back, "Quay lại", false, true) {
             self.exit_confirm = false;
         }
-        if action_button(ui, exit, "Đóng cả hai", true, true) {
+        if action_button(ui, exit, "Thoát ứng dụng", true, true) {
             self.cancel();
             self.exit_confirm = false;
             ui.ctx().send_viewport_cmd(ViewportCommand::Close);
@@ -397,7 +397,7 @@ mod tests {
     }
 
     #[test]
-    fn only_clicking_the_shade_closes_the_title_and_playback_still_confirms() {
+    fn shade_closes_idle_title_and_never_requests_exit_during_playback() {
         let temp = tempfile::tempdir().unwrap();
         let ctx = Context::default();
         let mut app = App::init(&ctx, Storage::new(temp.path().into()));
@@ -437,7 +437,7 @@ mod tests {
             assert!(app.m.title.is_some());
             app.m.request(Action::Play(0, None));
             click(&mut app, pos2(22., 300.));
-            assert!(app.exit_confirm && app.m.title.is_some());
+            assert!(!app.exit_confirm && app.m.title.is_some() && app.m.busy(Slot::Player));
             app.exit_confirm = false;
             app.m.forget(Slot::Player);
             click(&mut app, pos2(22., 300.));

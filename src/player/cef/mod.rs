@@ -1,4 +1,5 @@
 //! CEF is confined to this binary-side module; the CLI never loads Chromium.
+mod embedded;
 mod network;
 mod renderer;
 
@@ -65,7 +66,13 @@ pub fn run_with_sandbox(sandbox_info: *mut u8) -> Result<i32, String> {
         return Ok(subprocess);
     }
     let context_path = PathBuf::from(
-        argument("context-file").ok_or("player_context: --context-file is required")?,
+        argument(if let Some(parent) = argument("desktop-parent") {
+            embedded::init(&parent)?;
+            "desktop-context"
+        } else {
+            "context-file"
+        })
+        .ok_or("player_context: --context-file is required")?,
     );
     let context = Arc::new(read_context(&context_path)?);
     let _data_lease = nekostream::cleanup::storage::player_lease(&context.data_dir)?;
@@ -145,7 +152,7 @@ pub fn run_with_sandbox(sandbox_info: *mut u8) -> Result<i32, String> {
     {
         return Err(error.into());
     }
-    Ok(0)
+    Ok(embedded::exit_code())
 }
 
 wrap_app! {
@@ -230,6 +237,23 @@ fn create_window(options: Arc<Options>, mut context: RequestContext) {
         Some(&CefString::from(renderer::CONTEXT_KEY)),
         Some(&CefString::from(context_json.as_str())),
     );
+    if embedded::active() {
+        if !embedded::info().is_some_and(|info| {
+            browser_host_create_browser(
+                Some(&info),
+                Some(&mut client),
+                Some(&CefString::from(SHELL_ORIGIN)),
+                Some(&settings),
+                Some(&mut extra_info),
+                Some(&mut context),
+            ) != 0
+        }) {
+            *options.failure.lock().unwrap_or_else(|e| e.into_inner()) =
+                Some("player_runtime: embedded view unavailable");
+            quit_message_loop();
+        }
+        return;
+    }
     let browser_view = browser_view_create(
         Some(&mut client),
         Some(&CefString::from(SHELL_ORIGIN)),
@@ -395,6 +419,7 @@ fn handle_message(options: &Options, browser: &mut Browser, frame: &Frame, paylo
                 set_state(browser, PlayerState::Loading);
                 browser.reload_ignore_cache();
             }
+            command if embedded::active() => embedded::command(browser, command),
             command => {
                 if let Some(window) = native_window(browser) {
                     match command {
@@ -432,6 +457,14 @@ fn handle_message(options: &Options, browser: &mut Browser, frame: &Frame, paylo
     let Ok(value) = serde_json::from_str::<Value>(payload) else {
         return;
     };
+    if shell
+        && embedded::active()
+        && value["event"] == "ended"
+        && let Some(host) = browser.host()
+    {
+        host.close_browser(1);
+        return;
+    }
     if value["event"] != "media" {
         return;
     }
@@ -503,6 +536,12 @@ wrap_keyboard_handler! {
                 | event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_ALT_DOWN)
                 | event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_COMMAND_DOWN);
             if event.modifiers & modifiers != 0 { return 0; }
+            if embedded::active() && matches!(event.windows_key_code,0x7a|0x1b) {
+                if event.modifiers & event_flag_bits(sys::cef_event_flags_t::EVENTFLAG_IS_REPEAT)==0 {
+                    embedded::command(browser,if event.windows_key_code==0x7a{WindowCommand::Fullscreen}else{WindowCommand::Escape});
+                }
+                return 1;
+            }
             let Some(window) = native_window(browser) else { return 0; };
             let fullscreen = window.is_fullscreen() != 0 || browser.host().is_some_and(|host| host.is_fullscreen() != 0);
             if event.windows_key_code == 0x7a || (event.windows_key_code == 0x1b && fullscreen) {
@@ -521,6 +560,7 @@ wrap_life_span_handler! {
     struct PlayerLifespan { options: Arc<Options> }
     impl LifeSpanHandler {
         fn on_after_created(&self, browser: Option<&mut Browser>) {
+            if embedded::active() && let Some(b)=browser.as_deref(){embedded::attach(b);}
             if let (Some(browser),Some(seconds))=(browser,self.options.probe_seconds) {
                 let browser=browser.clone();
                 self.options.network.context.debug.then(||eprintln!("[player] native probe started"));
@@ -545,6 +585,7 @@ wrap_display_handler! {
         // Remote console output may contain provider credentials; never mirror it.
         fn on_console_message(&self, _browser:Option<&mut Browser>,_level:LogSeverity,_message:Option<&CefString>,_source:Option<&CefString>,_line:i32)->i32 {1}
         fn on_fullscreen_mode_change(&self, browser:Option<&mut Browser>, fullscreen:i32) {
+            if embedded::active() && let Some(b)=browser.as_deref(){embedded::fullscreen(b,fullscreen!=0);return;}
             if let Some(browser)=browser
                 && let Some(window)=native_window(browser) {
                     window.set_fullscreen(fullscreen);

@@ -18,6 +18,7 @@
   };
   const command = (value) => send({command: value});
   window.__nekoSetWindowState = (state) => {
+    find("back").hidden = !state.desktop;
     const fullscreen = !!state.fullscreen;
     const button = find('fullscreen');
     const label = fullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình';
