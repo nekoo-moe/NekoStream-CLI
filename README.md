@@ -13,7 +13,7 @@ CLI viết bằng Rust dành cho AnimeVietsub, Anime47 và AnimeHay, với menu 
 
 </div>
 
-**[NekoStream Desktop](desktop/README.md)** đang có bản thử nghiệm viết bằng Rust.
+**[NekoStream Desktop](desktop/README.md)** có [hướng dẫn cài đặt và xem phim bằng hình ảnh](https://stream.nekofoundation.tech/vi/docs/desktop).
 Chạy `cargo run --locked -p nekostream-desktop` để mở giao diện Khám phá.
 CLI và desktop dùng chung phiên đăng nhập, lịch sử trên máy và cài đặt phát phim.
 Mở **Thư viện** để xem các danh sách theo dõi, lịch sử của nguồn và thông báo.

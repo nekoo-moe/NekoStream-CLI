@@ -3,6 +3,7 @@
   "pages": [
     "---Getting started---",
     "index",
+    "desktop",
     "installation",
     "quick-start",
     "---Using NekoStream---",

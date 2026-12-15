@@ -1,0 +1,61 @@
+---
+title: "NekoStream Desktop"
+description: "Cài ứng dụng trên Windows hoặc Linux, chọn tập, xem phim trong một cửa sổ và quản lý lịch sử, cập nhật."
+---
+
+Bạn có thể dùng Desktop mà không cần cài CLI. Ảnh trong hướng dẫn được chụp trên Windows với Desktop 0.4.0 ở chế độ **Khách**.
+
+[![Trang Khám phá với ô tìm kiếm, bộ chọn AnimeVietsub và các thẻ phim nổi bật](/desktop/explore.webp)](/desktop/explore.webp)
+
+## Cài đặt
+
+Mở [các bản phát hành Desktop](https://github.com/nekoo-moe/NekoStream-CLI/releases?q=desktop-v), chọn bản mới nhất có nhãn `desktop-v` rồi mở **Assets**.
+
+- **Windows x64**. Chạy `nekostream-desktop-win32-x64-setup.exe` và mở **NekoStream Desktop** từ menu Start.
+- **Linux x64**. Dùng X11 hoặc XWayland. Trong thư mục tải xuống, chạy `sh nekostream-desktop-linux-x64-setup.run` rồi mở ứng dụng từ menu. Không cần `sudo`.
+- **Bản di động**. Giải nén toàn bộ ZIP hoặc tar.gz. Giữ thư mục `player/` cạnh tệp chạy để phát video.
+
+## Từ tên phim đến tập đầu tiên
+
+1. Chọn AnimeVietsub, Anime47, AnimeHay hoặc AnimeTVN ở góc trên bên phải. Nhấn **Ctrl+K**, nhập tên phim hoặc `#ID` của nguồn đó rồi nhấn **Enter**.
+2. Bấm thẻ phim để mở bảng bên phải. Chọn **Đọc tiếp** để xem hết mô tả. Bấm vùng tối bên ngoài, **×** hoặc **Esc** để đóng bảng.
+3. Chọn tập, kiểm tra máy chủ ở cuối bảng rồi bấm **Phát tập**. Với phim dài, nhập số tập hoặc `#ID` vào ô lọc tập.
+
+[![Bảng thông tin phim với Tập 01 được chọn, danh sách máy chủ và nút Phát tập 01](/desktop/detail.webp)](/desktop/detail.webp)
+
+Bạn chưa biết xem gì? Mở **Duyệt phim → Thể loại** hoặc **Lịch chiếu** nếu nguồn hỗ trợ. Mục **Xuất dữ liệu** lưu danh mục dưới dạng JSON hoặc JSONL.
+
+## Xem và quay lại
+
+Video phát ngay trong cửa sổ Desktop. Một số trình phát nhúng yêu cầu bấm **▶** thêm một lần.
+
+| Thao tác | Kết quả |
+| --- | --- |
+| **F11** | Bật hoặc tắt toàn màn hình |
+| **Esc** khi toàn màn hình | Trở về chế độ cửa sổ, video vẫn phát |
+| **Esc** ở chế độ cửa sổ hoặc **Quay lại** | Trở về thông tin phim, lưu lịch sử và dừng tự phát |
+
+Nếu gặp `Forbidden` hoặc màn hình đen, quay lại và chọn máy chủ khác. Nếu mọi phim đều không phát, mở **Cài đặt → Hệ thống → Chẩn đoán hệ thống → Kiểm tra**. Nếu thiếu CEF, cài lại gói Desktop đầy đủ.
+
+## Tài khoản, thư viện và lịch sử
+
+Bấm **Khách** để đăng nhập vào nguồn đang chọn. Đăng nhập qua trình duyệt cần Chrome hoặc Chromium. Mở thông tin phim để theo dõi hoặc đổi danh sách, rồi xem lại trong **Thư viện**. Các danh sách phụ thuộc vào nguồn và tài khoản.
+
+**Lịch sử** ưu tiên dữ liệu từ nguồn phim và cho phép xem lịch sử trên máy. Desktop và CLI dùng chung phiên đăng nhập, lịch sử cục bộ và cài đặt phát khi dùng cùng thư mục dữ liệu.
+
+## Chất lượng và tự phát
+
+Trong **Cài đặt → Chung**, chọn chất lượng ưu tiên và bật **Tự phát tập tiếp theo** nếu muốn. Một số trình phát nhúng tự chọn độ phân giải hoặc không báo khi hết tập. Khi đó, chọn chất lượng trong video hoặc quay lại để chọn tập tiếp theo.
+
+[![Thẻ Chung với nguồn mặc định, giảm chuyển động, chất lượng ưu tiên và tùy chọn tự phát](/desktop/settings.webp)](/desktop/settings.webp)
+
+## Cập nhật và dọn dữ liệu
+
+Trong **Cài đặt → Hệ thống**, bấm **Tìm bản mới** ở dòng **Desktop**. Dòng **Cập nhật CLI** dành riêng cho công cụ dòng lệnh.
+
+[![Thẻ Hệ thống với hai mục cập nhật riêng cho Desktop và CLI, tùy chọn tự dọn và chẩn đoán](/desktop/system.webp)](/desktop/system.webp)
+
+- **Tự kiểm tra cập nhật** chạy khi mở ứng dụng và mỗi 6 giờ khi ứng dụng đang chạy. Chọn **Xem cập nhật** để xem và xác nhận cài đặt hoặc **Để sau** để bỏ qua thông báo trong phiên này.
+- **Tự dọn dữ liệu tạm** kiểm tra hằng ngày và dọn bộ nhớ đệm có thể tạo lại khi dữ liệu vượt 120 MB. Tài khoản, lịch sử và cài đặt được giữ lại.
+
+Để gỡ, dùng **Installed apps** trên Windows hoặc chạy `sh nekostream-desktop-linux-x64-setup.run --uninstall` trên Linux. Dữ liệu dùng chung với CLI vẫn được giữ.

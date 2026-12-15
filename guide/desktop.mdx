@@ -1,0 +1,61 @@
+---
+title: "NekoStream Desktop"
+description: "Install on Windows or Linux, play episodes in one window, and manage watch history and updates."
+---
+
+Desktop works without installing the CLI. These screenshots show Desktop 0.4.0 running on Windows as a guest (**Khách**). The interface is in Vietnamese.
+
+[![Khám phá showing the search box, AnimeVietsub provider selector and featured anime](/desktop/explore.webp)](/desktop/explore.webp)
+
+## Install Desktop
+
+Open [Desktop releases](https://github.com/nekoo-moe/NekoStream-CLI/releases?q=desktop-v), find the newest `desktop-v` release and expand **Assets**.
+
+- **Windows x64**. Run `nekostream-desktop-win32-x64-setup.exe` and open **NekoStream Desktop** from the Start menu.
+- **Linux x64**. Use X11 or XWayland. Run `sh nekostream-desktop-linux-x64-setup.run` from your download directory and launch the app from the application menu. No `sudo` is required.
+- **Portable**. Extract the entire ZIP or tar.gz archive. Keep `player/` next to the executable for playback.
+
+## Find and play an episode
+
+1. Choose AnimeVietsub, Anime47, AnimeHay or AnimeTVN in the top right. Press **Ctrl+K**, enter a title or the provider's `#ID` and press **Enter**.
+2. Select a poster to open the details panel on the right. Select **Đọc tiếp** to expand the synopsis. Click the dimmed background, select **×** or press **Esc** to dismiss the panel.
+3. Choose an episode, check the server at the bottom and select **Phát tập** to play. For long series, filter episodes by number or `#ID`.
+
+[![Details panel with episode 01 selected, a server selector and the Phát tập 01 button](/desktop/detail.webp)](/desktop/detail.webp)
+
+Still deciding? Open **Duyệt phim → Thể loại** for genres or **Lịch chiếu** for the schedule where available. **Xuất dữ liệu** exports the catalog as JSON or JSONL.
+
+## Playback controls
+
+The video opens inside the Desktop window. Some embedded players need an extra click on **▶**.
+
+| Control | Result |
+| --- | --- |
+| **F11** | Toggle fullscreen |
+| **Esc** in fullscreen | Return to windowed playback |
+| **Esc** in windowed playback or **Quay lại** | Return to details, save watch history and stop autoplay |
+
+For a `Forbidden` message or a black screen, go back and choose a different server. If no titles play, open **Cài đặt → Hệ thống → Chẩn đoán hệ thống → Kiểm tra** to run diagnostics. Reinstall the full Desktop package if CEF is missing.
+
+## Accounts, library and history
+
+Select **Khách** to sign in with the current provider. Browser login requires Chrome or Chromium. Follow a title or change its lists in the details panel, then open **Thư viện** to see your library. Available lists depend on your provider and account.
+
+**Lịch sử** prioritizes provider history and also lets you view local history. Desktop and the CLI share sessions, local history and playback preferences when they use the same data directory.
+
+## Quality and autoplay
+
+Under **Cài đặt → Chung**, choose your preferred quality and enable **Tự phát tập tiếp theo** for autoplay. Some embedded players choose their own resolution or cannot report when an episode ends. In those cases, use the video controls for quality or go back to choose the next episode.
+
+[![Chung settings for the default provider, reduced motion, preferred quality and autoplay](/desktop/settings.webp)](/desktop/settings.webp)
+
+## Updates and cleanup
+
+Under **Cài đặt → Hệ thống**, choose **Tìm bản mới** in the **Desktop** row. The separate **Cập nhật CLI** row updates the command-line tool.
+
+[![Hệ thống showing separate Desktop and CLI updates, automatic cleanup and diagnostics](/desktop/system.webp)](/desktop/system.webp)
+
+- **Tự kiểm tra cập nhật** checks at startup and every six hours while the app runs. Choose **Xem cập nhật** to review and confirm installation or **Để sau** to dismiss the notification for this session.
+- **Tự dọn dữ liệu tạm** checks daily and clears regenerable cache when storage exceeds 120 MB. It preserves accounts, history and preferences.
+
+To uninstall, use **Installed apps** on Windows or run `sh nekostream-desktop-linux-x64-setup.run --uninstall` on Linux. Shared CLI data stays on disk.

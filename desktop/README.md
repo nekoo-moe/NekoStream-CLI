@@ -1,5 +1,7 @@
 # NekoStream Desktop
 
+[Hướng dẫn có ảnh chụp giao diện](https://stream.nekofoundation.tech/vi/docs/desktop) · [English guide](https://stream.nekofoundation.tech/en/docs/desktop)
+
 Tải **NekoStream Desktop** từ [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases?q=desktop-v). Chọn bản có tag `desktop-v` phù hợp hệ điều hành x64.
 
 - **Windows** · Chạy `nekostream-desktop-win32-x64-setup.exe`. Bộ cài đặt ứng dụng và player CEF cho tài khoản hiện tại, tạo lối tắt Start Menu và tùy chọn biểu tượng Desktop. Để gỡ, vào **Settings → Apps → Installed apps**.
@@ -30,7 +32,7 @@ Lần đầu mở ứng dụng, trang **Khám phá** sử dụng nguồn mặc �
 
 ## Theo dõi và lịch sử
 
-Rê chuột hoặc dùng bàn phím để chọn thẻ phim. Nền đầu trang sẽ đổi theo poster đã tải. Bấm thẻ để xem mô tả dưới tên phim. Chọn **Đọc tiếp** nếu mô tả dài. Bấm vùng tối bên ngoài, dấu **×** hoặc **Esc** để quay lại. Khi đang phát, ứng dụng sẽ hỏi trước khi đóng trình phát.
+Rê chuột hoặc dùng bàn phím để chọn thẻ phim. Nền đầu trang sẽ đổi theo poster đã tải. Bấm thẻ để xem mô tả dưới tên phim. Chọn **Đọc tiếp** nếu mô tả dài. Bấm vùng tối bên ngoài, dấu **×** hoặc **Esc** để quay lại. Khi đang xem, chọn **Quay lại** để về thông tin phim.
 
 Mở chi tiết phim để **Theo dõi**, **Bỏ theo dõi** hoặc chuyển danh sách. Menu **•••** cho phép kiểm tra và xem trước thay đổi. Chọn **Áp dụng** nếu muốn ghi thay đổi lên tài khoản. Khi không tải được danh sách tập, bạn vẫn xem được thông tin và thao tác theo dõi.
 
