@@ -462,7 +462,7 @@ fn handle_message(options: &Options, browser: &mut Browser, frame: &Frame, paylo
         && value["event"] == "ended"
         && let Some(host) = browser.host()
     {
-        host.close_browser(1);
+        embedded::close(&host, false);
         return;
     }
     if value["event"] != "media" {

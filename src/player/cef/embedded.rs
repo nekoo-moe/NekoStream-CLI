@@ -108,18 +108,19 @@ pub fn attach(browser: &Browser) {
     if let Some(host) = browser.host() {
         host.set_focus(1);
     }
-    let mut task = FitTask::new(browser.clone(), 0, 0);
+    let mut task = FitTask::new(browser.identifier(), 0, 0);
     post_task(ThreadId::UI, Some(&mut task));
 }
 wrap_task! {
-    struct FitTask{browser:Browser,width:i32,height:i32}
+    // A delayed resize must not hold the last browser reference across shutdown.
+    struct FitTask { id: i32, width: i32, height: i32 }
     impl Task{
         fn execute(&self){
-            if self.browser.is_valid()==0{return;}
-            let Some(host)=self.browser.host() else{return;};
+            let Some(browser)=browser_host_get_browser_by_identifier(self.id) else{return;};
+            let Some(host)=browser.host() else{return;};
             let Some(r)=PARENT.get().and_then(|p|bounds(*p)) else{host.close_browser(1);return;};
             if (self.width,self.height)!=(r.width,r.height){resize(host.window_handle(),&r);}
-            let mut next=FitTask::new(self.browser.clone(),r.width,r.height);
+            let mut next=FitTask::new(self.id,r.width,r.height);
             post_delayed_task(ThreadId::UI,Some(&mut next),50);
         }
     }
@@ -133,12 +134,26 @@ fn publish(browser: &Browser) {
         ),
     );
 }
-pub fn fullscreen(browser: &Browser, on: bool) {
+fn signal(message: &str) {
     use std::io::Write;
+    let mut pipe = std::io::stdout().lock();
+    let _ = writeln!(pipe, "{message}");
+    let _ = pipe.flush();
+}
+
+pub fn close(host: &BrowserHost, back: bool) {
+    BACK.store(back, Relaxed);
+    signal(if back { "neko-back" } else { "neko-ended" });
+    host.close_browser(1);
+}
+
+pub fn fullscreen(browser: &Browser, on: bool) {
     if FULL.swap(on, Relaxed) != on {
-        let mut pipe = std::io::stdout().lock();
-        let _ = writeln!(pipe, "neko-fullscreen-{}", if on { "on" } else { "off" });
-        let _ = pipe.flush();
+        signal(if on {
+            "neko-fullscreen-on"
+        } else {
+            "neko-fullscreen-off"
+        });
     }
     publish(browser);
 }
@@ -161,8 +176,7 @@ pub fn command(browser: &Browser, command: WindowCommand) {
             fullscreen(browser, !full);
         }
         WindowCommand::Escape | WindowCommand::Close => {
-            BACK.store(true, Relaxed);
-            host.close_browser(1);
+            close(&host, true);
         }
         WindowCommand::WindowState => publish(browser),
         WindowCommand::Retry => {}

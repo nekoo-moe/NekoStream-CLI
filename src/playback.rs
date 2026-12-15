@@ -319,6 +319,15 @@ pub async fn launch_in(
                     Ok(Some(line))=>match line.as_str(){
                         "neko-fullscreen-on"=>fullscreen(true),
                         "neko-fullscreen-off"=>fullscreen(false),
+                        "neko-back" | "neko-ended" => {
+                            // A provider can stall Chromium shutdown after the view disappears.
+                            // Bound only teardown, never loading or actual playback.
+                            let grace = std::time::Duration::from_millis(1500);
+                            if tokio::time::timeout(grace, child.wait()).await.is_err(){
+                                let _ = child.kill().await;
+                            }
+                            return Ok(line=="neko-back");
+                        }
                         _=>{}
                     },
                     _=>break child.wait().await,
@@ -564,6 +573,37 @@ sys.exit({exit})
             assert_eq!(captured["context"]["debug"], false);
             assert!(!Path::new(captured["contextPath"].as_str().unwrap()).exists());
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn embedded_back_survives_stalled_helper_shutdown() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let dir = tempfile::tempdir().unwrap();
+        let helper = fixture_bundle(dir.path(), false);
+        std::fs::write(helper,r#"#!/bin/sh
+[ "$1" = "--desktop-parent" ] && [ "$2" = "123" ] && [ "$3" = "--desktop-context" ] && [ -f "$4" ] || exit 2
+echo neko-fullscreen-on
+echo neko-back
+exec sleep 30
+"#).unwrap();
+        let full = AtomicBool::new(false);
+        let set = |on| full.store(on, Ordering::Relaxed);
+        let stream = json!({"url":"https://abyss.to/embed/fixture","type":"iframe"});
+        let settings = json!({});
+        let launch = launch_in(
+            &stream,
+            None,
+            &settings,
+            dir.path(),
+            Some(dir.path()),
+            Some((123, &set)),
+        );
+        let back = tokio::time::timeout(std::time::Duration::from_secs(8), launch)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(back && full.load(Ordering::Relaxed));
     }
 
     #[tokio::test]
