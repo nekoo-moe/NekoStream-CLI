@@ -1,12 +1,16 @@
 # NekoStream Desktop
 
-[Hướng dẫn có ảnh chụp giao diện](https://stream.nekofoundation.tech/vi/docs/desktop) · [English guide](https://stream.nekofoundation.tech/en/docs/desktop)
+[Cài đặt](#cài-đặt) · [Tìm và phát phim](#tìm-và-phát-phim) · [Theo dõi và lịch sử](#theo-dõi-và-lịch-sử) · [Tài khoản và cài đặt](#tài-khoản-và-cài-đặt)
+
+## Cài đặt
 
 Tải **NekoStream Desktop** từ [GitHub Releases](https://github.com/nekoo-moe/NekoStream-CLI/releases?q=desktop-v). Chọn bản có tag `desktop-v` phù hợp hệ điều hành x64.
 
 - **Windows** · Chạy `nekostream-desktop-win32-x64-setup.exe`. Bộ cài đặt ứng dụng và player CEF cho tài khoản hiện tại, tạo lối tắt Start Menu và tùy chọn biểu tượng Desktop. Để gỡ, vào **Settings → Apps → Installed apps**.
 - **Linux** · Trong thư mục tải xuống, chạy `sh nekostream-desktop-linux-x64-setup.run`. Mở **NekoStream Desktop** trong menu ứng dụng. Để gỡ, chạy lại lệnh với `--uninstall`. Bộ cài sử dụng `~/.local/share/nekostream-desktop`, không cần sudo.
 - **Bản di động** · Giải nén toàn bộ ZIP hoặc tar.gz và giữ `player/` cạnh ứng dụng. Đóng bản di động trước khi chuyển sang bộ cài. Hai bản dùng chung dữ liệu mặc định.
+
+![Khám phá trên Desktop 0.4.0 khi rê chuột lên thẻ phim](../website/public/desktop/explore.webp)
 
 ### Bảo trì tự động từ 0.3.0
 
@@ -16,13 +20,13 @@ Trong **Cài đặt → Hệ thống**, có thể tắt riêng từng tính năn
 - **Tự dọn dữ liệu tạm** tối đa một lần mỗi 24 giờ sau lần thành công. Dọn hồ sơ trình duyệt tạm đã bỏ lại và cache có thể tạo lại khi dữ liệu vượt 120 MB. Nếu player đang dùng dữ liệu, ứng dụng sẽ thử lại sau. Giữ bản sao lưu cập nhật gần nhất, bỏ qua thư mục lạ, tài khoản, cookie, cài đặt và lịch sử.
 - Các tác vụ chạy trong ứng dụng. Khi đóng ứng dụng, chúng dừng cho đến lần mở tiếp theo. Gỡ cài đặt giữ lại dữ liệu dùng chung với CLI.
 
-Để chạy từ mã nguồn, dùng Rust 1.97 trở lên tại thư mục gốc dự án.
+![Cài đặt hệ thống, cập nhật Desktop và dọn bộ nhớ đệm](../website/public/desktop/system.webp)
 
-```sh
-cargo run --locked -p nekostream-desktop
-```
+## Tìm và phát phim
 
 Lần đầu mở ứng dụng, trang **Khám phá** sử dụng nguồn mặc định của CLI. Dùng **Ctrl+K** để tìm theo tên hoặc nhập `#ID` để mở phim theo mã của nguồn đang chọn. Bấm **Enter** để gửi, **Esc** để quay lại. Trong chi tiết phim, gõ `#ID` vào ô lọc tập để chọn đúng tập đặc biệt. Chọn máy chủ rồi bấm **Phát**.
+
+![Chọn tập và máy chủ trong bảng thông tin phim](../website/public/desktop/detail.webp)
 
 - Khám phá lấy phim thịnh hành và phim mới theo tỷ lệ 2:1. Khi có lịch sử, app lọc phim đã xem khỏi đề xuất và đưa tập gần nhất của từng phim vào Xem tiếp. Chưa lưu vị trí theo giây.
 - Thẻ phim dùng poster dọc 5:7, tự điều chỉnh số cột theo chiều rộng cửa sổ. Nếu ảnh khác tỷ lệ, ứng dụng cắt đều quanh tâm để lấp đầy khung. Rê chuột lên thẻ để đọc tên đầy đủ.
@@ -73,6 +77,8 @@ Trong **Tài khoản**, chọn AnimeVietsub, Anime47, AnimeHay hoặc AnimeTVN �
 | Hệ thống | Chẩn đoán trình phát và trình duyệt, quét dung lượng, dọn dữ liệu tạm, kiểm tra và cài bản mới của CLI. Chẩn đoán bao gồm kiểm tra gói CEF đi kèm tương ứng với `runtime status` và `runtime install`. Cập nhật CLI giữ nguyên phiên bản desktop. |
 | Đặt lại cài đặt | Sau khi xác nhận, khôi phục mặc định của CLI và desktop. Tài khoản và lịch sử được giữ lại. |
 
+![Chọn chất lượng và tự phát trong Cài đặt chung](../website/public/desktop/settings.webp)
+
 Từ 0.4.0, video mở trong cửa sổ Desktop. **F11** bật hoặc tắt toàn màn hình. **Esc** thoát toàn màn hình trước. Bấm **Quay lại** hoặc **Esc** ở chế độ cửa sổ để về trang phim, lưu lịch sử và dừng tự phát. Khi video trực tiếp báo đã hết, ứng dụng có thể phát tiếp theo cài đặt. Trình phát iframe có thể không báo hết tập. Trên Linux cần X11 hoặc XWayland. Với Discord bật, ứng dụng chia sẻ hoạt động và tên phim, tập, nguồn khi xem. Tùy chọn giảm chuyển động và họa tiết chỉ áp dụng cho desktop.
 
 ## Tính năng từ mã nguồn Desktop 0.2.0
@@ -92,6 +98,12 @@ Tăng `package.version` trong `desktop/Cargo.toml` theo dạng `X.Y.Z`, chạy `
 Nếu phiên bản đã có tag ở commit khác hoặc thấp hơn bản đã phát hành, Desktop bỏ qua. Để thử lại khi tải gói bị gián đoạn, chạy **Publish Rust CLI release** trên `main` với `run_id` của lần build thành công ban đầu khi các gói vẫn còn trên GitHub Actions.
 
 ## Phát triển
+
+Để chạy từ mã nguồn, dùng Rust 1.97 trở lên tại thư mục gốc dự án.
+
+```sh
+cargo run --locked -p nekostream-desktop
+```
 
 ```sh
 cargo run --locked -p nekostream-desktop --features demo
