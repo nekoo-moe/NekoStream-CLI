@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod advanced;
 mod app;
 #[cfg(feature = "demo")]
 mod demo;
@@ -12,19 +13,24 @@ mod movie;
 mod posters;
 mod protocol;
 mod theme;
+mod updater;
 mod utilities;
 mod views;
 mod worker;
 
 use eframe::egui;
-use nekostream::storage::Storage;
+
 use std::path::PathBuf;
 
 const LOGO: &[u8] = include_bytes!("../../src/player/assets/icons/neko-256.png");
 
 /// The bundled player and explicit runtime overrides take priority. During
 /// development, Windows can also reuse the matching CLI installer bundle.
+static PLAYER: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 fn player_dir() -> Option<PathBuf> {
+    if let Some(path) = PLAYER.get() {
+        return Some(path.clone());
+    }
     #[cfg(windows)]
     {
         if std::env::var_os("NEKOSTREAM_PLAYER_PATH").is_some()
@@ -48,11 +54,21 @@ fn player_dir() -> Option<PathBuf> {
 }
 
 fn main() -> eframe::Result {
-    let store = Storage::new(
-        std::env::var_os("NEKOSTREAM_DATA_DIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(nekostream::storage::default_data_dir),
-    );
+    if std::env::args_os().nth(1).as_deref()
+        == Some(std::ffi::OsStr::new("--verify-desktop-bundle"))
+    {
+        let valid = std::env::args_os().nth(2).as_deref()
+            == Some(std::ffi::OsStr::new(concat!(
+                "desktop-v",
+                env!("CARGO_PKG_VERSION")
+            )))
+            && std::env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(|d| d.join("player")))
+                .is_some_and(|dir| nekostream::playback::native_runtime(Some(&dir)).is_ok());
+        std::process::exit(if valid { 0 } else { 1 });
+    }
+    let store = advanced::startup_store();
     let rgba = image::load_from_memory(LOGO)
         .expect("bundled logo")
         .into_rgba8();

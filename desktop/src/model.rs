@@ -227,6 +227,9 @@ impl Model {
         self.forget(Slot::Resolve);
     }
     fn clear_private(&mut self) {
+        if self.report.as_ref().is_some_and(|r| r.json.is_some()) {
+            self.report = None;
+        }
         self.forget(Slot::Library);
         self.forget(Slot::Follow);
         self.follow = None;
@@ -976,6 +979,7 @@ mod tests {
     #[test]
     fn resume_special() {
         let eps = ["1", "ova"].map(|id| Episode {
+            number: id.parse().ok(),
             id: id.into(),
             title: "1".into(),
         });

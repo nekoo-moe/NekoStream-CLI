@@ -113,7 +113,13 @@ impl Account {
         }
         Reply::Follow(FollowState {
             following: self.follows.contains_key(&id),
-            status: self.follows.get(&id).filter(|s| *s != "following").cloned(),
+            memberships: self
+                .follows
+                .get(&id)
+                .filter(|s| *s != "following")
+                .cloned()
+                .into_iter()
+                .collect(),
             preview: preview.then_some(changed),
         })
     }
@@ -234,6 +240,7 @@ impl Preview {
                     description: "Dữ liệu minh hoạ ngoại tuyến để thử giao diện.".into(),
                     episodes: (1..=200)
                         .map(|i| Episode {
+                            number: Some(i),
                             id: i.to_string(),
                             title: format!("Tập {i}"),
                         })
@@ -307,9 +314,7 @@ mod tests {
             })
         ));
         let added = demo.dispatch("animetvn", follow(FollowOp::Add));
-        assert!(
-            matches!(added, Reply::Follow(state) if state.status.as_deref()==Some("plan_to_watch"))
-        );
+        assert!(matches!(added, Reply::Follow(state) if state.memberships==["plan_to_watch"]));
         demo.dispatch("animetvn", follow(FollowOp::Status("completed".into())));
         let completed = demo.dispatch("animetvn", list("completed"));
         assert!(

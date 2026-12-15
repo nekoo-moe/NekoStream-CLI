@@ -106,6 +106,7 @@ pub(super) fn episode(raw: &Value) -> Option<Episode> {
         .or_else(|| number(&raw["number"]).map(|n| format!("Tập {n}")))
         .unwrap_or_else(|| "Phim lẻ".into());
     Some(Episode {
+        number: nekostream::watch::episode_number(&raw["number"]),
         id: id.into(),
         title,
     })

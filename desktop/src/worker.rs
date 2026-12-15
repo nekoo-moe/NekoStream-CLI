@@ -23,6 +23,7 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
+pub(crate) type Origins = std::collections::HashMap<String, String>;
 const STACK: usize = 8 * 1024 * 1024;
 type Job = (Request, CancellationToken);
 type Response = (Event, CancellationToken);
@@ -36,6 +37,9 @@ pub struct Worker {
 
 impl Worker {
     pub fn start(ctx: egui::Context, store: Storage) -> Self {
+        Self::with_origins(ctx, store, Origins::new())
+    }
+    pub fn with_origins(ctx: egui::Context, store: Storage, origins: Origins) -> Self {
         let (jobs, rx) = mpsc::channel(24);
         let (tx, events) = mpsc::channel(24);
         let thread = thread::Builder::new()
@@ -48,7 +52,7 @@ impl Worker {
                     .enable_all()
                     .build()
                     .expect("Tokio runtime");
-                runtime.block_on(run(rx, tx, ctx, store));
+                runtime.block_on(run(rx, tx, ctx, store, origins));
             })
             .expect("provider thread");
         Self {
@@ -126,8 +130,11 @@ async fn run(
     tx: mpsc::Sender<Response>,
     ctx: egui::Context,
     store: Storage,
+    origins: Origins,
 ) {
-    LocalSet::new().run_until(process(rx, tx, ctx, store)).await;
+    LocalSet::new()
+        .run_until(process(rx, tx, ctx, store, origins))
+        .await;
 }
 
 async fn process(
@@ -135,6 +142,7 @@ async fn process(
     tx: mpsc::Sender<Response>,
     ctx: egui::Context,
     store: Storage,
+    origins: Origins,
 ) {
     let mut active: Option<State> = None;
     while let Some((mut request, cancel)) = rx.recv().await {
@@ -153,6 +161,7 @@ async fn process(
                 | Action::Logout
                 | Action::Follow(..)
                 | Action::Library { .. }
+                | Action::Tool(utilities::Tool::Query(_))
                 | Action::Resolve(_)
         ) && active
             .as_ref()
@@ -204,7 +213,7 @@ async fn process(
         }
         let operation = async {
             if active.is_none() {
-                match State::new(&request.provider, &store) {
+                match State::new(&request.provider, &store, &origins) {
                     Ok(state) => active = Some(state),
                     Err(e) => {
                         out.send(error(&request.action, &e)).await;
@@ -236,7 +245,11 @@ async fn process(
                 .dispatch(&request.action, &store, &out)
                 .await
                 .unwrap_or_else(|e| error(&request.action, &e));
-            if matches!(request.action, Action::Follow(..)) && state.session_changed(&store) {
+            if matches!(
+                request.action,
+                Action::Follow(..) | Action::Tool(utilities::Tool::Query(_))
+            ) && state.session_changed(&store)
+            {
                 out.send(Reply::AuthChanged).await;
             } else {
                 out.send(reply).await;
@@ -285,6 +298,9 @@ fn error(action: &Action, raw: &str) -> Reply {
             Action::Follow(..) => {
                 "Chưa xác nhận được thay đổi. Kiểm tra lại trạng thái trên nguồn phim."
             }
+            Action::Tool(utilities::Tool::Query(_)) => {
+                "Không truy vấn được. Kiểm tra ID, máy chủ, đăng nhập và kết nối."
+            }
             Action::ClearHistory => "Không thể xóa lịch sử trên máy.",
             Action::Servers(_) => "Không tải được máy chủ. Hãy chọn lại tập.",
             _ => "Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.",
@@ -313,9 +329,12 @@ struct Title {
 }
 
 impl State {
-    fn new(provider: &str, store: &Storage) -> Result<Self, String> {
+    fn new(provider: &str, store: &Storage, origins: &Origins) -> Result<Self, String> {
         let session = store.auth_session(provider);
-        let settings = store.settings();
+        let mut settings = store.settings();
+        if let Some(url) = origins.get(provider) {
+            settings["providerDomains"][provider] = Value::String(url.clone());
+        }
         let client = ProviderClient::new(
             provider,
             settings.clone(),

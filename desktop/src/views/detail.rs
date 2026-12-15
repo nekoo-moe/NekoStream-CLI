@@ -105,7 +105,7 @@ impl App {
                 ui.label(RichText::new("Chọn tập").font(bold(18.)));
                 let filter = ui.add(
                     TextEdit::singleline(&mut self.m.filter)
-                        .hint_text("Lọc theo tên tập hoặc #ID…")
+                        .hint_text("Tên tập, =12 cho tập 12 hoặc #ID…")
                         .desired_width(width),
                 );
                 let confirm = filter.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
@@ -229,12 +229,12 @@ impl App {
             let width = ui.available_width();
             Grid::new(("movie-info", &detail.card.id))
                 .num_columns(2)
-                .max_col_width(width - 110.)
+                .max_col_width(width - 148.)
                 .spacing(vec2(10., 6.))
                 .show(ui, |ui| {
                     for (label, value) in &info.rows {
                         ui.add_sized(
-                            [94., 18.],
+                            [132., 18.],
                             Label::new(RichText::new(*label).color(MUTED)).halign(Align::Min),
                         );
                         ui.label(value);
@@ -432,6 +432,12 @@ fn primary(ui: &mut Ui, text: &str, enabled: bool, patterns: bool) -> bool {
 }
 
 fn matching_episodes<'a>(episodes: &'a [Episode], query: &str) -> Vec<&'a Episode> {
+    if let Some(n) = query.trim().strip_prefix('=') {
+        return episodes
+            .iter()
+            .filter(|ep| ep.number.is_some() && ep.number == n.trim().parse().ok())
+            .collect();
+    }
     if let Some(id) = query.strip_prefix('#') {
         // Anime47 uses the full watch URL as its ID. Accept either that exact
         // ID or the final numeric ID from its `ep-number-id` path segment.
@@ -573,18 +579,23 @@ mod tests {
     fn exact_id_distinguishes_fractional_episodes_and_specials() {
         let episodes = [
             Episode {
+                number: Some(1),
                 id: "1".into(),
                 title: "Tập 1".into(),
             },
             Episode {
+                number: None,
                 id: "ova".into(),
                 title: "Tập 1.5".into(),
             },
             Episode {
+                number: None,
                 id: "https://a.test/xem/phim/ep-1.5-120".into(),
                 title: "Tập 1.5".into(),
             },
         ];
+        assert_eq!(matching_episodes(&episodes, "=1").len(), 1);
+        assert!(matching_episodes(&episodes, "=1.5").is_empty());
         assert_eq!(matching_episodes(&episodes, "TẬP 1.5").len(), 2);
         assert_eq!(matching_episodes(&episodes, "#ova")[0].title, "Tập 1.5");
         assert_eq!(matching_episodes(&episodes, "#1").len(), 1);

@@ -66,7 +66,7 @@ async fn animevietsub_fixture_flows_through_worker() {
                 }
                 let body = match path {
                     "/ajax/player" => {
-                        r#"{"success":true,"html":"<a data-href='hash-du' data-play='api' data-id='101'>DU</a><a data-href='abcdU93k' data-play='embed' data-id='101'>HDX(ADS)</a>"}"#
+                        r#"{"link":"https://short.ink/embed/fixture?secret=private","success":true,"html":"<a data-href='hash-du' data-play='api' data-id='101'>DU</a><a data-href='abcdU93k' data-play='embed' data-id='101'>HDX(ADS)</a>"}"#
                     }
                     "/phim/fixture-a1/" => {
                         "<html><body><h1 class='Title'>Fixture Anime</h1><div class='TPost'><div class='Description'>Một câu chuyện tổng hợp dành cho kiểm thử.</div></div></body></html>"
@@ -129,6 +129,41 @@ async fn animevietsub_fixture_flows_through_worker() {
     for id in 6..=7 {
         assert!(matches!(receive(&worker, id), Reply::Error { .. }));
     }
+    for (i, (kind, arg)) in [
+        ("search", "fixture"),
+        ("detail", "fixture-a1"),
+        ("episodes", "fixture-a1"),
+        ("servers", "101"),
+        ("resolve", "101"),
+        ("settings", ""),
+        ("history", ""),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = 8 + i as u64;
+        submit(
+            id,
+            Action::Tool(utilities::Tool::Query(crate::advanced::Query::fixture(
+                kind, arg,
+            ))),
+        );
+        let Reply::Report(report) = receive(&worker, id) else {
+            panic!("query failed {kind}")
+        };
+        if cfg!(feature = "demo") {
+            assert!(report.json.is_none());
+            assert!(report.lines.iter().any(|line| line.contains("bản đầy đủ")));
+            continue;
+        }
+        let data = report.json.unwrap();
+        assert!(!data.contains("private"));
+        let value: Value = serde_json::from_str(&data).unwrap();
+        assert_eq!(value["query"], kind);
+        if kind == "resolve" {
+            assert!(value["data"]["type"].is_string());
+        }
+    }
     fixture.abort();
 }
 
@@ -169,7 +204,7 @@ fn clearing_shared_history_keeps_account_and_provider_lists() {
 async fn browser_history_changes_are_visible_without_replacing_a_login() {
     let temp = tempfile::tempdir().unwrap();
     let store = Storage::new(temp.path().into());
-    let mut state = State::new("animetvn", &store).unwrap();
+    let mut state = State::new("animetvn", &store, &Origins::new()).unwrap();
     let guest = json!({"provider":"animetvn","authConfirmed":false,"cookies":[{"name":"animetvn_saved_films1","value":"[\"23|12\"]"}]});
     store.save_auth_session("animetvn", guest.clone()).unwrap();
     state.refresh_browser_history(&store).await;
@@ -431,7 +466,13 @@ fn account_cancel_preserves_session() {
                 .enable_all()
                 .build()
                 .unwrap()
-                .block_on(run(rx, tx, egui::Context::default(), worker_store));
+                .block_on(run(
+                    rx,
+                    tx,
+                    egui::Context::default(),
+                    worker_store,
+                    Origins::new(),
+                ));
         })
         .unwrap()
         .join()
@@ -451,7 +492,7 @@ async fn history_sync_does_not_restore_a_cleared_session() {
             json!({"authConfirmed":true,"cookies":[],"userId":"first"}),
         )
         .unwrap();
-    let mut state = State::new("animetvn", &store).unwrap();
+    let mut state = State::new("animetvn", &store, &Origins::new()).unwrap();
     state.title = Some(Title {
         id: "123".into(),
         detail: json!({}),
@@ -543,4 +584,82 @@ fn profiles_use_only_display_fields() {
         assert_eq!(p.avatar, "https://cdn.example.org/img");
         assert_eq!(p.rows[0].1, "VIP");
     }
+}
+
+#[tokio::test]
+async fn temporary_origin_is_scoped_and_never_persisted() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Storage::new(dir.path().into());
+    let origins = Origins::from([("animehay".into(), "https://example.invalid".into())]);
+    let settings = store.settings();
+    let client = State::new("animehay", &store, &origins).unwrap().client;
+    assert_eq!(client.base_url().await, "https://example.invalid");
+    assert_eq!(store.settings(), settings);
+    let other = State::new("anime47", &store, &origins).unwrap().client;
+    assert_ne!(other.base_url().await, "https://example.invalid");
+    let restored = State::new("animehay", &store, &Origins::new())
+        .unwrap()
+        .client;
+    assert_ne!(restored.base_url().await, "https://example.invalid");
+}
+#[test]
+#[ignore = "reads profiles and lists from the four signed-in providers"]
+fn live_desktop_accounts() {
+    let store = Storage::new(
+        std::env::var_os("NEKOSTREAM_DATA_DIR")
+            .map(Into::into)
+            .unwrap_or_else(nekostream::storage::default_data_dir),
+    );
+    let mut failures = Vec::new();
+    for provider in ProviderClient::SUPPORTED {
+        let worker = Worker::start(egui::Context::default(), store.clone());
+        let run = |id, action| {
+            worker.submit(request(id, provider, action)).unwrap();
+            let deadline = Instant::now() + Duration::from_secs(60);
+            loop {
+                if let Some(event) = worker.poll() {
+                    assert_eq!(event.id, id);
+                    break event.reply;
+                }
+                assert!(Instant::now() < deadline, "{provider} timed out");
+                thread::sleep(Duration::from_millis(30));
+            }
+        };
+        let account = matches!(
+            run(1, Action::Bootstrap),
+            Reply::Ready {
+                account: Some(_),
+                expired: false,
+                ..
+            }
+        );
+        let profile = matches!(run(2,Action::Profile),Reply::Profile(p) if !p.name.is_empty());
+        eprintln!("{provider} login={account} profile={profile}");
+        if !account || !profile {
+            failures.push((provider, "profile"));
+        }
+        for (i, kind) in ["history", library::lists(provider)[0].0, "notifications"]
+            .into_iter()
+            .enumerate()
+        {
+            let reply = run(
+                i as u64 + 3,
+                Action::Library {
+                    kind: kind.into(),
+                    page: 1,
+                    all: false,
+                },
+            );
+            match reply {
+                Reply::Library(page) => eprintln!("{provider} {kind} ok ({})", page.items.len()),
+                other => {
+                    if let Reply::Error { message, .. } = other {
+                        eprintln!("{provider} {kind} {message}");
+                    }
+                    failures.push((provider, kind));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
 }

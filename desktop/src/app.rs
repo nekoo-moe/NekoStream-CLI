@@ -4,6 +4,8 @@ use nekostream::storage::Storage;
 
 pub struct App {
     pub(crate) m: Model,
+    pub(crate) updater: crate::updater::Updater,
+    pub(crate) advanced: crate::advanced::Panel,
     pub(crate) prefs: crate::views::Preferences,
     pub(crate) tools: crate::utilities::Tools,
     pub(crate) login: crate::login::Form,
@@ -30,6 +32,9 @@ impl App {
     pub fn new(ctx: &Context, store: Storage) -> Self {
         let mut app = Self::init(ctx, store);
         app.reload();
+        if app.settings["desktopAutoCheck"] != false {
+            app.updater.start(ctx, None);
+        }
         app
     }
     pub(crate) fn init(ctx: &Context, store: Storage) -> Self {
@@ -52,6 +57,8 @@ impl App {
         theme::set_motion(ctx, settings["desktopReducedMotion"] == true);
         Self {
             m,
+            updater: Default::default(),
+            advanced: Default::default(),
             prefs: Default::default(),
             tools: Default::default(),
             login: Default::default(),
@@ -104,6 +111,20 @@ impl App {
         {
             self.send(Action::Discover(self.m.explorer.current()));
         }
+    }
+    pub(crate) fn override_origin(&mut self, ctx: &Context, origin: Option<String>) {
+        let id = self.m.provider.clone();
+        if let Some(url) = origin {
+            self.advanced.origins.insert(id, url);
+        } else {
+            self.advanced.origins.remove(&id);
+        }
+        self.worker = Worker::with_origins(
+            ctx.clone(),
+            self.store.clone(),
+            self.advanced.origins.clone(),
+        );
+        self.restart_provider();
     }
     pub(crate) fn restart_provider(&mut self) {
         let tab = self.m.tab;
@@ -236,7 +257,7 @@ impl App {
         }
     }
     pub(crate) fn dismiss(&mut self, ctx: &Context) {
-        if self.settings_open && self.m.busy(Slot::Tool) {
+        if self.settings_open && (self.m.busy(Slot::Tool) || self.updater.installing) {
             return;
         }
         if self.exit_confirm {
@@ -279,6 +300,10 @@ impl App {
 }
 impl eframe::App for App {
     fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        self.updater.poll(ctx);
+        if self.updater.installing && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+        }
         while let Some(ev) = self.worker.poll() {
             if matches!(ev.reply, Reply::AuthChanged)
                 && let Some(slot) = self.m.pending_slot(ev.id)

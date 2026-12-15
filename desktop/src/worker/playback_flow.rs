@@ -309,7 +309,7 @@ mod tests {
             store.save_settings(&json!({
                 "providerDomains":{"animetvn":base},"autoPlayNext":auto,"discordRpcEnabled":false
             })).unwrap();
-            let mut state = State::new("animetvn", &store).unwrap();
+            let mut state = State::new("animetvn", &store, &Default::default()).unwrap();
             let episodes = json!([
                 {"id":"f101-title","providerId":101,"number":1.0,"title":"Tập 1"},
                 {"id":"f102-title","providerId":102,"number":1.5,"title":"Tập 1.5"},

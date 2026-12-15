@@ -64,6 +64,16 @@ Trong **Tài khoản**, chọn AnimeVietsub, Anime47, AnimeHay hoặc AnimeTVN �
 
 Tự phát mở tập tiếp theo sau khi cửa sổ trình phát đóng thành công, như CLI. **Dừng** trong desktop sẽ kết thúc chuỗi. Với Discord bật, ứng dụng chia sẻ hoạt động và tên phim, tập, nguồn khi xem. Tùy chọn giảm chuyển động và họa tiết chỉ áp dụng cho desktop.
 
+## Tính năng từ mã nguồn Desktop 0.2.0
+
+- **Chi tiết phim** ưu tiên mô tả tiếng Việt. Mở **Thông tin bổ sung** để xem lịch phát, tập hiện có, ngôn ngữ phụ đề, phân loại tuổi, phim liên quan và thông tin sản xuất khi nguồn cung cấp. Lọc bằng `=12` để chọn chính xác tập 12 hoặc `#ID` cho tập đặc biệt.
+- **Anime47** hiển thị tất cả danh sách đã lưu. Khi một phim thuộc nhiều danh sách, xem trước và nhấn **Áp dụng** để chuyển về một danh sách hay bỏ theo dõi toàn bộ.
+- **Chung → Phát phim** cho nhập chất lượng ưu tiên như `1440p`. Player chỉ chọn được chất lượng mà nguồn hỗ trợ.
+- **Nguồn phim → Tên miền cho phiên này** ưu tiên địa chỉ tạm thời cho nguồn đang chọn đến khi mở lại Desktop. Phiên đăng nhập có thể được gửi tới địa chỉ này. Chỉ dùng tên miền tin cậy.
+- **Nâng cao → Truy vấn JSON** chạy truy vấn theo nguồn đang chọn. Dùng **Tập phim** để lấy ID hoặc đường dẫn tập, **Máy chủ** để tìm tên hoặc số thứ tự từ 1, rồi **Nguồn phát** để xem kết quả resolve. Chọn **Xuất tệp JSON** để lưu dưới `exports/`. Kết quả rút gọn URL và lọc thông tin phiên nhưng có thể chứa dữ liệu cá nhân.
+- **Nâng cao → Thư mục** lưu đường dẫn tuyệt đối cho dữ liệu và player vào cấu hình riêng tại cơ sở dữ liệu mặc định. Mở lại ứng dụng để áp dụng. Thư mục dữ liệu cần có sẵn và cho phép ghi. Không tự sao chép lịch sử hay tài khoản. Để trống để quay về mặc định. Biến môi trường có quyền ưu tiên.
+- **Hệ thống → Desktop** tự kiểm tra GitHub khi mở nếu được bật. Bản Desktop dùng tag `desktop-vX.Y.Z`, gồm cả Preview. Chỉ tải gói sau khi bạn xác nhận. Ứng dụng kiểm tra SHA-256, phiên bản và CEF trước khi thay thế gói và mở lại. Giữ gói giải nén trong thư mục riêng có quyền ghi. Nếu cần khôi phục, đóng Desktop rồi chép lại các thành phần từ thư mục `.desktop-backup-*` của lần cài tương ứng. Nút cập nhật CLI hoạt động độc lập.
+
 ## Phát triển
 
 ```sh
@@ -71,6 +81,10 @@ cargo run --locked -p nekostream-desktop --features demo
 cargo fmt --all --check
 cargo test --locked -p nekostream-desktop
 cargo test --locked -p nekostream-desktop --all-features
+# Kiểm thử chỉ đọc với phiên đăng nhập có sẵn trên cả bốn nguồn
+cargo test --locked -p nekostream-desktop live_desktop_accounts -- --ignored
+# Tải và kiểm tra gói GitHub trong thư mục tạm
+cargo test --locked --lib live_desktop_package -- --ignored
 cargo test --locked -p nekostream --test desktop_profile
 cargo clippy --locked -p nekostream-desktop --all-targets --all-features -- -D warnings
 ```

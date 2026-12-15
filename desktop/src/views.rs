@@ -273,6 +273,9 @@ impl App {
             bold(12.),
             tint,
         );
+        if self.updater.available() {
+            p.circle_filled(options.center() + vec2(15., -22.), 5., PINK);
+        }
         focus(ui, options.shrink(5.), &r);
         if r.clicked() {
             self.settings_open = true;

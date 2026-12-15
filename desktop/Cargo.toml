@@ -1,11 +1,12 @@
 [package]
 name = "nekostream-desktop"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97"
 publish = false
 
 [dependencies]
+scraper = "0.27"
 nekostream = { path = ".." }
 eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "default_fonts", "clipboard", "accesskit"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }

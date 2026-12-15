@@ -1,4 +1,5 @@
 //! Checksummed native updates, installed beside the running version.
+pub mod desktop;
 use crate::storage::{Storage, now_ms};
 use crate::terminal::{self, UpdateProgress, UpdateStage};
 use futures_util::StreamExt;

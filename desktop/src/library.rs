@@ -224,7 +224,7 @@ pub enum FollowOp {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FollowState {
     pub following: bool,
-    pub status: Option<String>,
+    pub memberships: Vec<String>,
     /// When present, whether the proposed edit would change the current state.
     pub preview: Option<bool>,
 }
@@ -266,12 +266,25 @@ fn follow_state(provider: &str, data: &Value, dry_run: bool) -> Result<FollowSta
     } else {
         None
     };
-    let status = field(data, &["listStatus"])
-        .filter(|s| following && statuses(provider).iter().any(|(key, _)| key == s))
-        .map(str::to_owned);
+    let mut memberships = Vec::new();
+    if following {
+        for key in data["listStatuses"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .chain([&data["listStatus"]])
+            .filter_map(Value::as_str)
+        {
+            if statuses(provider).iter().any(|s| s.0 == key)
+                && !memberships.iter().any(|s| s == key)
+            {
+                memberships.push(key.to_owned());
+            }
+        }
+    }
     Ok(FollowState {
         following,
-        status,
+        memberships,
         preview,
     })
 }
@@ -357,12 +370,14 @@ mod tests {
     fn preview_keeps_the_current_status_even_if_the_provider_returns_the_target() {
         let data = json!({"following":true, "wouldChange":true, "listStatus":"watching"});
         let current = follow_state("anime47", &data, true).unwrap();
-        assert_eq!(current.status.as_deref(), Some("watching"));
+        assert_eq!(current.memberships, ["watching"]);
+        let mixed=follow_state("anime47",&json!({"following":true,"listStatuses":["favorite","plan_to_watch","unknown"],"listStatus":"favorite"}),false).unwrap();
+        assert_eq!(mixed.memberships, ["favorite", "plan_to_watch"]);
         assert!(current.following);
         let current = follow_state("animehay", &data, true).unwrap();
         assert_eq!(current.preview, Some(true));
         assert!(!current.following);
-        assert!(current.status.is_none());
+        assert!(current.memberships.is_empty());
         assert!(follow_state("animehay", &json!({}), false).is_err());
     }
 

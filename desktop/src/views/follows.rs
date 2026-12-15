@@ -30,8 +30,20 @@ impl App {
         };
         let statuses = library::statuses(&self.m.provider);
         let mut op = None;
+        let mut confirmed = false;
         let following = state.following;
-        let current = state.status.as_deref();
+        let current = state.memberships.first().map(String::as_str);
+        let mixed = state.memberships.len() > 1;
+        if mixed {
+            let names = statuses
+                .iter()
+                .filter(|s| state.memberships.iter().any(|k| k == s.0))
+                .map(|s| s.1)
+                .collect::<Vec<_>>()
+                .join(" · ");
+            ui.colored_label(ROSE, names);
+            ui.label("Chọn một danh sách sẽ thay thế các trạng thái hiện tại. Bỏ theo dõi sẽ xóa khỏi tất cả danh sách.");
+        }
         let selected = current
             .and_then(|k| statuses.iter().find(|s| s.0 == k))
             .map(|s| s.1)
@@ -69,11 +81,17 @@ impl App {
                 ComboBox::from_id_salt("membership")
                     .width(ui.available_width() - 56.)
                     .truncate()
-                    .selected_text(selected)
+                    .selected_text(if mixed {
+                        "Chuyển danh sách"
+                    } else {
+                        selected
+                    })
                     .show_ui(ui, |ui| {
                         for &(key, label) in statuses {
-                            if ui.selectable_label(current == Some(key), label).clicked()
-                                && current != Some(key)
+                            if ui
+                                .selectable_label(state.memberships.iter().any(|k| k == key), label)
+                                .clicked()
+                                && (mixed || current != Some(key))
                             {
                                 op = Some(FollowOp::Status(key.into()));
                             }
@@ -126,6 +144,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(MUTED, format!("Xem trước · {label}"));
                     if ui.button("Áp dụng").clicked() {
+                        confirmed = true;
                         op = Some(target.clone());
                     }
                 });
@@ -134,6 +153,12 @@ impl App {
             }
         }
         if let Some(op) = op {
+            let op = if mixed && matches!(op, FollowOp::Remove | FollowOp::Status(_)) && !confirmed
+            {
+                FollowOp::Preview(Box::new(op))
+            } else {
+                op
+            };
             self.send(Action::Follow(id, op));
         }
     }

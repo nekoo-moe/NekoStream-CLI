@@ -14,6 +14,7 @@ pub struct HistoryItem {
 }
 #[derive(Clone, Default, Debug)]
 pub struct Episode {
+    pub number: Option<u32>,
     pub id: String,
     pub title: String,
 }

@@ -20,6 +20,7 @@ use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tool {
+    Query(crate::advanced::Query),
     Domains,
     Doctor,
     Storage,
@@ -30,8 +31,9 @@ pub enum Tool {
 
 #[derive(Debug, Default)]
 pub struct Report {
+    pub json: Option<String>,
     pub player_available: Option<bool>,
-    lines: Vec<String>,
+    pub(crate) lines: Vec<String>,
     next: Option<Tool>,
 }
 
@@ -65,7 +67,7 @@ fn domain_report(data: &Value) -> Report {
     Report::message(format!("{status} · {origin}"))
 }
 
-async fn doctor(client: &ProviderClient, store: &Storage) -> Report {
+pub(crate) async fn doctor(client: &ProviderClient, store: &Storage) -> Report {
     // `runtime install` verifies the matching bundled CEF. The native CLI
     // deliberately never downloads or installs a standalone player.
     let runtime = playback::install_runtime(store.data_dir(), crate::player_dir().as_deref()).await;
@@ -97,6 +99,7 @@ async fn doctor(client: &ProviderClient, store: &Storage) -> Report {
     lines.push(format!("Dữ liệu · {}", store.data_dir().display()));
     Report {
         lines,
+        json: None,
         player_available: Some(runtime.is_ok()),
         next: None,
     }
@@ -157,6 +160,10 @@ pub async fn run(client: &ProviderClient, store: &Storage, tool: &Tool) -> Resul
         ));
     }
     Ok(match tool {
+        Tool::Query(q) => Report {
+            json: Some(q.execute(client, store).await?),
+            ..Default::default()
+        },
         Tool::Domains => domain_report(&client.discover(true).await),
         Tool::Doctor => doctor(client, store).await,
         Tool::Storage | Tool::Clean => {
@@ -197,7 +204,7 @@ pub async fn run(client: &ProviderClient, store: &Storage, tool: &Tool) -> Resul
 
 #[derive(Default)]
 pub struct Tools {
-    active: Option<Tool>,
+    pub(crate) active: Option<Tool>,
     confirming: bool,
     loading: &'static str,
 }
@@ -308,7 +315,7 @@ impl App {
         }
     }
 
-    fn run_tool(&mut self, tool: Tool) {
+    pub(crate) fn run_tool(&mut self, tool: Tool) {
         self.tools.confirming = false;
         self.tools.loading = match tool {
             Tool::CheckCli => "Đang kiểm tra bản phát hành CLI…",

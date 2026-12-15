@@ -23,23 +23,26 @@ pub async fn enrich(detail: Value) -> Info {
 }
 
 fn text(value: &Value) -> Option<&str> {
-    value
-        .as_str()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && !s.contains("://") && !s.starts_with("//") && !s.contains('<'))
+    value.as_str().map(str::trim).filter(|s| {
+        !s.is_empty()
+            && *s != "Unknown"
+            && !s.contains("://")
+            && !s.starts_with("//")
+            && !s.contains('<')
+    })
 }
 
 fn display_value(value: &Value) -> Option<String> {
     if let Some(entries) = value.as_array() {
         let labels: Vec<_> = entries
             .iter()
-            .filter_map(|v| text(v).or_else(|| text(&v["name"])))
+            .filter_map(|v| text(v).or_else(|| text(&v["name"]).or_else(|| text(&v["title"]))))
             .take(32)
             .collect();
         return (!labels.is_empty()).then(|| labels.join(", "));
     }
     if let Some(n) = value.as_f64() {
-        return (n > 0.).then(|| n.to_string());
+        return (n >= 0.).then(|| n.to_string());
     }
     text(value).map(str::to_owned)
 }
@@ -47,7 +50,20 @@ fn display_value(value: &Value) -> Option<String> {
 pub fn info(detail: &Value) -> Info {
     let mut rows = Vec::new();
     for (label, keys) in [
-        ("Tên khác", &["titleAlt", "synonyms"][..]),
+        ("Tên khác", &["titleAlt"][..]),
+        ("Tên gọi", &["synonyms"]),
+        ("Chủ đề", &["themes"]),
+        ("Nhà sản xuất", &["producers"]),
+        ("Bản quyền", &["licensors"]),
+        ("Lượt đánh giá", &["ratingCount"]),
+        ("Tập đã có", &["availableEpisodeCount"]),
+        ("Mùa", &["season"]),
+        ("Phụ đề", &["subtitleLanguages"]),
+        ("Chất lượng", &["quality"]),
+        ("Phân loại tuổi", &["contentRating"]),
+        ("Nguồn chuyển thể", &["sourceMaterial"]),
+        ("Phong cách", &["animeStyles"]),
+        ("Phim liên quan", &["animeGroups"]),
         ("Thể loại", &["genres", "tags"]),
         ("Định dạng", &["type"]),
         ("Tình trạng", &["status", "statusLabel"]),
@@ -72,6 +88,16 @@ pub fn info(detail: &Value) -> Info {
             rows.push((label, value.chars().take(512).collect()));
         }
     }
+    for (label, key, nested) in [
+        ("Ngày bắt đầu", "aired_from", "from"),
+        ("Ngày kết thúc", "aired_to", "to"),
+    ] {
+        if let Some(date) =
+            display_value(&detail[key]).or_else(|| display_value(&detail["aired"][nested]))
+        {
+            rows.push((label, date));
+        }
+    }
     let artwork = ["banner", "cover"].into_iter().find_map(|field| {
         let url = reqwest::Url::parse(detail[field].as_str()?).ok()?;
         (url.scheme() == "https"
@@ -84,12 +110,21 @@ pub fn info(detail: &Value) -> Info {
     Info {
         rows,
         artwork,
-        description: text(&detail["description"])
-            .or_else(|| text(&detail["descriptionEn"]))
-            .unwrap_or_default()
-            .chars()
-            .take(8_000)
-            .collect(),
+        description: ["descriptionVi", "description", "descriptionEn", "synopsis"]
+            .into_iter()
+            .find_map(|key| {
+                let raw = detail[key].as_str()?;
+                let html = scraper::Html::parse_fragment(raw);
+                let clean = html
+                    .root_element()
+                    .text()
+                    .flat_map(str::split_whitespace)
+                    .filter(|word| !word.contains("://") && !word.starts_with("//"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                text(&Value::String(clean)).map(|s| s.chars().take(8000).collect())
+            })
+            .unwrap_or_default(),
         enriched: false,
     }
 }
@@ -168,6 +203,24 @@ mod tests {
         assert!(!format!("{result:?}").contains("private"));
     }
 
+    #[test]
+    fn vietnamese_synopsis_and_extended_info() {
+        let v = info(
+            &json!({"descriptionVi":"<p>Chào &amp; mừng</p>","description":"Other","animeGroups":[{"title":"OVA"}],"aired":{"from":"2026"},"subtitleLanguages":["VI"]}),
+        );
+        assert_eq!(v.description, "Chào & mừng");
+        for row in [
+            ("Phim liên quan", "OVA"),
+            ("Ngày bắt đầu", "2026"),
+            ("Phụ đề", "VI"),
+        ] {
+            assert!(v.rows.contains(&(row.0, row.1.into())));
+        }
+        assert_eq!(
+            info(&json!({"synopsis":"Fallback"})).description,
+            "Fallback"
+        );
+    }
     #[tokio::test]
     async fn missing_title_keeps_provider_metadata_without_online_lookup() {
         let result = enrich(json!({"studio":"Aurora", "description":"Nội dung"})).await;

@@ -23,12 +23,15 @@ enum Section {
     General,
     Providers,
     System,
+    Advanced,
 }
 
 #[derive(Default)]
 pub(crate) struct Preferences {
     section: Section,
     confirm_reset: bool,
+    quality: Option<String>,
+    temporary: String,
     // Only dirty fields have a draft. A CLI change to any other provider can
     // then be reflected as soon as the next settings patch returns.
     domains: [Option<String>; ProviderClient::SUPPORTED.len()],
@@ -151,6 +154,11 @@ impl App {
 
     pub(super) fn settings_ui(&mut self, ui: &mut Ui) {
         ui.spacing_mut().item_spacing.y = 6.;
+        if self.updater.installing {
+            ui.spinner();
+            ui.label("Đang tải và xác minh Desktop. Ứng dụng sẽ tự mở lại sau khi cài xong.");
+            return;
+        }
         if self.prefs.confirm_reset {
             section(ui, "Khôi phục cài đặt mặc định?");
             ui.label("Cài đặt chung với CLI, tên miền của cả bốn nguồn và giao diện desktop sẽ trở về mặc định. Tài khoản và lịch sử xem được giữ nguyên.");
@@ -169,11 +177,12 @@ impl App {
             }
             return;
         }
-        ui.columns(3, |columns| {
+        ui.columns(4, |columns| {
             for (col, (page, label)) in columns.iter_mut().zip([
                 (Section::General, "Chung"),
                 (Section::Providers, "Nguồn phim"),
                 (Section::System, "Hệ thống"),
+                (Section::Advanced, "Nâng cao"),
             ]) {
                 if wide_button(col, label, self.prefs.section == page) && self.prefs.section != page
                 {
@@ -197,6 +206,7 @@ impl App {
                     Section::General => self.general_settings(ui),
                     Section::Providers => self.provider_settings(ui),
                     Section::System => self.system_settings(ui),
+                    Section::Advanced => self.advanced_ui(ui),
                 }
                 ui.add_space(6.);
             });
@@ -211,6 +221,7 @@ impl App {
             match self.prefs.section {
                 Section::General => "Tự động lưu",
                 Section::Providers => "Lưu riêng từng nguồn",
+                Section::Advanced => "Chỉ áp dụng cho Desktop",
                 Section::System => "Dùng chung dữ liệu với CLI",
             }
         };
@@ -282,15 +293,48 @@ impl App {
             self.show_patterns,
         );
         section(ui, "Phát phim");
+        let current = self.settings["defaultQuality"]
+            .as_str()
+            .unwrap_or("1080p")
+            .to_owned();
+        let mut options = QUALITY.to_vec();
+        if !QUALITY.iter().any(|s| s.0 == current) {
+            options.push(("custom", current.as_str()));
+        }
         if let Some(id) = choice(
             ui,
             "Chất lượng ưu tiên",
             "Trình phát nhúng có thể tự chọn độ phân giải.",
-            &QUALITY,
-            startup_quality(&self.settings),
+            &options,
+            if options.len() > QUALITY.len() {
+                "custom"
+            } else {
+                startup_quality(&self.settings)
+            },
         ) {
             self.save_preference(ui.ctx(), "defaultQuality", json!(id));
+            self.prefs.quality = None;
         }
+        ui.horizontal(|ui| {
+            ui.label("Tùy chỉnh");
+            let draft = self.prefs.quality.get_or_insert(current.clone());
+            ui.add(
+                TextEdit::singleline(draft)
+                    .hint_text("Ví dụ 1440p")
+                    .char_limit(64)
+                    .desired_width(130.),
+            );
+            let value = draft.trim().to_owned();
+            if ui
+                .add_enabled(
+                    !value.is_empty() && value != current,
+                    Button::new("Lưu chất lượng"),
+                )
+                .clicked()
+            {
+                self.save_preference(ui.ctx(), "defaultQuality", json!(value));
+            }
+        });
         self.toggle(
             ui,
             "autoPlayNext",
@@ -316,6 +360,34 @@ impl App {
 
     fn provider_settings(&mut self, ui: &mut Ui) {
         self.domains_ui(ui);
+        section(ui, "Tên miền cho phiên này");
+        ui.label("Ưu tiên hơn cấu hình đã lưu đến khi đóng Desktop. Chỉ nhập tên miền tin cậy vì phiên đăng nhập sẽ được gửi tới nguồn này.");
+        if let Some(origin) = self.advanced.origins.get(&self.m.provider) {
+            ui.colored_label(ROSE, format!("Đang dùng {origin}"));
+            if ui
+                .add_enabled(
+                    !self.m.busy(Slot::Tool),
+                    Button::new("Dùng lại cấu hình đã lưu"),
+                )
+                .clicked()
+            {
+                self.override_origin(ui.ctx(), None);
+            }
+        }
+        ui.horizontal(|ui| {
+            ui.add(TextEdit::singleline(&mut self.prefs.temporary).hint_text("https://…"));
+            let url = domain_override(&self.prefs.temporary).ok().flatten();
+            if ui
+                .add_enabled(
+                    url.is_some() && !self.m.busy(Slot::Tool) && !cfg!(feature = "demo"),
+                    Button::new("Áp dụng tạm"),
+                )
+                .clicked()
+            {
+                self.override_origin(ui.ctx(), url);
+                self.prefs.temporary.clear();
+            }
+        });
         section(ui, "Tên miền tùy chỉnh");
         ui.colored_label(MUTED, "Chỉ dùng địa chỉ HTTPS bạn tin cậy. CLI và desktop sẽ kết nối tài khoản tới địa chỉ này. Để trống rồi nhấn Lưu để tìm tên miền tự động.");
         for (i, provider) in ProviderClient::SUPPORTED.into_iter().enumerate() {
@@ -375,6 +447,16 @@ impl App {
     }
 
     fn system_settings(&mut self, ui: &mut Ui) {
+        ui.add_enabled_ui(!self.m.busy(Slot::Tool), |ui| {
+            self.updater.ui(ui);
+            self.toggle(
+                ui,
+                "desktopAutoCheck",
+                "Kiểm tra cập nhật khi mở",
+                "Chỉ thông báo khi có bản Desktop mới.",
+                self.settings["desktopAutoCheck"] != false,
+            );
+        });
         self.utilities_ui(ui);
         section(ui, "Phím tắt");
         ui.horizontal_wrapped(|ui| {
@@ -640,6 +722,7 @@ mod tests {
             (Section::General, false),
             (Section::Providers, false),
             (Section::System, false),
+            (Section::Advanced, false),
             (Section::System, true),
         ]
         .into_iter()
