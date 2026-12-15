@@ -25,10 +25,11 @@ def trusted_run():
     }
 
 
-def make_package(directory, target, version=VERSION):
-    archive = directory / publisher.EXPECTED[target]
+def make_package(directory, target, version=VERSION, packages=publisher.EXPECTED):
+    archive = directory / packages[target]
     manifest = json.dumps({"schemaVersion": 1, "cliVersion": version}).encode()
-    member = f"nekostream-{target}/player/player-bundle.json"
+    root = "nekostream-desktop" if packages == publisher.DESKTOP else "nekostream"
+    member = f"{root}-{target}/player/player-bundle.json"
     if target == "linux-x64":
         with tarfile.open(archive, "w:gz") as package:
             info = tarfile.TarInfo(member)
@@ -127,16 +128,44 @@ class ValidationTests(unittest.TestCase):
 
 class PublishIntegrationTests(unittest.TestCase):
     def test_new_release_uses_exact_source_and_does_not_demote_latest(self):
+        api = self.run_publish("cli")
+        self.assertEqual(len(api.release["assets"]), 7)
+        self.assertFalse(api.release["prerelease"])
+        self.assertEqual(api.published, {"draft": False, "make_latest": "false"})
+
+    def test_desktop_bump_publishes_only_desktop_at_build_sha(self):
+        api = self.run_publish("desktop")
+        self.assertEqual(api.release["tag_name"], "desktop-v0.10.0")
+        self.assertEqual(api.release["target_commitish"], SHA)
+        self.assertTrue(api.release["prerelease"])
+        self.assertEqual(api.published, {"draft": False, "prerelease": True, "make_latest": "false"})
+        self.assertEqual({a["name"] for a in api.release["assets"]},
+                         {name + suffix for name in publisher.DESKTOP.values() for suffix in ("", ".sha256")})
+        self.assertEqual(api.source_reads, [("desktop/Cargo.toml", SHA), ("Cargo.toml", SHA)])
+
+    def test_desktop_existing_tag_and_rollback_skip_before_download(self):
+        for tag, version in [("b" * 40, "0.10.0"), (None, "0.8.0")]:
+            with self.subTest(version=version):
+                api = self.run_publish("desktop", tag, version)
+                self.assertIsNone(api.release)
+                self.assertEqual(api.downloads, [])
+                self.assertIsNone(api.published)
+                self.assertEqual(api.tag, tag)
+
+    def run_publish(self, product, initial_tag=None, desktop_version="0.10.0"):
+        desktop = product == "desktop"
         class API:
             repo = REPO
             def __init__(self):
-                self.tag = None
+                self.tag = initial_tag
                 self.release = None
                 self.downloads = []
                 self.source_reads = []
                 self.published = None
             def source(self, path, sha):
                 self.source_reads.append((path, sha))
+                if path == "desktop/Cargo.toml":
+                    return f'[package]\nversion = "{desktop_version}"\n'.encode()
                 if path == "Cargo.toml":
                     return b'[package]\nversion = "2026.11.7"\n'
                 return f"installer from {sha}: {path}".encode()
@@ -144,8 +173,10 @@ class PublishIntegrationTests(unittest.TestCase):
                 return self.tag
             def pages(self, path, key=None):
                 if path == "releases":
-                    return [{"tag_name": "v2026.11.8", "draft": False, "prerelease": False}]
-                return [{"name": f"native-package-{target}", "id": index, "size_in_bytes": 20, "expired": False}
+                    return [{"tag_name": "v2026.11.8", "draft": False, "prerelease": False},
+                            {"tag_name": "desktop-v0.9.0", "draft": False, "prerelease": True}]
+                return [{"name": prefix + target, "id": index + offset, "size_in_bytes": 20, "expired": False}
+                        for prefix, offset in [("native-package-", 0), ("desktop-preview-", 2)]
                         for index, target in enumerate(publisher.EXPECTED, 1)]
             def api(self, path, *, payload=None, missing_ok=False):
                 if path == "actions/runs/42": return trusted_run()
@@ -160,9 +191,9 @@ class PublishIntegrationTests(unittest.TestCase):
                 raise AssertionError(path)
             def download(self, path, destination):
                 self.downloads.append(path)
-                target = "linux-x64" if path.endswith("/1/zip") else "win32-x64"
+                target = "linux-x64" if path.endswith(("/1/zip", "/3/zip")) else "win32-x64"
                 with tempfile.TemporaryDirectory() as temp:
-                    files = make_package(Path(temp), target)
+                    files = make_package(Path(temp), target, packages=publisher.DESKTOP if desktop else publisher.EXPECTED)
                     with zipfile.ZipFile(destination, "w") as bundle:
                         for file in files:
                             bundle.write(file, file.name)
@@ -176,12 +207,13 @@ class PublishIntegrationTests(unittest.TestCase):
             api.release["assets"].append({"name": file.name, "size": file.stat().st_size,
                                           "digest": "sha256:" + publisher.sha256(file)})
         with patch.object(publisher.subprocess, "run", side_effect=upload):
-            publisher.publish(api, 42)
-        self.assertEqual(len(api.release["assets"]), 7)
-        self.assertEqual(api.downloads, ["actions/artifacts/1/zip", "actions/artifacts/2/zip"])
-        self.assertTrue(all(sha == SHA for _, sha in api.source_reads))
-        self.assertEqual(api.tag, SHA)
-        self.assertEqual(api.published, {"draft": False, "make_latest": "false"})
+            publisher.publish(api, 42, product)
+        if api.release:
+            ids = (3, 4) if desktop else (1, 2)
+            self.assertEqual(api.downloads, [f"actions/artifacts/{i}/zip" for i in ids])
+            self.assertTrue(all(sha == SHA for _, sha in api.source_reads))
+            self.assertEqual(api.tag, SHA)
+        return api
 
 
 if __name__ == "__main__":

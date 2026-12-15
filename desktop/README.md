@@ -1,6 +1,6 @@
 # NekoStream Desktop
 
-Tải [NekoStream Desktop 0.1.0 Preview](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/desktop-v0.1.0) cho Windows hoặc Linux x64. Giải nén toàn bộ gói và giữ nguyên thư mục `player/` bên cạnh ứng dụng. Hướng dẫn bên dưới mô tả mã nguồn trên `main`, bao gồm các thay đổi giao diện sau 0.1.0.
+Tải [NekoStream Desktop 0.2.0 Preview](https://github.com/nekoo-moe/NekoStream-CLI/releases/tag/desktop-v0.2.0) cho Windows hoặc Linux x64. Giải nén toàn bộ gói và giữ nguyên thư mục `player/` bên cạnh ứng dụng. Hướng dẫn bên dưới mô tả mã nguồn trên `main`, bao gồm các thay đổi giao diện sau 0.1.0.
 
 - **Windows** · Giải nén `nekostream-desktop-win32-x64.zip` và chạy `nekostream-desktop.exe`.
 - **Linux** · Giải nén `nekostream-desktop-linux-x64.tar.gz` và chạy `./nekostream-desktop` bên trong thư mục vừa giải nén.
@@ -73,6 +73,12 @@ Tự phát mở tập tiếp theo sau khi cửa sổ trình phát đóng thành 
 - **Nâng cao → Truy vấn JSON** chạy truy vấn theo nguồn đang chọn. Dùng **Tập phim** để lấy ID hoặc đường dẫn tập, **Máy chủ** để tìm tên hoặc số thứ tự từ 1, rồi **Nguồn phát** để xem kết quả resolve. Chọn **Xuất tệp JSON** để lưu dưới `exports/`. Kết quả rút gọn URL và lọc thông tin phiên nhưng có thể chứa dữ liệu cá nhân.
 - **Nâng cao → Thư mục** lưu đường dẫn tuyệt đối cho dữ liệu và player vào cấu hình riêng tại cơ sở dữ liệu mặc định. Mở lại ứng dụng để áp dụng. Thư mục dữ liệu cần có sẵn và cho phép ghi. Không tự sao chép lịch sử hay tài khoản. Để trống để quay về mặc định. Biến môi trường có quyền ưu tiên.
 - **Hệ thống → Desktop** tự kiểm tra GitHub khi mở nếu được bật. Bản Desktop dùng tag `desktop-vX.Y.Z`, gồm cả Preview. Chỉ tải gói sau khi bạn xác nhận. Ứng dụng kiểm tra SHA-256, phiên bản và CEF trước khi thay thế gói và mở lại. Giữ gói giải nén trong thư mục riêng có quyền ghi. Nếu cần khôi phục, đóng Desktop rồi chép lại các thành phần từ thư mục `.desktop-backup-*` của lần cài tương ứng. Nút cập nhật CLI hoạt động độc lập.
+
+## Phát hành tự động
+
+Tăng `package.version` trong `desktop/Cargo.toml` theo dạng `X.Y.Z`, chạy `cargo check -p nekostream-desktop` để cập nhật `Cargo.lock` rồi đẩy cả hai tệp lên `main`. Sau khi workflow **Rust CLI** thành công trên Windows và Linux, **Publish Rust CLI release → Publish desktop** tự tạo tag `desktop-vX.Y.Z` tại commit đã build và đăng hai gói cùng tệp SHA-256 dưới dạng Preview. Phiên bản CLI được xét riêng và giữ vị trí Latest.
+
+Nếu phiên bản đã có tag ở commit khác hoặc thấp hơn bản đã phát hành, Desktop bỏ qua. Để thử lại khi tải gói bị gián đoạn, chạy **Publish Rust CLI release** trên `main` với `run_id` của lần build thành công ban đầu khi các gói vẫn còn trên GitHub Actions.
 
 ## Phát triển
 

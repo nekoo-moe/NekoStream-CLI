@@ -20,6 +20,10 @@ EXPECTED = {
 }
 
 
+DESKTOP = {target: name.replace("nekostream-", "nekostream-desktop-", 1)
+           for target, name in EXPECTED.items()}
+
+
 class GitHub:
     def __init__(self, repo):
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
@@ -103,12 +107,12 @@ def version_key(version):
     return tuple(map(int, version.removeprefix("v").split(".")))
 
 
-def select_artifacts(artifacts):
+def select_artifacts(artifacts, prefix="native-package-"):
     selected = {}
     for artifact in artifacts:
         name = artifact.get("name", "")
-        target = name.removeprefix("native-package-")
-        if name != f"native-package-{target}" or target not in EXPECTED:
+        target = name.removeprefix(prefix)
+        if not name.startswith(prefix) or target not in EXPECTED:
             continue
         if artifact.get("expired") or artifact.get("size_in_bytes", 0) <= 0 or target in selected:
             raise ValueError("Expired, empty or duplicate native artifact")
@@ -128,15 +132,16 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def validate_package(directory, target, version):
-    archive = Path(directory) / EXPECTED[target]
+def validate_package(directory, target, version, expected_files=EXPECTED):
+    archive = Path(directory) / expected_files[target]
     checksum = Path(str(archive) + ".sha256")
     if not archive.is_file() or not archive.stat().st_size or not checksum.is_file():
         raise ValueError(f"Missing package/checksum for {target}")
     expected = re.fullmatch(r"([a-fA-F0-9]{64})  " + re.escape(archive.name) + r"\n?", checksum.read_text())
     if not expected or expected[1].lower() != sha256(archive):
         raise ValueError(f"Checksum mismatch for {target}")
-    name = f"nekostream-{target}/player/player-bundle.json"
+    root = archive.name.removesuffix(".tar.gz").removesuffix(".zip")
+    name = f"{root}/player/player-bundle.json"
     if target == "linux-x64":
         with tarfile.open(archive, "r:gz") as package:
             members = [entry for entry in package if entry.name.removeprefix("./") == name]
@@ -167,14 +172,14 @@ def release_action(tag_sha, source_sha, release):
     return "create"
 
 
-def download_packages(api, artifacts, assets):
+def download_packages(api, artifacts, assets, expected_files=EXPECTED):
     for target, artifact in artifacts.items():
         with tempfile.TemporaryDirectory() as temp:
             bundle = Path(temp) / "artifact.zip"
             # Pin the API artifact ID, not a moving name/latest-build lookup.
             api.download(f"actions/artifacts/{artifact['id']}/zip", bundle)
             with zipfile.ZipFile(bundle) as archive:
-                expected = {EXPECTED[target], EXPECTED[target] + ".sha256"}
+                expected = {expected_files[target], expected_files[target] + ".sha256"}
                 entries = archive.infolist()
                 if {entry.filename for entry in entries} != expected or len(entries) != 2:
                     raise ValueError(f"Unexpected files in {target} artifact")
@@ -212,52 +217,92 @@ def ensure_assets(api, release, assets):
         raise ValueError("Release draft is incomplete or already published")
 
 
-def publish(api, run_id):
+def desktop_notes(repo, sha, run, version):
+    return f"""## NekoStream Desktop {version} · Bản thử nghiệm
+
+- **Windows x64** · Giải nén toàn bộ ZIP rồi mở `nekostream-desktop.exe`.
+- **Linux x64** · Giải nén tar.gz rồi chạy `./nekostream-desktop`.
+
+Giữ thư mục `player/` cạnh ứng dụng. Từ Desktop 0.2.0, vào **Cài đặt → Hệ thống** để cập nhật.
+
+[Hướng dẫn](https://github.com/{repo}/blob/{sha}/desktop/README.md) · [Kiểm thử và đóng gói]({run['html_url']})
+"""
+
+
+def publish(api, run_id, product="cli"):
+    desktop = product == "desktop"
+    packages = DESKTOP if desktop else EXPECTED
     run = api.api(f"actions/runs/{run_id}")
     source_sha = validate_run(run, api.repo)
     workflow = api.api("actions/workflows/rust-cli.yml")
     if run.get("workflow_id") != workflow["id"]:
         raise ValueError("Source workflow ID mismatch")
     import tomllib
-    version = tomllib.loads(api.source("Cargo.toml", source_sha).decode())["package"]["version"]
-    version_key(version)
-    tag = f"v{version}"
+    def read_version(path):
+        value = tomllib.loads(api.source(path, source_sha).decode())["package"]["version"]
+        version_key(value)
+        return value
+
+    version = read_version("desktop/Cargo.toml" if desktop else "Cargo.toml")
+    tag = f"desktop-v{version}" if desktop else f"v{version}"
     tag_sha = api.tag_sha(tag)
     release = api.api(f"releases/tags/{tag}", missing_ok=True)
+    releases = api.pages("releases") if desktop or release is None else []
     if release is None:
         # The tags endpoint excludes draft releases. Find a matching draft so a
         # retry can resume instead of attempting a second release.
-        release = next((item for item in api.pages("releases") if item.get("tag_name") == tag), None)
+        release = next((item for item in releases if item.get("tag_name") == tag), None)
     action = release_action(tag_sha, source_sha, release)
     if action in {"skip-tag", "done"}:
         print(f"{tag}: {'already published' if action == 'done' else 'tag belongs to another commit; bump version for a new release'}; no changes")
         return
-    artifacts = select_artifacts(api.pages(f"actions/runs/{run_id}/artifacts", "artifacts"))
+    if desktop:
+        for other in releases:
+            previous = re.fullmatch(r"desktop-v([0-9]+[.][0-9]+[.][0-9]+)", other["tag_name"])
+            if previous and not other["draft"] and version_key(previous[1]) >= version_key(version):
+                print(f"{tag}: Desktop version has not increased; no changes")
+                return
+    artifacts = select_artifacts(api.pages(f"actions/runs/{run_id}/artifacts", "artifacts"),
+                                 "desktop-preview-" if desktop else "native-package-")
     with tempfile.TemporaryDirectory() as temp:
         assets = Path(temp)
-        download_packages(api, artifacts, assets)
-        for target in EXPECTED:
-            validate_package(assets, target, version)
-        for name in ("install.sh", "install.ps1"):
-            content = api.source(name, source_sha)
-            if not content:
-                raise ValueError(f"Empty installer: {name}")
-            (assets / name).write_bytes(content)
-        (assets / "installers.sha256").write_text("".join(
-            f"{sha256(assets / name)}  {name}\n" for name in ("install.sh", "install.ps1")
-        ))
+        download_packages(api, artifacts, assets, packages)
+        # Both packages ship a player built at the root Cargo version.
+        player_version = read_version("Cargo.toml") if desktop else version
+        for target in packages:
+            validate_package(assets, target, player_version, packages)
+        if not desktop:
+            for name in ("install.sh", "install.ps1"):
+                content = api.source(name, source_sha)
+                if not content:
+                    raise ValueError(f"Empty installer: {name}")
+                (assets / name).write_bytes(content)
+            (assets / "installers.sha256").write_text("".join(
+                f"{sha256(assets / name)}  {name}\n" for name in ("install.sh", "install.ps1")
+            ))
         if tag_sha is None:
             api.api("git/refs", payload={"ref": f"refs/tags/{tag}", "sha": source_sha})
         if action == "create":
-            notes = api.api("releases/generate-notes", payload={"tag_name": tag, "target_commitish": source_sha})
-            body = notes["body"] + f"\n\nBuilt from `{source_sha}` in [Rust CLI run {run_id}]({run['html_url']}).\n"
+            if desktop:
+                title = f"NekoStream Desktop {version} Preview"
+                body = desktop_notes(api.repo, source_sha, run, version)
+            else:
+                title = f"NekoStream {tag}"
+                notes = api.api("releases/generate-notes", payload={"tag_name": tag, "target_commitish": source_sha})
+                body = notes["body"] + f"\n\nBuilt from `{source_sha}` in [Rust CLI run {run_id}]({run['html_url']}).\n"
             release = api.api("releases", payload={
-                "tag_name": tag, "target_commitish": source_sha, "name": f"NekoStream {tag}",
-                "body": body, "draft": True, "prerelease": False,
+                "tag_name": tag, "target_commitish": source_sha, "name": title,
+                "body": body, "draft": True, "prerelease": desktop,
             })
         ensure_assets(api, release, assets)
         if api.tag_sha(tag) != source_sha:
             raise ValueError("Tag changed while publishing")
+        if desktop:
+            published = api.patch(f"releases/{release['id']}", {
+                "draft": False, "prerelease": True, "make_latest": "false",
+            })
+            print(f"Published {published['html_url']} from Rust CLI run {run_id}")
+            return
         newer = False
         for other in api.pages("releases"):
             if other["draft"] or other["prerelease"]:
@@ -273,10 +318,11 @@ def publish(api, run_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True, type=int)
+    parser.add_argument("--product", choices=("cli", "desktop"), default="cli")
     args = parser.parse_args()
     if args.run_id <= 0:
         parser.error("run-id must be positive")
-    publish(GitHub(os.environ["GITHUB_REPOSITORY"]), args.run_id)
+    publish(GitHub(os.environ["GITHUB_REPOSITORY"]), args.run_id, args.product)
 
 
 if __name__ == "__main__":

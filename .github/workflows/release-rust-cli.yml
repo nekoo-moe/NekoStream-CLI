@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'Successful Rust CLI build ID (main publishes CLI, codex/desktop publishes Desktop preview)'
+        description: 'Successful main build ID to retry CLI and Desktop releases'
         type: string
         required: true
 
@@ -16,65 +16,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.ref == 'refs/heads/codex/desktop' && 'rust-desktop-release' || 'rust-cli-release' }}
+  group: rust-cli-release
   cancel-in-progress: false
 
 jobs:
-  desktop:
-    name: Publish Desktop preview from verified packages
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/desktop'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      actions: read
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      BUILD_ID: ${{ inputs.run_id }}
-    steps:
-      - name: Check build provenance and read Desktop version
-        run: |
-          set -euo pipefail
-          [[ "$BUILD_ID" =~ ^[0-9]+$ ]]
-          sha=$(gh api "repos/$GH_REPO/actions/runs/$BUILD_ID" | jq -er --arg repo "$GH_REPO" --arg branch "$GITHUB_REF_NAME" '
-            select(.conclusion == "success" and .head_repository.full_name == $repo and
-                   .head_branch == $branch and .event == "workflow_dispatch" and
-                   .path == ".github/workflows/rust-cli.yml") | .head_sha')
-          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
-          version=$(gh api "repos/$GH_REPO/contents/desktop/Cargo.toml?ref=$sha" --jq .content | base64 -d | python3 -c 'import sys,tomllib; print(tomllib.load(sys.stdin.buffer)["package"]["version"])')
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: Verify both Desktop archives and publish on GitHub
-        run: |
-          set -euo pipefail
-          gh run download "$BUILD_ID" -n desktop-preview-win32-x64 -D windows
-          gh run download "$BUILD_ID" -n desktop-preview-linux-x64 -D linux
-          files=()
-          for file in windows/nekostream-desktop-win32-x64.zip linux/nekostream-desktop-linux-x64.tar.gz; do
-            [[ -s "$file" && ! -L "$file" ]]
-            [[ -s "$file.sha256" && ! -L "$file.sha256" ]]
-            (cd "$(dirname "$file")" && sha256sum "$(basename "$file")") | cmp - "$file.sha256"
-            files+=("$file" "$file.sha256")
-          done
-          tag="desktop-v$VERSION"
-          cat > notes.md <<EOF
-          ## NekoStream Desktop $VERSION · Bản thử nghiệm
-
-          Thẻ phim dùng poster dọc 5:7, tự đổi số cột theo kích thước cửa sổ. Khung chờ tải, Đề xuất, Xem tiếp, Thư viện và Lịch sử đều dùng cùng tỷ lệ.
-
-          - **Windows x64** · Giải nén toàn bộ tệp ZIP rồi mở \`nekostream-desktop.exe\`.
-          - **Linux x64** · Giải nén tệp tar.gz rồi chạy \`./nekostream-desktop\` trong thư mục vừa giải nén.
-
-          Giữ thư mục \`player/\` cạnh ứng dụng để phát video. Desktop dùng chung lịch sử, phiên đăng nhập và cài đặt với CLI. Khả năng phát tùy nguồn và máy chủ. Chưa kiểm chứng đăng nhập và phát video thực tế trên mọi nguồn ở cả hai hệ điều hành.
-
-          [Hướng dẫn](https://github.com/$GH_REPO/blob/$BUILD_SHA/desktop/README.md) · [Kết quả kiểm thử và đóng gói](https://github.com/$GH_REPO/actions/runs/$BUILD_ID)
-          EOF
-          gh release create "$tag" "${files[@]}" --target "$BUILD_SHA" --prerelease --latest=false \
-            --title "NekoStream Desktop $VERSION Preview" --notes-file notes.md
-
   publish:
+    name: Publish ${{ matrix.product }}
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [cli, desktop]
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -99,4 +50,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH_RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
-        run: python3 tools/ci/publish_release.py --run-id "$PUBLISH_RUN_ID"
+        run: python3 tools/ci/publish_release.py --product ${{ matrix.product }} --run-id "$PUBLISH_RUN_ID"
